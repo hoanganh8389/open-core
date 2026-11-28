@@ -48,6 +48,12 @@
 | S005-BX-1 | `tools/ung-vien-loi.mjs` + bảng "Ứng viên lõi" + mục "Đóng góp lõi" trong scoreboard | T | — | ☐ |
 | S005-BX-2 | `bizcity dev link-core` (chế độ core-dev) + `bizcity doctor --tim` | R | S005-ML-3 | ☐ |
 | S005-BX-3 | đề xuất R-CORE-10 "Lõi trước" + luật SC-STD ở open-platform + bàn giao khối AGENTS / mẫu PR cho từng repo app | T | — | ☐ |
+| **CC** | **Common Catalog Modules** ([35](35-BA-LOP-DANH-MUC.md), ADR-0002) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | | | |
+| S005-CC-1 | gói `@bizcity/catalog` + khung module (manifest, nguồn migration riêng, bật theo instance / tenant) | T | S005-ML-1 (cần `defineModule` mở rộng của lane R — trước đó dùng `sources` có sẵn) | ☐ |
+| S005-CC-2 | `catalog.uom` + `catalog.category` + `catalog.item` (service trung lập ngành, MD-1…MD-3, `assertWritable`) | T | — | ☐ |
+| S005-CC-3 | `catalog.organization` + `catalog.warehouse` + `catalog.partner` (MD-4, không gộp theo tên) | T | — | ☐ |
+| S005-CC-4 | chế độ B: module chuyển `replica` nhận feed kế toán; vector hợp đồng chung với feed kế toán (NC8-STD) | T | S004-DB-1…4 | ☐ |
+| S005-CC-5 | `catalog.location` (vị trí trong kho) — làm sau cùng | T | — | ☐ |
 | **F5** | **Dùng thật** | | | |
 | S005-F5-1 | open-cake: một thực thể + một màn chuyển sang khai báo; đo Scoreboard DX trước / sau | T (bàn giao open-cake) | S003-7 | ☐ |
 | S005-F5-2 | open-ketoan: theo LANES §7 (sau B1) | R | S003-8 | ⛔ claim NT-HT-003 |
