@@ -540,6 +540,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 06:57 PM · lane I · merge #72 + #73 + S006-I4-1 (`core.inspect.links`)
+- PR: #72 @ `4420980` và #73 @ `6f0cb18` **đã merge** (chủ: "merge và tiếp, đồng ý đề xuất" — Q-I5-1…4 chấp nhận theo đề xuất). PR mới: `feat/s006-i4-1-trace-outbox-audit`.
+- Tệp chung đã chạm: không (chỉ `inspect/actions.ts` + test của lane I; đọc `event_outbox`, `event_deliveries`, `audit_logs` — không thêm bảng, không đổi cột).
+- Số đã giữ / nhả: không.
+- Kiểm: `inspect-actions.test.mjs` 9 / 9; toàn bộ `pnpm test` xem dòng kết quả ở PR.
+- Lane kia cần biết / cần làm: `INSPECTOR_ACTIONS` có thêm `core.inspect.links` (app gắn `mountActions` nhận thêm một đường). Worktree mới sau #74 cần `pnpm install` (gói `catalog` mới).
+- Việc kế tiếp của lane I: S006-I3 (gói truy vết — chuẩn ở bizcity-platform trước); S006-I5-3 chờ khe web-shell (lane T); S006-C1-4 chờ Q-C-3 (lane R).
+
 ### 2026-11-29 06:37 PM · lane I · S006-I5-1 mockup thanh Bàn soi
 - PR mới: `feat/s006-i5-1-mockup-ban-soi` (chỉ tài liệu + ảnh). #72 đã merge @ `4420980` (chủ: "merge và tiếp, đồng ý đề xuất"); Q-I5-1…4 chủ chấp nhận theo đề xuất.
 - Tệp chung đã chạm: không (tệp mới `docs/ui/mockup-src/ban-soi.html` dùng `tokens.css` chỉ đọc; lớp CSS riêng tiền tố `bs` để không đụng `.bar` / `.sheet` / `.app` của token).

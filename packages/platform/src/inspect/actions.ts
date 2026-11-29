@@ -12,6 +12,7 @@
  * App gắn khi muốn: `mountActions(app, [...INSPECTOR_ACTIONS])` — lõi không tự mở đường.
  */
 import { z } from 'zod';
+import { sql } from 'kysely';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { Errors } from '../core/errors.js';
 import { getInspectorTrace, inspectorEnabled, inspectorStats, listInspectorTraces } from './collector.js';
@@ -64,4 +65,40 @@ export const inspectCachesAction = defineAction({
   },
 });
 
-export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction];
+// [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 — từ trace ⇒ sự kiện đã đẩy (event_outbox theo trace_parent) + bằng chứng (audit_logs theo trace_id). Chỉ đọc thứ lõi đã lưu, không thêm bảng; không trả data / before / after.
+const cut = (s: string | null, n = 200): string | null => (s === null ? null : s.length > n ? s.slice(0, n) + '…' : s);
+
+export const inspectLinksAction = defineAction({
+  id: 'core.inspect.links', title: 'Bàn soi: sự kiện và bằng chứng của một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ traceId: TRACE_ID }),
+  output: z.object({
+    events: z.array(z.record(z.unknown())),
+    audit: z.array(z.record(z.unknown())),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId/links' }, mcp: true, ai: 'read' },
+  async handler(ctx, { traceId }) {
+    if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED);
+    // traceparent = 00-<traceId>-<spanId>-<cờ>; lọc theo đơn vị người gọi (cả ở truy vấn lẫn RLS)
+    const ev = await sql<{ id: string; type: string; subject: string; occurred_at: Date; consumer: string | null; status: string | null; attempts: number | null; last_error: string | null }>`
+      SELECT o.id::text, o.type, o.subject, o.occurred_at, d.consumer, d.status, d.attempts, d.last_error
+        FROM event_outbox o LEFT JOIN event_deliveries d ON d.event_id = o.id AND d.tenant_id = o.tenant_id
+       WHERE o.tenant_id = ${ctx.tenant.id}::bigint AND o.trace_parent LIKE ${'00-' + traceId + '-%'}
+       ORDER BY o.seq, d.consumer LIMIT 200`.execute(ctx.data.tx);
+    const byEvent = new Map<string, Record<string, unknown>>();
+    for (const r of ev.rows) {
+      const e = byEvent.get(r.id) ?? { id: r.id, type: r.type, subject: r.subject, occurredAt: r.occurred_at, deliveries: [] as unknown[] };
+      if (r.consumer) (e.deliveries as unknown[]).push({ consumer: r.consumer, status: r.status, attempts: r.attempts, lastError: cut(r.last_error) });
+      byEvent.set(r.id, e);
+    }
+    const au = await sql<{ id: string; action: string; object_type: string; object_id: string | null; result_ok: boolean; result_code: string | null; created_at: Date }>`
+      SELECT id::text, action, object_type, object_id, result_ok, result_code, created_at
+        FROM audit_logs WHERE tenant_id = ${ctx.tenant.id}::bigint AND trace_id = ${traceId}
+       ORDER BY id LIMIT 200`.execute(ctx.data.tx);
+    return {
+      events: [...byEvent.values()],
+      audit: au.rows.map((r) => ({ id: r.id, action: r.action, objectType: r.object_type, objectId: r.object_id, ok: r.result_ok, code: r.result_code, at: r.created_at })),
+    };
+  },
+});
+
+export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction, inspectLinksAction];

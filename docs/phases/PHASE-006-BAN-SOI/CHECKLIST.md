@@ -24,7 +24,7 @@
 | S006-I3-1 | Đề xuất `bizcity_trace_pack@1` ở bizcity-platform (chuẩn + vector) | I | INS-3 | ☐ |
 | S006-I3-2 | `core.inspect.pack` + test "không có dữ liệu": quét gói bằng mẫu số điện thoại / email / token / đường dẫn tuyệt đối | I | INS-3 | ☐ |
 | **I-4** | **Chứng từ + sự kiện** | | | |
-| S006-I4-1 | Trace ⇒ `event_outbox` (theo `trace_parent`) + `audit_logs` (theo `trace_id`): loại sự kiện, lần giao, lỗi cuối | I | INS-3 | ☐ |
+| S006-I4-1 | Trace ⇒ `event_outbox` (theo `trace_parent`) + `audit_logs` (theo `trace_id`): loại sự kiện, lần giao, lỗi cuối <!-- [2026-11-29 06:57 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 --> | I | INS-3 | ☑ action `core.inspect.links` (REST `/api/v1/system/inspect/traces/:traceId/links` + MCP, `devtools:read`); `inspect-actions.test.mjs` 9 / 9: thấy sự kiện + bằng chứng, không trả `data` / `before` / `after`, đơn vị khác 0 dòng, tắt ⇒ `NOT_READY` |
 | S006-I4-2 | `doc_ref` ⇒ phiên bản + `document_links` trong cùng CSDL; link sang `core.trace.lookup` | I | INS-3 · S004-W4-4 (lane T) | ⛔ chờ S004-W4-4 |
 | S006-I4-3 | Sổ nhận, feed, đối soát, epoch chủ dữ liệu | I | INS-3 · S004-W5, S004-DB (lane T) | ⛔ chờ lane T |
 | **I-5** | **Khối giao diện** | | | |
