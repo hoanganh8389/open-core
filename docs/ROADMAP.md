@@ -1,4 +1,4 @@
-# Lộ trình Open-Core
+# Lộ trình Open Silk
 
 <!-- [2026-11-29 04:41 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — sứ mệnh, sáu thước đo thành công (kèm số đo hôm nay hoặc ghi "chưa đo"), bảy cột mốc tới 1.0 gắn vào phase / lane có sẵn. Cột mốc là ĐỀ XUẤT thứ tự, không đổi mã việc, không mở phase mới. -->
 
@@ -7,7 +7,7 @@
 
 ## 1. Sứ mệnh
 
-**Open-Core hướng tới dân chủ hoá việc xây dựng và làm chủ phần mềm quản trị doanh nghiệp.**
+**Open Silk hướng tới dân chủ hoá việc xây dựng và làm chủ phần mềm quản trị doanh nghiệp.**
 
 Một doanh nghiệp nhỏ phải có được phần mềm của riêng mình, dữ liệu của riêng mình, mà không cần một đội IT lớn. Một người biết nghiệp vụ, có AI hỗ trợ, phải dựng được một module chạy thật. Và khi doanh nghiệp lớn lên, các phần mềm đó phải **nối được vào nhau** mà không viết lại.
 
@@ -44,7 +44,7 @@ Mỗi cột mốc kết thúc bằng **một thứ nhìn thấy được và ki�
 
 ### Vì sao M5 là mốc quan trọng nhất
 
-M1–M4 làm cho **một app** dựng nhanh — nhiều framework khác cũng làm được. M5 là thứ chứng minh điều Open-Core nói ở trang đầu: dữ liệu doanh nghiệp chạy xuyên suốt giữa các app mà không gộp cơ sở dữ liệu. Trước M5, đó là thiết kế. Sau M5, đó là sự thật kiểm được bằng kịch bản:
+M1–M4 làm cho **một app** dựng nhanh — nhiều framework khác cũng làm được. M5 là thứ chứng minh điều Open Silk nói ở trang đầu: dữ liệu doanh nghiệp chạy xuyên suốt giữa các app mà không gộp cơ sở dữ liệu. Trước M5, đó là thiết kế. Sau M5, đó là sự thật kiểm được bằng kịch bản:
 
 1. Cake chạy riêng, có danh mục của mình.
 2. Cắm POS: đơn của Cake thành phiếu bán, có liên kết nguồn.

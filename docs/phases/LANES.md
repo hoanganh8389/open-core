@@ -245,6 +245,10 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 08:14 PM · lane T · BRAND tên sản phẩm Open Silk <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
+- PR: `docs/brand-open-silk` (mở). Chỉ tài liệu + mô tả gói; không đổi mã, không đổi tên repo / gói.
+- **Lane kia cần biết:** trong câu văn gọi sản phẩm là **Open Silk** (không "Open-Core", "Bizcity Core"); tên repo `open-core`, gói `@bizcity/*`, khoá app `open-core` giữ nguyên. Nhật ký cũ không sửa. Chuẩn: [docs/BRAND.md](../BRAND.md).
+
 ### 2026-11-29 06:54 PM · lane T · S005-F4-1 che trường nhạy cảm <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
 - PR: `feat/s005-f4-che-nhay-cam` (mở), tạo từ `origin/main` sau #74.
 - Tệp chung đã chạm: `entity.ts` (thêm `FieldDef.sensitive`); `docs/scoreboard/dx.json` TP-17 D1 ⇒ D2; CHANGELOG khối riêng. Không có migration.

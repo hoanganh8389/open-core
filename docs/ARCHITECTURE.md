@@ -1,8 +1,10 @@
-# Kiến trúc open-core
+# Kiến trúc Open Silk
+
+<!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
 
 <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 — kiến trúc open-core một trang (chủ: "readme, kiến trúc và ui ux mockup trong cài đặt hệ thống để theo dõi"). -->
 
-> **Đọc kèm:** [README](../README.md) · [Scoreboard](scoreboard/SCOREBOARD.md) · [Mockup web-shell](ui/mockup-shots/) · phase [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md) · [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) · [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md)
+> **Đọc kèm:** [README](../README.md) · [Scoreboard](scoreboard/SCOREBOARD.md) · [Mockup web-shell](ui/mockup-shots/) · phase [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md) · [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) · [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md)
 > **Luật cấp hệ:** canon open-hub R-CANON-17 (ba vai), 18 (trụ cột), 19 (REST + React chuẩn) · nghiên cứu bizcity-platform NC-003 / 004 / 005
 
 ## 1. Vị trí
@@ -12,14 +14,14 @@ open-hub canon (luật cấp hệ)
    │
 open-platform = bizcity-platform        chuẩn BIZCITY-* · schema · bộ kiểm (standard-check, spine-check, list-check)
    │ quy định                                   ▲ phải qua
-open-core (repo này) = HẠ TẦNG                  │
+Open Silk (repo này) = HẠ TẦNG                  │
    @bizcity/platform   kernel: người dùng · vai · cài đặt · meta · chứng từ · tệp · việc nền · đệm · bí mật · sự kiện · bằng chứng · migration · nhiều site
    @bizcity/contracts  JSON chuẩn: phong bì, lỗi, spine (*Ref, QtyLine, DocLink), danh sách (ListQuery, ListPage)
    @bizcity/server     (S003) Fastify: site theo Host, ctx, defineAction / defineListAction ⇒ REST + MCP, /api/v1/setup/*, /_sites/v1
    @bizcity/web-shell  (S003) khung app + ListScreen · DetailScreen + Hoạt động · FormSheet · ImportScreen · SetupScreen · PlatformStatus
    @bizcity/ui-kit     (S003) token một nguồn (bizcity_ux@1) + thành phần
    │ ^MAJOR.MINOR (Release tgz)
-app = open-core + module:  open-cake (+crm) · open-ketoan (+ketoan) · POS · HRM · MRP · open-kiot (bản TS sau này)
+app = Open Silk + module:  open-cake (+crm) · open-ketoan (+ketoan) · POS · HRM · MRP · open-kiot (bản TS sau này)
    │ /_sites/v1
 open-setup: registry Workspace × app = instance, ghi core_version
 ```
