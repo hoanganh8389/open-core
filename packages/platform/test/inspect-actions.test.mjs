@@ -31,12 +31,13 @@ const devA = () => nguoi(t1, 9, 'devtools:read');
 const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-soi2-0001' });
 
 test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
-  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace']);
+  // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — thêm core.inspect.caches
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches']);
   for (const a of INSPECTOR_ACTIONS) {
     assert.equal(a.permission, 'devtools:read');
     assert.equal(a.effect, 'read');
     assert.equal(a.expose.mcp, true);
-    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/traces/);
+    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/(traces|caches)/);
   }
 });
 

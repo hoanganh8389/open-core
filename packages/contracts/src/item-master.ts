@@ -24,8 +24,9 @@ export const ITEM_KIND_LABEL: Record<ItemKind, string> = {
 
 export type ItemStatus = 'draft' | 'active' | 'retired';
 
-/** ULID Crockford base32, 26 ký tự (D024-1). */
-export const ULID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+// [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — khuôn ULID DUY NHẤT của mọi gói: ký tự đầu 0–7 (48 bit thời gian, đặc tả ULID); trước đây nhận cả 8–Z (tràn 48 bit). Vector: vectors/ulid.vectors.json
+/** ULID Crockford base32, 26 ký tự, viết hoa, ký tự đầu 0–7 (D024-1, ADR-0008). */
+export const ULID_RE = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 export const isItemId = (v: unknown): v is string => typeof v === 'string' && ULID_RE.test(v);
 
 /** Cách tra một mặt hàng. Thứ tự thử: itemId → sku → barcode → external. */

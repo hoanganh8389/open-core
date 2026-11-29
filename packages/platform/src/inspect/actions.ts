@@ -15,6 +15,8 @@ import { z } from 'zod';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { Errors } from '../core/errors.js';
 import { getInspectorTrace, inspectorEnabled, inspectorStats, listInspectorTraces } from './collector.js';
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm lớp cache chung
+import { listCaches } from '../cache/cache.js';
 
 const TRACE_ID = z.string().regex(/^[0-9a-f]{32}$/, 'traceId là 32 ký tự hex');
 
@@ -50,4 +52,16 @@ export const inspectTraceAction = defineAction({
   },
 });
 
-export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction];
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm từng vùng tên của lớp cache chung (cả tiến trình, chỉ số đếm — không khoá, không giá trị, không đơn vị). Bàn soi tắt ⇒ enabled=false, rỗng.
+export const inspectCachesAction = defineAction({
+  id: 'core.inspect.caches', title: 'Bàn soi: lớp cache chung', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({}),
+  output: z.object({ enabled: z.boolean(), caches: z.array(z.record(z.unknown())) }),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/caches' }, mcp: true, ai: 'read' },
+  async handler() {
+    if (!inspectorEnabled()) return { enabled: false, caches: [] };
+    return { enabled: true, caches: listCaches() as unknown as Record<string, unknown>[] };
+  },
+});
+
+export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction];
