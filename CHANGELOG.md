@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W1-7a — open-ketoan biên dịch trên lõi: 0 lỗi kiểu mới)
+- 2026-11-29 — <!-- [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a --> `pendingMigrations(q?, opts)`: không truyền kết nối ⇒ tự mở tới `DATABASE_URL` / `opts.connectionString` (chỗ gọi cũ `pendingMigrations()` chạy nguyên — E-1…E-4). Khu cách ly: `SYSTEM_ROLES` (danh sách vai tĩnh của kế toán, E-7); `installKetoanLegacy()` gọi luôn `ketoanAuthzPreset()` (R-1). Codemod đổi nguồn thêm luật E-5…E-7. Ma trận `--only ketoan --strict`: **ĐẠT, lỗi mới 0** (trước: 7).
+
 ### Thêm (S005-F1-2 — mở rộng thực thể, lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> `extendEntity(key, { app, fields, relations, validators })`, `registerField`, `registerRelation`, `registerValidator`, `runValidators`, `entityExtensions`; `entityMeta(def, app?)` có thêm `extensions` (trường + `storage` + quan hệ), lọc theo app.
   - **SC-ENT-3:**
