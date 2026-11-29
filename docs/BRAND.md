@@ -34,6 +34,11 @@
 | **Mực** | `#13171A` | chữ logo, tiêu đề | trung bình 13 × 13 điểm ảnh trên nét chữ **l** |
 | **Nền** | `#FFFFFF` | nền logo | góc ảnh (`#FEFEFE`) |
 
+**Token giao diện** (`bizcity_ux@1`, chủ chốt 08:44 PM 29/11): <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
+- **Thêm** `--brand: #E6040E` và `--brand-ink: #13171A`. **Giữ** `--primary: #1f6bf2` (xanh) cho nút chính, chip, dòng đang chọn — mockup f1–f20 đã duyệt không đổi.
+- Đã có ở bản chép token của open-core (`docs/ui/mockup-src/tokens.css`). Token gốc ở `packages/ui-kit` của open-cake: thêm khi open-cake lên bản lõi kế tiếp (ghi ở LANES), lõi không sửa repo khác.
+- `--destructive` (`#c92222`) cũng là đỏ, gần `--brand` ⇒ không đặt điểm nhấn thương hiệu cạnh thông báo lỗi.
+
 **Luật dùng:**
 - Đỏ là điểm nhấn, không làm nền lớn; mỗi màn tối đa một vùng đỏ nổi bật, đúng như logo chỉ có một chấm và một sợi chỉ.
 - Không đổi màu, không kéo méo, không tách sợi chỉ khỏi chữ; chừa khoảng trống quanh logo ít nhất bằng chiều cao chữ **o**.
@@ -77,6 +82,6 @@ Một câu: **Hàng chục repo độc lập, một luồng dữ liệu thống 
   - khoá `open-core` trong bảng điểm (`scoreboard.json`, `dx.json`) và trong công cụ: là mã định danh, công cụ đọc theo khoá.
 - **Chưa làm, cần chủ quyết:**
   - đăng ký nhãn hiệu "Open Silk" và thêm vào `TRADEMARK.md`;
-  - logo bản SVG + bản nền tối; đưa màu `#E6040E` vào token giao diện (`bizcity_ux@1`) và mockup;
+  - logo bản SVG + bản nền tối; dùng `--brand` trong mockup (khi chụp lại ảnh) và thêm token ở ui-kit của open-cake;
   - đổi tên repo / gói npm (lộ trình riêng, xem §1);
   - Mockup `docs/ui/mockup-src/web-shell.html` và ảnh chụp còn chữ "open-core": đổi cùng lúc chụp lại ảnh.

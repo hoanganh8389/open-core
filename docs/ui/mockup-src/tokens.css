@@ -24,6 +24,11 @@
   --primary-hover: #1557d6;
   --primary-soft: #e4effd;
   --primary-foreground: #ffffff;
+  /* [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — màu thương hiệu Open Silk (docs/BRAND.md §2), chủ chốt: THÊM token, giữ --primary xanh.
+     --brand chỉ cho logo, sợi chỉ, chấm dữ liệu và tối đa MỘT điểm nhấn mỗi màn; không dùng cho nút, chip, dòng chọn, lỗi.
+     Gần --destructive (#c92222) ⇒ không đặt --brand cạnh thông báo lỗi. */
+  --brand: #E6040E;
+  --brand-ink: #13171A;
   /* status (chỉ cho trạng thái) */
   --success: #2e9e5b;
   --success-soft: #e6f6ec;
