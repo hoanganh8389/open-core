@@ -23,7 +23,7 @@ Kế toán phàn nàn về số ở năm chỗ, và cả năm có cùng một g�
 |---|---|---|
 | R-MONEY-1…6 | làm tròn, phân bổ, lịch kỳ — xem bản gốc ở open-ketoan (§ đầu tệp) | `roundMoney`, `allocate`, `schedule`; golden T030-CORE-6 |
 | **R-MONEY-7** | **Số đã ghi sổ là nguồn duy nhất.** Thành tiền làm tròn **một lần** lúc ghi rồi lưu. Không nơi nào (màn hình, báo cáo, xuất, feed) tính lại thành tiền từ đơn giá × số lượng. Đơn giá được nhiều chữ số lẻ; thành tiền thì không | quy ước action ghi; kiểm ở R-MONEY-11 |
-| **R-MONEY-8** | **Không tính tiền bằng số thực.** Tính bằng số nguyên (xu, `toCents`) trong mã, hoặc `numeric` trong SQL. Cấm trên đại lượng tiền / số lượng: `Math.round`, `toFixed`, `parseFloat`, `Number(...)` rồi cộng dồn, `::float8` / `::real` trong SQL | máy kiểm tĩnh (việc 2 ở §4); đầu vào: `checkDecimal`, đầu ra: `decimalFromDb` |
+| **R-MONEY-8** | **Không tính tiền bằng số thực** (máy kiểm: `node tools/kiem-tien.mjs`). Tính bằng số nguyên (xu, `toCents`) trong mã, hoặc `numeric` trong SQL. Cấm trên đại lượng tiền / số lượng: `Math.round`, `toFixed`, `parseFloat`, `Number(...)` rồi cộng dồn, `::float8` / `::real` trong SQL | máy kiểm tĩnh (việc 2 ở §4); đầu vào: `checkDecimal`, đầu ra: `decimalFromDb` |
 | **R-MONEY-9** | **Làm tròn đúng một lần, bằng đúng một hàm** (`roundMoney`, nửa xa số 0, bước ghi rõ). Thuế, bảo hiểm, chiết khấu: nhân tỷ lệ rồi làm tròn **một** lần trên đúng cơ sở tính mà quy định yêu cầu | `roundMoney`; golden |
 | **R-MONEY-10** | **Chênh lệch làm tròn phải nhìn thấy được.** Khi một tổng được chia hoặc gộp lại mà có chênh lệch do làm tròn, chênh lệch đó nằm ở một chỗ xác định và đọc được (dòng / trường "chênh lệch làm tròn" nếu quy định cho phép), không lặng lẽ dồn vào một dòng nghiệp vụ | `allocate` (Σ = tổng, dư theo thứ tự xác định); cách trình bày do app kế toán quyết |
 | **R-MONEY-11** | **Bất biến kiểm ngay khi ghi, không chờ cuối kỳ.** Σ dòng = tổng chứng từ · Nợ = Có · Σ phần phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0. Sai ⇒ **chặn ghi**, lỗi **truy được** theo §3b (chứng từ nào, dòng nào, trường nào, lệch bao nhiêu, sửa thế nào) | trục chứng từ của lõi (việc 3 ở §4); bộ đo bất biến khi nâng cấp (lane R) |
@@ -78,7 +78,7 @@ Thêm ba luật đi kèm:
 | 0 | kiểm đầu vào / đầu ra số thập phân (`checkDecimal`, `decimalFromDb`) | 8, 13 | PR #97 |
 | 0b | chặn chèn công thức khi xuất CSV (`csvCell`) | 13 | PR #93 |
 | 1 | tổng danh sách bằng `numeric` + `decimalFromDb` (bỏ `::float8`) | 12 | đang làm |
-| 2 | máy kiểm tĩnh R-MONEY-8 cho lõi + app | 8 | kế tiếp |
+| 2 | máy kiểm tĩnh `tools/kiem-tien.mjs` (trong `pnpm test`; quét app được bằng `--goc`), sổ nợ `docs/scoreboard/tien.json` <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) --> | 8 | PR mở — lõi 0 vi phạm |
 | 3 | bất biến khi ghi chứng từ (Σ dòng = tổng; Nợ = Có khi có bút toán) | 11 | kế tiếp |
 | 4 | chốt ADR-0009 (chuỗi cho hợp đồng sang kế toán) | — | chờ chủ |
 
