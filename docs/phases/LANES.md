@@ -546,9 +546,17 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> Scoreboard ERP (đo 2026-11-28) thấp hơn hiện trạng ở ít nhất ba dòng: P7 nhập (ghi 0, `defineEntity` đã có nhập), P11 đệm (ghi 1, đã có `defineCache`), P15 khung app (ghi 1, `@bizcity/web-shell` đã phát hành). Đề nghị đo lại `scoreboard.json`; bằng chứng từng dòng ở `docs/PROGRESS.md` §2, §5. | mở |
 | 2026-11-29 | I → R, T | Tài liệu mới theo chỉ đạo của chủ: `docs/ROADMAP.md` (bảy cột mốc M1…M7 — **đề xuất thứ tự**, không đổi mã việc), `docs/PROGRESS.md` (bảng theo lớp / phase / lane), `docs/KERNEL.md`, `docs/ECOSYSTEM.md`; README viết lại phần đầu (dòng trạng thái của lane R giữ nguyên; ví dụ "Cài" đổi sang 0.7.0). Lane nào thấy dòng của mình ở PROGRESS / ROADMAP sai thì sửa thẳng dòng đó. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> (1) Thêm `CACHE=off` vào `pnpm test` hoặc CI (SC-CACHE-P2): `CACHE=off pnpm test` đang xanh (184 đạt + 15 bỏ qua có lý do). (2) `tools/ma-tran-app.mjs` dùng thư mục tạm cố định `%TEMP%/open-core-ma-tran`: lane I chạy ma trận lúc lane R đang chạy `--chay-that` ⇒ `EPERM` (17:04). Đề nghị mặc định `--work` theo worktree như CSDL thử (#69); lane I tạm dùng `--work` riêng. | mở |
+| 2026-11-29 | I → T | <!-- [2026-11-29 08:29 PM Johnny Chu - Chu Hoàng Anh] BRAND --> Logo Open Silk chủ gửi đã lưu ở `docs/brand/opensilk-logo.png`, màu đo từ ảnh ở `docs/brand/LOGO.md` (đỏ `#EB0710`, chữ `#14171A`). Nhờ lane T trỏ từ `BRAND.md` §5 (PR #81) và quyết việc đưa màu vào token ui-kit; lane I không sửa `BRAND.md` để tránh xung đột #81. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 08:29 PM · lane I · merge #80 + logo Open Silk
+- PR: #80 @ `f20e587` **đã merge** (chủ: "tiếp tục, merge và tuân thủ brandname mới"). PR mới: `feat/brand-ban-soi-open-silk` (chỉ tài liệu + ảnh).
+- Đổi tên thương hiệu do lane T làm ở PR #81 (`docs/BRAND.md`); lane I không làm trùng. Rà tệp đang sống của lane I (`inspect/*`, `cache/*`, mockup Bàn soi, ADR-0006/0007): không có chỗ nào ghi tên sản phẩm. Tài liệu PHASE-006 đã ghi giữ nguyên theo BRAND §5 (lịch sử).
+- Tệp chung đã chạm: không (thư mục mới `docs/brand/`). `LOGO.md` trỏ tới `../BRAND.md` — có sau khi #81 merge.
+- Kiểm: màu đo bằng giải nén PNG, trung bình điểm theo nhóm (đỏ 14 884 điểm, chữ 236 247 điểm).
+- Việc kế tiếp của lane I: S006-I5-3 chờ khe web-shell (lane T); S006-C1-4 chờ Q-C-3 (lane R).
 
 ### 2026-11-29 08:09 PM · lane I · merge #78 + bizcity-platform #46 + S006-I3-2 (`core.inspect.pack`)
 - PR: #78 @ open-core và #46 @ bizcity-platform **đã merge** (chủ: "merge và đồng ý hướng đi", "merge và tiếp"). bizcity-platform làm ở worktree riêng `bp-ins`, không đụng nhánh `std/core-first` đang mở ở checkout chính. PR mới: `feat/s006-i3-2-inspect-pack`.
