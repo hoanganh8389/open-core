@@ -125,6 +125,13 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 |---|---|---|---|
 | 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | **một phần xong** (R [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b: ADR-0001 có khối "Bổ sung D2 — xem ADR-0002"; `kiem-ranh-gioi` cho `packages/catalog/src` giữ bảng danh mục trung lập, bảng kế toán vẫn chặn). **requires.modules xong** (R [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — `defineModule({ requires: { core, modules } })` + `planModules`, `dependentsOf`) |
 
+### Yêu cầu bổ sung 2026-11-29 (S005-CC-1)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> `tools/kiem-ranh-gioi.mjs` R-VAI: miễn `'catalog:read'` / `'catalog:write'` cho `packages/catalog/src/` như R-BANG đã miễn bảng trung lập (hiện hai dòng dùng `ranh-gioi: bỏ qua R-VAI`). | chờ R |
+| 2026-11-29 | T → R | `module-sdk` ModuleDef.migrations nhận **nhiều nguồn** (`MigrationSource[]`): gói catalog có một nguồn mỗi module con; nay app tự nối `catalog.sources`. Cần khi làm ML-2 (runtime cài). | chờ R |
+
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
 <!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->
@@ -204,6 +211,15 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - Lane T chỉ bàn giao (§5), không sửa open-ketoan.
 
 ## 8. Nhật ký bàn giao
+
+### 2026-11-29 03:35 PM · lane T · S005-CC-1 gói `@bizcity/catalog`
+- PR: `feat/s005-cc-1-khung-danh-muc` (mở), từ `origin/main` sau #54.
+- Tệp chung đã chạm: `package.json` gốc (build thêm `@bizcity/catalog` sau `module-sdk`; test thêm `packages/catalog/test/*.test.mjs`), `pnpm-lock.yaml`, CHANGELOG khối riêng. Không có migration lõi.
+- Số đã giữ: dải migration **09xx** của gói catalog (ở CLAIMS). Migration lõi trống kế tiếp vẫn là 0011.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- **Lane kia cần biết:** khác gợi ý ở mục ML-1 (`modules: { 'catalog-uom': '^1' }`), gói là **một module `catalog`** gồm module con, vì khoá thực thể phải dạng `catalog.<tên>` (CSDL lõi 0008 / 0009) mà `module-sdk` buộc tiền tố khoá module. App phụ thuộc thì khai `requires.modules: { catalog: '~0.6' }`; chọn module con bằng `catalogModule({ instance, parts })`. Lý do đầy đủ ở PHASE-005 · 35 §4.
+- Quyền `catalog:read` / `catalog:write` trong gói có dòng `ranh-gioi: bỏ qua R-VAI — …` (quyền danh mục trung lập, không phải vai kế toán). Yêu cầu ở §6.
+- Việc kế tiếp của lane T: S005-CC-2 (`uom` theo khuôn `product_units` của kế toán + `item`) hoặc S005-F7-3.
 
 ### 2026-11-29 03:13 PM · lane T · S005-F7-2 việc có hạn + @nhắc + Việc của tôi
 - PR: `feat/s005-f7-2-viec-thong-bao` (mở), tạo từ `origin/main` sau #52.

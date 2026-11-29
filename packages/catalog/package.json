@@ -1,0 +1,42 @@
+{
+  "name": "@bizcity/catalog",
+  "version": "0.6.0",
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "description": "Common Catalog Modules (ADR-0002, PHASE-005 · 35): danh mục TRUNG LẬP NGÀNH dùng chung cho app chạy độc lập — mỗi module con một nguồn migration riêng, bật theo instance và theo đơn vị, ghi qua service của lõi (lớp master) sau cổng chủ dữ liệu. Kế toán không cài gói này.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@bizcity/module-sdk": "workspace:*",
+    "@bizcity/platform": "workspace:*",
+    "kysely": "0.27.4",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.6",
+    "typescript": "5.6.3",
+    "pg": "8.13.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hoanganh8389/open-core.git",
+    "directory": "packages/catalog"
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "README.md"
+  ]
+}

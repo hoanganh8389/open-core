@@ -90,6 +90,13 @@ Cổng ghi là `dataAuthority.assertWritable(axis, instance)` (đã có, 0007). 
 - Phụ thuộc: `catalog.item` cần `catalog.uom` + `catalog.category`; `catalog.warehouse` cần `catalog.organization`.
 - **Không chạy trên CSDL open-ketoan:** kế toán không cài các module này. LANES §7 T-2 vẫn đúng.
 
+**Cách làm đã chốt khi code (S005-CC-1, lane T)** <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+- **Một module `catalog` gồm module con**, không phải bảy module có khoá riêng. Lý do: khoá thực thể phải dạng `catalog.<tên>` (CSDL lõi 0008 / 0009 chỉ nhận phần module không có gạch nối), còn `module-sdk` buộc thực thể / action mang tiền tố khoá module. Bảy khoá `catalog-<tên>` sẽ trái một trong hai.
+- Mỗi module con vẫn **chọn được theo instance** (`catalogModule({ parts })`, nguồn migration `catalog-<tên>`) và **bật / tắt theo đơn vị** (`tenant_modules` khoá `catalog-<tên>`). Phụ thuộc giữa module con kiểm lúc nạp.
+- **Tiền tố bảng `cc_`**, vì open-cake đã có `catalog_items`, `catalog_categories`, `catalog_item_units`. **Dải migration 09xx** cho cả gói (category 0900–0909, …).
+- **Quyền** `catalog:read` / `catalog:write`: cùng tên với quyền danh mục của kế toán; hai bên không bao giờ nạp chung một tiến trình (kế toán không cài gói).
+- **ĐVT của kế toán đi theo mặt hàng** (`product_units`: `sku`, `unit`, `ratio`, `is_default`), không phải một danh mục ĐVT riêng. Module con `uom` (CC-2) theo khuôn đó để chế độ B nhận feed không cần chuyển đổi.
+
 ## 5. Ranh giới — để không thành ERP nguyên khối
 
 - Module Common Catalog chỉ có **luật trung lập ngành**:

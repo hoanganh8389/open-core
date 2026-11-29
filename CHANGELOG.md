@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+  - **Gói tuỳ chọn mới `@bizcity/catalog`** (ADR-0002): danh mục trung lập ngành cho app chạy độc lập. open-ketoan không cài.
+  - **Một module `catalog` gồm module con.** Mỗi module con có nguồn migration riêng `catalog-<tên>` (dải 09xx) và khoá bật / tắt theo đơn vị `catalog-<tên>`.
+    - `catalogModule({ instance, parts })`: chọn module con, kiểm phụ thuộc, trả `ModuleDef` (module-sdk) + nguồn migration;
+    - `catalogGate`: module con được chọn và đang bật; khi ghi thì ghi nhận chủ `local` nếu trục chưa có chủ, rồi `assertWritable` (bản chiếu / chủ khác ⇒ `CONFLICT AXIS_READ_ONLY`).
+  - **Module con `category`** (bảng `cc_categories`): nhóm, nhãn, ngành, thương hiệu.
+    - Đọc do `defineEntity` lớp `master` sinh; ghi `catalog.category.create / update / archive` viết một lần ở gói.
+    - Luật: mã duy nhất theo loại, cha cùng loại và đang dùng, cây không vòng, không lưu trữ khi còn con đang dùng, khôi phục cần cha đang dùng.
+    - Mỗi lần ghi: validator của Domain Extension, sự kiện `catalog.category.changed`, dòng Hoạt động, tăng phiên bản. Màn mặc định `defineScreen`.
+  - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
+  - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
+
 ### Thêm (S005-F7-2 — việc có hạn, @nhắc ⇒ thông báo, Việc của tôi; lane T)
 - 2026-11-29 — <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 -->
   - **Migration lõi 0010 `entity_tasks`:** việc gắn với một bản ghi (`ref` = `<module>.<loại>:<id>`), người được giao, hạn, trạng thái `open / done / cancelled`; RLS. Kế toán: "chờ".
