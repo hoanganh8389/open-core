@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (S004 cổng ② — gói phát hành dùng được với open-ketoan)
+- 2026-11-29 — <!-- [2026-11-29 11:35 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② --> **Gói phát hành bỏ điều kiện `development` khỏi `exports`** (`tools/dong-goi.mjs`): 0.7.0 trỏ `development` → `./src/*.ts` ⇒ app chạy với điều kiện này (vitest của open-ketoan) nạp .ts trong node_modules và Node từ chối — 362 / 396 tệp test hỏng. `dong-goi --goc <tiền tố>`: gói trỏ nhau bằng tiền tố khác URL Release (ma trận: `file:`). Ma trận `--tgz`: open-ketoan cài lõi từ tgz, đúng 1 bản mỗi gói, so mốc — **3116 / 22** (nền riêng 3122 / 21). Quy trình đổi nguồn: bỏ mục gói lõi trong `package-lock.json` (PHASE-004 · 10 §7.1).
+
 ### Đổi (S004-W2-8 phần 2b-1 — phương án khắc phục kế toán rời @bizcity/contracts)
 - 2026-11-29 — <!-- [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 --> **Phá vỡ với app import `SCREENS` từ `@bizcity/contracts`** (màn của open-ketoan) ⇒ `@bizcity/accounting-contracts`. `RemedyRole` mở (vai chung + chuỗi); `REMEDY_ROLE_LABELS` / `ERROR_REMEDY` cùng đối tượng, **rỗng phần kế toán** tới khi gói nội dung gọi **`registerErrorRemedies({ roles, remedies, stopTheLineRole })`**. Gói kế toán đăng ký lúc nạp: 4 phương án sổ (`UNBALANCED_ENTRY`, `PERIOD_LOCKED`, `POSTING_FAILED`, `LEDGER_APPEND_ONLY`), nhãn `accountant` / `chief_accountant`, vai bước dừng ghi sổ `chief_accountant` (lõi riêng: `owner`). open-ketoan (`@ketoan/contracts`) thấy như cũ — ma trận 650 import, thiếu 0, kiểu MỚI 0. Ranh giới **75 → 69**.
 

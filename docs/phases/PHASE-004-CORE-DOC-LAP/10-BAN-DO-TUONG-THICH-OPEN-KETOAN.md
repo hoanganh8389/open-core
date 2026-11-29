@@ -95,7 +95,7 @@ Ma trận app chạy codemod trên bản tạm trước khi đo (trả tệp g�
 3. [20 — diễn tập](20-DIEN-TAP-NANG-CAP.md) đạt trên bản sao CSDL thật: bất biến lệch = 0.
 4. Claim R-FLOW trên tệp nền đã nhả (NT-HT-003, NT-MH-011, HT20).
 
-**Đo cổng ②** <!-- [2026-11-29 09:50 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② -->: `KETOAN_TEST_DATABASE_URL=… node tools/ma-tran-app.mjs --ketoan <repo> --only tgz --tgz --chay-that` — bản tạm riêng, bỏ ba gói nền khỏi workspace, cài lõi từ tgz (đóng từ mã lõi đang sửa, `dong-goi --goc file:…`), `tsc` + vitest `apps/api`, so với mốc nền riêng. Kết quả: xem PHASE-004 · 40 §4.
+**Đo cổng ②** <!-- [2026-11-29 09:50 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② -->: `KETOAN_TEST_DATABASE_URL=… node tools/ma-tran-app.mjs --ketoan <repo> --only tgz --tgz --chay-that` — bản tạm riêng, bỏ ba gói nền khỏi workspace, cài lõi từ tgz (đóng từ mã lõi đang sửa, `dong-goi --goc file:…`), `tsc` + vitest `apps/api`, so với mốc nền riêng. Kết quả: **đạt** <!-- [2026-11-29 11:35 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② --> — 3116 / 22 trên tgz (nền riêng 3122 / 21), tệp hỏng MỚI chỉ `phan-quyen-tgs` (G-6); chi tiết PHASE-004 · 40 §4. Cần **0.7.1** (0.7.0 mang điều kiện `development` trong exports).
 
 ### 7.1 Các bước đổi nguồn thật ở open-ketoan (R-FLOW) — đúng thứ tự
 
