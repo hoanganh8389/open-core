@@ -1,6 +1,7 @@
 # Open Silk — chuẩn thương hiệu
 
 <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ chốt: tên sản phẩm của open-core là Open Silk; câu chuyện sợi chỉ đỏ; giữ tên repo, tên gói, BizCity là công ty. -->
+<!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ chốt 2026-11-29: "Giữ tên open-silk", "chấp nhận tên mới, sửa brand" (repo GitHub đã đổi open-core → open-silk) -->
 
 > **Chốt 2026-11-29.** Tài liệu này là nguồn duy nhất cho tên gọi. Khi một tài liệu khác viết khác, sửa tài liệu đó theo đây.
 
@@ -10,12 +11,14 @@
 |---|---|---|
 | Tên sản phẩm, trong câu văn, tiêu đề, giao diện | **Open Silk** | "Open Silk lo phần app nào cũng cần." |
 | Kèm đơn vị làm ra | **Open Silk — by BizCity** | chân trang, trang giới thiệu |
-| Tên repo, đường dẫn, URL, mã định danh app | `open-core` (giữ nguyên) | `hoanganh8389/open-core`, `"id": "open-core"`, `requires: { "open-core": "^1.0" }` |
+| Tên repo, URL, đường tải bản phát hành <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ chốt 2026-11-29: "Giữ tên open-silk", "chấp nhận tên mới, sửa brand" (repo GitHub đã đổi open-core → open-silk) --> | **`open-silk`** | `hoanganh8389/open-silk`, `https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/…` |
+| Mã định danh máy của nhân (giữ nguyên) | `open-core` | `"id": "open-core"` trong `bizcity.app.json`, `requires: { "open-core": "^1.0" }` của app, khoá trong `scoreboard.json` |
 | Tên gói npm | `@bizcity/*` (giữ nguyên) | `@bizcity/platform`, `@bizcity/module-sdk` |
 | Công ty, nhãn hiệu, bản quyền | **BizCity** | `Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity` |
 
 - **Không viết:** "Open-Silk", "OpenSilk", "open silk" trong câu văn; "Open-Core" hay "Bizcity Core" để chỉ sản phẩm.
-- **Vì sao giữ `open-core` và `@bizcity/*`:** đổi tên repo hoặc gói làm mọi app đang cài lõi (open-cake, open-ketoan, open-kiot…) phải đổi đường cài và đường import. Việc đó nếu làm sẽ có lộ trình riêng, đi cùng một bản phát hành.
+- **Repo đã đổi tên thành `open-silk` (2026-11-29, chủ chấp nhận).** GitHub chuyển hướng tên cũ `open-core` sang tên mới — kể cả đường tải bản phát hành — **chỉ khi không có repo nào khác tên `open-core`**. Luật: **không bao giờ tạo lại repo `hoanganh8389/open-core`**; tài liệu và đường cài mới viết `open-silk`; app đang ghim đường cũ chuyển sang đường mới ở lần nâng lõi kế tiếp. <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ chốt 2026-11-29: "Giữ tên open-silk", "chấp nhận tên mới, sửa brand" (repo GitHub đã đổi open-core → open-silk) -->
+- **Vì sao giữ mã `open-core` và gói `@bizcity/*`:** đó là mã máy đọc (manifest, `requires`, bảng điểm, đường import). Đổi làm mọi app đang cài lõi (open-cake, open-ketoan, open-kiot…) gãy. Nếu đổi thì có lộ trình riêng, đi cùng một bản phát hành.
 - **Tên app trong hệ sinh thái giữ nguyên:** open-cake, open-ketoan, open-kiot, open-pos… Mỗi app là một hạt; Open Silk là sợi chỉ.
 
 ## 2. Logo và màu

@@ -105,3 +105,14 @@ test(`quá ${10_000} dòng ⇒ NOT_READY nêu cách xử lý, không treo kết 
   const small = await goi(documentExportAction, xem(t2), { format: 'csv', 'f.doc_no.eq': 'Z1' });
   assert.equal(small.data.rowCount, 1);
 });
+
+// [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP): ô văn bản mở đầu = + - @ tab CR thêm dấu '; số / boolean giữ nguyên.
+test('xuất csv: chặn chèn công thức ở ô văn bản; số âm vẫn là số', async () => {
+  const { csvCell } = await import('../dist/core/list.js');
+  for (const [v, e] of [
+    ['=SUM(A1:A2)', "'=SUM(A1:A2)"], ['+1', "'+1"], ['-2+3', "'-2+3"], ['@cmd', "'@cmd"], ['\tx', "'\tx"], ['\rx', "\"'\rx\""],
+    ['=HYPERLINK("http://x","a")', '"\'=HYPERLINK(""http://x"",""a"")"'],
+    [-5, '-5'], [12.5, '12.5'], [true, 'true'], [null, ''], [undefined, ''],
+    ['bình thường', 'bình thường'], ['a,b', '"a,b"'], ['0909123567', '0909123567'],
+  ]) assert.equal(csvCell(v), e, JSON.stringify(v));
+});

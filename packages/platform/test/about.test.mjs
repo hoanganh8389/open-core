@@ -45,3 +45,26 @@ test('core.meta.about: công khai, chỉ đọc, có REST + MCP; trong repo này
   assert.equal(that.app.id, 'open-core');
   assert.ok(!JSON.stringify(that).match(/[A-Za-z]:\|\/home\/|\/Users\//), 'không có đường dẫn máy');
 });
+
+// [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — rủi ro lộ phiên bản: chưa đăng nhập chỉ nhận phiên bản Open Silk; đã đăng nhập nhận đủ
+const { csdlMoi, themDonVi, nguoi, skip } = await import('./_csdl.mjs');
+const { publicAbout } = await import('../dist/core/about.js');
+
+test('publicAbout: chỉ còn openSilk, không app / chuẩn / commit', () => {
+  const day = { app: { id: 'a', name: 'A', version: '9.9.9' }, openSilk: { version: '0.7.0' }, standard: '1.0', commit: 'abcdef012345' };
+  assert.deepEqual(publicAbout(day), { openSilk: { version: '0.7.0' } });
+});
+
+const url = await csdlMoi('oc_t_about');
+test('core.meta.about chạy thật: chưa đăng nhập ⇒ chỉ phiên bản Open Silk; đã đăng nhập ⇒ thêm app', { skip }, async () => {
+  const { runAction } = await import('../dist/core/actions.js');
+  const { db } = await import('../dist/db/client.js');
+  try {
+    const t = await themDonVi(url, 'ab-1');
+    const pub = (await runAction(aboutMetaAction, {}, { requestId: 'r-ab-0001' })).data;
+    assert.deepEqual(Object.keys(pub), ['openSilk']);
+    const login = (await runAction(aboutMetaAction, {}, { auth: nguoi(t, 1), requestId: 'r-ab-0002' })).data;
+    assert.equal(login.app.id, 'open-core');
+    assert.equal(login.openSilk.version, pub.openSilk.version);
+  } finally { await db.destroy(); }
+});

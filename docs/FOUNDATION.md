@@ -8,7 +8,7 @@
 > WordPress giúp developer phát triển plugin nhanh. Open Silk giúp developer phát triển nghiệp vụ nhanh.
 
 Ngày: 2026-11-29 | Trạng thái: định hướng của chủ dự án và đặc tả đề xuất triển khai; không tự thay canon/ADR đã duyệt.
-Repo: https://github.com/hoanganh8389/open-core
+Repo: https://github.com/hoanganh8389/open-silk
 
 ## 1. README — Product identity (nội dung đề nghị đưa lên đầu README)
 
