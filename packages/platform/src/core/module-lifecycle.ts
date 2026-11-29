@@ -7,12 +7,11 @@
 //   Hook phải IDEMPOTENT: cài lại cùng bản không gọi onInstall lần nữa; bật lại module đang bật vẫn gọi onEnable (hook tự an toàn).
 //   Không nạp mã từ ngoài (ADR-0011 D3): app đăng ký danh sách module đã import tĩnh bằng registerModules().
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { db, type Db } from '../db/client.js';
-import { runMigrations } from '../db/migrate.js';
+import { runModuleMigrations } from '../db/module-db.js';
 import { defineAction } from './actions.js';
 import { Errors } from './errors.js';
 import { dependentsOf, planModules, type LifecycleCtx, type ModuleLifecycle, type ModuleRequires } from './module-plan.js';
@@ -23,6 +22,8 @@ export interface LifecycleModule {
   manifest: { key: string; version: string; label?: string };
   requires?: ModuleRequires;
   migrations?: URL | string;
+  /** Khung nhìn bizcity_read.* module được đọc (cấp cho mod_<khoá>_rw). */
+  reads?: string[];
   lifecycle?: ModuleLifecycle;
   /** Thư mục mã của module — băm bằng hashModuleDir (cùng phép băm decideLoad dùng lúc khởi động). */
   dir?: string;
@@ -54,7 +55,7 @@ export interface InstallOptions {
 export interface InstallReport { order: string[]; installed: string[]; upgraded: { key: string; from: string; to: string }[]; unchanged: string[]; errors: string[] }
 
 /**
- * Cài / nâng các module theo thứ tự phụ thuộc (planModules). Mỗi module: chạy migration riêng (nguồn `mod_<khoá>`), ghi module_registry
+ * Cài / nâng các module theo thứ tự phụ thuộc (planModules). Mỗi module: chạy migration riêng (schema `mod_<khoá>`, RLS bắt buộc — runModuleMigrations), ghi module_registry
  * (lần đầu: install + onInstall; đổi phiên bản: upgrade + onUpgrade { from, to }; cùng bản: chỉ cập nhật băm), history chỉ thêm.
  * Module lỗi kế hoạch (thiếu / sai bản / vòng) không cài; module sau nó trong chuỗi phụ thuộc cũng không.
  */
@@ -67,12 +68,11 @@ export async function installModules(mods: readonly LifecycleModule[], opts: Ins
     const hash = m.dir ? hashModuleDir(m.dir) : opts.hashOf?.(m);
     if (!hash || !/^sha256:[0-9a-f]{64}$/.test(hash)) { rep.errors.push(`${key}: thiếu băm thư mục mã (khai \`dir\` hoặc truyền hashOf) — không ghi băm giả`); continue; }
     if (m.migrations) {
-      // schema_migrations khoá theo TÊN tệp cho mọi nguồn: tên đã ghi dưới nguồn khác ⇒ runMigrations coi là đã chạy và BỎ QUA lặng lẽ ⇒ chặn trước.
-      const src = `mod_${key}`;
-      const files = readdirSync(dirOf(m.migrations)).filter((f) => /^\d{4}_.+\.sql$/.test(f));
-      const trung = files.length ? (await sql<{ name: string; source: string }>`SELECT name, source FROM schema_migrations WHERE name = ANY(${files}::text[]) AND source <> ${src}`.execute(db).catch(() => ({ rows: [] as { name: string; source: string }[] }))).rows : [];
-      if (trung.length) { rep.errors.push(`${key}: tên migration trùng với nguồn khác (${trung.map((r) => `${r.name} ← ${r.source}`).join(', ')}) — đổi tên tệp, ví dụ thêm tiền tố khoá module`); continue; }
-      await runMigrations(log, { connectionString: opts.connectionString, sources: [{ name: src, dir: dirOf(m.migrations) }] });
+      // [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3, PHASE-004 · 40) — đi ĐƯỜNG CÓ SẴN của lõi (db/module-db.ts, ADR-0011 D4): schema mod_<khoá>,
+      //   vai trò mod_<khoá>_owner / _rw, mọi bảng phải có tenant_id + RLS + FORCE + chính sách (thiếu ⇒ quay lui cả tệp), sổ `<khoá>/<tệp>`.
+      //   Trước đây chạy vào public bằng runMigrations — bỏ qua lớp cách ly, khác cách ghi sổ module của open-ketoan.
+      try { await runModuleMigrations(key, dirOf(m.migrations), { log, connectionString: opts.connectionString, reads: m.reads }); }
+      catch (e) { rep.errors.push(`${key}: ${e instanceof Error ? e.message : String(e)}`); continue; }
     }
     const row = await db.selectFrom('module_registry').select(['version', 'build_hash']).where('key', '=', key).executeTakeFirst();
     const at = new Date().toISOString();

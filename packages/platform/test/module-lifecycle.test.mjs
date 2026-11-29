@@ -22,7 +22,9 @@ const hook = (key) => ({
   onEnable: async (_c, t) => { goi.push(`${key}:enable:${t}`); },
   onDisable: async (_c, t) => { goi.push(`${key}:disable:${t}`); },
 });
-const uom = (version = '1.0.0') => ({ manifest: { key: 'catalog-uom', version, label: 'ĐVT' }, migrations: dir({ '0001_uom.sql': 'CREATE TABLE IF NOT EXISTS mod_uom_thu (id int);' }), lifecycle: { ...hook('uom'), health: () => ({ ok: true }) } });
+// [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) — migration module chạy trong schema mod_<khoá> (module-db.ts): bảng phải có tenant_id + RLS + FORCE + chính sách
+const RLS = (t) => `CREATE TABLE ${t} (tenant_id bigint NOT NULL, id int); ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY; ALTER TABLE ${t} FORCE ROW LEVEL SECURITY; CREATE POLICY ${t}_dv ON ${t} USING (bizcity_tenant_visible(tenant_id));`;
+const uom = (version = '1.0.0') => ({ manifest: { key: 'catalog-uom', version, label: 'ĐVT' }, migrations: dir({ '0001_uom.sql': RLS('uom_thu') }), lifecycle: { ...hook('uom'), health: () => ({ ok: true }) } });
 const item = { manifest: { key: 'catalog-item', version: '1.0.0' }, requires: { modules: { 'catalog-uom': '^1' } }, lifecycle: { ...hook('item'), health: () => { throw new Error('hỏng'); } } };
 const mo = { manifest: { key: 'mo-coi', version: '1.0.0' }, requires: { modules: { 'khong-co': '^1' } } };
 let t;
@@ -35,8 +37,9 @@ test('cài theo thứ tự phụ thuộc: migration mod_<khoá>, module_registry
   assert.deepEqual(r.installed, ['catalog-uom', 'catalog-item']);
   assert.ok(r.errors.some((e) => /mo-coi cần module "khong-co"/.test(e)));
   assert.deepEqual(goi.splice(0), ['uom:install', 'item:install']);
-  assert.equal((await sql`SELECT to_regclass('public.mod_uom_thu') AS t`.execute(db)).rows[0].t, 'mod_uom_thu');
-  assert.equal((await sql`SELECT source FROM schema_migrations WHERE name = '0001_uom.sql'`.execute(db)).rows[0].source, 'mod_catalog-uom');
+  assert.equal((await sql`SELECT to_regclass('mod_catalog_uom.uom_thu')::text AS t`.execute(db)).rows[0].t, 'mod_catalog_uom.uom_thu', 'bảng ở schema riêng của module');
+  assert.equal((await sql`SELECT to_regclass('public.uom_thu') AS t`.execute(db)).rows[0].t, null, 'không vào public');
+  assert.deepEqual((await sql`SELECT name, module, source FROM schema_migrations WHERE module = 'catalog-uom'`.execute(db)).rows, [{ name: 'catalog-uom/0001_uom.sql', module: 'catalog-uom', source: 'mod_catalog-uom' }]);
   const again = await L.installModules([item, uom()], { by: 'test', hashOf: L.hashOfIdentity, connectionString: url });
   assert.deepEqual(again.unchanged, ['catalog-uom', 'catalog-item']); assert.deepEqual(goi.splice(0), [], 'cài lại cùng bản không gọi onInstall');
 });
@@ -52,12 +55,16 @@ test('nâng bản ⇒ onUpgrade { from, to }, history chỉ thêm; thiếu băm 
   assert.equal((await sql`SELECT count(*)::int AS n FROM module_registry WHERE key = 'khong-bam'`.execute(db)).rows[0].n, 0);
 });
 
-test('tên migration trùng với nguồn khác (0001_uom.sql của catalog-uom) ⇒ không cài, không bỏ qua lặng lẽ', { skip }, async () => {
-  const trung = { manifest: { key: 'catalog-trung', version: '1.0.0' }, migrations: dir({ '0001_uom.sql': 'CREATE TABLE mod_trung (id int);' }), lifecycle: hook('trung') };
-  const r = await L.installModules([trung], { by: 'test', hashOf: L.hashOfIdentity, connectionString: url });
-  assert.match(r.errors[0], /catalog-trung: tên migration trùng với nguồn khác \(0001_uom\.sql ← mod_catalog-uom\)/);
+test('bảng module thiếu RLS ⇒ quay lui, không cài, không gọi onInstall; cùng tên tệp ở module khác vẫn chạy (sổ theo <khoá>/<tệp>)', { skip }, async () => {
+  const hoRls = { manifest: { key: 'catalog-ho', version: '1.0.0' }, migrations: dir({ '0001_uom.sql': 'CREATE TABLE ho (tenant_id bigint, id int);' }), lifecycle: hook('ho') };
+  const r = await L.installModules([hoRls], { by: 'test', hashOf: L.hashOfIdentity, connectionString: url });
+  assert.match(r.errors[0], /catalog-ho: .*chưa ENABLE ROW LEVEL SECURITY/);
   assert.deepEqual(r.installed, []); assert.deepEqual(goi.splice(0), []);
-  assert.equal((await sql`SELECT to_regclass('public.mod_trung') AS t`.execute(db)).rows[0].t, null);
+  assert.equal((await sql`SELECT to_regclass('mod_catalog_ho.ho') AS t`.execute(db)).rows[0].t, null, 'quay lui cả tệp');
+  assert.equal((await sql`SELECT count(*)::int AS n FROM module_registry WHERE key = 'catalog-ho'`.execute(db)).rows[0].n, 0);
+  const cungTen = { manifest: { key: 'catalog-cung', version: '1.0.0' }, migrations: dir({ '0001_uom.sql': RLS('cung') }), lifecycle: hook('cung') };
+  assert.deepEqual((await L.installModules([cungTen], { by: 'test', hashOf: L.hashOfIdentity, connectionString: url })).installed, ['catalog-cung']);
+  goi.splice(0);
 });
 
 test('bật / tắt theo đơn vị: tắt module đang được cần ⇒ chặn nêu tên; bật khi phụ thuộc đang tắt ⇒ chặn; hook nhận đơn vị', { skip }, async () => {

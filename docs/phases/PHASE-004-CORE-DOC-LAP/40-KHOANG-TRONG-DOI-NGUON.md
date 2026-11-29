@@ -42,6 +42,7 @@ Thiếu ⇒ không có vai / quyền kế toán, `BOOK_MODE`, cổng `MASTERDATA
 
 - Lõi có sẵn `db/module-db.ts`: `ensureModuleDb` + `runModuleMigrations` — mỗi module một schema `mod_<key>`, vai trò `mod_<key>_owner` / `_rw`, **bắt buộc RLS + FORCE**, ghi `schema_migrations` tên `<key>/<tệp>`, `module = key`. Module của open-ketoan (`pos`, `loyalty`, `phieu-ban`, `voucher`) đi đường này.
 - `installModules` của #57 chạy migration module vào `public`, nguồn `mod_<key>` — **bỏ qua lớp cách ly** và khác cách ghi sổ migration.
+- **Đã sửa** <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) --> trên nhánh #57: `installModules` gọi `runModuleMigrations`; test: bảng ở `mod_catalog_uom`, không ở `public`; thiếu RLS ⇒ quay lui, không cài; sổ `<khoá>/<tệp>`.
 
 ### G-4 — chưa có bằng chứng lúc chạy · **nghiêm trọng**
 
