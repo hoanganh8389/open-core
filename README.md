@@ -8,7 +8,7 @@
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
 
-> **Trạng thái:** 🟢 **0.7.0** <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 --> — **lõi tách khỏi kế toán** (kiểm ranh giới chặn theo danh sách chuyển tiếp, khu cách ly `ketoan-legacy`, gói `@bizcity/accounting-contracts`, cổng `MASTERDATA`), `@bizcity/module-sdk` (rút từ open-ketoan, `defineModule` có phụ thuộc + vòng đời), Entity Registry + màn khai báo + `@bizcity/web-shell` (lane T), cơ chế danh mục 0007 / trường mở rộng 0008 / hoạt động 0009; diễn tập nâng cấp (bộ đo bất biến bản 2, chạy lại, quay lui); open-ketoan biên dịch trên lõi với 0 lỗi kiểu mới (sau codemod đổi nguồn). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 -->
+> **Trạng thái:** 🟢 **0.7.1** <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 --> — **bản đầu tiên open-ketoan đổi nguồn được** (chạy thật trên gói tgz: 3116 / 22 so với nền riêng 3122 / 21), gói `@bizcity/catalog`, vòng đời module, vai / phương án khắc phục kế toán rời `@bizcity/contracts` (ranh giới 69). Trước đó **0.7.0** <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 --> — **lõi tách khỏi kế toán** (kiểm ranh giới chặn theo danh sách chuyển tiếp, khu cách ly `ketoan-legacy`, gói `@bizcity/accounting-contracts`, cổng `MASTERDATA`), `@bizcity/module-sdk` (rút từ open-ketoan, `defineModule` có phụ thuộc + vòng đời), Entity Registry + màn khai báo + `@bizcity/web-shell` (lane T), cơ chế danh mục 0007 / trường mở rộng 0008 / hoạt động 0009; diễn tập nâng cấp (bộ đo bất biến bản 2, chạy lại, quay lui); open-ketoan biên dịch trên lõi với 0 lỗi kiểu mới (sau codemod đổi nguồn). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 -->
 
 <!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — README viết lại phần đầu theo chỉ đạo của chủ: sứ mệnh, tầm nhìn, điểm khác biệt (dữ liệu doanh nghiệp chạy xuyên suốt), hệ sinh thái, thước đo; giọng dễ hiểu cho vibe coder và chủ doanh nghiệp. Dòng trạng thái phía trên là của lane phát hành, không đổi. -->
 
@@ -195,12 +195,13 @@ Luật cấp hệ: [canon open-hub §2.2](https://github.com/hoanganh8389/open-h
 
 ## Cài
 
-<!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — ví dụ cài theo bản phát hành hiện tại 0.7.0 (năm gói có trong Release) -->
+<!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — ví dụ cài theo bản phát hành hiện tại 0.7.0 (năm gói có trong Release) --> <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — 0.7.1, sáu gói (thêm catalog) -->
 ```json
-"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-contracts-0.7.0.tgz",
-"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-platform-0.7.0.tgz",
-"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-web-shell-0.7.0.tgz",
-"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-module-sdk-0.7.0.tgz"
+"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/bizcity-contracts-0.7.1.tgz",
+"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/bizcity-platform-0.7.1.tgz",
+"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/bizcity-web-shell-0.7.1.tgz",
+"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/bizcity-module-sdk-0.7.1.tgz",
+"@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/bizcity-catalog-0.7.1.tgz"
 ```
 
 Test (Postgres 16 thật, `bizcity-platform` cạnh repo cho `users-check`): dựng máy chủ thử `docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test` — mỗi tệp test tạo CSDL riêng, áp migration lõi, chạy action / chứng từ / sự kiện / RLS thật (`packages/platform/test/_csdl.mjs`); không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua. Đóng gói: `pnpm run build && node tools/dong-goi.mjs 0.6.0`.
