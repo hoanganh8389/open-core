@@ -22,7 +22,7 @@ export interface ScreenMeta {
     archived: boolean;
   };
   form: null | { fields: FieldMeta[]; extension?: { app: string; fields: FieldMeta[] } };
-  detail: null | { action: string; activities: boolean; document?: { transition: string; note: string; states: Record<string, { label: string; group: string }> } };
+  detail: null | { action: string; activities: boolean; activityList?: string; note?: string | null; document?: { transition: string; note: string; states: Record<string, { label: string; group: string }> } };
   actions: ActionMeta[];
   bulk: ActionMeta[];
   import: ActionMeta | null;

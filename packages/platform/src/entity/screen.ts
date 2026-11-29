@@ -160,7 +160,11 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
       fields: Object.entries(e.fields).map(([n, f]) => fieldUi(n, f)),
       ...(ext ? { extension: { app: ext.app, fields: Object.entries(ext.fields).map(([n, f]) => fieldUi(n, f)) } } : {}),
     } : null,
-    detail: s.views.includes('detail') ? { action: e.actions.get.id, activities: s.activities } : null,
+    // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động: action xem + ghi chú (ghi chú chỉ khi có quyền)
+    detail: s.views.includes('detail') ? {
+      action: e.actions.get.id, activities: s.activities,
+      ...(s.activities ? { activityList: e.actions.activities.id, note: ok(e.actions.note.permission) ? e.actions.note.id : null } : {}),
+    } : null,
     actions: s.actions.map(allow).filter(Boolean),
     bulk: s.bulk.map(allow).filter(Boolean),
     import: allow(s.import),

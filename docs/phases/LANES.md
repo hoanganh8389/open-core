@@ -205,6 +205,18 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:48 PM · lane T · S005-F7-1 hoạt động trên mọi thực thể
+- PR: `feat/s005-f7-1-hoat-dong` (mở), **chồng trên #51** (F3-3, cùng sửa màn chi tiết) — merge #51 trước.
+- Tệp chung đã chạm:
+  - migration **0009** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0009` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0009 + `entity_activities`;
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0009. Trống kế tiếp: 0010.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết: mọi `defineEntity` nay có thêm hai action `<key>.activities` / `<key>.note` (kể cả lớp `master`, vì ghi chú không đổi dữ liệu thực thể). App đưa vào `mountActions` như các action sinh khác.
+- Việc kế tiếp của lane T: S005-F7-2 (quy tắc thông báo + kênh) hoặc S005-CC (Common Catalog, dựa trên `@bizcity/module-sdk` của #50 khi merge).
+
 ### 2026-11-29 02:43 PM · lane T · S005-F3-3 màn chứng từ
 - PR: `feat/s005-f3-3-man-chung-tu` (mở). #47 (web-shell) đã merge @ `408b5a0`.
 - Tệp chung đã chạm: không. Ba action mới `core.document.detail` / `.transition` / `.note` ở `src/entity/document-screen.ts`. App tự đưa vào `mountActions`; lõi không tự gắn route.

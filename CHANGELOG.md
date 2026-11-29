@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F7-1 — hoạt động trên mọi thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 -->
+  - **Migration lõi 0009 `entity_activities`:** chỉ thêm (trigger), RLS. Kế toán: "chờ".
+  - **`logActivity` / `listActivities`:** mọi ghi sinh ra từ `defineEntity` tự ghi.
+    - tạo, lưu trữ, khôi phục, nhập (`source: import`);
+    - sửa **chỉ khi có trường đổi**, kèm `changed: { trường: [trước, sau] }`.
+  - **Mỗi thực thể có thêm `<key>.activities` và `<key>.note`** (quyền ghi, hoặc quyền đọc nếu thực thể không có quyền ghi). Lớp `master` cũng có ghi chú, vì ghi chú không đổi dữ liệu thực thể.
+  - **Metadata màn chi tiết** có `activityList` + `note`; `note` bị bỏ khi thiếu quyền.
+  - **web-shell `EntityActivities`** thay khung trống: "Sửa: Chiết khấu % 10 ⇒ 12", ghi chú, nhập từ tệp, ô ghi chú theo quyền.
+  - Test `entity-activities.test.mjs` 4 ca, `web-shell.test.mjs` thêm 1 ca.
+  - **Scoreboard DX:** TP-10 ⇒ D3, TP-11 ⇒ D2.
+
 ### Thêm (S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow; lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow -->
   - **`defineDocumentScreen({ type, columns?, filters?, create?, activities?, menu? })`** (`@bizcity/platform/entity/document-screen`) cho loại chứng từ quản lý.

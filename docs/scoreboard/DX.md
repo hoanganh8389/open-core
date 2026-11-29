@@ -2,12 +2,12 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F3-3) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F7-1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **64 %** | origin/main @ 4dde504 |
+| open-core | **67 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -37,8 +37,8 @@
 | TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D2 | D1 | D1 |
 | TP-08 | form tạo / sửa (lỗi dưới ô) | D2 | D1 | D1 |
 | TP-09 | màn chi tiết | D2 | D0 | D0 |
-| TP-10 | hoạt động / ghi chú / @nhắc / tệp | D2 | D0 | D1 |
-| TP-11 | lịch sử phiên bản | D1 | D0 | D1 |
+| TP-10 | hoạt động / ghi chú / @nhắc / tệp | D3 | D0 | D1 |
+| TP-11 | lịch sử phiên bản | D2 | D0 | D1 |
 | TP-12 | đánh số chứng từ | D2 | D0 | D1 |
 | TP-13 | workflow + nút chuyển trạng thái | D3 | D1 | D1 |
 | TP-14 | chuỗi chứng từ | D2 | D0 | D1 |
@@ -107,12 +107,12 @@
 - **open-ketoan** (D0): modal viewFirst; mỗi thực thể tự dựng (HoSoNccPage.tsx)
 
 ### TP-10 hoạt động / ghi chú / @nhắc / tệp
-- **open-core** (D2): packages/platform/src/entity/document-screen.ts core.document.detail / core.document.note + packages/web-shell/src/components.tsx DocumentDetail: khối Hoạt động (tạo / chuyển / ghi chú, ai, lúc nào) + ô ghi chú theo quyền — CHỈ chứng từ; thực thể khác chờ entity_activities (S005-F7-1)
+- **open-core** (D3): packages/platform/src/entity/entity.ts <key>.activities / <key>.note sinh tự động + logActivity trong mọi ghi sinh ra (entity_activities, lõi 0009); web-shell EntityActivities + DocumentDetail — chỉ cần activities: true ở defineScreen / defineDocumentScreen
 - **open-cake** (D0): care/inbox.ts:151 timeline riêng của khách; không có ghi chú / @nhắc
 - **open-ketoan** (D1): ctx.documents.attach + TepDinhKem.tsx (chỉ mua hàng); không có ghi chú / @nhắc
 
 ### TP-11 lịch sử phiên bản
-- **open-core** (D1): documents.saveVersion có nhưng spine chưa tự gọi (NC-008 AUDIT)
+- **open-core** (D2): packages/platform/src/entity/entity.ts — <key>.update ghi data.changed { trường: [trước, sau] } vào entity_activities, màn hiện "Sửa: Chiết khấu % 10 ⇒ 12"; chứng từ có @phiên bản; CHƯA có ảnh chụp phiên bản đầy đủ cho thực thể thường
 - **open-cake** (D0): flex chỉ có type_version
 - **open-ketoan** (D1): ctx.documents.saveVersion — gần như không dùng (asset.service.ts:780)
 
