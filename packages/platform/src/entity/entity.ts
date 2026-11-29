@@ -408,6 +408,8 @@ export function registerField(key: string, name: string, f: ExtField): void {
   if (f.storage === 'extension' && !extOf(key, app).table) throw new Error(`registerField ${key}.${name}: storage 'extension' cần bảng của app — khai extendEntity(${key}, { app: '${app}', table })`);
   if (f.storage === 'meta' && NO_META_KINDS.includes(f.kind)) throw new Error(`registerField ${key}.${name}: SC-ENT-5 — kiểu ${f.kind} không đặt ở meta; dùng storage 'extension' (bảng 1-1 của app)`);
   if (f.kind === 'enum' && !f.values?.length) throw new Error(`registerField ${key}.${name}: enum cần values`);
+  // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+  if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) throw new Error(`registerField ${key}.${name}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
   const x = extOf(key, app);
   if (name in x.fields) throw new Error(`registerField ${key}: "${name}" đã khai`);
   x.fields[name] = f;
@@ -539,11 +541,20 @@ export function extensionActions(key: string, app: string, permissions: { read: 
   const base = `${app}.${ent}-ext`;
   const path = `/api/v1/${app}/${ent}/:id/ext`;
   const Scope = z.object({ orgId: z.string().optional(), branchId: z.string().optional() });
+  // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+  /** Trường nhạy cảm của phần mở rộng (đọc lúc gọi: trường có thể đăng ký sau) ⇒ quyền xem. */
+  const sensitiveOf = (): [string, Permission][] => Object.entries(extFor(key, app, 'extensionActions').x.fields)
+    .filter(([, f]) => f.sensitive).map(([n, f]) => [n, f.sensitive === true ? permissions.write : f.sensitive as Permission]);
   const get = defineAction({
     id: `${base}.get`, title: `Xem phần ${app} của ${key}`, permission: permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }).merge(Scope), output: z.object({ values: z.record(z.object({ value: z.unknown(), source: z.string().nullable() })) }),
     expose: { http: { method: 'GET', path }, mcp: true, ai: 'read' },
-    async handler(ctx, { id, ...at }) { return { values: await entityValues.get(ctx.data.tx, ctx.tenant.id, key, app, id, at) }; },
+    // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) — sensitive: true ⇒ quyền ghi phần mở rộng (permissions.write của extensionActions)
+    async handler(ctx, { id, ...at }) {
+      const values = await entityValues.get(ctx.data.tx, ctx.tenant.id, key, app, id, at);
+      for (const [n, p] of sensitiveOf()) if (values[n] && !ctx.can(p)) values[n] = { ...values[n]!, value: maskValue(values[n]!.value) };
+      return { values };
+    },
   });
   const set = defineAction({
     id: `${base}.set`, title: `Sửa phần ${app} của ${key}`, permission: permissions.write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
@@ -551,6 +562,8 @@ export function extensionActions(key: string, app: string, permissions: { read: 
     output: z.object({ ok: z.boolean() }), expose: { http: { method: 'PUT', path }, mcp: true },
     async handler(ctx, { id, values, scope }) {
       if (scope.type !== 'tenant' && !scope.id) throw Errors.validation('Phạm vi org / branch cần id', { field: 'scope.id' });
+      // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+      for (const [n, p] of sensitiveOf()) if (values[n] !== undefined && !ctx.can(p)) throw Errors.forbidden(`Chưa có quyền ghi ${extFor(key, app, 'extensionActions').x.fields[n]!.label.toLowerCase()} (trường nhạy cảm)`);
       const s: ValueScope = scope.type === 'tenant' ? { type: 'tenant' } : { type: scope.type, id: scope.id! };
       await entityValues.set(ctx.data.tx, ctx.tenant.id, key, app, id, values, ctx.actor.id, s);
       await ctx.events.emit(`${base}.changed`, { id, fields: Object.keys(values), scope: s.type }, { subject: `${key}:${id}` });
