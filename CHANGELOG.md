@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W2-8 phần 2b-1 — phương án khắc phục kế toán rời @bizcity/contracts)
+- 2026-11-29 — <!-- [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 --> **Phá vỡ với app import `SCREENS` từ `@bizcity/contracts`** (màn của open-ketoan) ⇒ `@bizcity/accounting-contracts`. `RemedyRole` mở (vai chung + chuỗi); `REMEDY_ROLE_LABELS` / `ERROR_REMEDY` cùng đối tượng, **rỗng phần kế toán** tới khi gói nội dung gọi **`registerErrorRemedies({ roles, remedies, stopTheLineRole })`**. Gói kế toán đăng ký lúc nạp: 4 phương án sổ (`UNBALANCED_ENTRY`, `PERIOD_LOCKED`, `POSTING_FAILED`, `LEDGER_APPEND_ONLY`), nhãn `accountant` / `chief_accountant`, vai bước dừng ghi sổ `chief_accountant` (lõi riêng: `owner`). open-ketoan (`@ketoan/contracts`) thấy như cũ — ma trận 650 import, thiếu 0, kiểu MỚI 0. Ranh giới **75 → 69**.
+
 ### Thêm (R-MONEY-8 — máy kiểm tĩnh "không tính tiền bằng số thực"; lane T)
 - 2026-11-29 — <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
   - `tools/kiem-tien.mjs`: bắt (1) làm tròn tiền bằng `Math.round / floor / ceil / trunc / toFixed`, (2) hàm chia tiền tự viết khi tệp không dùng `allocate / schedule` chung — **cùng heuristic và cùng mã SC-STD-5** với bộ kiểm của open-ketoan để hai repo báo giống nhau; thêm (3) `parseFloat` trên tiền, (4) ép tiền sang `float8 / real / double precision` trong SQL. Mỗi dòng báo: mã luật · tệp:dòng · dòng mã · cách sửa · trỏ `docs/R-MONEY.md`.
