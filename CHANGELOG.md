@@ -245,6 +245,9 @@
 ### Thêm (FOUNDATION — tuyên ngôn nền tảng, lane I — chỉ tài liệu)
 - 2026-11-29 — <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> **`docs/FOUNDATION.md`**: tuyên ngôn của chủ (Standalone by default. Connected by design.) nguyên văn + §11 đối chiếu với mã @ `fd6436a` và giao FND-01…14 cho lane có sẵn. README đổi đoạn định vị ("AI-ready TypeScript Business Application Framework"); ARCHITECTURE thêm §6 dẫn về tuyên ngôn. Không đổi mã, không đổi canon.
 
+### Thêm (S006-C0 — lớp cache chung: khảo sát + ADR-0007, lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> PHASE-006 · 20 + **ADR-0007 (đề xuất)**: khảo sát 7 bộ đệm rời rạc của lõi (khoá, hạn, cách huỷ); thiết kế `defineCache` ở `@bizcity/platform/cache` — lõi tự ghép site / đơn vị vào khoá, hạn + phiên bản, LRU, chống dồn nạp, số đo theo vùng tên; đường dời từng bộ đệm. FOUNDATION §11: Q-FND-1 / Q-FND-2 đã chốt (FND-05 ⇒ T, FND-11 ⇒ I). Chưa có mã.
+
 ## [0.6.0] — 2026-11-28
 <!-- [2026-11-28 09:36 PM Johnny Chu - Chu Hoàng Anh] S004-W0 — phát hành 0.6.0: gom S003-20 (tìm chứng từ) + S003-4 (defineListAction). Số phiên bản: thêm API, không đổi API đã phát hành 0.5.0. -->
 

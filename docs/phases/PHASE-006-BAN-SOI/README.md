@@ -4,7 +4,7 @@
 
 > **Trạng thái:** ◐ thiết kế **đã chốt** (Q-P6-1…5, 2026-11-29); đang làm S006-I0-3 / I1. <!-- [2026-11-29 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-2…5 (2026-11-29 02:47 PM): "chốt và tiếp" — nhận cả bốn đề xuất --> <!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
 > **Lane:** I (mới, [LANES §9](../LANES.md)). **Giữ chỗ:** [CLAIMS](../CLAIMS.md) · ADR-0006 (đề xuất).
-> **Tài liệu:** [10 · Thiết kế](10-THIET-KE.md) · [CHECKLIST](CHECKLIST.md) · [ADR-0006](../../adr/ADR-0006-ban-soi.md).
+> **Tài liệu:** [10 · Thiết kế](10-THIET-KE.md) · [20 · Lớp cache chung](20-CACHE-CHUNG.md) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> · [CHECKLIST](CHECKLIST.md) · [ADR-0006](../../adr/ADR-0006-ban-soi.md) · [ADR-0007](../../adr/ADR-0007-cache-chung.md).
 > **Nguồn yêu cầu:** bản thiết kế "Open-Core — Business Application Framework" (2026-11-29) §7 và Wave 4 (INS-0…INS-4); [tuyên ngôn](../../FOUNDATION.md) giá trị 10 "Observable by Design", **FND-12**, kịch bản nghiệm thu 6. <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION -->
 
 ## 1. Việc này để làm gì
@@ -98,7 +98,7 @@ Không tệp nào trong ba tệp này nằm trong PR đang mở của lane R hay
 | **I-4** Chứng từ + sự kiện | từ `doc_ref` ra sự kiện, lần giao, lần thử lại | I-2; phần xuyên app chờ S004-W5 của lane T |
 | **I-5** Khối giao diện | thanh Bàn soi trong web-shell | web-shell đã có (#47); chờ lane T mở khe gắn khối |
 | **I-6** Chế độ an toàn cho bản chạy thật | lấy mẫu, hạn giờ, ghi bằng chứng mỗi lần bật, ngân sách đo được | I-2; máy chủ `@bizcity/server` (S004-W3-1 của lane R) cho phần HTTP |
-| **I-7** Khối Cache | gọi, khoá đã che, tỉ lệ trúng, lý do huỷ, thời gian (tuyên ngôn §3) | lớp cache chung của lõi (**FND-11, chưa lane nào giữ** — Q-FND-1) <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> |
+| **I-7** Khối Cache | gọi, khoá đã che, tỉ lệ trúng, lý do huỷ, thời gian (tuyên ngôn §3) | lớp cache chung `defineCache` — **lane I** (Q-FND-1 chốt), [20 · Lớp cache chung](20-CACHE-CHUNG.md) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> |
 
 Việc chi tiết và điều kiện nghiệm thu: [CHECKLIST](CHECKLIST.md).
 

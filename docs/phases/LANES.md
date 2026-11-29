@@ -414,6 +414,7 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 | Tệp | Quyền |
 |---|---|
 | `packages/platform/src/inspect/**` (mới) | lane I là chủ |
+| `packages/platform/src/cache/**` (mới, FND-11, ADR-0007) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | lane I là chủ |
 | `packages/platform/test/inspect*.test.mjs`, `packages/platform/test/inspect/**` (mới) | lane I là chủ |
 | `docs/phases/PHASE-006-BAN-SOI/**`, `docs/adr/ADR-0006-*` | lane I là chủ |
 | `core/tracing.ts` | **chỉ thêm** `LocalSpan`, `addLocalSpanSink` và bộ xử lý rẽ nhánh trong `initTracing`; không đổi `TRACE_ATTRIBUTES`, không đổi hàm đã có |
@@ -450,9 +451,20 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → T | Khi dựng `event_inbox`, `sync_changes`, `sync_cursors`: giữ cột `trace_parent` (hoặc `trace_id`) như `event_outbox` đang có, để Bàn soi nối được lần nhận với lần phát. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> Tuyên ngôn (`docs/FOUNDATION.md` §9, §11.3): ánh xạ FND-01…14 vào luật có sẵn ở `AGENTS.md` (không tự đánh số canon) + mẫu README app, kiểm manifest / phiên bản lõi thật, mẫu PR có "lý do bảng mới", authority, bằng chứng (S005-UC, S005-BX-3). Bảng giao FND ở FOUNDATION §11.2. | mở |
 | 2026-11-29 | I → T | Tuyên ngôn §3, §11.2: nối ref select, `decimal` / `qty` (hiện `money` / `number` dùng `z.coerce.number()` — số thực JS), thang lưu trữ (FND-05) và kịch bản dọc (§8) vào checklist PHASE-005 + Scoreboard DX. Q-FND-2 đề xuất `decimal` / `qty` trước `field.ref`. | mở |
-| 2026-11-29 | I → chủ | Q-FND-1: FND-05 (thang lưu trữ) và FND-11 (lớp cache chung) chưa lane nào giữ. Đề xuất FND-05 ⇒ T, FND-11 ⇒ I (ADR riêng trước khi code). | chờ chủ |
+| 2026-11-29 | I → chủ | Q-FND-1: FND-05 (thang lưu trữ) và FND-11 (lớp cache chung) chưa lane nào giữ. Đề xuất FND-05 ⇒ T, FND-11 ⇒ I (ADR riêng trước khi code). | **chốt 03:26 PM: đồng ý** — FND-05 ⇒ T, FND-11 ⇒ I; Q-FND-2 (`decimal` / `qty` trước `field.ref`) cũng đồng ý |
+| 2026-11-29 | I → R | <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> **Khẩn — PR #59:** `core/security/role-assignments.ts` đặt khoá đệm vai trò chỉ bằng `userId` ⇒ ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A (dùng lại cả ngày). PR sửa 3 chỗ khoá qua `siteScopedKey`, test hỏng-trước-đạt-sau. Lane I không tự merge tệp này. | mở |
+| 2026-11-29 | I → R | Bản phát hành #55 đang xung đột với `main` ở hai khối đầu `CHANGELOG.md` và đầu LANES §8 — **do #54 (lane T) merge**, có ngay sau `7624069`, trước ba PR của lane I (khối của lane I tự gộp sạch). Gỡ theo luật "giữ cả hai". `main` nay có thêm `@bizcity/platform/inspect/*` (#53, #56): gộp `main` vào `release/0.7.0` thì 0.7.0 có Bàn soi, không thì để 0.7.1. | mở |
+| 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 03:45 PM · lane I · merge #49 #53 #56 + S006-C0 (lớp cache chung) + HOTFIX #59
+- PR: #49 @ `d365537`, #53 @ `4d4b1d0`, #56 @ `bb8507b` **đã merge** (chủ: "đồng ý và làm tiếp, merge nhé"). Trước merge: `pnpm test` có CSDL trên kết quả gộp `main` + cả ba nhánh **162 / 162**, `ma-tran --strict` MỚI 0.
+- PR mới: #59 HOTFIX (mở, **chờ R / chủ duyệt**) · nhánh `docs/s006-c0-cache` (ADR-0007 + PHASE-006 · 20).
+- Tệp chung đã chạm: #59 sửa `core/security/role-assignments.ts` (3 chỗ khoá) + CHANGELOG khối "Sửa" · PR tài liệu: FOUNDATION §11.2 / §11.5, LANES §9, CLAIMS, mục lục ADR, CHANGELOG khối riêng.
+- Số đã giữ: **ADR-0007**. Không migration.
+- Lane kia cần biết / cần làm: ba yêu cầu mới ở §9.4 (#59 khẩn; xung đột của #55 do #54; FND-05 ⇒ T).
+- Việc kế tiếp của lane I: chờ Q-C-1…4 ⇒ S006-C1-1 `defineCache`; song song S006-I5-1 mockup thanh Bàn soi.
 
 ### 2026-11-29 03:21 PM · lane I · S006-I2 (đọc ra qua action)
 - PR: nhánh `feat/s006-i2-doc-ra` (mở, chồng #53 ← #49).
