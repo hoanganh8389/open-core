@@ -251,6 +251,9 @@
 ### Sửa (HOTFIX — đệm vai trò bổ sung tách theo site)
 - 2026-11-29 — <!-- [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX --> `core/security/role-assignments.ts`: khoá đệm `extraAuthz` / `forgetRoles` kèm site (`siteScopedKey`, như `session-state.ts`). Trước đây khoá chỉ là `userId`: ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A từ đệm (đường xác thực dùng lại đệm cả ngày khi cùng version). Một site (`SITE_MODE=single`) không bị. Test `role-cache-site.test.mjs` hỏng trước sửa, đạt sau sửa.
 
+### Thêm (S006-C1-1 — lớp cache chung `defineCache`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> **`@bizcity/platform/cache`** (ADR-0007): `defineCache<T>({ name, scope, ttlMs, max })` — lõi tự ghép site (+ đơn vị) vào khoá từ ngữ cảnh yêu cầu (`scope: 'tenant'` thiếu đơn vị ⇒ `CacheScopeError`; `'global'` chỉ cho dữ liệu đọc từ tệp); hạn + phiên bản; LRU có trần; nhiều lời gọi cùng khoá ⇒ nạp một lần; lỗi nạp không vào đệm; `forget` / `forgetScope` / `forgetAll`; `listCaches()` và số đo `bizcity_cache_requests_total{cache,result}`, `bizcity_cache_evictions_total{cache,reason}` (không khoá, không đơn vị). Không phụ thuộc mới, không bảng. Test `cache.test.mjs` 10 / 10.
+
 ## [0.6.0] — 2026-11-28
 <!-- [2026-11-28 09:36 PM Johnny Chu - Chu Hoàng Anh] S004-W0 — phát hành 0.6.0: gom S003-20 (tìm chứng từ) + S003-4 (defineListAction). Số phiên bản: thêm API, không đổi API đã phát hành 0.5.0. -->
 
