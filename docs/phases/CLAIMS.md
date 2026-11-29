@@ -33,6 +33,7 @@
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
 | T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | đã merge (#52) | 2026-11-29 |
+| T | R-MONEY kiểm số thập phân vào / ra + ADR-0009 <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất --> | `contracts/src/decimal.ts` (mới), vector `decimal.vectors.json`, `platform/src/entity/entity.ts` | `feat/tien-chuoi-thap-phan` | PR mở | 2026-11-29 |
 | T | S005-F4-2 che `sensitive` của phần mở rộng <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) --> | `src/entity/entity.ts`, `test/entity-ext-sensitive.test.mjs` | `feat/s005-f4-2-che-mo-rong` | PR mở | 2026-11-29 |
 | T | S005-F4-1 che trường `sensitive` <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) --> | `src/entity/entity.ts`, `test/entity-sensitive.test.mjs` | `feat/s005-f4-che-nhay-cam` | PR mở | 2026-11-29 |
 | T | S005-F7-3 quy tắc thông báo + kênh + chuông <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 --> | `src/core/notify-rules.ts` (mới), migration 0011, `module-sdk/src/index.ts` (thêm xuất), web-shell `NotificationBell` | `feat/s005-f7-3-quy-tac-thong-bao` | PR mở | 2026-11-29 |
@@ -49,6 +50,7 @@
 | R | S005-ML-1…4 Module Lifecycle (theo đặc tả PHASE-005 · 50) | `packages/{server, module-sdk, cli, testing}` | `feat/s005-ml-1-module-sdk` (ML-1) <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — lane R nhận --> | ML-1 đã merge (#50); **ML-2** `feat/s005-ml-2-vong-doi` mở PR <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — lane R -->; ML-3…4 giữ chỗ | 2026-11-29 |
 | R | S005-BX-3 R-CORE-10 "Lõi trước" + chuẩn `bizcity_core_first@1` / SC-STD-4 (bizcity-platform #45) + khối AGENTS / mẫu PR ở open-core, open-cake; bàn giao open-ketoan (R-FLOW) <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 — chủ giao trực tiếp cho lane R --> | `AGENTS.md`, `.github/pull_request_template.md` | `docs/s005-bx3-loi-truoc` | mở PR | 2026-11-29 |
 | R | S004-W1-8…11 xử lý khoảng trống đổi nguồn ([PHASE-004 · 40](PHASE-004-CORE-DOC-LAP/40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | `db/migrate.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/*`, `tools/ma-tran-app.mjs` | W1-10/11/12 `feat/s004-w1-10-lan-chay-ketoan` <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> · #62 (tài liệu) → W1-8/9 `feat/s004-w1-8-migration-mac-dinh` mở PR <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> | đang làm | 2026-11-29 |
+| R | S004-W2-8 phần 2a — vai kế toán rời `@bizcity/contracts` <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> | `contracts/src/enums.ts`, `accounting-contracts/src/index.ts`, `core/authz-ketoan-legacy.ts`, `ketoan-legacy/index.ts` | `feat/s004-w2-8b-vai-ke-toan` | đang làm | 2026-11-29 |
 
 ## Số đã giữ
 
@@ -67,6 +69,7 @@
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
 | ADR | 0008 | T | định danh ổn định qua nhiều nền tảng <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định --> | viết, chấp nhận 2026-11-29 |
+| ADR | 0009 | T | số thập phân trên dây (number / chuỗi) <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất --> | PR mở |
 | ADR | 0005 | T | `@bizcity/web-shell`: React 18.3.1 peer, không bundler <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | viết, chấp nhận 2026-11-29 |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
 | R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |

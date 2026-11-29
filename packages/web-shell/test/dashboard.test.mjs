@@ -51,3 +51,12 @@ test('cardState thuần: lỗi không có gợi ý vẫn có câu Cách sửa m�
   const html = ve({ viec: { error: { message: 'Hỏng' } } });
   assert.ok(the(html, 'viec').html.includes('Cách sửa: bấm Nạp lại'));
 });
+
+// [2026-11-29 10:26 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — SC-UX-1 tự giữ: CSS của dashboard chỉ dùng token, không mã màu cứng
+test('DASHBOARD_CSS: không mã hex / rgb cứng; màu đi qua var(--token)', async () => {
+  const { DASHBOARD_CSS } = await import('../dist/dashboard-css.js');
+  assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(DASHBOARD_CSS), false, 'không mã hex');
+  assert.equal(/\brgba?\(/.test(DASHBOARD_CSS), false, 'không rgb()');
+  assert.match(DASHBOARD_CSS, /var\(--primary\)/);
+  assert.match(DASHBOARD_CSS, /\.bz-footer/);
+});

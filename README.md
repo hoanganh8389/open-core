@@ -4,7 +4,7 @@
 
 <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
 
-> Repo `open-core` · gói `@bizcity/*` · **by BizCity**. Chuẩn tên gọi: [docs/BRAND.md](docs/BRAND.md).
+> Repo `open-silk` (trước 29/11/2026 là `open-core`; link cũ tự chuyển hướng) · gói `@bizcity/*` · **by BizCity**. Chuẩn tên gọi: [docs/BRAND.md](docs/BRAND.md).
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
 
@@ -129,7 +129,7 @@ Chi tiết từng lớp, luật của nhân và mục lục hợp đồng: [docs
 | open-hrm · open-mrp · open-wms · open-dashboard | nhân sự · sản xuất · kho · bảng điều hành | kế hoạch — chưa có repo |
 | **App của bạn** | — | [bắt đầu ở đây](#cài) |
 
-Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **Open Silk** (repo `open-core`, repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
+Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **Open Silk** (repo `open-silk`, repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
 ## Sứ mệnh và thước đo
 
@@ -172,7 +172,7 @@ Số đo hiện tại, cột mốc và lộ trình: [docs/ROADMAP.md](docs/ROADM
 | Vai | Repo | Giữ |
 |---|---|---|
 | open-platform (luật) | [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) | chuẩn `BIZCITY-*`, schema hợp đồng nền, bộ kiểm |
-| **Open Silk (lõi)** | **repo này** (`open-core`) | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
+| **Open Silk (lõi)** | **repo này** (`open-silk`) | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
 | open-setup (cấp instance) | [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) | registry Workspace × app, ghi `core_version` |
 
 Luật cấp hệ: [canon open-hub §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md).

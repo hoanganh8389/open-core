@@ -86,5 +86,5 @@ Một câu: **Hàng chục repo độc lập, một luồng dữ liệu thống 
 - **Chưa làm, cần chủ quyết:**
   - đăng ký nhãn hiệu "Open Silk" và thêm vào `TRADEMARK.md`;
   - logo bản SVG + bản nền tối; dùng `--brand` trong mockup (khi chụp lại ảnh) và thêm token ở ui-kit của open-cake;
-  - đổi tên repo / gói npm (lộ trình riêng, xem §1);
+  - đổi tên gói npm (lộ trình riêng, xem §1); tên repo đã đổi sang `open-silk`;
   - Mockup `docs/ui/mockup-src/web-shell.html` và ảnh chụp còn chữ "open-core": đổi cùng lúc chụp lại ảnh.

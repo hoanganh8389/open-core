@@ -45,7 +45,7 @@
 | S006-C2-3…4 | Dời bóng quyền + phân hệ tắt (lane R), khai báo thư viện + workflow (thứ tự 20 §4) | I viết · chủ tệp duyệt | — | ☐ |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
 | S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☑ <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> `INSPECTOR=sampled` + action ghi `core.inspect.sample` (cổng Vận hành, ≤ 20 %, 1 … 60 phút, bằng chứng mỗi lần bật / tắt); quyết theo `traceId`; không câu, không nơi gọi. `inspect-sampled.test.mjs` 4 / 4; ADR-0006 §5 |
-| S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ◐ <!-- [2026-11-29 10:19 PM Johnny Chu - Chu Hoàng Anh] S006-I1-4 --> **Đề xuất đổi cách:** không đặt ngưỡng THỜI GIAN trong `pnpm test` — nhiễu giữa hai vòng cùng chế độ ≈ 2 ms (lớn hơn chênh lệch cần bắt). Giữ phần chặn **xác định** đã có (trần trace / câu / đệm, `sampled` không cờ ⇒ 0 trace) và chạy `do-moc.mjs` mỗi lần phát hành, ghi vào bảng; chờ chủ duyệt |
+| S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☑ <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] S006-I6-2 — chủ: "đồng ý cách đó" --> **Không** ngưỡng thời gian trong `pnpm test` (nhiễu ≈ 2 ms ⇒ chập chờn). Chặn xác định đã có: trần trace / câu / đệm (`inspect.test.mjs` "trần bộ đệm"), `sampled` không cờ ⇒ 0 trace (`inspect-sampled.test.mjs`). Mỗi lần phát hành chạy `do-moc.mjs` và dán bảng (yêu cầu lane R thêm vào quy trình phát hành, LANES §9.4) |
 | S006-I6-3 | Span yêu cầu HTTP ở máy chủ lõi (hiện `startServerSpan` do app gọi) | **R** | S004-W3-1 | ⛔ chờ `@bizcity/server` |
 
 ## Cổng trước khi merge (mọi PR có mã của lane I)

@@ -113,30 +113,5 @@ export type TaxDirection = (typeof TAX_DIRECTION)[keyof typeof TAX_DIRECTION];
 export const NORMAL_SIDE = { DEBIT: 'debit', CREDIT: 'credit', BOTH: 'both' } as const;
 export type NormalSide = (typeof NORMAL_SIDE)[keyof typeof NORMAL_SIDE];
 
-/** Vai trò người dùng. Quyền chi tiết theo vai trò nằm ở API (core/auth). */
-export const ROLES = {
-  OWNER: 'owner',
-  CHIEF_ACCOUNTANT: 'chief_accountant',
-  ACCOUNTANT: 'accountant',
-  VIEWER: 'viewer',
-  // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: vai trò developer (Q019-1 = b) = chỉ xem + Bàn điều tra (devtools:read).
-  /** Nhà phát triển: chỉ xem như viewer + Bàn điều tra (devtools:read). Không ghi chứng từ (PHASE-019 Q019-1). */
-  DEVELOPER: 'developer',
-  // [2026-11-02 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W4: vai trò auditor (Q022-1) = chỉ xem + Bàn đánh giá (review:read).
-  /** Kiểm soát / ban kiểm soát: chỉ xem như viewer + Bàn đánh giá (review:read). Không ghi, không cấu hình. */
-  AUDITOR: 'auditor',
-  // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên): không quyền đọc toàn đơn vị; quyền nghiệp vụ chỉ đến từ lần gán tại chi nhánh / kho (chờ chủ dự án chốt, migration 0149)
-  /** Nhân viên (thu ngân, bán hàng, thủ kho cửa hàng): chỉ xem danh mục. Mọi quyền nghiệp vụ do vai trò gán TẠI chi nhánh / kho (bật `bizcity.authz.branch_scope`). */
-  STAFF: 'staff',
-} as const;
-export type Role = (typeof ROLES)[keyof typeof ROLES];
-
-export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Chủ sở hữu',
-  chief_accountant: 'Kế toán trưởng',
-  accountant: 'Kế toán',
-  viewer: 'Chỉ xem',
-  developer: 'Nhà phát triển',
-  auditor: 'Kiểm soát (ban kiểm soát)',
-  staff: 'Nhân viên (theo chi nhánh)', // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — nhãn vai trò staff
-};
+// [2026-11-29 10:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a — ROLES / Role / ROLE_LABELS (vai của open-ketoan: kế toán trưởng, kế toán, …) dời sang @bizcity/accounting-contracts (vai-ke-toan.ts).
+//   Lõi dùng vai theo sổ đăng ký lúc chạy (core/roles.ts, Role = string; R-VAI). open-ketoan import từ @ketoan/contracts — không đổi dòng nào.
