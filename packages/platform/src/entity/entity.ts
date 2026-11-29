@@ -131,6 +131,7 @@ export function defineEntity(input: EntityInput): EntityDef {
   if (bad.length) throw new Error(`defineEntity ${input.key}: ${bad.join('; ')}`);
 
   const [mod, ent] = input.key.split('.') as [string, string];
+  const owner = mod; // app chủ của thực thể: validator của app này chạy trong ghi sinh ra (S005-F1-2)
   const path = input.path ?? `/api/v1/${mod}/${ent}`;
   const table = input.storage.table;
   const archive = input.lifecycle === 'archive';
@@ -196,6 +197,7 @@ export function defineEntity(input: EntityInput): EntityDef {
       input: create, output, expose: { http: { method: 'POST', path }, mcp: true },
       async handler(ctx, v) {
         await assertUnique(ctx.data.tx, ctx.tenant.id, v);
+        await runValidators(input.key, owner, v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
         const r = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
         await changed(ctx, String(r.id), 'create');
         return toOut(r);
@@ -204,12 +206,14 @@ export function defineEntity(input: EntityInput): EntityDef {
     actions.update = defineAction({
       id: `${input.key}.update`, title: `Sửa ${input.label.toLowerCase()}`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
       input: patch, output, expose: { http: { method: 'PATCH', path: `${path}/:id` }, mcp: true },
-      async handler(ctx, input) {
-        const { id: rawId, ...v } = input as Record<string, unknown>;
+      // [2026-11-29 01:30 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — sửa: tham số tên `body` (trước là `input`, đè biến khai báo ⇒ câu báo in "undefined")
+      async handler(ctx, body) {
+        const { id: rawId, ...v } = body as Record<string, unknown>;
         const id = String(rawId);
         const cur = await findById(ctx.data.tx, ctx.tenant.id, id);
         if (archive && cur.archived_at) throw Errors.conflict(`${input.label} đã lưu trữ: khôi phục trước khi sửa`);
         await assertUnique(ctx.data.tx, ctx.tenant.id, v, id);
+        await runValidators(input.key, owner, { ...toOut(cur), ...v }, { tenantId: ctx.tenant.id, op: 'update', tx: ctx.data.tx });
         const r = await any(ctx.data.tx).updateTable(table).set({ ...v, updated_at: sql`now()` }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id)
           .returning(COLS).executeTakeFirstOrThrow();
         await changed(ctx, id, 'update');
@@ -254,7 +258,11 @@ export function defineEntity(input: EntityInput): EntityDef {
           const dup = names.find((n) => F[n]!.unique && (seen[n] ??= new Set()).has(p.data[n]));
           if (dup) { errors.push({ row: r + 1, field: dup, message: `${F[dup]!.label} ${String(p.data[dup])} lặp trong tệp` }); continue; }
           for (const n of names) if (F[n]!.unique) seen[n]!.add(p.data[n]);
-          try { await assertUnique(ctx.data.tx, ctx.tenant.id, p.data); good.push(p.data); } catch (e) {
+          try {
+            await assertUnique(ctx.data.tx, ctx.tenant.id, p.data);
+            await runValidators(input.key, owner, p.data, { tenantId: ctx.tenant.id, op: 'import', tx: ctx.data.tx });
+            good.push(p.data);
+          } catch (e) {
             errors.push({ row: r + 1, field: String((e as { details?: { field?: string } }).details?.field ?? ''), message: (e as Error).message });
           }
         }
@@ -275,15 +283,121 @@ export function defineEntity(input: EntityInput): EntityDef {
 export const listEntities = (): EntityDef[] => [...registry.values()];
 export const getEntity = (key: string): EntityDef | undefined => registry.get(key);
 /** Chỉ cho test: xoá registry. */
-export const resetEntities = (): void => { registry.clear(); };
+export const resetEntities = (): void => { registry.clear(); extensions.clear(); validators.clear(); };
 
-/** Metadata một thực thể cho web-shell / MCP / agent (không có SQL, không có bảng). */
-export function entityMeta(def: EntityDef) {
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-11-29 01:30 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể của người khác (PHASE-005 · 30, ADR-0002 Domain Extensions):
+//   extendEntity / registerField / registerRelation / registerValidator. App B KHÔNG đổi được trường của chủ (SC-ENT-3); khoá có tiền tố app
+//   (`cake.trade_name`); tiền / số lượng không đặt ở meta (SC-ENT-5). Validator của app chỉ chạy cho ghi của app đó: ghi sinh ra của chủ
+//   chỉ chạy validator của chủ. Lưu / đọc GIÁ TRỊ trường mở rộng (`meta` = entity_meta, `extension` = bảng 1-1 của app) là S005-F1-3.
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export type ExtStorage = 'meta' | 'extension';
+export interface ExtField extends FieldDef { storage: ExtStorage }
+export interface Relation { to: string; kind: 'one' | 'many'; via: string; label?: string }
+export interface ValidatorCtx { tenantId: string; op: 'create' | 'update' | 'import'; tx: unknown }
+/** Trả câu lỗi (hoặc { field, message }) khi không đạt; không trả gì khi đạt. */
+export type ValidatorFn = (values: Record<string, unknown>, ctx: ValidatorCtx) => void | string | { field?: string; message: string } | Promise<void | string | { field?: string; message: string }>;
+export interface ValidatorDef { app: string; id: string; on?: readonly ValidatorCtx['op'][]; check: ValidatorFn }
+export interface Extension { app: string; fields: Record<string, ExtField>; relations: Record<string, Relation> }
+
+const extensions = new Map<string, Map<string, Extension>>(); // entity key → app → phần mở rộng
+const validators = new Map<string, ValidatorDef[]>();
+const APP_RE = /^[a-z][a-z0-9-]{0,30}$/;
+const NO_META_KINDS: readonly FieldKind[] = ['money'];
+
+function mustEntity(key: string, who: string): EntityDef {
+  const e = registry.get(key);
+  if (!e) throw new Error(`${who}: thực thể ${key} chưa khai — module chủ phải nạp trước (defineEntity)`);
+  return e;
+}
+function extOf(key: string, app: string): Extension {
+  const byApp = extensions.get(key) ?? new Map<string, Extension>();
+  extensions.set(key, byApp);
+  let x = byApp.get(app);
+  if (!x) { x = { app, fields: {}, relations: {} }; byApp.set(app, x); }
+  return x;
+}
+/** Tên mở rộng phải là `<app>.<cột>`; trả phần cột. */
+function extName(key: string, app: string, name: string, who: string): string {
+  const [pre, col, ...rest] = name.split('.');
+  if (pre !== app || !col || rest.length || !COL_RE.test(col)) throw new Error(`${who} ${key}: SC-ENT-3 — tên "${name}" phải dạng ${app}.<cột>`);
+  return col;
+}
+
+/** Thêm trường / quan hệ / validator của app `app` vào thực thể `key` của chủ khác. Gói ba thao tác dưới đây. */
+export function extendEntity(key: string, x: { app: string; fields?: Record<string, ExtField>; relations?: Record<string, Relation>; validators?: Omit<ValidatorDef, 'app'>[] }): Extension {
+  const e = mustEntity(key, 'extendEntity');
+  const owner = key.split('.')[0]!;
+  if (!APP_RE.test(x.app)) throw new Error(`extendEntity ${key}: app "${x.app}" không hợp lệ`);
+  if (x.app === owner) throw new Error(`extendEntity ${key}: ${owner} là chủ — khai trường trong defineEntity, không mở rộng chính mình`);
+  for (const n of [...Object.keys(x.fields ?? {}), ...Object.keys(x.relations ?? {})]) extName(key, x.app, n, 'extendEntity');
+  for (const [n, f] of Object.entries(x.fields ?? {})) registerField(key, n, f);
+  for (const [n, r] of Object.entries(x.relations ?? {})) registerRelation(key, n, r);
+  for (const v of x.validators ?? []) registerValidator(key, { ...v, app: x.app });
+  void e;
+  return extOf(key, x.app);
+}
+
+export function registerField(key: string, name: string, f: ExtField): void {
+  const e = mustEntity(key, 'registerField');
+  const app = name.split('.')[0]!;
+  if (app === key.split('.')[0]) throw new Error(`registerField ${key}: chủ khai trường trong defineEntity`);
+  extName(key, app, name, 'registerField');
+  if (name in e.fields) throw new Error(`registerField ${key}: SC-ENT-3 — "${name}" trùng trường của chủ`);
+  if (f.storage !== 'meta' && f.storage !== 'extension') throw new Error(`registerField ${key}.${name}: storage phải là 'meta' hoặc 'extension'`);
+  if (f.storage === 'meta' && NO_META_KINDS.includes(f.kind)) throw new Error(`registerField ${key}.${name}: SC-ENT-5 — kiểu ${f.kind} không đặt ở meta; dùng storage 'extension' (bảng 1-1 của app)`);
+  if (f.kind === 'enum' && !f.values?.length) throw new Error(`registerField ${key}.${name}: enum cần values`);
+  const x = extOf(key, app);
+  if (name in x.fields) throw new Error(`registerField ${key}: "${name}" đã khai`);
+  x.fields[name] = f;
+}
+
+export function registerRelation(key: string, name: string, r: Relation): void {
+  mustEntity(key, 'registerRelation');
+  const app = name.split('.')[0]!;
+  extName(key, app, name, 'registerRelation');
+  if (!KEY_RE.test(r.to)) throw new Error(`registerRelation ${key}.${name}: to "${r.to}" phải dạng <module>.<thực-thể>`);
+  if (r.kind !== 'one' && r.kind !== 'many') throw new Error(`registerRelation ${key}.${name}: kind 'one' | 'many'`);
+  const x = extOf(key, app);
+  if (name in x.relations) throw new Error(`registerRelation ${key}: "${name}" đã khai`);
+  x.relations[name] = r;
+}
+
+export function registerValidator(key: string, v: ValidatorDef): void {
+  mustEntity(key, 'registerValidator');
+  if (!APP_RE.test(v.app) || !v.id.startsWith(`${v.app}.`)) throw new Error(`registerValidator ${key}: id "${v.id}" phải bắt đầu "${v.app}."`);
+  const list = validators.get(key) ?? [];
+  if (list.some((x) => x.id === v.id)) throw new Error(`registerValidator ${key}: "${v.id}" đã khai`);
+  validators.set(key, [...list, v]);
+}
+
+/** Chạy validator của app `app` cho thực thể `key` ở thao tác `ctx.op`; không đạt ⇒ VALIDATION_ERROR có `field`. */
+export async function runValidators(key: string, app: string, values: Record<string, unknown>, ctx: ValidatorCtx): Promise<void> {
+  for (const v of validators.get(key) ?? []) {
+    if (v.app !== app || (v.on && !v.on.includes(ctx.op))) continue;
+    const r = await v.check(values, ctx);
+    if (!r) continue;
+    const { field, message } = typeof r === 'string' ? { field: undefined, message: r } : r;
+    throw Errors.validation(message, { field: field ?? '', validator: v.id });
+  }
+}
+
+export const entityExtensions = (key: string): Extension[] => [...(extensions.get(key)?.values() ?? [])];
+
+/** Metadata một thực thể cho web-shell / MCP / agent (không có SQL, không có bảng). `app` ⇒ chỉ phần mở rộng của app đó. */
+export function entityMeta(def: EntityDef, app?: string) {
+  const fieldMeta = (name: string, f: FieldDef) => ({
+    name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined, ...(f.values ? { values: f.values } : {}),
+    ...(f.unique ? { unique: true } : {}), search: !!f.search, list: f.list !== false, ...(f.max !== undefined ? { max: f.max } : {}),
+  });
+  const exts = entityExtensions(def.key).filter((x) => app === undefined || x.app === app);
   return {
     key: def.key, label: def.label, class: def.class, lifecycle: def.lifecycle ?? null,
-    fields: Object.entries(def.fields).map(([name, f]) => ({
-      name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined, ...(f.values ? { values: f.values } : {}),
-      ...(f.unique ? { unique: true } : {}), search: !!f.search, list: f.list !== false, ...(f.max !== undefined ? { max: f.max } : {}),
+    fields: Object.entries(def.fields).map(([name, f]) => fieldMeta(name, f)),
+    extensions: exts.map((x) => ({
+      app: x.app,
+      fields: Object.entries(x.fields).map(([name, f]) => ({ ...fieldMeta(name, f), storage: f.storage })),
+      relations: Object.entries(x.relations).map(([name, r]) => ({ name, ...r })),
     })),
     actions: Object.fromEntries(Object.entries(def.actions).map(([verb, a]) => [verb, a!.id])),
     permissions: def.permissions,
@@ -294,5 +408,5 @@ export function entityMeta(def: EntityDef) {
 export const entitiesMetaAction = defineAction({
   id: 'core.meta.entities', title: 'Danh mục thực thể', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: z.object({ entities: z.array(z.record(z.unknown())) }), expose: { http: { method: 'GET', path: '/api/v1/meta/entities' }, mcp: true, ai: 'read' },
-  async handler(ctx) { return { entities: listEntities().filter((e) => ctx.can(e.permissions.read)).map(entityMeta) }; },
+  async handler(ctx) { return { entities: listEntities().filter((e) => ctx.can(e.permissions.read)).map((e) => entityMeta(e)) }; },
 });

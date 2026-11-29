@@ -2,6 +2,20 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F1-2 — mở rộng thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> `extendEntity(key, { app, fields, relations, validators })`, `registerField`, `registerRelation`, `registerValidator`, `runValidators`, `entityExtensions`; `entityMeta(def, app?)` có thêm `extensions` (trường + `storage` + quan hệ), lọc theo app.
+  - **SC-ENT-3:**
+    - app khác không đổi / trùng được trường của chủ;
+    - tên mở rộng phải là `<app>.<cột>`, đúng app đang khai;
+    - chủ không tự mở rộng chính mình.
+  - **SC-ENT-5:** `money` không đặt ở `meta`.
+  - **Validator:**
+    - validator của **chủ** chạy thật trong `<key>.create` / `.update` (trên giá trị sau khi gộp) / `.import` (lỗi theo dòng + trường);
+    - validator của app khác **không** chặn ghi của chủ.
+  - **Sửa:** câu báo sửa bản đã lưu trữ nêu đúng tên thực thể (trước in `undefined`).
+  - Test `entity-extend.test.mjs` 4 ca.
+  - **Chưa có:** lưu / đọc giá trị trường mở rộng (`entity_meta`, bảng `extension`) — S005-F1-3.
+
 ### Thêm (tài liệu — ba lớp danh mục, ADR-0002, lane T)
 - 2026-11-29 — <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 --> **PHASE-005 · 35** + **ADR-0002** (chủ chốt): phân biệt ba lớp.
   - **Master Data Engine** — bắt buộc: định danh, phiên bản, chủ dữ liệu, kiểm, ánh xạ.
