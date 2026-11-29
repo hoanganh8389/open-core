@@ -12,7 +12,7 @@
 | S005-F0-2 | module mẫu `golden` (nhóm khách + phiếu yêu cầu) viết **bằng API hiện có** ⇒ số dòng / tệp mốc thật | T | — | ☑ 177 dòng / 3 tệp máy chủ; `golden.test.mjs` 3 / 3 trên Postgres |
 | **F1** | **Entity Registry** | | | |
 | S005-F1-1 | `@bizcity/platform/entity`: `defineEntity`, `field.*`, sáu lớp, registry trong bộ nhớ, `GET /api/v1/meta/entities` <!-- [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry bản đầu --> | T | — | ☑ `src/entity/entity.ts`; `entity.test.mjs` 5 / 5; golden Nhóm khách 112 ⇒ 13 dòng |
-| S005-F1-2 | `extendEntity` / `registerField` / `registerRelation` / `registerValidator` + SC-ENT-3 | T | — | ☐ |
+| S005-F1-2 | `extendEntity` / `registerField` / `registerRelation` / `registerValidator` + SC-ENT-3 <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> | T | — | ◐ khai báo + SC-ENT-3 / SC-ENT-5 + validator của chủ chạy thật trong thêm / sửa / nhập + metadata theo app (`entity-extend.test.mjs` 4 / 4); **đọc / ghi giá trị trường mở rộng chờ F1-3** |
 | S005-F1-3 | `entity_meta` + `records` ở lõi (lõi hoá 0103 của open-cake), `storage: 'meta' / 'extension'` | T | S003-2 | ☐ |
 | S005-F1-4 | sinh zod / JSON Schema / `ListDef` / import mapping từ registry; `defineListAction` nhận `ListDef` sinh ra | T | S003-4 | ◐ zod, ListDef, ghép cột nhập: có; JSON Schema: chưa |
 | **F2** | **API đọc + cổng ghi** | | | |

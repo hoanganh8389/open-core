@@ -198,6 +198,17 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
+- PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
+- Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).
+- Sửa lỗi của #40: câu báo "đã lưu trữ" ở `<key>.update` in `undefined` (tham số handler đè tên biến khai báo); có test bắt câu báo.
+- Lane kia cần biết:
+  - PR #39 (`docs/s005-bx3-loi-truoc`) nhận S005-BX-3, vốn giao lane T ở LANES / CLAIMS. Lane T **không** làm trùng; khi #39 merge, ghi lại CLAIMS cho đúng người làm.
+  - PR #36 (cổng `MASTERDATA`) và `entity_links` / `extendEntity` vẫn là hai thứ khác nhau (LANES §3).
+- Việc kế tiếp của lane T: S005-F1-3 — `entity_meta` ở lõi để lưu / đọc giá trị trường mở rộng.
+  - Cần migration (giữ số 0008 ở CLAIMS trước khi viết).
+  - Phải tương thích bảng `entity_meta` đã có ở open-cake 0103: bàn giao cho open-cake.
+
 ### 2026-11-29 01:17 AM · lane T · S005-F1 Entity Registry bản đầu
 - PR: `feat/s005-f1-entity` (mở). #37 (F0) đã merge @ `30a1039`.
 - Tệp chung đã chạm: không. Đường con mới `packages/platform/src/entity/` (lane T); CHANGELOG khối riêng; CLAIMS; `docs/scoreboard/dx.json` / `DX.md` (của lane T).
