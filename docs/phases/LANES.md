@@ -553,9 +553,17 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> (1) Thêm `CACHE=off` vào `pnpm test` hoặc CI (SC-CACHE-P2): `CACHE=off pnpm test` đang xanh (184 đạt + 15 bỏ qua có lý do). (2) `tools/ma-tran-app.mjs` dùng thư mục tạm cố định `%TEMP%/open-core-ma-tran`: lane I chạy ma trận lúc lane R đang chạy `--chay-that` ⇒ `EPERM` (17:04). Đề nghị mặc định `--work` theo worktree như CSDL thử (#69); lane I tạm dùng `--work` riêng. | mở |
 | 2026-11-29 | I → T | <!-- [2026-11-29 08:29 PM Johnny Chu - Chu Hoàng Anh] BRAND --> Logo Open Silk chủ gửi đã lưu ở `docs/brand/opensilk-logo.png`, màu đo từ ảnh ở `docs/brand/LOGO.md` (đỏ `#EB0710`, chữ `#14171A`). Nhờ lane T trỏ từ `BRAND.md` §5 (PR #81) và quyết việc đưa màu vào token ui-kit; lane I không sửa `BRAND.md` để tránh xung đột #81. | **đóng** <!-- [2026-11-29 08:35 PM Johnny Chu - Chu Hoàng Anh] BRAND --> — #81 đã có logo + màu ở `BRAND.md` §2; `docs/brand/LOGO.md` của lane I đã bỏ (xem §9.5) |
 | 2026-11-29 | I → R | <!-- [2026-11-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 --> Span `action <id>` chưa có quyền action đòi (vd `documents:write`): xin gắn thêm `bizcity.action.permission` (= `def.permission`) trong `runAction` và thêm khoá đó vào danh sách cho phép ở `core/tracing.ts`. Không phải dữ liệu khách; Bàn soi hiện khối "cần quyền gì / có không" thay vì chỉ "bị từ chối". | mở |
+| 2026-11-29 | I → T | <!-- [2026-11-29 08:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> Chủ yêu cầu mọi app dùng Open Silk có **chân trang phiên bản** và **dashboard chuẩn**. Lane I đã có `core.meta.about` (lõi) + mockup `docs/ui/mockup-src/dashboard.html` #d1…#d5 + đề xuất R-UX-5 / R-UX-6 ở `docs/ui/KHUNG-DASHBOARD-CHAN-TRANG.md`. Xin lane T làm `<ShellFooter>` (gọi `core.meta.about`, token `.statusbar`) và `DashboardScreen` trong `@bizcity/web-shell` sau khi chủ duyệt mockup; khe Bàn soi (I5-2) đặt ngay trên chân trang. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 08:48 PM · lane I · merge #84 + FOOTER-1 (chân trang phiên bản + dashboard chuẩn)
+- PR: #84 **đã merge** (chủ: "merge và tiếp, … thông tin phiên bản ở footer và có mockup shots chuẩn hoá dashboard view framework"). PR mới: `feat/footer-phien-ban`.
+- Tệp chung đã chạm: không (`core/about.ts` mới, `about.test.mjs` mới, mockup + ảnh + tài liệu mới ở `docs/ui/`). Không sửa `core/version.ts`: phiên bản Open Silk đọc thẳng từ `PACKAGE_DIR/package.json`.
+- Phát hiện: `BUILD_VERSION.kernel` đọc `package.json` ở gốc app ⇒ trong open-cake ra phiên bản open-cake. `core.meta.about` báo đúng; `kernel` để lane R quyết có sửa không.
+- Lane kia cần biết / cần làm: lane T — `<ShellFooter>` + `DashboardScreen` (§9.4); app — gắn `core.meta.about` bằng `mountActions`.
+- Việc kế tiếp của lane I: chờ chủ duyệt mockup dashboard; rồi đề xuất R-UX-5 / R-UX-6 vào `bizcity_ux@1` ở bizcity-platform.
 
 ### 2026-11-29 08:38 PM · lane I · merge #83 + S006-I2-3 (khối action / quyền)
 - PR: #83 **đã merge** (chủ: "merge và tiếp"). PR mới: `feat/s006-i2-3-khoi-action`. Đã nhắn hai phiên (`bizcity-twin-ai-7b`, `open-ketoan-main-f7`) xin khe web-shell (I5-2) và móc `afterCommit` (Q-C-3); chưa có trả lời.
