@@ -5,6 +5,18 @@
 ### Đổi (S004-W2-8 phần 1 — gói @bizcity/accounting-contracts; contracts giữ cơ chế)
 - 2026-11-29 — <!-- [2026-11-29 02:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Gói mới `@bizcity/accounting-contracts`** (Q-P4-6 / 7 / 8 chốt): `vouchers`, `invoices`, `costing-formula`, `intake-findings`, `print-profile`, `print-templates`, `quy-tac/*`, nội dung luật nhắc danh mục (`BASE_HINTS`, `CATALOG_HINT_EXAMPLES_VN`), căn cứ VN (`LEGAL_BASES`, `FINDING_BASIS`, `BasisKey`) — **xuất lại toàn bộ `@bizcity/contracts`**, tự đăng ký nội dung khi được nạp. **`@bizcity/contracts`**: `CATALOG_HINTS`, `CATALOG_HINT_EXAMPLES`, `FINDINGS_LIBRARY` là sổ (cùng đối tượng) điền bằng **`registerFindingsData({ hints, hintExamples, intake, bases, basis })`**; `basisOf` giữ chữ ký (khoá kiểu `string`); chỉ lõi ⇒ còn thư viện `LIB-*` + căn cứ NOI-BO. **Phá vỡ với app import trực tiếp từ `@bizcity/contracts`:** `INTAKE_CATALOG`, `LEGAL_BASES`, `FINDING_BASIS`, `BasisKey`, `QT_*`, khuôn chứng từ / hoá đơn / mẫu in ⇒ import từ `@bizcity/accounting-contracts` (open-cake: 0 chỗ; open-ketoan: alias `@ketoan/contracts`). `dong-goi.mjs` đóng thêm tgz gói kế toán. Mốc trước tách trùng đúng (`test/accounting-contracts.test.mjs`). Sổ ranh giới 88 → 78.
 
+### Thêm (S005-F7-1 — hoạt động trên mọi thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 -->
+  - **Migration lõi 0009 `entity_activities`:** chỉ thêm (trigger), RLS. Kế toán: "chờ".
+  - **`logActivity` / `listActivities`:** mọi ghi sinh ra từ `defineEntity` tự ghi.
+    - tạo, lưu trữ, khôi phục, nhập (`source: import`);
+    - sửa **chỉ khi có trường đổi**, kèm `changed: { trường: [trước, sau] }`.
+  - **Mỗi thực thể có thêm `<key>.activities` và `<key>.note`** (quyền ghi, hoặc quyền đọc nếu thực thể không có quyền ghi). Lớp `master` cũng có ghi chú, vì ghi chú không đổi dữ liệu thực thể.
+  - **Metadata màn chi tiết** có `activityList` + `note`; `note` bị bỏ khi thiếu quyền.
+  - **web-shell `EntityActivities`** thay khung trống: "Sửa: Chiết khấu % 10 ⇒ 12", ghi chú, nhập từ tệp, ô ghi chú theo quyền.
+  - Test `entity-activities.test.mjs` 4 ca, `web-shell.test.mjs` thêm 1 ca.
+  - **Scoreboard DX:** TP-10 ⇒ D3, TP-11 ⇒ D2.
+
 ### Thêm (S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow; lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow -->
   - **`defineDocumentScreen({ type, columns?, filters?, create?, activities?, menu? })`** (`@bizcity/platform/entity/document-screen`) cho loại chứng từ quản lý.

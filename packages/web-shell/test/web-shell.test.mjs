@@ -122,3 +122,22 @@ test('DocumentDetail: số, nhãn trạng thái, phiên bản, nút workflow, Th
   assert.equal(ro.includes('Duyệt</button>'), false, 'không quyền ⇒ không nút');
   assert.match(html(h(W.ScreenRenderer, { meta, call, route: { view: 'detail', id: data.header.docRef }, onRoute() {} })), /Đang tải/);
 });
+
+// [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động trên màn chi tiết thực thể: dòng sửa ghi trường đổi theo nhãn, ghi chú, nhập từ tệp; ô ghi chú theo quyền.
+test('DetailScreen + EntityActivities: tạo, sửa (nhãn trường, trước ⇒ sau), ghi chú, nhập; ô ghi chú chỉ khi có quyền', async () => {
+  const g = await import('../../platform/test/golden/man-hinh.mjs');
+  const full = screenMeta(g.NhomKhachScreen, () => true);
+  const ro = screenMeta(g.NhomKhachScreen, (p) => p === 'documents:read');
+  const row = { id: '1', code: 'VIP', name: 'Khách VIP', discount: 12, note: '', archived: false };
+  const acts = [
+    { kind: 'create', body: '', data: {}, actor: 'user:1', at: '2026-11-29T02:00:00Z' },
+    { kind: 'update', body: '', data: { changed: { discount: [10, 12] } }, actor: 'user:1', at: '2026-11-29T03:00:00Z' },
+    { kind: 'note', body: 'Áp cho khách mua dưới 5 triệu', data: {}, actor: 'user:2', at: '2026-11-29T04:00:00Z' },
+  ];
+  const txt = (el) => html(el).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '');
+  const t = txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts }));
+  for (const s of ['Hoạt động', 'Sửa: Chiết khấu % 10 ⇒ 12', 'Ghi chú: Áp cho khách mua dưới 5 triệu', 'Tạo', 'user:2 · 2026-11-29 04:00']) assert.ok(t.includes(s), s);
+  assert.match(html(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts })), /Viết ghi chú/);
+  assert.equal(html(h(W.DetailScreen, { meta: ro, call, id: '1', initial: row, initialActivities: acts })).includes('Viết ghi chú'), false);
+  assert.match(txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: [] })), /Chưa có hoạt động/);
+});
