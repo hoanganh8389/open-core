@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
+  - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
+  - **Sửa:** hàm `csvCell` (xuất ở `core/list.ts`): ô **văn bản** mở đầu `=` `+` `-` `@` tab CR được thêm dấu `'` phía trước; số và boolean giữ nguyên (số âm vẫn là số). Cả nhãn cột cũng qua hàm này. JSON / NDJSON không đổi.
+  - **Kiểm:** `list-action.test.mjs` thêm ca chèn công thức (15 giá trị).
+
 ### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).
