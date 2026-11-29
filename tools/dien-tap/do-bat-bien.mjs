@@ -182,6 +182,9 @@ export const MUC = [
   // [2026-11-29 12:39 AM Johnny Chu - Chu Hoàng Anh] S004-W1-3b — bảng cơ chế 0007 (lane T, S004-DM-2/3; LANES §6): nâng cấp không được tự sinh ánh xạ / tự gán chủ dữ liệu
   { ma: 'W-4', nhom: 'W', bb: 'core', ten: 'bảng mới entity_links rỗng (nâng cấp không bịa ánh xạ ID)', kieu: 'sau', can: { entity_links: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_links` },
   { ma: 'W-5', nhom: 'W', bb: 'core', ten: 'bảng mới data_authority rỗng (chủ dữ liệu chỉ ghi khi app khai trục)', kieu: 'sau', can: { data_authority: ['tenant_id', 'axis'] }, sql: `SELECT count(*)::text AS n FROM data_authority` },
+  // [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 (phát hành 0.7.0) — bảng của 0008 / 0009 (lane T, LANES §8): nâng cấp không bịa giá trị trường mở rộng / hoạt động
+  { ma: 'W-6', nhom: 'W', bb: 'core', ten: 'bảng mới entity_field_values rỗng (0008 — giá trị trường mở rộng không bịa ra)', kieu: 'sau', can: { entity_field_values: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_field_values` },
+  { ma: 'W-7', nhom: 'W', bb: 'core', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
 ];
 
 async function coCot(client) {
