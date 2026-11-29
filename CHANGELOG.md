@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W2-8 phần 2a — vai kế toán rời @bizcity/contracts)
+- 2026-11-29 — <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> **Phá vỡ với app import `ROLES` / `Role` / `ROLE_LABELS` từ `@bizcity/contracts`:** danh sách vai tĩnh (`chief_accountant`, `accountant`…) là của open-ketoan ⇒ nay ở **`@bizcity/accounting-contracts`** (nội dung giữ nguyên). open-ketoan import từ `@ketoan/contracts` (= gói kế toán) — **không đổi dòng nào**; open-cake không dùng. Lõi dùng vai theo sổ đăng ký (`core/roles.ts`). Ranh giới **78 → 75**.
+
 ### Tài liệu (R-MONEY-7…13 — bảo toàn số cho kế toán; lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
   - [docs/R-MONEY.md](docs/R-MONEY.md) (bản gốc): số đã ghi sổ là nguồn duy nhất · không tính tiền bằng số thực · làm tròn một lần bằng một hàm · chênh lệch làm tròn nhìn thấy được · bất biến kiểm ngay khi ghi · báo cáo cộng từ số đã ghi sổ · Excel / CSV không đoán định dạng. R-MONEY-1…6 giữ bản gốc ở open-ketoan (PHASE-030 · 18).
