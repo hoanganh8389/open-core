@@ -10,7 +10,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "pnpm --filter @bizcity/contracts run build && pnpm --filter @bizcity/platform run build && pnpm --filter @bizcity/web-shell run build",
+    "build": "pnpm --filter @bizcity/contracts run build && pnpm --filter @bizcity/accounting-contracts run build && pnpm --filter @bizcity/platform run build && pnpm --filter @bizcity/web-shell run build",
     "typecheck": "pnpm run build && pnpm --filter @bizcity/platform run typecheck",
     "test": "node tools/kiem-khung.mjs && node tools/kiem-ranh-gioi.mjs --check && node tools/kiem-ranh-gioi.mjs --strict && node tools/scoreboard.mjs --check && node tools/scoreboard-dx.mjs --check && pnpm run build && tsc -p packages/platform/test/types && tsc -p packages/platform/test/types-ketoan && tsc -p packages/platform/tsconfig.core-only.json && node --test --test-concurrency=1 \"packages/platform/test/*.test.mjs\" \"packages/web-shell/test/*.test.mjs\"",
     "kiem": "node tools/kiem-khung.mjs",
