@@ -1,4 +1,10 @@
-# open-core — lõi chạy của Bizcity Open
+<p align="center"><img src="docs/brand/opensilk-logo.png" alt="opensilk" width="520"></p>
+
+# Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp
+
+<!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
+
+> Repo `open-core` · gói `@bizcity/*` · **by BizCity**. Chuẩn tên gọi: [docs/BRAND.md](docs/BRAND.md).
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
 
@@ -8,24 +14,25 @@
 
 **Business Application Kernel for the AI Era.**
 **One Core — Thousands of Business Applications.**
+*The red thread through your business data.*
 
 > **Standalone by default. Connected by design.** — Chạy riêng được ngay. Nối lại thì thành một hệ thống.
 
-## Open-Core là gì — nói cho dễ hiểu
+## Open Silk là gì — nói cho dễ hiểu
 
 Bạn muốn có phần mềm quản lý cho công ty mình: bán hàng, kho, khách hàng, nhân sự, kế toán.
 Trước đây có hai đường: **mua** một bộ ERP to (đắt, khó sửa, dữ liệu nằm ở người ta), hoặc **tự viết** (mỗi app lại làm lại từ đầu: đăng nhập, phân quyền, form, danh sách, nhập / xuất Excel, lưu vết…).
 
-Open-Core là đường thứ ba: **cái nhân dùng chung** lo hết phần "app nào cũng cần". Bạn — hoặc AI viết code cho bạn — chỉ viết phần **nghiệp vụ riêng** của mình.
+Open Silk là đường thứ ba: **cái nhân dùng chung** lo hết phần "app nào cũng cần". Bạn — hoặc AI viết code cho bạn — chỉ viết phần **nghiệp vụ riêng** của mình.
 
-- WordPress giúp làm **website** nhanh. Open-Core giúp làm **phần mềm quản trị** nhanh.
+- WordPress giúp làm **website** nhanh. Open Silk giúp làm **phần mềm quản trị** nhanh.
 - Mã nguồn mở. Dữ liệu nằm trên máy chủ của bạn. Không ai khoá bạn lại.
 
 ## Điểm khác biệt: dữ liệu doanh nghiệp chạy xuyên suốt
 
 Phần mềm rời rạc làm doanh nghiệp khổ ở đúng một chỗ: **mỗi phần mềm nói một kiểu**. Món hàng bên bán hàng mã này, bên kho mã khác, sang kế toán lại gõ lại. Cuối tháng ngồi đối chiếu bằng Excel.
 
-Open-Core được viết bởi người làm nghiệp vụ, nên nó xử lý chuyện này **ngay từ trong nhân**, bằng ba trụ cột:
+Open Silk được viết bởi người làm nghiệp vụ, nên nó xử lý chuyện này **ngay từ trong nhân**, bằng ba trụ cột:
 
 | Trụ cột | Nói dân dã | Bạn được gì |
 |---|---|---|
@@ -37,9 +44,20 @@ Open-Core được viết bởi người làm nghiệp vụ, nên nó xử lý c
 
 Mỗi app là một hạt, hợp đồng dữ liệu là sợi chỉ: xâu lại thành **một chiếc vòng**, không cần trộn mã nguồn hay gộp cơ sở dữ liệu.
 
+### Vì sao tên là Open Silk
+
+Doanh nghiệp dùng hàng chục phần mềm, mỗi phần mềm một repo, một nhóm làm, một cơ sở dữ liệu. Chỗ khổ nằm ở **khoảng trống giữa chúng**. Open Silk là **sợi chỉ đỏ** đi qua khoảng trống ấy:
+
+- **sợi chỉ, không phải tấm vải:** mỗi repo vẫn độc lập, chạy riêng, phát hành riêng; tắt một app, phần còn lại không sập;
+- **một sợi, xuyên suốt:** một mã cho một món hàng ở mọi app, một chuỗi chứng từ từ đơn đặt tới bút toán, một kiểu sự kiện để các app nói chuyện;
+- **màu đỏ, nhìn thấy được:** cầm một mã bất kỳ, lần theo ra cả câu chuyện — minh bạch là mặc định;
+- **lụa, bền và mảnh:** hợp đồng dữ liệu nhỏ, có phiên bản, có bộ kiểm.
+
+**Hàng chục repo độc lập, một luồng dữ liệu thống nhất, xuyên suốt, minh bạch.** Hôm nay sợi chỉ đã đi qua open-ketoan và open-cake; các hạt khác đang xâu tiếp ([hệ sinh thái](docs/ECOSYSTEM.md)).
+
 > **Nói thật về tiến độ:** phần *một app chạy riêng* (danh mục, chứng từ có chuỗi và phiên bản, lưu vết, phân quyền, form / danh sách tự sinh) đã có mã và test. Phần *nối nhiều app* (sổ nhận sự kiện, feed đồng bộ, đối soát, chuyển chủ dữ liệu) đang làm. Bảng từng hạng mục: [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## Bạn viết gì, Open-Core lo gì
+## Bạn viết gì, Open Silk lo gì
 
 Đây là **toàn bộ** mã cho một danh mục "Nhóm khách" trong module mẫu của repo (chạy thật, có test):
 
@@ -62,14 +80,14 @@ export const NhomKhachScreen = defineScreen({
 });
 ```
 
-Từ hai khai báo đó, Open-Core tự lo: API thêm / sửa / lưu trữ / đọc, chống trùng mã, danh sách có lọc – tìm – sắp, xuất CSV / JSON, nhập có chạy thử báo lỗi từng dòng, màn danh sách + form + chi tiết, menu, phân quyền (không quyền thì không thấy nút), lưu vết ai làm gì, công cụ cho AI agent (MCP).
+Từ hai khai báo đó, Open Silk tự lo: API thêm / sửa / lưu trữ / đọc, chống trùng mã, danh sách có lọc – tìm – sắp, xuất CSV / JSON, nhập có chạy thử báo lỗi từng dòng, màn danh sách + form + chi tiết, menu, phân quyền (không quyền thì không thấy nút), lưu vết ai làm gì, công cụ cho AI agent (MCP).
 
 **Đo thật trên module mẫu:** phần máy chủ từ 177 dòng viết tay còn 78; một màn giao diện từ khoảng 110 dòng React còn 8 ([Scoreboard DX](docs/scoreboard/DX.md)).
 
 ## Kiến trúc một trang
 
 ```text
-┌──────────────────────────── HỆ SINH THÁI OPEN-CORE ────────────────────────────┐
+┌──────────────────────────── HỆ SINH THÁI OPEN SILK ────────────────────────────┐
 │  Open-Kế Toán   Open-Kiot   Open-Cake   Open-HRM   Open-MRP   Open-CRM         │
 │  Open-WMS   Open-Dashboard   …   App của bạn                                   │
 ├──────────────── SỢI CHỈ XUYÊN SUỐT (Business Continuity Spine) ────────────────┤
@@ -82,7 +100,7 @@ Từ hai khai báo đó, Open-Core tự lo: API thêm / sửa / lưu trữ / đ�
 │ L3  Business Continuity          Danh mục · Chứng từ · Đồng bộ                 │
 │ L2  Business Application Engine  Entity · Metadata · Workflow · Action ·       │
 │                                  Permission · Module                           │
-│ L1  OPEN-CORE KERNEL             Identity · Database · Cache · Storage ·       │
+│ L1  OPEN SILK KERNEL             Identity · Database · Cache · Storage ·       │
 │                                  Transaction · Audit · Event · Security        │
 └──────────────  TypeScript · PostgreSQL · Kysely · Fastify · React  ────────────┘
 ```
@@ -91,7 +109,7 @@ Chi tiết từng lớp, luật của nhân và mục lục hợp đồng: [docs
 
 ## Dành cho ai
 
-| Bạn là | Open-Core giúp gì |
+| Bạn là | Open Silk giúp gì |
 |---|---|
 | **Chủ doanh nghiệp** | Phần mềm của mình, dữ liệu của mình. Dùng trước một app, cần thì cắm thêm; không phải mua cả bộ. |
 | **Vibe coder** | Tả nghiệp vụ, AI viết module theo khuôn có sẵn; nhân lo phần khó (quyền, lưu vết, đồng bộ). |
@@ -100,22 +118,22 @@ Chi tiết từng lớp, luật của nhân và mục lục hợp đồng: [docs
 | **Chuyên gia nghiệp vụ** | Quy trình, chứng từ, luật duyệt nằm ở khai báo đọc được, không chìm trong mã. |
 | **Startup · đối tác · cộng đồng** | Làm app ngành dọc trên một nhân chung; cải tiến tốt được rút ngược về nhân cho mọi người. |
 
-## Hệ sinh thái — ai đang dùng Open-Core
+## Hệ sinh thái — ai đang dùng Open Silk
 
-| Repo | Là gì | Tình trạng với Open-Core |
+| Repo | Là gì | Tình trạng với Open Silk |
 |---|---|---|
-| [open-cake](https://github.com/hoanganh8389/open-cake) | Open Customer Framework — CRM / chăm sóc khách đa kênh | đang chạy trên **open-core 0.7.0** |
-| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân này sinh ra | đang chuyển sang dùng bản phát hành của open-core ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md)) |
-| open-kiot | Lõi giao dịch bán lẻ (hiện là plugin WordPress / PHP) | **chưa khởi tạo trên open-core**; nối qua hợp đồng chung, bản TypeScript để sau |
+| [open-cake](https://github.com/hoanganh8389/open-cake) | Open Customer Framework — CRM / chăm sóc khách đa kênh | đang chạy trên **Open Silk 0.7.0** |
+| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân này sinh ra | đang chuyển sang dùng bản phát hành của Open Silk ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md)) |
+| open-kiot | Lõi giao dịch bán lẻ (hiện là plugin WordPress / PHP) | **chưa khởi tạo trên Open Silk**; nối qua hợp đồng chung, bản TypeScript để sau |
 | open-pos · [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | POS WordPress + cầu nối sang kế toán | nối qua hợp đồng, không dùng mã lõi |
 | open-hrm · open-mrp · open-wms · open-dashboard | nhân sự · sản xuất · kho · bảng điều hành | kế hoạch — chưa có repo |
 | **App của bạn** | — | [bắt đầu ở đây](#cài) |
 
-Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **open-core** (repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
+Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **Open Silk** (repo `open-core`, repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
 ## Sứ mệnh và thước đo
 
-**Open-Core hướng tới dân chủ hoá việc xây dựng và làm chủ phần mềm quản trị doanh nghiệp.**
+**Open Silk hướng tới dân chủ hoá việc xây dựng và làm chủ phần mềm quản trị doanh nghiệp.**
 
 Chúng tôi không đo thành công bằng số tính năng. Chúng tôi đo bằng:
 
@@ -154,7 +172,7 @@ Số đo hiện tại, cột mốc và lộ trình: [docs/ROADMAP.md](docs/ROADM
 | Vai | Repo | Giữ |
 |---|---|---|
 | open-platform (luật) | [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) | chuẩn `BIZCITY-*`, schema hợp đồng nền, bộ kiểm |
-| **open-core (lõi)** | **repo này** | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
+| **Open Silk (lõi)** | **repo này** (`open-core`) | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
 | open-setup (cấp instance) | [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) | registry Workspace × app, ghi `core_version` |
 
 Luật cấp hệ: [canon open-hub §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md).
@@ -189,4 +207,4 @@ Test (Postgres 16 thật, `bizcity-platform` cạnh repo cho `users-check`): d�
 
 ## Giấy phép
 
-GPL-2.0-or-later ([LICENSE](LICENSE)). Nhãn hiệu BizCity: [TRADEMARK.md](TRADEMARK.md).
+GPL-2.0-or-later ([LICENSE](LICENSE)). Open Silk là sản phẩm của BizCity. Nhãn hiệu BizCity: [TRADEMARK.md](TRADEMARK.md).

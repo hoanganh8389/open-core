@@ -1,4 +1,4 @@
-# Hệ sinh thái Open-Core
+# Hệ sinh thái Open Silk
 
 <!-- [2026-11-29 04:41 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — danh sách repo quanh Open-Core: ba repo nền, app đang dùng nhân, app nối qua hợp đồng, app trong kế hoạch. Phiên bản lõi ghi theo package.json đo được, không theo lời kể. -->
 
@@ -10,7 +10,7 @@
 | Repo | Vai | Giữ gì |
 |---|---|---|
 | [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) | **luật** (open-platform) | 44 chuẩn `BIZCITY-*`, schema, vector, bộ kiểm `standard-check` |
-| [open-core](https://github.com/hoanganh8389/open-core) | **nhân** | mã `@bizcity/*`, migration của nhân, bản phát hành |
+| [Open Silk](https://github.com/hoanganh8389/open-core) (repo `open-core`) | **nhân** — sợi chỉ | mã `@bizcity/*`, migration của nhân, bản phát hành |
 | [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) | **cấp bản cài** | tạo và quản lý site: mỗi site một CSDL PostgreSQL |
 
 Luật cấp hệ nằm ở canon của open-hub.
@@ -20,13 +20,13 @@ Luật cấp hệ nằm ở canon của open-hub.
 | Repo | Là gì | Bản lõi | Đo tại | Ghi chú |
 |---|---|---|---|---|
 | [open-cake](https://github.com/hoanganh8389/open-cake) | Open Customer Framework: CRM / chăm sóc khách đa kênh, `contact_id` là trục | **0.7.0** (tgz từ GitHub Release) | `627d8cd`, 2026-11-29 | app đầu tiên chạy trên bản phát hành của nhân. Còn 17 route và 8 bảng viết tay cần chuyển sang khai báo |
-| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân được tách ra | **chưa ghim bản phát hành** — `apps/api/package.json` ghi `@bizcity/platform` 0.1.0 (gói riêng trong repo) | nhánh `dev` @ `58c54a4`, 2026-11-29 (đọc qua GitHub) | đang chuyển theo [PHASE-001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md); ma trận tương thích với lõi: 647 import khớp, 0 lỗi kiểu mới |
+| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân được tách ra | **chưa ghim bản phát hành** — `apps/api/package.json` ghi `@bizcity/platform` 0.1.0 (gói riêng trong repo) | nhánh `dev` @ `58c54a4`, 2026-11-29 (đọc qua GitHub) | đang chuyển theo [PHASE-001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md); ma trận tương thích với lõi: 647 import khớp, 0 lỗi kiểu mới |
 
 ## 3. App nối qua hợp đồng (chưa dùng mã nhân)
 
 | Repo | Là gì | Tình trạng |
 |---|---|---|
-| open-kiot (`bizcity-open-kiot`, riêng tư) | Open Retail Transaction Framework: lõi giao dịch bán lẻ, plugin WordPress (PHP + MySQL) | **chưa khởi tạo trên open-core.** Nói chuyện với hệ qua hợp đồng chung; bản TypeScript trên nhân để sau |
+| open-kiot (`bizcity-open-kiot`, riêng tư) | Open Retail Transaction Framework: lõi giao dịch bán lẻ, plugin WordPress (PHP + MySQL) | **chưa khởi tạo trên Open Silk.** Nói chuyện với hệ qua hợp đồng chung; bản TypeScript trên nhân để sau |
 | open-pos · open-pos-backend (riêng tư) | POS WordPress nhiều cửa hàng, mỗi cửa hàng một đơn vị kế toán | đi cùng open-ketoan qua cầu nối |
 | [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | Cầu nối open-pos ⇄ open-ketoan: đẩy chứng từ, nhận sự kiện | cầu riêng — sẽ thay bằng đường đồng bộ chung của nhân khi PHASE-002 xong |
 | [open-crm](https://github.com/hoanganh8389/open-crm) | CRM dạng plugin PHP; open-cake là bản web của nó | chưa dùng nhân |

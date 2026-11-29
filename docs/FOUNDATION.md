@@ -2,21 +2,21 @@
 
 > **Trạng thái tệp:** định hướng của chủ dự án — **không** phải canon, **không** thay ADR đã duyệt. Mã FND-01…14 là ID đề xuất (§6). Tính năng chỉ coi là có khi có mã + test (§11.1).
 
-# OPEN-CORE — Foundation Manifesto & Architecture Principles
+# OPEN SILK — Foundation Manifesto & Architecture Principles
 
 > **Standalone by default. Connected by design.**
-> WordPress giúp developer phát triển plugin nhanh. Open-Core giúp developer phát triển nghiệp vụ nhanh.
+> WordPress giúp developer phát triển plugin nhanh. Open Silk giúp developer phát triển nghiệp vụ nhanh.
 
 Ngày: 2026-11-29 | Trạng thái: định hướng của chủ dự án và đặc tả đề xuất triển khai; không tự thay canon/ADR đã duyệt.
 Repo: https://github.com/hoanganh8389/open-core
 
 ## 1. README — Product identity (nội dung đề nghị đưa lên đầu README)
 
-**Open-Core is an open-source, AI-ready TypeScript Business Application Framework. Build business modules, not boilerplate.**
+**Open Silk is an open-source, AI-ready TypeScript Business Application Framework. Build business modules, not boilerplate.**
 
-Open-Core giúp developer, chuyên gia nghiệp vụ và AI coding agent xây dựng phần mềm quản trị doanh nghiệp bằng các module khai báo, thay vì viết lại database infrastructure, form, input, select, list, view, workflow, quyền, cache, document, master data, API, event, sync và diagnostics.
+Open Silk giúp developer, chuyên gia nghiệp vụ và AI coding agent xây dựng phần mềm quản trị doanh nghiệp bằng các module khai báo, thay vì viết lại database infrastructure, form, input, select, list, view, workflow, quyền, cache, document, master data, API, event, sync và diagnostics.
 
-Open-Core phục vụ doanh nghiệp sản xuất, thương mại, dịch vụ, chuỗi bán lẻ, phân phối, logistics và các ngành đặc thù. Các module có thể là kế toán, mua hàng, bán hàng, kho, sản xuất/MRP, CRM, nhân sự, chấm công, tiền lương, tài sản, dashboard/BI hoặc nghiệp vụ riêng.
+Open Silk phục vụ doanh nghiệp sản xuất, thương mại, dịch vụ, chuỗi bán lẻ, phân phối, logistics và các ngành đặc thù. Các module có thể là kế toán, mua hàng, bán hàng, kho, sản xuất/MRP, CRM, nhân sự, chấm công, tiền lương, tài sản, dashboard/BI hoặc nghiệp vụ riêng.
 
 Mỗi ứng dụng là một khối LEGO độc lập: có repo, release, dữ liệu và vòng đời riêng. Khi kết nối, các ứng dụng trở thành một hệ thống quản trị liền mạch nhờ định danh bất biến, master data có chủ, document lineage, API và event stream chuẩn hóa. Hình ảnh chiếc vòng cổ: mỗi repo là một hạt, sợi chỉ là hợp đồng xuyên suốt; không cần hợp nhất codebase hay database để tạo thành một hệ thống hoàn chỉnh.
 
@@ -43,7 +43,7 @@ Mỗi ứng dụng là một khối LEGO độc lập: có repo, release, dữ l
 
 ### Khác WordPress như thế nào?
 
-WordPress tối ưu trải nghiệm phát triển plugin, hooks và drop-in cho web/CMS; Open-Core tối ưu trải nghiệm xây business module và kết nối ứng dụng quản trị. WordPress có thể được mở rộng thành ERP hoặc tích hợp nhiều site, nhưng mức liên tục dữ liệu tùy giải pháp triển khai. Open-Core đặt identity, authority, event/document contracts và conformance thành yêu cầu ngay từ đầu. Không sao chép cơ chế thực thi PHP/drop-in; module TypeScript phải được khai báo, kiểm dependency, build và kiểm thử trước khi nạp.
+WordPress tối ưu trải nghiệm phát triển plugin, hooks và drop-in cho web/CMS; Open Silk tối ưu trải nghiệm xây business module và kết nối ứng dụng quản trị. WordPress có thể được mở rộng thành ERP hoặc tích hợp nhiều site, nhưng mức liên tục dữ liệu tùy giải pháp triển khai. Open Silk đặt identity, authority, event/document contracts và conformance thành yêu cầu ngay từ đầu. Không sao chép cơ chế thực thi PHP/drop-in; module TypeScript phải được khai báo, kiểm dependency, build và kiểm thử trước khi nạp.
 
 ## 2. ARCHITECTURE — mô hình hệ thống
 

@@ -245,6 +245,10 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 08:14 PM · lane T · BRAND tên sản phẩm Open Silk <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
+- PR: `docs/brand-open-silk` (mở). Chỉ tài liệu + mô tả gói; không đổi mã, không đổi tên repo / gói.
+- **Lane kia cần biết:** trong câu văn gọi sản phẩm là **Open Silk** (không "Open-Core", "Bizcity Core"); tên repo `open-core`, gói `@bizcity/*`, khoá app `open-core` giữ nguyên. Nhật ký cũ không sửa. Chuẩn: [docs/BRAND.md](../BRAND.md).
+
 ### 2026-11-29 08:01 PM · lane T · S005-F4-2 che trường nhạy cảm của phần mở rộng <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) -->
 - PR: `feat/s005-f4-2-che-mo-rong` (mở), tạo từ `origin/main` sau #75. Tệp chung: `entity.ts`, CHANGELOG. Không có migration.
 - Lane kia cần biết: trường mở rộng có `sensitive` thì `<app>.<thực-thể>-ext.get` trả giá trị che cho người thiếu quyền; `.set` trường đó ⇒ `FORBIDDEN`.
@@ -547,9 +551,25 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> Scoreboard ERP (đo 2026-11-28) thấp hơn hiện trạng ở ít nhất ba dòng: P7 nhập (ghi 0, `defineEntity` đã có nhập), P11 đệm (ghi 1, đã có `defineCache`), P15 khung app (ghi 1, `@bizcity/web-shell` đã phát hành). Đề nghị đo lại `scoreboard.json`; bằng chứng từng dòng ở `docs/PROGRESS.md` §2, §5. | mở |
 | 2026-11-29 | I → R, T | Tài liệu mới theo chỉ đạo của chủ: `docs/ROADMAP.md` (bảy cột mốc M1…M7 — **đề xuất thứ tự**, không đổi mã việc), `docs/PROGRESS.md` (bảng theo lớp / phase / lane), `docs/KERNEL.md`, `docs/ECOSYSTEM.md`; README viết lại phần đầu (dòng trạng thái của lane R giữ nguyên; ví dụ "Cài" đổi sang 0.7.0). Lane nào thấy dòng của mình ở PROGRESS / ROADMAP sai thì sửa thẳng dòng đó. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> (1) Thêm `CACHE=off` vào `pnpm test` hoặc CI (SC-CACHE-P2): `CACHE=off pnpm test` đang xanh (184 đạt + 15 bỏ qua có lý do). (2) `tools/ma-tran-app.mjs` dùng thư mục tạm cố định `%TEMP%/open-core-ma-tran`: lane I chạy ma trận lúc lane R đang chạy `--chay-that` ⇒ `EPERM` (17:04). Đề nghị mặc định `--work` theo worktree như CSDL thử (#69); lane I tạm dùng `--work` riêng. | mở |
+| 2026-11-29 | I → T | <!-- [2026-11-29 08:29 PM Johnny Chu - Chu Hoàng Anh] BRAND --> Logo Open Silk chủ gửi đã lưu ở `docs/brand/opensilk-logo.png`, màu đo từ ảnh ở `docs/brand/LOGO.md` (đỏ `#EB0710`, chữ `#14171A`). Nhờ lane T trỏ từ `BRAND.md` §5 (PR #81) và quyết việc đưa màu vào token ui-kit; lane I không sửa `BRAND.md` để tránh xung đột #81. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 08:29 PM · lane I · merge #80 + logo Open Silk
+- PR: #80 @ `f20e587` **đã merge** (chủ: "tiếp tục, merge và tuân thủ brandname mới"). PR mới: `feat/brand-ban-soi-open-silk` (chỉ tài liệu + ảnh).
+- Đổi tên thương hiệu do lane T làm ở PR #81 (`docs/BRAND.md`); lane I không làm trùng. Rà tệp đang sống của lane I (`inspect/*`, `cache/*`, mockup Bàn soi, ADR-0006/0007): không có chỗ nào ghi tên sản phẩm. Tài liệu PHASE-006 đã ghi giữ nguyên theo BRAND §5 (lịch sử).
+- Tệp chung đã chạm: không (thư mục mới `docs/brand/`). `LOGO.md` trỏ tới `../BRAND.md` — có sau khi #81 merge.
+- Kiểm: màu đo bằng giải nén PNG, trung bình điểm theo nhóm (đỏ 14 884 điểm, chữ 236 247 điểm).
+- Việc kế tiếp của lane I: S006-I5-3 chờ khe web-shell (lane T); S006-C1-4 chờ Q-C-3 (lane R).
+
+### 2026-11-29 08:09 PM · lane I · merge #78 + bizcity-platform #46 + S006-I3-2 (`core.inspect.pack`)
+- PR: #78 @ open-core và #46 @ bizcity-platform **đã merge** (chủ: "merge và đồng ý hướng đi", "merge và tiếp"). bizcity-platform làm ở worktree riêng `bp-ins`, không đụng nhánh `std/core-first` đang mở ở checkout chính. PR mới: `feat/s006-i3-2-inspect-pack`.
+- Tệp chung đã chạm: không (`inspect/pack.ts` mới, `inspect/actions.ts` + test của lane I; đọc `module_registry`, `schema_migrations`; ghi một dòng `audit_logs` mỗi lần xuất gói).
+- Số đã giữ / nhả: không.
+- Kiểm: `inspect-pack` 6 / 6 · `inspect-actions` 11 / 11 · toàn bộ `pnpm test` xem PR.
+- Lane kia cần biết / cần làm: `INSPECTOR_ACTIONS` có năm action (thêm `core.inspect.pack`).
+- Việc kế tiếp của lane I: S006-I5-3 chờ khe web-shell (lane T); S006-C1-4 chờ Q-C-3 (lane R); vector JSON của trace pack khi chủ chấp nhận chuẩn.
 
 ### 2026-11-29 06:57 PM · lane I · merge #72 + #73 + S006-I4-1 (`core.inspect.links`)
 - PR: #72 @ `4420980` và #73 @ `6f0cb18` **đã merge** (chủ: "merge và tiếp, đồng ý đề xuất" — Q-I5-1…4 chấp nhận theo đề xuất). PR mới: `feat/s006-i4-1-trace-outbox-audit`.

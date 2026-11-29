@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (BRAND — tên sản phẩm Open Silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
+  - **Tên sản phẩm:** Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Chuẩn tên gọi và câu chuyện ở [docs/BRAND.md](docs/BRAND.md).
+  - **Đổi:** README (tiêu đề, mục "Vì sao tên là Open Silk"), AGENTS, ARCHITECTURE, ECOSYSTEM, FOUNDATION, KERNEL, PROGRESS, ROADMAP, mục lục phase; mô tả `package.json` của các gói; `name` hiển thị trong `bizcity.app.json`.
+  - **Giữ, có chủ ý:** tên repo `open-core`, tên gói `@bizcity/*`, khoá `open-core` trong bảng điểm và công cụ, `id` trong `bizcity.app.json`, dấu thời gian trong chú thích, nhật ký và tài liệu phase đã ghi. BizCity là tên công ty.
+  - **Logo** <!-- [2026-11-29 08:27 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt logo opensilk (chữ đen, chấm đỏ trên chữ i, sợi chỉ đỏ đi qua chữ o); màu đo từ ảnh gốc -->: `docs/brand/opensilk-logo.png` (chủ duyệt), hiện ở đầu README. Màu đo từ ảnh: đỏ sợi chỉ `#E6040E`, mực `#13171A`, nền trắng; luật dùng ở BRAND §2.
+  - **Chưa làm (chủ quyết):** nhãn hiệu Open Silk trong `TRADEMARK.md`, logo SVG + nền tối, màu vào token `bizcity_ux@1`, đổi tên repo / gói, mockup + ảnh chụp.
+
 ### Thêm (S005-F4-2 — che trường nhạy cảm của phần mở rộng; lane T)
 - 2026-11-29 — <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) -->
   - Trường mở rộng (`extendEntity` / `registerField`, `storage: 'meta' | 'extension'`) nhận `sensitive` như trường của chủ. `true` ⇒ quyền ghi của phần mở rộng (`permissions.write` truyền cho `extensionActions`); hoặc nêu tên quyền xem. Quyền chưa đăng ký bị chặn lúc nạp.
@@ -109,6 +117,9 @@
 
 ### Thêm (S006-I4-1 — `core.inspect.links`, lane I)
 - 2026-11-29 — <!-- [2026-11-29 06:57 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.links` (`GET /api/v1/system/inspect/traces/:traceId/links`, MCP, `devtools:read`): từ một trace ra các sự kiện đã đẩy (loại, subject, từng người nhận: trạng thái, số lần, lỗi cuối cắt 200 ký tự) và bằng chứng (`audit_logs`: action, đối tượng, kết quả). Chỉ đọc, lọc theo đơn vị người gọi, không trả nội dung sự kiện / trước-sau; Bàn soi tắt ⇒ `NOT_READY`. `INSPECTOR_ACTIONS` có bốn action.
+
+### Thêm (S006-I3-2 — `core.inspect.pack`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:09 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.pack` (`GET /api/v1/system/inspect/traces/:traceId/pack`, MCP, `devtools:read`) xuất gói truy vết `bizcity_trace_pack@1` (bizcity-platform, `0.1.0-draft`): lõi + module + migration cuối, cây span (thuộc tính qua danh sách cho phép), SQL đã chuẩn hoá, mã lỗi kèm cách sửa, sự kiện (không nội dung). Trần 512 KB (cắt span sâu trước); gói tự quét số điện thoại / email / token / đường dẫn tuyệt đối, trúng ⇒ không xuất; mỗi lần xuất ghi một dòng `audit_logs`.
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->

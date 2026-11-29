@@ -32,7 +32,7 @@ const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-so
 
 test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
   // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — thêm core.inspect.caches
-  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links']);
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links', 'core.inspect.pack']);
   for (const a of INSPECTOR_ACTIONS) {
     assert.equal(a.permission, 'devtools:read');
     assert.equal(a.effect, 'read');
@@ -114,4 +114,28 @@ test('core.inspect.links: Bàn soi tắt ⇒ NOT_READY; traceId sai khuôn ⇒ l
   await assert.rejects(goi(inspectLinksAction, { traceId: 'abc' }, devA()));
   ins.disableInspector();
   await assert.rejects(goi(inspectLinksAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
+});
+
+// [2026-11-29 08:07 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — core.inspect.pack chạy thật: TP-1 không dữ liệu khách, TP-5 chỉ đơn vị mình + một dòng bằng chứng, TP-6 tắt ⇒ NOT_READY
+const { inspectPackAction } = await import('../dist/inspect/actions.js');
+
+test('core.inspect.pack: gói đúng schema, có sự kiện, không lộ số điện thoại; ghi bằng chứng; đơn vị khác không xuất được', { skip }, async () => {
+  await runAction(GHI, {}, { auth: nguoi(t1, 1, 'documents:write'), requestId: 'r-soi5-0001', idempotencyKey: 'khoa-soi5-001' });
+  const tr = (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => JSON.stringify(x).includes('thu.soi4.ghi'));
+  assert.ok(tr, 'thấy trace của action ghi');
+  const p = (await goi(inspectPackAction, { traceId: tr.traceId }, devA())).data;
+  assert.equal(p.schema, 'bizcity_trace_pack@1');
+  assert.equal(p.traceId, tr.traceId);
+  assert.ok(p.core.lastMigration, 'có migration cuối');
+  assert.ok(p.events.some((e) => e.type === 'thu.soi4.da-ghi'));
+  assert.ok(!JSON.stringify(p).includes('0909123456'), 'TP-1: không có nội dung sự kiện');
+  const ev = await sql`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'core.inspect.pack' AND object_id = ${tr.traceId} AND tenant_id = ${t1}::bigint`.execute(db);
+  assert.equal(ev.rows[0].n, 1, 'TP-5: một dòng bằng chứng');
+  await assert.rejects(goi(inspectPackAction, { traceId: tr.traceId }, nguoi(t2, 9, 'devtools:read')), (e) => e.code === 'NOT_FOUND');
+  await assert.rejects(goi(inspectPackAction, { traceId: tr.traceId }, nguoi(t1, 2, 'documents:read')), (e) => e.code === 'FORBIDDEN');
+});
+
+test('core.inspect.pack: Bàn soi tắt ⇒ NOT_READY (TP-6)', { skip }, async () => {
+  ins.disableInspector();
+  await assert.rejects(goi(inspectPackAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
 });

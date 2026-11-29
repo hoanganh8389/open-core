@@ -1,4 +1,4 @@
-# Open-Core Kernel — phương án kỹ thuật của nhân
+# Open Silk Kernel — phương án kỹ thuật của nhân
 
 <!-- [2026-11-29 04:41 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — phương án kỹ thuật của nhân: năm lớp + sợi chỉ xuyên suốt, mười nguyên tắc nhân (bài học Linux / Android / WordPress) gắn vào luật R-CORE có sẵn, mục lục hợp đồng, chính sách ổn định. Phần đề xuất ghi rõ "đề xuất". -->
 
@@ -16,7 +16,7 @@ Một cái nhân tốt làm **ít việc nhưng làm chắc**, và giữ lời h
 | cho app một cách chung để khai thực thể, màn, chứng từ, sự kiện | vẽ màn bán hàng, sổ cái, BOM |
 | giữ hợp đồng giữa các app ổn định qua từng bản | đọc cơ sở dữ liệu của app khác |
 
-Open-Core là **nhân của phần mềm quản trị**: thứ nó quản lý không phải tiến trình và bộ nhớ, mà là **định danh, chứng từ, quyền và dòng dữ liệu của doanh nghiệp**.
+Open Silk là **nhân của phần mềm quản trị**: thứ nó quản lý không phải tiến trình và bộ nhớ, mà là **định danh, chứng từ, quyền và dòng dữ liệu của doanh nghiệp**.
 
 ## 2. Năm lớp và sợi chỉ xuyên suốt
 
@@ -27,7 +27,7 @@ Open-Core là **nhân của phần mềm quản trị**: thứ nó quản lý kh
  L4  Application Framework         Form · List · View · Dashboard · Report · Import / Export
  L3  Business Continuity Framework Danh mục · Chứng từ · Đồng bộ
  L2  Business Application Engine   Entity · Metadata · Workflow · Action · Permission · Module
- L1  OPEN-CORE KERNEL              Identity · Database · Cache · Storage · Transaction · Audit · Event · Security
+ L1  OPEN SILK KERNEL              Identity · Database · Cache · Storage · Transaction · Audit · Event · Security
 ```
 
 | Lớp | Việc của lớp | Nằm ở đâu trong repo |

@@ -3,7 +3,7 @@
   "version": "0.7.0",
   "license": "GPL-2.0-or-later",
   "private": true,
-  "description": "Khung giao diện của Bizcity Core: vẽ màn danh sách / form / chi tiết từ metadata defineScreen (GET /api/v1/meta/screens). React là phụ thuộc ngang hàng; không bundler (ADR-0005).",
+  "description": "Khung giao diện của Open Silk: vẽ màn danh sách / form / chi tiết từ metadata defineScreen (GET /api/v1/meta/screens). React là phụ thuộc ngang hàng; không bundler (ADR-0005).",
   "type": "module",
   "exports": {
     ".": {
