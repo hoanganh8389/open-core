@@ -83,19 +83,21 @@
 | Danh sách / lọc / con trỏ / xuất (`bizcity_list@1`) | ☑ | `core/list*.ts`, `list-action.test.mjs` | T | XLSX, xuất nền > 10 000 dòng |
 | Màn sinh từ khai báo: List · Form · Detail | ☑ | `entity/screen.ts`, `packages/web-shell` (#47) | T | `ui-kit`, `action-client`, ảnh so mockup |
 | Màn chứng từ | ☑ | `entity/document-screen.ts` (#51) | T | — |
+| Chân trang "Open Silk phiên bản x" (R-UX-13) | ☑ | `core.meta.about` (chưa đăng nhập chỉ trả phiên bản Open Silk), `OpenSilkFooter`; `about.test.mjs`, `footer.test.mjs` <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | I | app chưa gắn (open-cake: đợt 4) |
+| Liên kết ứng dụng + Lần theo sợi chỉ (R-UX-15) | ☐ | mockup d5 / d6 chủ duyệt | I (màn), T (API đọc đồng bộ S004-W5 / DB) | chờ API đọc của lane T |
 | Nhập có chạy thử từng dòng | ◐ | `defineEntity` có `import`; module mẫu chạy | T | ghép cột trên giao diện, chạy nền |
 | Tìm đa thực thể, saved views | ☐ | — | T | S005-F8 |
-| Báo cáo, dashboard | ☐ | — | T | S005-F9 |
+| Báo cáo, dashboard | ◐ | `DashboardScreen` (`@bizcity/web-shell/dashboard`, R-UX-14, mockup d1 / d3 chủ duyệt), `dashboard.test.mjs` 3 / 3 <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | I (màn), T (báo cáo S005-F9) | CSS `bz-*`, chạy trong trình duyệt, app chưa gắn |
 
 ### L5 — Developer & AI Experience
 
 | Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
 |---|---|---|---|---|
-| Bộ test chạy trên Postgres thật | ☑ | 192 ca; CSDL thử tách theo worktree (#69) | chung | CI GitHub đang tắt |
+| Bộ test chạy trên Postgres thật | ☑ | 251 ca; CSDL thử tách theo worktree (#69) <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | chung | **CI GitHub không chạy** (tài khoản khoá thanh toán) — main chưa được kiểm độc lập |
 | Ma trận tương thích với app thật | ☑ | `tools/ma-tran-app.mjs` | R | `release-report.json` |
 | Diễn tập nâng cấp trên bản sao CSDL | ☑ | `tools/dien-tap/*` | R | — |
 | Scoreboard ERP + DX, có bánh cóc | ☑ | `tools/scoreboard*.mjs` | R, T | đo lại ERP (§5) |
-| Bàn soi: SQL theo nơi gọi, lỗi, quyền, đệm, sự kiện + bằng chứng, gói truy vết | ◐ | `inspect/*`, 5 tệp test; REST + MCP; `core.inspect.links`, `core.inspect.pack` (`bizcity_trace_pack@1` bản nháp) <!-- [2026-11-29 08:09 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 --> | I | giao diện (mockup đã duyệt, chờ khe web-shell của lane T), chế độ cho bản chạy thật |
+| Bàn soi: SQL theo nơi gọi, lỗi, quyền, đệm, sự kiện + bằng chứng, gói truy vết, khối action, chế độ lấy mẫu | ◐ | `inspect/*`, 7 tệp test; REST + MCP; `core.inspect.{traces,trace,caches,links,pack,sample}`; ADR-0006 §5 <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | I | thanh giao diện (chờ khe web-shell, lane T), mốc chi phí S006-I1-4, ngưỡng I6-2 |
 | CLI + scaffold | ☐ | — | R | S005-ML-3 |
 | `@bizcity/server` (một lệnh là chạy) | ☐ | — | R | S004-W3-1 |
 | `@bizcity/testing` | ☐ | — | R | S005-ML-4 |
@@ -103,7 +105,7 @@
 
 ## 3. Theo phase
 
-Đếm dòng trạng thái trong checklist từng phase, 2026-11-29 04:41 PM.
+Đếm dòng trạng thái trong checklist từng phase, 2026-11-29 04:41 PM. PHASE-006 đếm lại 2026-11-29 09:48 PM.
 
 | Phase | Mục tiêu | ☑ | ◐ | ☐ | ⛔ |
 |---|---|---|---|---|---|
@@ -112,7 +114,7 @@
 | [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md) | khung quản trị chung | 0 | 8 | 11 | 1 |
 | [004](phases/PHASE-004-CORE-DOC-LAP/README.md) | lõi độc lập, ranh giới sạch | 21 | 7 | 21 | 1 |
 | [005](phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/README.md) | khung ứng dụng khai báo | 4 | 13 | 20 | 1 |
-| [006](phases/PHASE-006-BAN-SOI/README.md) | Bàn soi + lớp cache chung | 15 | 1 | 9 | 5 |
+| [006](phases/PHASE-006-BAN-SOI/README.md) | Bàn soi + lớp cache chung | 21 | 2 | 3 | 5 |
 
 Một số checklist ghi trạng thái chậm hơn mã (vd PHASE-005 có nhiều việc đã merge còn để ◐). Chủ từng phase cập nhật; bảng này chỉ đếm, không sửa hộ.
 
@@ -145,3 +147,6 @@ Scoreboard do lane R sinh từ `scoreboard.json`; yêu cầu đo lại ghi ở L
 | `defineCache` còn thiếu xoá sau commit (R-CACHE-5) | `forget` chạy ngay chỗ gọi, có thể trước khi giao dịch commit | I (S006-C1-4), R duyệt móc `afterCommit` <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> |
 | CI GitHub tắt | "đạt" đang dựa vào kiểm tại máy từng lane | chủ dự án |
 | open-ketoan chưa lên bản phát hành của lõi | app lớn nhất chưa chứng minh đường nâng cấp | R (PHASE-001) |
+| Việc của lane I chưa phát hành, chưa app nào dùng (0 tệp ở open-cake / open-ketoan) | giá trị chưa tới người dùng <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — cập nhật sau reflect (sổ sách trễ) --> | R (phát hành 0.8.0), I (gắn vào open-cake) |
+| `BUILD_VERSION.kernel` báo phiên bản app khi lõi nằm trong app | số phiên bản sai ở log, trace, health | R (I mở PR nhỏ để R duyệt) |
+| Repo đổi tên `open-silk`; đường cũ chỉ sống nhờ chuyển hướng | tạo lại repo `open-core` ⇒ đường cài của mọi app gãy | chủ dự án (không tạo lại tên cũ), R (`package.json`, `tools/`) |

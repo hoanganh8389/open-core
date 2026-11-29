@@ -62,3 +62,12 @@ test('TP-7: tự quét bắt email, số điện thoại, token, đường dẫn
   assert.deepEqual(lay('mở /home/u/x'), ['abs-path']);
   assert.deepEqual(lay('mở C:\\Users\\x'), ['abs-path']);
 });
+
+// [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — chỉ quét giá trị chữ: số đo dạng số không bao giờ bị nhận nhầm là SĐT
+test('TP-7 không chặn nhầm số đo: giá trị số dài (0909123456) vẫn sạch; cùng giá trị ở dạng chữ thì bị chặn', () => {
+  const base = buildTracePack(detail(), META);
+  const so = { ...base, summary: { ...base.summary, durationMs: 909123456, sqlMs: 84909123456 } };
+  assert.deepEqual(scanTracePack(so), []);
+  assert.deepEqual(scanTracePack({ ...base, summary: { ...base.summary, root: '0909123456' } }), ['phone']);
+  assert.deepEqual(scanTracePack({ ...base, spans: [{ ...base.spans[0], attributes: { '/home/u/x': 'a' } }] }), ['abs-path'], 'tên khoá cũng được quét');
+});
