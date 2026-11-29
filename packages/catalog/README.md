@@ -40,4 +40,6 @@ await runMigrations(log, { sources: [lõi, ...catalog.sources, app] });  // ngu�
 | `partner` — đối tác theo mã; không gộp theo mã số thuế | **có** (S005-CC-3) | — |
 | `location` | chưa (S005-CC-5) | `warehouse` |
 
+**Truy nguồn gốc (ADR-0008 D5):** `catalog.item.resolve({ kind, code, as_of })` trả đúng một mặt hàng kể cả mã đã thôi dùng (mã không cấp lại — D4), kèm `ref` dạng ItemRef để gửi app khác và chủ dữ liệu (instance, epoch).
+
 Luật trong gói chỉ trung lập ngành: không có tài khoản, thuế, giá vốn, tồn kho, giá bán.

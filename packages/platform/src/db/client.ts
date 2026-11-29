@@ -21,6 +21,8 @@ import type { Database } from './types.js';
 import { observeDbQuery } from '../core/metrics.js';
 import { currentRequest } from '../core/request-context.js';
 import { traceDbQuery } from '../core/tracing.js';
+// [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-2 — Bàn soi (ADR-0006): câu SQL theo nơi gọi, chỉ trong bộ nhớ; tắt ⇒ trả về ngay
+import { inspectDbQuery } from '../inspect/collector.js';
 import { DEFAULT_SITE_ID, endAllSitePools, poolOf, registerSitePool } from './site.js';
 
 // numeric (1700) và int8 (20): giữ dạng chuỗi để không mất chính xác; date (1082): giữ chuỗi YYYY-MM-DD.
@@ -75,6 +77,7 @@ export const db = new Kysely<Database>({
   log: (e) => {
     observeDbQuery(e.query.sql, e.queryDurationMillis, e.level === 'error');
     traceDbQuery(e.query.sql, e.queryDurationMillis, e.level === 'error');
+    inspectDbQuery(e.query.sql, e.queryDurationMillis, e.level === 'error');
   },
 });
 

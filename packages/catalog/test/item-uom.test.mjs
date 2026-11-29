@@ -39,11 +39,11 @@ test('mặt hàng: ULID, phân loại / thương hiệu đúng loại, biến th
   assert.equal(await ma(goi(C.createItem, { code: 'X', name: 'x', uom: 'cái', category_id: hieu.id }, chu())), 'VALIDATION_ERROR', 'thương hiệu không làm phân loại');
   assert.equal(await ma(goi(C.createItem, { code: 'X', name: 'x', uom: 'cái', brand_id: nhom.id }, chu())), 'VALIDATION_ERROR', 'nhóm không làm thương hiệu');
   const a = await data(C.createItem, { code: 'bkd-01', name: 'Bánh quy bơ', uom: 'gói', category_id: nhom.id, brand_id: hieu.id, status: 'active' });
-  assert.match(a.id, /^[0-9A-HJKMNP-TV-Z]{26}$/); assert.equal(a.code, 'BKD-01');
+  assert.match(a.id, /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/); assert.equal(a.code, 'bkd-01', 'mã giữ nguyên chữ (ADR-0008 Q-ID-1)');
   const v1 = await data(C.createItem, { code: 'BKD-01-L', name: 'Bánh quy bơ (lớn)', uom: 'gói', parent_item_id: a.id });
   assert.equal(await ma(goi(C.createItem, { code: 'BKD-01-LL', name: 'x', uom: 'gói', parent_item_id: v1.id }, chu())), 'VALIDATION_ERROR', 'biến thể một tầng');
   let e = await loi(goi(C.archiveCategory, { id: hieu.id }, chu()));
-  assert.equal(e?.code, 'CONFLICT'); assert.equal(e?.details?.reason, 'IN_USE'); assert.match(e.message, /BKD-01/);
+  assert.equal(e?.code, 'CONFLICT'); assert.equal(e?.details?.reason, 'IN_USE'); assert.match(e.message, /bkd-01/);
   e = await loi(goi(C.setItemStatus, { id: a.id, status: 'retired' }, chu()));
   assert.equal(e?.details?.reason, 'IN_USE', 'còn biến thể đang dùng');
   await goi(C.setItemStatus, { id: v1.id, status: 'retired' }, chu());
@@ -66,6 +66,33 @@ test('MD-2: đổi mã đóng khoảng cũ, giữ lịch sử; mã đã cấp kh
   const e = await loi(goi(C.createItem, { code: 'TRA-01', name: 'Trà khác', uom: 'chai' }, chu()));
   assert.equal(e?.details?.reason, 'CODE_TAKEN', 'mã cũ không cấp cho mặt hàng khác');
   assert.equal((await data(C.recodeItem, { id: a.id, code: 'TRA-01' })).code, 'TRA-01', 'chính mặt hàng đó lấy lại mã cũ được');
+});
+
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — khuôn spine 1.2, mã phụ theo kind, truy nguồn gốc (D4, D5)
+test('ADR-0008: khuôn mã / ĐVT theo spine, mã phụ theo kind (barcode không cấp lại), tra (kind, mã, ngày) ⇒ đúng một mặt hàng + chủ', { skip }, async () => {
+  assert.equal(await ma(goi(C.createItem, { code: 'SP 01', name: 'x', uom: 'cái' }, chu())), 'ZOD', 'mã có khoảng trắng');
+  assert.equal(await ma(goi(C.createItem, { code: 'SP-02', name: 'x', uom: 'cái hộp' }, chu())), 'ZOD', 'ĐVT có khoảng trắng');
+  const a = await data(C.createItem, { code: 'Sua/900g', name: 'Sữa bột 900g', uom: 'Lon', status: 'active' });
+  assert.equal(a.code, 'Sua/900g', 'có "/" và giữ chữ thường');
+  await goi(C.addItemCode, { id: a.id, kind: 'barcode', code: '8934567000017' }, chu());
+  await goi(C.addItemCode, { id: a.id, kind: 'external:kiot', code: 'pos-8812' }, chu());
+  const b = await data(C.createItem, { code: 'SUA-B', name: 'Sữa khác', uom: 'Lon' });
+  assert.equal((await loi(goi(C.addItemCode, { id: b.id, kind: 'barcode', code: '8934567000017' }, chu())))?.details?.reason, 'CODE_TAKEN', 'barcode đang thuộc mặt hàng khác');
+  await goi(C.closeItemCode, { id: a.id, kind: 'barcode', code: '8934567000017' }, chu());
+  assert.equal((await loi(goi(C.addItemCode, { id: b.id, kind: 'barcode', code: '8934567000017' }, chu())))?.details?.reason, 'CODE_TAKEN', 'đã thôi dùng vẫn không cấp lại (D4)');
+  assert.equal(await ma(goi(C.addItemCode, { id: a.id, kind: 'sku', code: 'X' }, chu())), 'ZOD', 'sku đổi bằng recode');
+  // tra nguồn gốc
+  let r = (await goi(C.resolveItem, { kind: 'external:kiot', code: 'pos-8812' }, xem())).data;
+  assert.equal(r.status, 'current'); assert.equal(r.item.id, a.id); assert.deepEqual(r.ref, { id: a.id, code: 'Sua/900g' });
+  assert.equal(r.owner.instance, 'kiot-thu'); assert.equal(r.owner.state, 'local');
+  r = (await goi(C.resolveItem, { kind: 'barcode', code: '8934567000017' }, xem())).data;
+  assert.equal(r.status, 'superseded', 'mã đã thôi dùng vẫn tra ra đúng mặt hàng'); assert.equal(r.item.id, a.id);
+  r = (await goi(C.resolveItem, { code: 'Sua/900g', as_of: '2020-01-01' }, xem())).data;
+  assert.equal(r.status, 'not_yet'); assert.equal(r.item.id, a.id);
+  assert.equal((await goi(C.resolveItem, { code: 'sua/900g' }, xem())).data.status, 'not_found', 'khớp chính xác chữ hoa / thường');
+  const codes = (await data(C.itemCodes, { id: a.id }, xem())).codes;
+  assert.deepEqual(codes.map((x) => x.kind), ['sku', 'barcode', 'external:kiot']);
+  assert.match(codes[0].validFrom, /^\d{4}-\d{2}-\d{2}$/, 'hiệu lực theo ngày');
 });
 
 test('MD-3: ĐVT quy đổi — khác ĐVT gốc, tỷ lệ ≠ 1, đổi tỷ lệ là phiên bản, một mặc định, ngừng không xoá; khuôn feed kế toán; khoá ĐVT gốc', { skip }, async () => {

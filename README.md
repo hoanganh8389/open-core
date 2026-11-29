@@ -2,7 +2,7 @@
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
 
-> **Trạng thái:** 🟢 **0.6.0** — tìm chứng từ chuẩn hoá (`core.document.list / export`), `defineListAction` (danh sách + xuất csv / json / ndjson từ một khai báo), trục chứng từ + đa tiền tệ, test runtime lõi trên Postgres; PHASE-001 phía lõi xong; PHASE-003 và PHASE-004 đang mở. **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 -->
+> **Trạng thái:** 🟢 **0.7.0** <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 --> — **lõi tách khỏi kế toán** (kiểm ranh giới chặn theo danh sách chuyển tiếp, khu cách ly `ketoan-legacy`, gói `@bizcity/accounting-contracts`, cổng `MASTERDATA`), `@bizcity/module-sdk` (rút từ open-ketoan, `defineModule` có phụ thuộc + vòng đời), Entity Registry + màn khai báo + `@bizcity/web-shell` (lane T), cơ chế danh mục 0007 / trường mở rộng 0008 / hoạt động 0009; diễn tập nâng cấp (bộ đo bất biến bản 2, chạy lại, quay lui); open-ketoan biên dịch trên lõi với 0 lỗi kiểu mới (sau codemod đổi nguồn). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 -->
 
 | Theo dõi | Ở đâu |
 |---|---|
@@ -12,7 +12,14 @@
 | **Phase** | [docs/phases/](docs/phases/README.md) |
 | Trong app | **Cài đặt hệ thống › Tình trạng nền tảng** (màn `PlatformStatus` của web-shell — [mockup](docs/ui/mockup-shots/f5-tinh-trang-nen-tang.png)) |
 
-**open-core là "WordPress core" của Bizcity Open viết bằng TypeScript.** Mỗi app nghiệp vụ = open-core + module: open-cake (+crm, +catalog), open-ketoan (+ketoan), open-pos, open-hrm, open-mrp…
+<!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION — định vị mới theo tuyên ngôn của chủ; nguồn đầy đủ docs/FOUNDATION.md -->
+**Open-Core is an open-source, AI-ready TypeScript Business Application Framework. Build business modules, not boilerplate.**
+
+> **Standalone by default. Connected by design.** WordPress giúp developer phát triển plugin nhanh; Open-Core giúp developer phát triển nghiệp vụ nhanh.
+
+Developer, chuyên gia nghiệp vụ và AI coding agent dựng phần mềm quản trị doanh nghiệp (sản xuất, thương mại, dịch vụ, bán lẻ, phân phối, ngành đặc thù) bằng module khai báo, thay vì viết lại CSDL, form, danh sách, quyền, chứng từ, danh mục, API, sự kiện, đồng bộ và chẩn đoán. Mỗi app nghiệp vụ = open-core + module — open-cake (+crm, +catalog), open-ketoan (+ketoan), open-pos, open-hrm, open-mrp… — là một khối LEGO có repo, bản phát hành, dữ liệu riêng; nối lại thành một hệ thống liền mạch nhờ định danh bất biến, danh mục có chủ, chuỗi chứng từ và hợp đồng sự kiện chung (một chiếc vòng cổ: mỗi repo một hạt, hợp đồng là sợi chỉ).
+
+Tuyên ngôn, mười giá trị cốt lõi, khác WordPress thế nào, yêu cầu FND-01…14 và đối chiếu với mã: **[docs/FOUNDATION.md](docs/FOUNDATION.md)**.
 
 ## Ba vai nền (canon R-CANON-17)
 
