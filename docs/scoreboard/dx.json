@@ -360,8 +360,8 @@
     },
     "TP-17": {
       "open-core": {
-        "level": 1,
-        "evidence": "maskValue theo quyền cột ở list (core/list.ts); không có ở API chi tiết"
+        "level": 2,
+        "evidence": "FieldDef.sensitive (true ⇒ quyền ghi của thực thể, hoặc tên quyền xem) trong entity/entity.ts: che ở list / export (cột có permission), get, kết quả create / update; nhật ký sửa chỉ ghi \"đã đổi\"; không ghi / nhập được trường mình không thấy; metadata sensitive"
       },
       "open-cake": {
         "level": 0,
@@ -500,8 +500,8 @@
     },
     "TP-27": {
       "open-core": {
-        "level": 1,
-        "evidence": "core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)"
+        "level": 2,
+        "evidence": "packages/platform/src/core/notify-rules.ts — defineNotificationRule({ on, to: người | quyền | hàm, title, link, channels }) ⇒ một subscriber outbox mỗi kênh; in_app chống trùng; email / zalo / webhook qua sổ bộ gửi (chưa cấu hình ⇒ skipped, người tắt ⇒ skipped, khoá chống trùng); chuông core.notify.mine / read + tuỳ chọn; web-shell NotificationBell; migration 0011. Bộ gửi email / Zalo thật do app cấp"
       },
       "open-cake": {
         "level": 0,

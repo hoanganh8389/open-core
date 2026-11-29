@@ -1,0 +1,66 @@
+{
+  "$comment": "[2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — vector ULID chung của mọi hiện thực (TS @bizcity/contracts ulidFrom, PHP, SQL). Đầu vào: ms (48 bit) + 10 byte ngẫu nhiên (hex); 80 bit đầu đọc theo nhóm 5 bit từ bit cao, Crockford base32 viết hoa. Hiện thực nào cũng phải ra đúng chuỗi ulid.",
+  "schema": "bizcity_ulid_vectors@1",
+  "algorithm": "ulid: 10 ký tự thời gian (ms, big-endian base32) + 16 ký tự từ 80 bit đầu của random",
+  "alphabet": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
+  "canonical": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+  "cases": [
+    {
+      "ms": 0,
+      "random_hex": "00000000000000000000",
+      "ulid": "00000000000000000000000000"
+    },
+    {
+      "ms": 281474976710655,
+      "random_hex": "ffffffffffffffffffff",
+      "ulid": "7ZZZZZZZZZZZZZZZZZZZZZZZZZ"
+    },
+    {
+      "ms": 1469918176385,
+      "random_hex": "00010203040506070809",
+      "ulid": "01ARYZ6S41000G40R40M30E209"
+    },
+    {
+      "ms": 1764403200000,
+      "random_hex": "aa55aa55aa55aa55aa55",
+      "ulid": "01KB7A0G00N9ATMNDAAPN5BAJN"
+    },
+    {
+      "ms": 1764403200001,
+      "random_hex": "00000000000000000000",
+      "ulid": "01KB7A0G010000000000000000"
+    },
+    {
+      "ms": 1,
+      "random_hex": "ffffffffffffffffffff",
+      "ulid": "0000000001ZZZZZZZZZZZZZZZZ"
+    }
+  ],
+  "invalid": [
+    "01ARYZ6S41000G40R40M30E20",
+    "01aryz6s41000g40r40m30e209",
+    "01ARYZ6S41000G40R40M30E2I9",
+    "01ARYZ6S41000G40R40M30E2L9",
+    "01ARYZ6S41000G40R40M30E2O9",
+    "01ARYZ6S41000G40R40M30E2U9",
+    "81ARYZ6S41000G40R40M30E209",
+    ""
+  ],
+  "errors": [
+    {
+      "ms": 281474976710656,
+      "random_hex": "00010203040506070809",
+      "error": "RangeError"
+    },
+    {
+      "ms": -1,
+      "random_hex": "00010203040506070809",
+      "error": "RangeError"
+    },
+    {
+      "ms": 1,
+      "random_hex": "000102030405060708",
+      "error": "RangeError"
+    }
+  ]
+}

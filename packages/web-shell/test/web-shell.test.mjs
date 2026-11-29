@@ -164,3 +164,22 @@ test('Việc: dòng việc trong Hoạt động; MyTasks quá hạn + rỗng', a
   assert.ok(txt(h(W.MyTasks, { call, initial: tasks })).includes('Quá hạn'));
   assert.match(txt(h(W.MyTasks, { call, initial: [] })), /Không có việc đang mở/);
 });
+
+// [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — chuông: số chưa đọc trên nút, danh sách khi mở, dòng chưa đọc, nút đọc tất cả, rỗng.
+test('Chuông: số chưa đọc, danh sách, đọc tất cả, rỗng', () => {
+  const txt = (el) => html(el).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '');
+  const items = [
+    { id: '2', source: 'thu', title: 'Đơn DH-7 chờ duyệt', body: null, link: '/app/thu/don/7', createdAt: '2026-11-29T11:00:00Z', read: false },
+    { id: '1', source: 'core.task', title: 'Việc mới: Gọi khách', body: 'Khách VIP', link: null, createdAt: '2026-11-29T10:00:00Z', read: true },
+  ];
+  const dong = html(h(W.NotificationBell, { call, initial: { items, unread: 1 } }));
+  assert.match(dong, /aria-label="Thông báo, 1 chưa đọc"/);
+  assert.match(dong, /bz-badge">1</);
+  assert.ok(!dong.includes('Đơn DH-7'), 'đóng thì chưa hiện danh sách');
+  const mo = html(h(W.NotificationBell, { call, initial: { items, unread: 1 }, open: true }));
+  assert.equal((mo.match(/bz-unread/g) ?? []).length, 1);
+  const t = txt(h(W.NotificationBell, { call, initial: { items, unread: 1 }, open: true }));
+  for (const s of ['Đơn DH-7 chờ duyệt', 'Việc mới: Gọi khách', 'Khách VIP', 'Đánh dấu đã đọc tất cả']) assert.ok(t.includes(s), s);
+  assert.match(txt(h(W.NotificationBell, { call, initial: { items: [], unread: 0 }, open: true })), /Chưa có thông báo/);
+  assert.ok(!txt(h(W.NotificationBell, { call, initial: { items: [items[1]], unread: 0 }, open: true })).includes('Đánh dấu đã đọc tất cả'), 'không còn chưa đọc ⇒ không có nút');
+});

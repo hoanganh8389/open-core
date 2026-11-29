@@ -1,0 +1,131 @@
+// [2026-11-29 09:13 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 / R-UX-14 — DashboardScreen theo mockup d1 / d3 chủ duyệt 2026-11-29
+/**
+ * Màn Tổng quan chung cho mọi app dùng Open Silk. App chỉ KHAI thẻ; màn lo tải, bốn trạng thái và bố cục:
+ *
+ *   import { DashboardScreen, type DashboardCard } from '@bizcity/web-shell/dashboard';
+ *   const cards: DashboardCard[] = [
+ *     { key: 'doanh-thu', title: 'Doanh thu tuần', kind: 'kpi', action: 'ban-hang.bao-cao.tuan', value: (d) => tien(d.total), delta: (d) => ({ text: '▲ 12%', tone: 'up' }) },
+ *     { key: 'viec', title: 'Việc của tôi', kind: 'list', action: 'core.task.mine', rows: (d) => d.items.map(…), empty: 'Không còn việc nào' },
+ *     { key: 'tuan', title: 'Doanh thu 12 tuần', kind: 'bars', action: 'ban-hang.bao-cao.12-tuan', bars: (d) => d.weeks.map(…) },
+ *   ];
+ *   <DashboardScreen title="Chào Lan" cards={cards} call={call} />
+ *
+ * Luật (R-UX-14, bizcity_ux@1):
+ *   - mỗi thẻ gọi action của nó RIÊNG: một thẻ lỗi / không quyền không làm trắng thẻ khác;
+ *   - đủ bốn trạng thái (R-UX-5): đang tải · rỗng (câu + gợi ý) · lỗi (câu + "Cách sửa" + mã) · không có quyền;
+ *   - thẻ số (kpi) xếp hàng đầu, thẻ còn lại chia lưới bên dưới; điện thoại: một cột (CSS của app theo tiền tố bz-).
+ * Mọi đọc qua `call(actionId, input)` của app; không fetch riêng. className tiền tố `bz-`.
+ */
+import { useEffect, useState, type ReactElement } from 'react';
+import type { Call } from './components.js';
+import { viewState, type ViewState } from './model.js';
+
+type Data = any;
+type Tone = 'up' | 'down' | 'flat';
+type Err = { code?: string; message?: string; details?: { remedy?: { hint?: string } } };
+
+interface CardBase { key: string; title: string; action: string; input?: Record<string, unknown>; note?: string }
+export interface KpiCard extends CardBase { kind: 'kpi'; value: (d: Data) => string; delta?: (d: Data) => { text: string; tone?: Tone } | undefined }
+export interface ListCard extends CardBase { kind: 'list'; rows: (d: Data) => { label: string; tag?: string; tone?: 'ok' | 'warn' | 'bad'; meta?: string; href?: string }[]; empty?: string }
+export interface BarsCard extends CardBase { kind: 'bars'; bars: (d: Data) => { label: string; value: number }[]; empty?: string }
+export type DashboardCard = KpiCard | ListCard | BarsCard;
+
+/** Kết quả đã tải của một thẻ: dữ liệu (phần `data` của phong bì action) hoặc lỗi. */
+export type CardResult = { data: Data } | { error: Err };
+
+/** Hàm thuần: trạng thái của một thẻ. Không có kết quả ⇒ đang tải; lỗi quyền ⇒ forbidden; kpi luôn "ready" khi có dữ liệu. */
+export function cardState(card: DashboardCard, r: CardResult | undefined): ViewState {
+  if (!r) return 'loading';
+  if ('error' in r) return viewState({ error: r.error });
+  if (card.kind === 'kpi') return r.data == null ? 'empty' : 'ready';
+  const rows = card.kind === 'list' ? card.rows(r.data) : card.bars(r.data);
+  return viewState({ rows });
+}
+
+function CardState({ state, card, error }: { state: ViewState; card: DashboardCard; error?: Err }): ReactElement | null {
+  if (state === 'loading') return <div className="bz-state bz-loading" role="status" aria-busy="true"><span className="bz-skeleton" /></div>;
+  if (state === 'forbidden') return <div className="bz-state bz-forbidden" role="alert">Bạn chưa có quyền xem thẻ này — nhờ quản trị cấp quyền ở Cài đặt › Vai &amp; quyền.</div>;
+  if (state === 'error') {
+    const hint = error?.details?.remedy?.hint;
+    return (
+      <div className="bz-state bz-error" role="alert">
+        <b>{error?.message ?? 'Không tải được thẻ này'}</b>
+        {hint ? <span> Cách sửa: {hint}</span> : <span> Cách sửa: bấm Nạp lại; còn lỗi thì gửi mã cho hỗ trợ.</span>}
+        {error?.code ? <code className="bz-code">{error.code}</code> : null}
+      </div>
+    );
+  }
+  if (state === 'empty') return <div className="bz-state bz-empty">{card.kind !== 'kpi' && card.empty ? card.empty : 'Chưa có dữ liệu'}</div>;
+  return null;
+}
+
+function Body({ card, data }: { card: DashboardCard; data: Data }): ReactElement {
+  if (card.kind === 'kpi') {
+    const d = card.delta?.(data);
+    return <div className="bz-kpi"><div className="bz-kpi-value">{card.value(data)}</div>{d ? <span className={`bz-delta bz-${d.tone ?? 'flat'}`}>{d.text}</span> : null}</div>;
+  }
+  if (card.kind === 'list') {
+    return (
+      <ul className="bz-dash-list">
+        {card.rows(data).map((r, i) => (
+          <li key={i}>
+            {r.tag ? <span className={`bz-tag bz-${r.tone ?? 'muted'}`}>{r.tag}</span> : null}
+            {r.href ? <a href={r.href}>{r.label}</a> : <span>{r.label}</span>}
+            {r.meta ? <span className="bz-meta">{r.meta}</span> : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const bars = card.bars(data);
+  const max = Math.max(1, ...bars.map((b) => b.value));
+  return (
+    <div className="bz-bars" role="img" aria-label={`${card.title}: ${bars.map((b) => `${b.label} ${b.value}`).join(', ')}`}>
+      {bars.map((b, i) => (
+        <div key={i} className={`bz-bar${i === bars.length - 1 ? ' bz-current' : ''}`}>
+          <i style={{ height: `${Math.round((b.value / max) * 100)}%` }} />
+          <small>{b.label}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Một thẻ: tự tải qua `call`, giữ lỗi của riêng nó. */
+export function DashboardCardView({ card, call, initial, reloadKey = 0 }: { card: DashboardCard; call: Call; initial?: CardResult; reloadKey?: number }): ReactElement {
+  const [res, setRes] = useState<CardResult | undefined>(initial);
+  useEffect(() => {
+    if (initial && reloadKey === 0) return;
+    let live = true;
+    setRes(undefined);
+    call(card.action, card.input ?? {})
+      .then((r) => { if (live) setRes({ data: r?.data ?? r }); })
+      .catch((e) => { if (live) setRes({ error: (e?.error ?? e) as Err }); });
+    return () => { live = false; };
+  }, [card.action, JSON.stringify(card.input ?? {}), call, reloadKey]);
+  const state = cardState(card, res);
+  return (
+    <section className={`bz-card bz-dash-card bz-${card.kind}-card`} data-card={card.key} data-state={state}>
+      <header><h3>{card.title}</h3>{card.note ? <small>{card.note}</small> : null}</header>
+      {state === 'ready' && res && 'data' in res ? <Body card={card} data={res.data} /> : <CardState state={state} card={card} error={res && 'error' in res ? res.error : undefined} />}
+    </section>
+  );
+}
+
+export function DashboardScreen({ title, cards, call, initial, toolbar }: {
+  title: string; cards: DashboardCard[]; call: Call;
+  /** Kết quả sẵn theo `key` (render máy chủ / test); có thì thẻ đó không gọi action ở lần đầu. */
+  initial?: Record<string, CardResult>;
+  toolbar?: ReactElement;
+}): ReactElement {
+  const [reloadKey, setReloadKey] = useState(0);
+  const kpis = cards.filter((c) => c.kind === 'kpi');
+  const rest = cards.filter((c) => c.kind !== 'kpi');
+  return (
+    <main className="bz-dashboard">
+      <div className="bz-head"><h1>{title}</h1>{toolbar}<button type="button" className="bz-btn" onClick={() => setReloadKey((k) => k + 1)}>⟳ Nạp lại</button></div>
+      {kpis.length ? <div className="bz-kpis">{kpis.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} />)}</div> : null}
+      {rest.length ? <div className="bz-dash-grid">{rest.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} />)}</div> : null}
+    </main>
+  );
+}

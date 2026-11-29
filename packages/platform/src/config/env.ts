@@ -79,6 +79,9 @@ const envSchema = z.object({
    * 'dev' = thu mọi yêu cầu, giữ câu SQL đã chuẩn hoá (không giá trị) + nơi gọi, chỉ trong bộ nhớ. Cấm khi NODE_ENV=production.
    */
   INSPECTOR: z.enum(['', 'off', 'dev']).default(''),
+  // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — công tắc lớp cache chung (bizcity_cache@1 R-STD-CACHE-4, SC-CACHE-P2): 'off' ⇒ mọi lần đọc đi thẳng nguồn; bộ test phải xanh khi tắt
+  /** Lớp cache chung (`defineCache`). Trống / 'on' = bật. 'off' = không đọc, không ghi đệm — hệ chậm đi, không sai đi (bizcity_cache@1 §0). */
+  CACHE: z.enum(['', 'on', 'off']).default(''),
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: nguồn của Bàn điều tra (API trung gian chỉ đọc) + chế độ Vận hành + trang báo lỗi
   /**
    * Bàn điều tra cho nhà phát triển (PHASE-019, modules/system/devtools/). Địa chỉ NỘI BỘ mà API gọi tới — trình duyệt không bao giờ

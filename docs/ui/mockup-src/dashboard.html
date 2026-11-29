@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- [2026-11-29 08:56 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ chốt: chỉ "Open Silk phiên bản x", dưới cùng bên phải, chữ nhỏ; bỏ khung d2 (bảng thông tin) -->
+<!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — mockup khung dashboard chuẩn + chân trang phiên bản cho MỌI app dùng Open Silk (chủ 2026-11-29: "open-cake, open-ketoan, các repo khác… thông tin phiên bản ở footer và mockup shots chuẩn hoá dashboard view framework"). Khung 1800 × 1100; mở #d1…#d5. Số liệu nghiệp vụ là MINH HOẠ (có nhãn). Phiên bản đọc từ core.meta.about. Dùng token .titlebar / .statusbar / .kpi / .state / .skeleton của bizcity_ux@1; lớp riêng tiền tố ds-. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Khung dashboard + chân trang — mockup FOOTER-1</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .ds-frame { width: 1800px; height: 1100px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr 24px; }
+  body.one .ds-frame { margin: 0; } body.one .ds-frame:not(:target) { display: none; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .titlebar .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; } .titlebar .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); }
+  .ds-pick { height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .ds-search { flex: 1; max-width: 520px; margin: 0 auto; height: 38px; border: 1px solid var(--input); border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: var(--subtle-foreground); font-size: 14px; }
+  .ds-av { width: 32px; height: 32px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 700; }
+  .ds-body { display: grid; grid-template-columns: 248px 1fr; min-height: 0; }
+  .ds-nav { background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px 10px; }
+  .ds-nav h6 { margin: 14px 10px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--subtle-foreground); }
+  .ds-nav a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 8px; color: var(--sidebar-foreground); font-size: 15px; }
+  .ds-nav a.on { background: var(--card); color: var(--primary); font-weight: 700; border: 1px solid var(--border); }
+  .ds-main { padding: 46px 28px 18px; display: grid; gap: 16px; align-content: start; overflow: hidden; }
+  .ds-head { display: flex; align-items: center; gap: 12px; } .ds-head h1 { margin: 0; font-size: 26px; } .ds-head .sp { flex: 1; }
+  .ds-crumb { font-size: 14px; color: var(--muted-foreground); }
+  .ds-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; } .ds-seg span { padding: 7px 12px; font-size: 14px; } .ds-seg span.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+  .ds-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .ds-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .ds-card h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; } .ds-card h3 small { margin-left: auto; font-weight: 500; color: var(--muted-foreground); font-size: 13px; }
+  .ds-pad { padding: 16px 18px; display: grid; gap: 12px; }
+  .ds-kpi small { color: var(--muted-foreground); font-size: 14px; } .ds-kpi .v { font-size: 28px; font-weight: 800; margin-top: 6px; }
+  .ds-kpi .d { font-size: 13px; font-weight: 600; } .ds-kpi .d.up { color: var(--success); } .ds-kpi .d.down { color: var(--destructive); }
+  .ds-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .ds-chart { height: 230px; display: flex; align-items: flex-end; gap: 10px; padding: 0 4px; border-bottom: 1px solid var(--border); }
+  .ds-chart i { flex: 1; background: var(--primary); opacity: .85; border-radius: 4px 4px 0 0; } .ds-chart i.cur { opacity: 1; }
+  .ds-axis { display: flex; gap: 10px; font-size: 12px; color: var(--muted-foreground); } .ds-axis span { flex: 1; text-align: center; }
+  .ds-list { display: grid; } .ds-list div { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; } .ds-list div:last-child { border: 0; }
+  .ds-list .m { margin-left: auto; color: var(--muted-foreground); font-size: 13px; }
+  .ds-tag { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; background: var(--muted); color: var(--muted-foreground); }
+  .ds-tag.w { background: var(--warning-soft); color: var(--warning); } .ds-tag.ok { background: var(--success-soft); color: var(--success); } .ds-tag.r { background: var(--destructive-soft); color: var(--destructive); }
+  /* chân trang chuẩn: một dòng chữ nhỏ, góc dưới phải (chủ chốt 2026-11-29) */
+  .ds-foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); background: var(--background); }
+  .ds-phone .ds-foot { font-size: 11px; padding: 0 24px; }
+  .statusbar { position: relative; z-index: 3; }
+  .statusbar .ds-silk { display: inline-flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
+  .statusbar .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #E6040E; }
+  .statusbar .sp { flex: 1; }
+  .statusbar .ds-ver { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; color: var(--foreground); }
+  .statusbar .ds-ver:hover, .statusbar .ds-ver.on { background: var(--muted); }
+  .statusbar .ds-ver b { font-weight: 700; } .statusbar .ds-ver em { font-style: normal; color: var(--muted-foreground); }
+  .ds-about { position: absolute; right: 16px; bottom: 44px; width: 440px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow); z-index: 4; }
+  .ds-about .hd { padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; display: flex; align-items: center; gap: 8px; } .ds-about .hd span { margin-left: auto; color: var(--muted-foreground); font-weight: 500; }
+  .ds-about table { width: 100%; border-collapse: collapse; font-size: 14px; } .ds-about td { padding: 8px 16px; border-bottom: 1px solid var(--border); } .ds-about td:first-child { color: var(--muted-foreground); width: 150px; }
+  .ds-about .ft { padding: 12px 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ds-btn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .ds-btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .ds-demo { position: absolute; right: 16px; top: 66px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .ds-cap { position: absolute; left: 270px; top: 64px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .ds-inspect { position: absolute; left: 0; right: 0; bottom: 24px; height: 34px; background: #0f1f3d; color: #e6ebf5; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 13px; z-index: 3; }
+  .ds-inspect b { color: #fff; } .ds-inspect .dev { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #ffd66b; color: #3a2a00; font-weight: 700; }
+  /* bốn trạng thái */
+  .ds-states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .ds-states .ds-card { min-height: 300px; display: grid; grid-template-rows: auto 1fr; }
+  .state p { margin: 0; color: var(--muted-foreground); font-size: 14px; max-width: 300px; } .state h4 { margin: 0; font-size: 16px; }
+  .ds-err { border: 1px solid #f2c4c4; background: var(--destructive-soft); border-radius: 10px; padding: 10px 12px; font-size: 13px; text-align: left; display: grid; gap: 3px; } .ds-err code { color: var(--destructive); font-size: 12px; }
+  /* điện thoại */
+  .ds-phones { padding: 26px 60px; display: flex; gap: 56px; align-items: flex-start; grid-row: 2 / 4; }
+  .ds-phone { width: 390px; height: 844px; border-radius: 40px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr 22px; position: relative; }
+  .ds-phone .titlebar { padding: 0 14px; } .ds-phone .ds-main { padding: 14px; gap: 12px; }
+  .ds-phone .ds-kpis { grid-template-columns: 1fr 1fr; gap: 10px; } .ds-phone .ds-kpi .v { font-size: 20px; }
+  .ds-phone .statusbar { height: 32px; gap: 8px; padding: 0 12px; font-size: 12px; }
+  /* d5 / d6 — liên kết ứng dụng, sợi chỉ đỏ */
+  .ds-thread { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 18px 8px 4px; }
+  .ds-thread::before { content: ""; position: absolute; left: 4%; right: 4%; top: 40px; height: 3px; background: #E6040E; border-radius: 2px; }
+  .ds-bead { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 14px; }
+  .ds-bead i { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--card); box-shadow: 0 0 0 3px #E6040E; }
+  .ds-bead.on i { box-shadow: 0 0 0 3px #E6040E, 0 0 0 7px var(--primary-soft); }
+  .ds-bead.off i { box-shadow: 0 0 0 3px var(--border); } .ds-bead span { color: var(--muted-foreground); font-size: 13px; } .ds-bead em { font-style: normal; }
+  .ds-legend-row { display: flex; gap: 8px; align-items: center; } .ds-note { margin-left: auto; font-size: 13px; color: var(--muted-foreground); }
+  .ds-cell { display: inline-flex; height: 24px; align-items: center; padding: 0 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .ds-cell.own { background: #E6040E; color: #fff; } .ds-cell.rep { background: var(--primary-soft); color: var(--primary); } .ds-cell.out { background: var(--warning-soft); color: var(--warning); } .ds-cell.na { background: var(--muted); color: var(--subtle-foreground); }
+  .ds-mx { width: 100%; border-collapse: collapse; font-size: 14px; } .ds-mx th, .ds-mx td { padding: 10px 14px; border-top: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  .ds-mx th { font-size: 12px; color: var(--muted-foreground); background: var(--muted); font-weight: 600; } .ds-mx th:first-child { position: sticky; left: 0; }
+  .ds-mx td small { color: var(--muted-foreground); font-size: 12px; } .ds-mx tr.sel td { background: var(--primary-soft); }
+  .ds-sheet { display: grid; grid-template-rows: auto 1fr auto; } .ds-sheet .hd { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; } .ds-sheet .hd .ds-tag { margin-left: auto; }
+  .ds-sheet .bd { padding: 14px 18px; display: grid; gap: 12px; align-content: start; } .ds-sheet label { display: grid; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+  .ds-sheet .ft { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+  .ds-in { height: 38px; border: 1px solid var(--input); border-radius: 8px; padding: 0 12px; display: flex; align-items: center; font-size: 14px; color: var(--foreground); background: var(--card); }
+  .ds-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ds-checks { display: grid; gap: 6px; font-size: 13px; } .ds-checks div { display: flex; gap: 8px; align-items: center; }
+  .ds-trail { position: relative; display: grid; gap: 4px; padding-left: 8px; }
+  .ds-trail::before { content: ""; position: absolute; left: 25px; top: 16px; bottom: 16px; width: 3px; background: #E6040E; border-radius: 2px; }
+  .ds-step { position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 14px; align-items: center; padding: 10px 0; font-size: 15px; }
+  .ds-step i { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--card); box-shadow: 0 0 0 3px #E6040E; }
+  .ds-step small { display: block; color: var(--muted-foreground); font-size: 13px; margin-top: 2px; }
+  .ds-step.wait { opacity: .6; } .ds-step.wait i { box-shadow: 0 0 0 3px var(--border); }
+  .ds-legend { width: 560px; font-size: 15px; line-height: 1.55; } .ds-legend h2 { margin: 0 0 10px; font-size: 22px; } .ds-legend li { margin: 5px 0; }
+  .ds-apps { display: grid; gap: 14px; }
+  .ds-mini { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .ds-mini .top { height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 800; border-bottom: 1px solid var(--border); } .ds-mini .top i { width: 20px; height: 20px; border-radius: 6px; }
+  .ds-mini .mid { height: 70px; background: var(--background); }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<template id="t-top"><div class="titlebar"><div class="logo"><i></i>Open Cake</div><div class="ds-pick">Chuỗi Hoa Mai ▾</div><div class="ds-pick">Cửa hàng Quận 1 ▾</div><div class="ds-search">🔍 Tìm màn, bản ghi, số chứng từ… <span class="kbd" style="margin-left:auto">Ctrl K</span></div><span class="ib">🔔<span class="n">3</span></span><span class="ib">?</span><div class="ds-av">L</div>Lan ▾</div></template>
+<template id="t-nav"><nav class="ds-nav"><a class="on">🏠 Tổng quan</a><h6>Bán hàng</h6><a>💬 Hộp thư <em style="margin-left:auto;font-style:normal;font-size:12px">12</em></a><a>👥 Khách hàng</a><a>🧾 Đơn bán hàng</a><h6>Kho</h6><a>📦 Mặt hàng</a><a>📥 Nhập kho</a><h6>Việc</h6><a>✅ Việc của tôi</a><h6>Hệ thống</h6><a>⚙️ Cài đặt hệ thống</a></nav></template>
+<template id="t-foot"><footer class="ds-foot"><small>Open Silk phiên bản 0.7.0</small></footer></template>
+<template id="t-dash">
+  <main class="ds-main">
+    <div class="ds-crumb">Tổng quan</div>
+    <div class="ds-head"><h1>Chào Lan 👋</h1><span class="sp"></span><span class="ds-seg"><span>Hôm nay</span><span class="on">Tuần này</span><span>Tháng này</span></span><span class="ds-btn">⟳ Nạp</span><span class="ds-btn">⚙ Chọn thẻ</span></div>
+    <div class="ds-kpis">
+      <div class="ds-card ds-pad ds-kpi"><small>Doanh thu tuần</small><div class="v mono">128,4 tr ₫</div><span class="d up">▲ 12% so tuần trước</span></div>
+      <div class="ds-card ds-pad ds-kpi"><small>Đơn mới</small><div class="v mono">214</div><span class="d up">▲ 8%</span></div>
+      <div class="ds-card ds-pad ds-kpi"><small>Đơn chờ duyệt</small><div class="v mono">17</div><span class="d down">▲ 5 đơn quá 24 giờ</span></div>
+      <div class="ds-card ds-pad ds-kpi"><small>Tồn dưới mức</small><div class="v mono">9 mặt hàng</div><span class="d">cần đặt thêm</span></div>
+    </div>
+    <div class="ds-grid">
+      <div class="ds-card ds-pad"><h3>Doanh thu 12 tuần <small>nguồn: báo cáo bán hàng · cập nhật 5 phút trước</small></h3>
+        <div class="ds-chart"><i style="height:42%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:66%"></i><i style="height:74%"></i><i style="height:69%"></i><i style="height:81%"></i><i style="height:77%"></i><i class="cur" style="height:88%"></i></div>
+        <div class="ds-axis"><span>T36</span><span>T37</span><span>T38</span><span>T39</span><span>T40</span><span>T41</span><span>T42</span><span>T43</span><span>T44</span><span>T45</span><span>T46</span><span><b>T47</b></span></div>
+      </div>
+      <div class="ds-card ds-pad"><h3>Việc của tôi <small>4 việc</small></h3>
+        <div class="ds-list"><div><span class="ds-tag w">Chờ duyệt</span> Đơn DB-2026-0142 <span class="m">hạn hôm nay</span></div><div><span class="ds-tag w">Chờ duyệt</span> Đơn DB-2026-0141 <span class="m">hạn hôm nay</span></div><div><span class="ds-tag">Gọi lại</span> Khách Sen Vàng <span class="m">15:00</span></div><div><span class="ds-tag r">Quá hạn</span> Kiểm kho Quận 3 <span class="m">2 ngày</span></div></div>
+      </div>
+    </div>
+    <div class="ds-grid">
+      <div class="ds-card ds-pad"><h3>Hoạt động gần đây <small>lần theo sợi chỉ: bấm một dòng mở chứng từ</small></h3>
+        <div class="ds-list"><div><span class="ds-tag ok">Đã duyệt</span> Mai duyệt đơn DB-2026-0139 <span class="m">5 phút trước</span></div><div><span class="ds-tag">Đã tạo</span> Hùng tạo phiếu xuất PX-2026-0088 <span class="m">20 phút trước</span></div><div><span class="ds-tag ok">Đã ghi sổ</span> open-ketoan nhận bút toán từ đơn DB-2026-0137 <span class="m">1 giờ trước</span></div></div>
+      </div>
+      <div class="ds-card ds-pad"><h3>Kết nối <small>bốn bước</small></h3>
+        <div class="ds-list"><div><span class="ds-tag ok">Đạt</span> Tài khoản BizCity</div><div><span class="ds-tag ok">Đạt</span> open-ketoan · đồng bộ 2 phút trước</div><div><span class="ds-tag w">Chưa xong</span> Kênh Zalo <span class="m"><a>Hoàn tất kết nối</a></span></div></div>
+      </div>
+    </div>
+  </main>
+</template>
+
+<!-- D1 — khung dashboard + chân trang -->
+<section class="ds-frame" id="d1">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div><div data-slot="t-dash"></div></div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">d1 · máy bàn · dashboard + chân trang "Open Silk phiên bản x" góc dưới phải</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- D3 — bốn trạng thái của một thẻ dashboard -->
+<section class="ds-frame" id="d3">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav"></div>
+    <main class="ds-main">
+      <div class="ds-head"><h1>Bốn trạng thái của một thẻ</h1></div>
+      <div class="ds-states">
+        <div class="ds-card"><div class="ds-pad"><h3>① Đang tải</h3></div><div class="ds-pad"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:34px;width:80%"></div><div class="skeleton" style="height:120px"></div></div></div>
+        <div class="ds-card"><div class="ds-pad"><h3>② Rỗng</h3></div><div class="state"><div class="ic">📭</div><h4>Chưa có đơn tuần này</h4><p>Đơn mới sẽ hiện ở đây. Tạo đơn đầu tiên hoặc đổi khoảng thời gian.</p><span class="ds-btn pri">＋ Tạo đơn</span></div></div>
+        <div class="ds-card"><div class="ds-pad"><h3>③ Lỗi</h3></div><div class="state"><div class="ds-err"><b>Không tải được doanh thu</b><span>Máy chủ báo bận, dữ liệu khác trên trang vẫn dùng được.</span><span><b>Cách sửa:</b> bấm Thử lại; còn lỗi thì gửi mã tra cứu cho hỗ trợ.</span><code>code=NOT_READY · help=dashboard.the · req-3239a248</code></div><span class="ds-btn">⟳ Thử lại</span></div></div>
+        <div class="ds-card"><div class="ds-pad"><h3>④ Không có quyền</h3></div><div class="state"><div class="ic">🔒</div><h4>Cần quyền xem báo cáo bán hàng</h4><p>Thẻ này chỉ hiện với vai có quyền <span class="mono">reports:read</span>. Nhờ quản trị cấp ở Cài đặt › Vai &amp; quyền.</p></div></div>
+      </div>
+      <div class="note" style="font-size:14px">Mỗi thẻ tải riêng: một thẻ lỗi không làm trắng cả trang. Chân trang luôn hiện, kể cả khi mọi thẻ lỗi — người dùng đọc được phiên bản để báo hỗ trợ.</div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">d3 · bốn trạng thái của thẻ</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- D4 — điện thoại -->
+<section class="ds-frame" id="d4">
+  <div data-slot="t-top"></div>
+  <div class="ds-phones">
+    <div class="ds-phone">
+      <div class="titlebar"><div class="logo"><i></i>Open Cake</div><span style="flex:1"></span><span class="ib">🔔</span><div class="ds-av">L</div></div>
+      <main class="ds-main">
+        <div class="ds-head"><h1 style="font-size:20px">Chào Lan 👋</h1></div>
+        <span class="ds-seg"><span>Hôm nay</span><span class="on">Tuần</span><span>Tháng</span></span>
+        <div class="ds-kpis">
+          <div class="ds-card ds-pad ds-kpi"><small>Doanh thu</small><div class="v mono">128,4 tr</div><span class="d up">▲ 12%</span></div>
+          <div class="ds-card ds-pad ds-kpi"><small>Đơn mới</small><div class="v mono">214</div><span class="d up">▲ 8%</span></div>
+          <div class="ds-card ds-pad ds-kpi"><small>Chờ duyệt</small><div class="v mono">17</div><span class="d down">5 quá hạn</span></div>
+          <div class="ds-card ds-pad ds-kpi"><small>Tồn thấp</small><div class="v mono">9</div><span class="d">mặt hàng</span></div>
+        </div>
+        <div class="ds-card ds-pad"><h3>Việc của tôi <small>4</small></h3><div class="ds-list"><div><span class="ds-tag w">Chờ duyệt</span> DB-2026-0142</div><div><span class="ds-tag r">Quá hạn</span> Kiểm kho Q3</div></div></div>
+      </main>
+      <footer class="ds-foot"><small>Open Silk phiên bản 0.7.0</small></footer>
+    </div>
+    <div class="ds-legend">
+      <h2>Luật chân trang (R-UX-13, chủ chốt 2026-11-29)</h2>
+      <ul>
+        <li>Chỉ <b>một dòng</b>: "Open Silk phiên bản <i>x</i>", chữ nhỏ (12 px; điện thoại 11 px), <b>dưới cùng bên phải</b>.</li>
+        <li>Không ghi tên app, không ghi phiên bản app, không chấm màu, không nút.</li>
+        <li>Số lấy từ <span class="mono">core.meta.about</span>; thành phần <span class="mono">OpenSilkFooter</span> của web-shell — app không tự vẽ.</li>
+        <li>Chưa có số ⇒ để trống, không báo lỗi ở chân trang.</li>
+      </ul>
+    </div>
+  </div>
+  <span class="ds-cap" style="left:20px">d4 · điện thoại 390 × 844 · chân trang rút gọn</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- [2026-11-29 09:06 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ: d5 đổi thành cấu hình liên kết các ứng dụng khác bằng API (sync framework) theo nguyên tắc sợi chỉ đỏ; theo bizcity_spine@1 (tám trục, bốn kiểu bảng, changefeed / digest / tra mã / Idempotency-Key, đối chiếu RC-SPINE-*) -->
+<!-- D5 — Cài đặt › Liên kết ứng dụng (sync framework, sợi chỉ đỏ) -->
+<section class="ds-frame" id="d5">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="cai-dat"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Cài đặt hệ thống › <b>Liên kết ứng dụng</b></div>
+      <div class="ds-head"><h1>Liên kết ứng dụng</h1><span class="sp"></span><span class="ds-btn">⟳ Đối chiếu tất cả</span><span class="ds-btn pri">＋ Liên kết app</span></div>
+      <!-- sợi chỉ đỏ: mỗi app một hạt -->
+      <div class="ds-card ds-pad">
+        <h3>Sợi chỉ của doanh nghiệp <small>mỗi app chạy riêng được; sợi chỉ nối dữ liệu qua API · tắt một app, phần còn lại vẫn chạy</small></h3>
+        <div class="ds-thread">
+          <div class="ds-bead on"><i style="background:#1f6bf2"></i><b>Open Cake</b><span>app này</span><em class="ds-tag ok">chủ: khách</em></div>
+          <div class="ds-bead"><i style="background:#0f8a6a"></i><b>Open Kế Toán</b><span>ketoan.hoamai.vn</span><em class="ds-tag ok">Đã nối · 2 phút trước</em></div>
+          <div class="ds-bead"><i style="background:#d97706"></i><b>Open POS</b><span>pos.hoamai.vn</span><em class="ds-tag w">Gửi sau: 3 chờ</em></div>
+          <div class="ds-bead off"><i style="background:#9aa3b2"></i><b>Open Kiot</b><span>chưa liên kết</span><em class="ds-tag">＋ Liên kết</em></div>
+        </div>
+      </div>
+      <div class="ds-grid" style="grid-template-columns: 1fr 470px">
+        <!-- ma trận trục × app -->
+        <div class="ds-card">
+          <div class="ds-pad" style="padding-bottom:6px"><h3>Ai làm chủ dữ liệu nào <small>chủ tạo mã; app khác giữ bản sao, tham chiếu bằng mã của chủ (R-SPINE-1…3)</small></h3>
+            <div class="ds-legend-row"><span class="ds-cell own">Chủ</span><span class="ds-cell rep">Bản sao</span><span class="ds-cell out">Gửi sau</span><span class="ds-cell na">—</span><span class="ds-note">bấm ô ⇒ xem changefeed, lần đồng bộ cuối, lệch</span></div>
+          </div>
+          <table class="ds-mx">
+            <thead><tr><th>Trục</th><th>Khoá trên dây</th><th>Open Cake</th><th>Open Kế Toán</th><th>Open POS</th><th>Đối chiếu</th></tr></thead>
+            <tbody>
+              <tr><td><b>Mặt hàng</b></td><td class="mono">item_id</td><td><span class="ds-cell rep">Bản sao</span> <small>1 phút</small></td><td><span class="ds-cell own">Chủ</span></td><td><span class="ds-cell rep">Bản sao</span> <small>4 phút</small></td><td><span class="ds-tag ok">khớp</span> <small class="mono">RC-SPINE-item</small></td></tr>
+              <tr><td><b>Đơn vị tính</b></td><td class="mono">uom</td><td><span class="ds-cell rep">Bản sao</span></td><td><span class="ds-cell own">Chủ</span></td><td><span class="ds-cell rep">Bản sao</span></td><td><span class="ds-tag ok">khớp</span></td></tr>
+              <tr><td><b>Chi nhánh / kho</b></td><td class="mono">branch_code</td><td><span class="ds-cell rep">Bản sao</span></td><td><span class="ds-cell own">Chủ</span></td><td><span class="ds-cell rep">Bản sao</span></td><td><span class="ds-tag ok">khớp</span></td></tr>
+              <tr class="sel"><td><b>Khách</b></td><td class="mono">contact_id</td><td><span class="ds-cell own">Chủ</span></td><td><span class="ds-cell rep">Bản sao</span> <small>2 phút</small></td><td><span class="ds-cell rep">Bản sao</span> <small>4 phút</small></td><td><span class="ds-tag w">2 lệch</span> <small class="mono">RC-SPINE-contact</small></td></tr>
+              <tr><td><b>Đối tượng công nợ</b></td><td class="mono">partner.code</td><td><span class="ds-cell na">—</span></td><td><span class="ds-cell own">Chủ</span></td><td><span class="ds-cell rep">Bản sao</span></td><td><span class="ds-tag ok">khớp</span></td></tr>
+              <tr><td><b>Chứng từ</b></td><td class="mono">doc_ref</td><td><span class="ds-cell out">Gửi sau</span> <small>0 chờ</small></td><td><span class="ds-cell own">Chủ sổ</span></td><td><span class="ds-cell out">Gửi sau</span> <small>3 chờ</small></td><td><span class="ds-tag ok">khớp</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- sheet: một liên kết -->
+        <div class="ds-card ds-sheet">
+          <div class="hd"><b>Liên kết: Open Kế Toán</b><span class="ds-tag ok">Đã nối</span></div>
+          <div class="bd">
+            <label>Địa chỉ API<div class="ds-in mono">https://ketoan.hoamai.vn/api/v1</div></label>
+            <label>Khoá app<div class="ds-in mono">okt_••••••••••••3f9a <small style="margin-left:auto">đổi khoá</small></div></label>
+            <label>Quyền đã cấp (phạm vi)<div class="ds-chips"><span class="ds-tag">documents:write</span><span class="ds-tag">catalog:read</span><span class="ds-tag">reports:read</span></div></label>
+            <label>Nhận sự kiện (webhook ký HMAC)<div class="ds-chips"><span class="ds-tag">ban-hang.don.da-duyet</span><span class="ds-tag">kho.xuat.da-ghi</span></div></label>
+            <div class="ds-checks">
+              <div><span class="ds-tag ok">Đạt</span> Changefeed <span class="mono">/sync/item?since=</span></div>
+              <div><span class="ds-tag ok">Đạt</span> Digest để đối chiếu</div>
+              <div><span class="ds-tag ok">Đạt</span> Tra mã <span class="mono">/resolve?code=&amp;as_of=</span></div>
+              <div><span class="ds-tag ok">Đạt</span> Idempotency-Key = <span class="mono">doc_ref</span></div>
+            </div>
+          </div>
+          <div class="ft"><span class="ds-btn">Thử kết nối</span><span class="ds-btn">Đối chiếu ngay</span><span class="ds-btn pri">Lưu</span></div>
+        </div>
+      </div>
+      <div class="note" style="font-size:14px">Lệch ⇒ chỉ ra kèm cách sửa, <b>không ghi đè</b> (R-SPINE-8). Chủ thắng cột của chủ, app thắng cột của app (R-SPINE-10). Mất kết nối ⇒ app vẫn chạy; chứng từ xếp hàng "gửi sau" và tự gửi khi nối lại.</div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">d5 · Cài đặt › Liên kết ứng dụng — sync framework theo sợi chỉ đỏ (bizcity_spine@1)</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- D6 — lần theo sợi chỉ: một chứng từ đi qua các app -->
+<section class="ds-frame" id="d6">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="cai-dat"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Cài đặt hệ thống › Liên kết ứng dụng › <b>Lần theo sợi chỉ</b></div>
+      <div class="ds-head"><h1>Lần theo sợi chỉ</h1><span class="sp"></span><div class="ds-in mono" style="width:520px">ban-hang.don:DB-2026-0137</div><span class="ds-btn pri">Lần theo</span></div>
+      <div class="ds-card ds-pad">
+        <h3>Đơn DB-2026-0137 · Chị Thu · 1.250.000 ₫ <small>một mã, cả câu chuyện qua các app</small></h3>
+        <div class="ds-trail">
+          <div class="ds-step"><i style="background:#1f6bf2"></i><div><b>Open Cake</b> · tạo đơn <span class="mono">ban-hang.don:DB-2026-0137</span><small>Lan · 28/11 09:12 · bằng chứng #8812</small></div></div>
+          <div class="ds-step"><i style="background:#1f6bf2"></i><div><b>Open Cake</b> · duyệt đơn ⇒ sự kiện <span class="mono">ban-hang.don.da-duyet</span><small>Mai · 28/11 09:40 · gửi sau: giao lần 1 thành công</small></div></div>
+          <div class="ds-step"><i style="background:#d97706"></i><div><b>Open POS</b> · xuất kho <span class="mono">kho.xuat:PX-2026-0088</span> từ đơn<small>Hùng · 28/11 10:05 · liên kết chứng từ <span class="mono">sinh-ra-tu</span></small></div></div>
+          <div class="ds-step"><i style="background:#0f8a6a"></i><div><b>Open Kế Toán</b> · nhận đơn, ghi bút toán <span class="mono">so-cai.but-toan:BT-11/0457</span><small>tự động · 28/11 10:06 · Idempotency-Key = doc_ref (gửi lặp không ghi hai lần)</small></div></div>
+          <div class="ds-step wait"><i style="background:#9aa3b2"></i><div><b>Open Kế Toán</b> · thu tiền<small>chưa có — đang chờ phiếu thu</small></div></div>
+        </div>
+      </div>
+      <div class="note" style="font-size:14px">Đọc từ <span class="mono">document_links</span> + <span class="mono">audit_logs</span> của từng app qua API; app nào chưa liên kết thì hiện "không xem được ở đây", không đoán. Bấm một bước ⇒ mở chứng từ ở đúng app.</div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">d6 · lần theo sợi chỉ: một doc_ref qua Open Cake → Open POS → Open Kế Toán</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<script>
+  document.querySelectorAll('[data-slot]').forEach((el) => {
+    const frag = document.getElementById(el.dataset.slot).content.cloneNode(true);
+    if (el.dataset.on) frag.querySelector('.ds-ver')?.classList.add('on');
+    if (el.dataset.nav === 'cai-dat') { const as = frag.querySelectorAll('.ds-nav a'); as.forEach((a) => a.classList.remove('on')); as[as.length - 1]?.classList.add('on'); }
+    el.replaceWith(frag);
+  });
+</script>
+</body>
+</html>

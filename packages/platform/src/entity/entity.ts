@@ -8,14 +8,14 @@
  *   defineEntity  khai thực thể trên BẢNG CỦA APP (storage: { table }). Bảng phải có cột id (identity), tenant_id, created_by, updated_at,
  *                 và archived_at khi lifecycle = 'archive'. Lõi không tạo bảng (ADR-0001 D2): migration là của app.
  *   Chưa có ở bản này: extendEntity / registerField / registerRelation / registerValidator (F1-2), storage 'meta' / 'extension' (F1-3),
- *                      field.ref + bộ chọn (F1-2), che 'sensitive' ở API chi tiết.
+ *                      field.ref + bộ chọn (F1-2), che 'sensitive' ở API chi tiết (đã có: S005-F4-1).
  */
 import { z } from 'zod';
 import { sql, type Kysely } from 'kysely';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
-import type { Permission } from '../core/auth.js';
+import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
-import { defineListAction, type ColType, type ListColumn, type ListDef } from '../core/list.js';
+import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { notifyMentions } from './mentions.js';
 
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
@@ -39,6 +39,12 @@ export interface FieldDef {
   list?: boolean;
   /** Tên cột khác được nhận khi nhập (so không phân biệt hoa thường), thêm vào nhãn. */
   aliases?: readonly string[];
+  // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường nhạy cảm (TP-17)
+  /**
+   * Trường nhạy cảm (SĐT, MST cá nhân). `true` ⇒ chỉ người có quyền GHI của thực thể thấy nguyên giá trị; hoặc nêu tên quyền xem.
+   * Người thiếu quyền thấy giá trị đã che (`09…567`) ở danh sách, xuất, xem chi tiết, kết quả thêm / sửa và nhật ký sửa; không ghi được trường này.
+   */
+  sensitive?: boolean | Permission;
 }
 type Opts = Omit<FieldDef, 'kind' | 'label' | 'values'>;
 export const field = {
@@ -137,6 +143,9 @@ export function defineEntity(input: EntityInput): EntityDef {
     if (!COL_RE.test(n) || ['id', 'tenant_id', 'archived_at', 'created_by', 'created_at', 'updated_at'].includes(n)) bad.push(`trường "${n}" không hợp lệ hoặc trùng cột hệ thống`);
     const f = input.fields[n]!;
     if (f.kind === 'enum' && !f.values?.length) bad.push(`trường ${n}: enum cần values`);
+    // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17)
+    if (f.sensitive === true && !input.permissions.write) bad.push(`trường ${n}: sensitive: true cần permissions.write — thực thể chỉ đọc phải nêu tên quyền xem`);
+    if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) bad.push(`trường ${n}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
   }
   if (WRITABLE.includes(input.class) && !input.permissions.write) bad.push(`lớp ${input.class} cần permissions.write`);
   // SC-ENT-1: lớp master / replica / document / ledger không có ghi sinh tự động — khai quyền ghi ở đây là nhầm chỗ.
@@ -161,6 +170,13 @@ export function defineEntity(input: EntityInput): EntityDef {
   if (archive) outShape.archived = z.boolean();
   const output = z.object(outShape);
   const COLS = ['id', ...names, ...(archive ? ['archived_at'] : [])];
+  // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17)
+  const seeing = (n: string): Permission | null => { const x = F[n]!.sensitive; return x === true ? input.permissions.write! : x || null; };
+  const sensitiveNames = names.filter((n) => seeing(n));
+  const maskFor = (o: Record<string, unknown>, can: (p: Permission) => boolean) => { for (const n of sensitiveNames) if (!can(seeing(n)!)) o[n] = maskValue(o[n]); return o; };
+  const assertMayWrite = (v: Record<string, unknown>, can: (p: Permission) => boolean) => {
+    for (const n of sensitiveNames) if (v[n] !== undefined && !can(seeing(n)!)) throw Errors.forbidden(`Chưa có quyền ghi ${F[n]!.label.toLowerCase()} (trường nhạy cảm)`);
+  };
   const toOut = (r: Record<string, unknown>) => {
     const o: Record<string, unknown> = { id: String(r.id) };
     for (const n of names) o[n] = ['number', 'money'].includes(F[n]!.kind) && r[n] != null ? Number(r[n]) : r[n];
@@ -171,7 +187,7 @@ export function defineEntity(input: EntityInput): EntityDef {
   // ── danh sách + xuất (TP-03, TP-05): cột lấy từ trường, phép lọc mặc định theo kiểu ──
   const columns: ListColumn[] = names.filter((n) => F[n]!.list !== false).map((n) => ({
     field: n, type: colType(F[n]!), label: F[n]!.label, sql: n,
-    ...(F[n]!.search ? { search: true } : {}), ...(F[n]!.sort !== false ? { sort: true } : {}),
+    ...(seeing(n) ? { permission: seeing(n)! } : {}), ...(F[n]!.search ? { search: true } : {}), ...(F[n]!.sort !== false ? { sort: true } : {}),
   }));
   if (archive) columns.push({ field: 'archived_at', type: 'datetime', label: 'Lưu trữ lúc', sql: 'archived_at', ops: ['null'] });
   const sortField = input.defaultSort ?? names.find((n) => F[n]!.kind === 'code') ?? names[0]!;
@@ -197,7 +213,7 @@ export function defineEntity(input: EntityInput): EntityDef {
   const get = defineAction({
     id: `${input.key}.get`, title: `Xem ${input.label.toLowerCase()}`, permission: input.permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }), output, expose: { http: { method: 'GET', path: `${path}/:id` }, mcp: true, ai: 'read' },
-    async handler(ctx, { id }) { return toOut(await findById(ctx.data.tx, ctx.tenant.id, id)); },
+    async handler(ctx, { id }) { return maskFor(toOut(await findById(ctx.data.tx, ctx.tenant.id, id)), ctx.can); },
   });
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — <key>.activities (đọc) + <key>.note (ghi chú; chỉ thêm dòng hoạt động, không đổi dữ liệu thực thể ⇒ có cả ở lớp master)
   const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.unknown()), actor: z.string(), at: z.string() });
@@ -225,12 +241,13 @@ export function defineEntity(input: EntityInput): EntityDef {
       id: `${input.key}.create`, title: `Thêm ${input.label.toLowerCase()}`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
       input: create, output, expose: { http: { method: 'POST', path }, mcp: true },
       async handler(ctx, v) {
+        assertMayWrite(v, ctx.can);
         await assertUnique(ctx.data.tx, ctx.tenant.id, v);
         await runValidators(input.key, owner, v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
         const r = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
         await changed(ctx, String(r.id), 'create');
         await logActivity(ctx.data.tx, ctx.tenant.id, input.key, String(r.id), 'create', ctx.actor.id);
-        return toOut(r);
+        return maskFor(toOut(r), ctx.can);
       },
     });
     actions.update = defineAction({
@@ -240,6 +257,7 @@ export function defineEntity(input: EntityInput): EntityDef {
       async handler(ctx, body) {
         const { id: rawId, ...v } = body as Record<string, unknown>;
         const id = String(rawId);
+        assertMayWrite(v, ctx.can);
         const cur = await findById(ctx.data.tx, ctx.tenant.id, id);
         if (archive && cur.archived_at) throw Errors.conflict(`${input.label} đã lưu trữ: khôi phục trước khi sửa`);
         await assertUnique(ctx.data.tx, ctx.tenant.id, v, id);
@@ -248,8 +266,9 @@ export function defineEntity(input: EntityInput): EntityDef {
           .returning(COLS).executeTakeFirstOrThrow();
         await changed(ctx, id, 'update');
         const changedFields = diff(toOut(cur), toOut(r as Record<string, unknown>), names);
+        for (const n of sensitiveNames) if (changedFields[n]) changedFields[n] = ['•••', '•••']; // nhật ký ai cũng đọc được: chỉ ghi "đã đổi", không ghi giá trị
         if (Object.keys(changedFields).length) await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'update', ctx.actor.id, { data: { changed: changedFields } });
-        return toOut(r as Record<string, unknown>);
+        return maskFor(toOut(r as Record<string, unknown>), ctx.can);
       },
     });
     if (archive) {
@@ -279,6 +298,7 @@ export function defineEntity(input: EntityInput): EntityDef {
           const i = header.findIndex((h) => [F[n]!.label, n, ...(F[n]!.aliases ?? [])].some((a) => a.toLowerCase() === h));
           if (i >= 0) col[n] = i;
         }
+        for (const n of sensitiveNames) if (col[n] !== undefined && !ctx.can(seeing(n)!)) throw Errors.forbidden(`Chưa có quyền nhập cột ${F[n]!.label.toLowerCase()} (trường nhạy cảm)`);
         const missing = names.filter((n) => col[n] === undefined && !F[n]!.optional && F[n]!.default === undefined);
         if (missing.length) throw Errors.validation(`Tệp thiếu cột: ${missing.map((n) => F[n]!.label).join(', ')}`);
         const errors: z.infer<typeof ImportErr>[] = [];
@@ -388,6 +408,8 @@ export function registerField(key: string, name: string, f: ExtField): void {
   if (f.storage === 'extension' && !extOf(key, app).table) throw new Error(`registerField ${key}.${name}: storage 'extension' cần bảng của app — khai extendEntity(${key}, { app: '${app}', table })`);
   if (f.storage === 'meta' && NO_META_KINDS.includes(f.kind)) throw new Error(`registerField ${key}.${name}: SC-ENT-5 — kiểu ${f.kind} không đặt ở meta; dùng storage 'extension' (bảng 1-1 của app)`);
   if (f.kind === 'enum' && !f.values?.length) throw new Error(`registerField ${key}.${name}: enum cần values`);
+  // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+  if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) throw new Error(`registerField ${key}.${name}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
   const x = extOf(key, app);
   if (name in x.fields) throw new Error(`registerField ${key}: "${name}" đã khai`);
   x.fields[name] = f;
@@ -519,11 +541,20 @@ export function extensionActions(key: string, app: string, permissions: { read: 
   const base = `${app}.${ent}-ext`;
   const path = `/api/v1/${app}/${ent}/:id/ext`;
   const Scope = z.object({ orgId: z.string().optional(), branchId: z.string().optional() });
+  // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+  /** Trường nhạy cảm của phần mở rộng (đọc lúc gọi: trường có thể đăng ký sau) ⇒ quyền xem. */
+  const sensitiveOf = (): [string, Permission][] => Object.entries(extFor(key, app, 'extensionActions').x.fields)
+    .filter(([, f]) => f.sensitive).map(([n, f]) => [n, f.sensitive === true ? permissions.write : f.sensitive as Permission]);
   const get = defineAction({
     id: `${base}.get`, title: `Xem phần ${app} của ${key}`, permission: permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }).merge(Scope), output: z.object({ values: z.record(z.object({ value: z.unknown(), source: z.string().nullable() })) }),
     expose: { http: { method: 'GET', path }, mcp: true, ai: 'read' },
-    async handler(ctx, { id, ...at }) { return { values: await entityValues.get(ctx.data.tx, ctx.tenant.id, key, app, id, at) }; },
+    // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) — sensitive: true ⇒ quyền ghi phần mở rộng (permissions.write của extensionActions)
+    async handler(ctx, { id, ...at }) {
+      const values = await entityValues.get(ctx.data.tx, ctx.tenant.id, key, app, id, at);
+      for (const [n, p] of sensitiveOf()) if (values[n] && !ctx.can(p)) values[n] = { ...values[n]!, value: maskValue(values[n]!.value) };
+      return { values };
+    },
   });
   const set = defineAction({
     id: `${base}.set`, title: `Sửa phần ${app} của ${key}`, permission: permissions.write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
@@ -531,6 +562,8 @@ export function extensionActions(key: string, app: string, permissions: { read: 
     output: z.object({ ok: z.boolean() }), expose: { http: { method: 'PUT', path }, mcp: true },
     async handler(ctx, { id, values, scope }) {
       if (scope.type !== 'tenant' && !scope.id) throw Errors.validation('Phạm vi org / branch cần id', { field: 'scope.id' });
+      // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17)
+      for (const [n, p] of sensitiveOf()) if (values[n] !== undefined && !ctx.can(p)) throw Errors.forbidden(`Chưa có quyền ghi ${extFor(key, app, 'extensionActions').x.fields[n]!.label.toLowerCase()} (trường nhạy cảm)`);
       const s: ValueScope = scope.type === 'tenant' ? { type: 'tenant' } : { type: scope.type, id: scope.id! };
       await entityValues.set(ctx.data.tx, ctx.tenant.id, key, app, id, values, ctx.actor.id, s);
       await ctx.events.emit(`${base}.changed`, { id, fields: Object.keys(values), scope: s.type }, { subject: `${key}:${id}` });
@@ -544,7 +577,7 @@ export function extensionActions(key: string, app: string, permissions: { read: 
 export function entityMeta(def: EntityDef, app?: string) {
   const fieldMeta = (name: string, f: FieldDef) => ({
     name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined, ...(f.values ? { values: f.values } : {}),
-    ...(f.unique ? { unique: true } : {}), search: !!f.search, list: f.list !== false, ...(f.max !== undefined ? { max: f.max } : {}),
+    ...(f.unique ? { unique: true } : {}), ...(f.sensitive ? { sensitive: true } : {}), search: !!f.search, list: f.list !== false, ...(f.max !== undefined ? { max: f.max } : {}),
   });
   const exts = entityExtensions(def.key).filter((x) => app === undefined || x.app === app);
   return {

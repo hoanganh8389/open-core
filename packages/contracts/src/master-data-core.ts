@@ -1,5 +1,6 @@
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-1…3 — cơ chế danh mục ở lõi (NC-008 ADR-P2 §2, ADR-P3 §2, ADR-P6): bộ sinh ID,
 // vai ánh xạ, trạng thái chủ dữ liệu. Lõi giữ CƠ CHẾ, không giữ bảng danh mục (Q-NC8-2 = ①): hàng / ĐVT / đối tác vẫn ở app chủ.
+import { ULID_RE } from './item-master.js';
 /**
  * Danh mục ở lõi — hợp đồng.
  *   newId(kind)      ULID cho trục khoá bằng ID (hàng, khách, chứng từ, sự kiện). Trục khoá bằng `code` (đối tác, chi nhánh, kho, nút tổ chức)
@@ -59,7 +60,8 @@ export function newId(kind: IdKind, now: number = Date.now()): string {
 
 /** Thời điểm (ms) mã trong một ULID — để điều tra; không dùng làm thời điểm nghiệp vụ. */
 export function ulidTime(id: string): number {
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) throw new RangeError(`không phải ULID: ${id}`);
+// [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — dùng khuôn chung ULID_RE
+  if (!ULID_RE.test(id)) throw new RangeError(`không phải ULID: ${id}`);
   let t = 0;
   for (let i = 0; i < 10; i++) t = t * 32 + ULID_ALPHABET.indexOf(id[i]!);
   return t;

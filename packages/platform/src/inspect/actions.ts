@@ -12,9 +12,17 @@
  * App gắn khi muốn: `mountActions(app, [...INSPECTOR_ACTIONS])` — lõi không tự mở đường.
  */
 import { z } from 'zod';
+import { sql, type Transaction } from 'kysely';
+import type { Database } from '../db/types.js';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { Errors } from '../core/errors.js';
 import { getInspectorTrace, inspectorEnabled, inspectorStats, listInspectorTraces } from './collector.js';
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm lớp cache chung
+import { listCaches } from '../cache/cache.js';
+// [2026-11-29 08:04 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — gói truy vết
+import { BUILD_VERSION } from '../core/version.js';
+import { writeAudit } from '../core/audit.js';
+import { buildTracePack, scanTracePack } from './pack.js';
 
 const TRACE_ID = z.string().regex(/^[0-9a-f]{32}$/, 'traceId là 32 ký tự hex');
 
@@ -50,4 +58,91 @@ export const inspectTraceAction = defineAction({
   },
 });
 
-export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction];
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm từng vùng tên của lớp cache chung (cả tiến trình, chỉ số đếm — không khoá, không giá trị, không đơn vị). Bàn soi tắt ⇒ enabled=false, rỗng.
+export const inspectCachesAction = defineAction({
+  id: 'core.inspect.caches', title: 'Bàn soi: lớp cache chung', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({}),
+  output: z.object({ enabled: z.boolean(), caches: z.array(z.record(z.unknown())) }),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/caches' }, mcp: true, ai: 'read' },
+  async handler() {
+    if (!inspectorEnabled()) return { enabled: false, caches: [] };
+    return { enabled: true, caches: listCaches() as unknown as Record<string, unknown>[] };
+  },
+});
+
+// [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 — từ trace ⇒ sự kiện đã đẩy (event_outbox theo trace_parent) + bằng chứng (audit_logs theo trace_id). Chỉ đọc thứ lõi đã lưu, không thêm bảng; không trả data / before / after.
+const cut = (s: string | null, n = 200): string | null => (s === null ? null : s.length > n ? s.slice(0, n) + '…' : s);
+
+export const inspectLinksAction = defineAction({
+  id: 'core.inspect.links', title: 'Bàn soi: sự kiện và bằng chứng của một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ traceId: TRACE_ID }),
+  output: z.object({
+    events: z.array(z.record(z.unknown())),
+    audit: z.array(z.record(z.unknown())),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId/links' }, mcp: true, ai: 'read' },
+  async handler(ctx, { traceId }) {
+    if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED);
+    return readLinks(ctx.data.tx, ctx.tenant.id, traceId);
+  },
+});
+
+// [2026-11-29 08:04 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — phần đọc của core.inspect.links tách ra để core.inspect.pack dùng lại
+async function readLinks(tx: Transaction<Database>, tenantId: string, traceId: string): Promise<{ events: Record<string, unknown>[]; audit: Record<string, unknown>[] }> {
+  {
+    // traceparent = 00-<traceId>-<spanId>-<cờ>; lọc theo đơn vị người gọi (cả ở truy vấn lẫn RLS)
+    const ev = await sql<{ id: string; type: string; subject: string; occurred_at: Date; consumer: string | null; status: string | null; attempts: number | null; last_error: string | null }>`
+      SELECT o.id::text, o.type, o.subject, o.occurred_at, d.consumer, d.status, d.attempts, d.last_error
+        FROM event_outbox o LEFT JOIN event_deliveries d ON d.event_id = o.id AND d.tenant_id = o.tenant_id
+       WHERE o.tenant_id = ${tenantId}::bigint AND o.trace_parent LIKE ${'00-' + traceId + '-%'}
+       ORDER BY o.seq, d.consumer LIMIT 200`.execute(tx);
+    const byEvent = new Map<string, Record<string, unknown>>();
+    for (const r of ev.rows) {
+      const e = byEvent.get(r.id) ?? { id: r.id, type: r.type, subject: r.subject, occurredAt: r.occurred_at, deliveries: [] as unknown[] };
+      if (r.consumer) (e.deliveries as unknown[]).push({ consumer: r.consumer, status: r.status, attempts: r.attempts, lastError: cut(r.last_error) });
+      byEvent.set(r.id, e);
+    }
+    const au = await sql<{ id: string; action: string; object_type: string; object_id: string | null; result_ok: boolean; result_code: string | null; created_at: Date }>`
+      SELECT id::text, action, object_type, object_id, result_ok, result_code, created_at
+        FROM audit_logs WHERE tenant_id = ${tenantId}::bigint AND trace_id = ${traceId}
+       ORDER BY id LIMIT 200`.execute(tx);
+    return {
+      events: [...byEvent.values()],
+      audit: au.rows.map((r) => ({ id: r.id, action: r.action, objectType: r.object_type, objectId: r.object_id, ok: r.result_ok, code: r.result_code, at: r.created_at })),
+    };
+  }
+}
+
+// [2026-11-29 08:07 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — gói truy vết bizcity_trace_pack@1 (TP-1…7): một tệp JSON tái hiện được lỗi, không dữ liệu khách
+export const inspectPackAction = defineAction({
+  id: 'core.inspect.pack', title: 'Bàn soi: xuất gói truy vết', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ traceId: TRACE_ID }),
+  output: z.record(z.unknown()),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId/pack' }, mcp: true, ai: 'read' },
+  async handler(ctx, { traceId }) {
+    if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED); // TP-6
+    const d = getInspectorTrace(traceId, { tenantId: ctx.tenant.id }); // TP-5: chỉ trace của đơn vị người gọi
+    if (!d) throw Errors.notFound(`trace ${traceId} trong Bàn soi (đã quá hạn giữ, thuộc đơn vị khác, hoặc chưa có)`);
+    const tx = ctx.data.tx;
+    const mods = await sql<{ key: string; version: string }>`SELECT key, version FROM module_registry WHERE status <> 'disabled' ORDER BY key`.execute(tx);
+    const mig = await sql<{ name: string | null }>`SELECT max(name) AS name FROM schema_migrations`.execute(tx);
+    const links = await readLinks(tx, ctx.tenant.id, traceId);
+    const pack = buildTracePack(d, {
+      version: BUILD_VERSION.version,
+      modules: mods.rows.map((m) => ({ id: m.key, version: m.version })),
+      lastMigration: mig.rows[0]?.name ?? null,
+      events: links.events.map((e) => ({
+        type: String(e.type), subject: String(e.subject),
+        deliveries: (e.deliveries as { consumer: string; status: string | null; attempts: number | null }[]).map((x) => ({ consumer: x.consumer, status: x.status, attempts: x.attempts })),
+      })),
+    });
+    // TP-7: gói tự quét — trúng ⇒ không xuất (lỗi kỹ thuật, không kèm đoạn khớp)
+    const found = scanTracePack(pack);
+    if (found.length) throw new Error(`core.inspect.pack: gói có dấu hiệu dữ liệu nhạy cảm (${found.join(', ')}) — không xuất`);
+    // TP-5: một dòng bằng chứng "đã xuất gói"
+    await writeAudit(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, action: 'core.inspect.pack', objectType: 'trace', objectId: traceId });
+    return pack as unknown as Record<string, unknown>;
+  },
+});
+
+export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction, inspectLinksAction, inspectPackAction];

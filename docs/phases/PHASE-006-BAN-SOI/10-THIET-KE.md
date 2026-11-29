@@ -169,6 +169,7 @@ Phần xuyên app (sổ nhận, feed, đối soát, epoch chủ dữ liệu) **c
 
 - Thanh một dòng ở chân web-shell: thời gian, số câu / thời gian SQL, số nhóm trùng, số lỗi, `traceId` chép được. Bấm mở bảng: Tổng quan · Lỗi · SQL (theo câu / theo nơi gọi) · Action · Sự kiện.
 - Nạp chậm; không có trong gói khi `INSPECTOR` tắt.
+- Mockup: [`docs/ui/mockup-src/ban-soi.html`](../../ui/mockup-src/ban-soi.html) (#i1…#i5), ảnh ở [`docs/ui/mockup-shots/`](../../ui/mockup-shots/) — chờ chủ duyệt <!-- [2026-11-29 06:37 PM Johnny Chu - Chu Hoàng Anh] S006-I5-1 -->.
 - **Cần mockup HTML trước khi viết mã** (đủ bốn trạng thái: đang tải, rỗng, lỗi, không có quyền; máy bàn + điện thoại), đặt ở `docs/ui/mockup-src/`.
 - Web-shell là của lane T. Lane I gửi yêu cầu một **khe gắn khối** (LANES §9.4) và chỉ viết phần của mình sau khi lane T chốt khe đó. Trước đó I-2 đã đủ dùng qua REST / MCP.
 

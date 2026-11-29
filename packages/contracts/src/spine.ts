@@ -9,11 +9,13 @@
  */
 import { z } from 'zod';
 import { DOC_LINK_ROLES } from './doc-refs.js';
+import { ULID_RE } from './item-master.js';
 
 const SLUG_RE = /^[a-z][a-z0-9-]{2,29}$/;
 export const SPINE_DOC_REF_RE = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*:[A-Za-z0-9_.:-]{1,200}$/;
 
-export const ulidSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'ULID 26 ký tự Crockford');
+// [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — dùng khuôn chung ULID_RE
+export const ulidSchema = z.string().regex(ULID_RE, 'ULID 26 ký tự Crockford');
 /** Slug site (một CSDL mỗi app) trong registry open-setup. */
 export const siteSchema = z.string().regex(SLUG_RE, 'site: slug chữ thường, 3–30 ký tự');
 /** Mã đơn vị trong site; tenant ↔ blog_id một-một; site một đơn vị: tenant = slug site. */

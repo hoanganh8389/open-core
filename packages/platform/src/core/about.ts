@@ -1,0 +1,72 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// @bizcity-layer P config
+// [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ: "open-cake, open-ketoan, các repo khác dùng Open Silk sẽ có thông tin phiên bản ở footer"
+/**
+ * Thông tin bản đang chạy cho CHÂN TRANG của mọi app dùng Open Silk (một nguồn, không app nào tự ghép chuỗi phiên bản).
+ *
+ *   readAbout()        hàm thuần đọc được trong test: app (bizcity.app.json ở gốc app) + Open Silk (package.json của chính gói lõi)
+ *   core.meta.about    GET /api/v1/meta/about — công khai, chỉ đọc (như core.meta.menu): trang đăng nhập cũng hiện được chân trang
+ *
+ * Vì sao không dùng BUILD_VERSION.kernel: BUILD_VERSION đọc package.json ở GỐC APP, nên khi lõi nằm trong node_modules của open-cake
+ * thì "kernel" ra phiên bản của open-cake. Ở đây phiên bản Open Silk đọc từ gói @bizcity/platform đang chạy (PACKAGE_DIR).
+ *
+ * Không trả gì nhạy cảm: không đường dẫn, không biến môi trường ngoài mã commit rút gọn (BIZCITY_GIT_SHA, như dòng log R-LOG-5).
+ */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+import { defineAction } from './actions.js';
+import { appRoot, PACKAGE_DIR } from './app-root.js';
+import { BUILD_VERSION } from './version.js';
+
+export interface AboutInfo {
+  /** App đang chạy: id + tên hiển thị + phiên bản (bizcity.app.json; thiếu ⇒ package.json gốc app). */
+  app: { id: string; name: string; version: string };
+  /** Lõi Open Silk thật sự đang chạy (gói @bizcity/platform). */
+  openSilk: { version: string };
+  /** Phiên bản Bizcity Framework Standard app khai (null nếu không có tệp). */
+  standard: string | null;
+  /** 12 ký tự đầu mã commit của bản dựng, nếu có. */
+  commit: string | null;
+}
+
+function readJson(file: string): Record<string, unknown> | null {
+  try { return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>; } catch { return null; }
+}
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
+/** Đọc thông tin bản đang chạy. Tham số cho test; mặc định là gốc app và gói lõi thật. */
+export function readAbout(o: { appDir?: string; coreDir?: string; sha?: string } = {}): AboutInfo {
+  const appDir = o.appDir ?? appRoot();
+  const manifest = readJson(path.join(appDir, 'bizcity.app.json'));
+  const pkg = readJson(path.join(appDir, 'package.json'));
+  const core = readJson(path.join(o.coreDir ?? PACKAGE_DIR, 'package.json'));
+  const sha = (o.sha ?? process.env.BIZCITY_GIT_SHA ?? '').trim();
+  const id = str(manifest?.id) ?? str(pkg?.name) ?? 'app';
+  return {
+    app: { id, name: str(manifest?.name) ?? id, version: str(manifest?.version) ?? str(pkg?.version) ?? '0.0.0' },
+    openSilk: { version: str(core?.version) ?? '0.0.0' },
+    standard: BUILD_VERSION.standard,
+    commit: /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 12).toLowerCase() : null,
+  };
+}
+
+let cached: AboutInfo | undefined;
+
+const Out = z.object({
+  app: z.object({ id: z.string(), name: z.string(), version: z.string() }),
+  openSilk: z.object({ version: z.string() }),
+  standard: z.string().nullable(),
+  commit: z.string().nullable(),
+});
+
+/** `core.meta.about` — GET /api/v1/meta/about: tên + phiên bản app, phiên bản Open Silk, cho chân trang. Đọc một lần mỗi tiến trình. */
+export const aboutMetaAction = defineAction({
+  id: 'core.meta.about', title: 'Thông tin phiên bản', permission: 'public', effect: 'read', idempotency: 'natural',
+  input: z.object({}), output: Out,
+  expose: { http: { method: 'GET', path: '/api/v1/meta/about' }, mcp: true, ai: 'read' },
+  async handler() {
+    cached ??= readAbout();
+    return cached;
+  },
+});
