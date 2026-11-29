@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W2-8 phần 2b-1 — phương án khắc phục kế toán rời @bizcity/contracts)
+- 2026-11-29 — <!-- [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 --> **Phá vỡ với app import `SCREENS` từ `@bizcity/contracts`** (màn của open-ketoan) ⇒ `@bizcity/accounting-contracts`. `RemedyRole` mở (vai chung + chuỗi); `REMEDY_ROLE_LABELS` / `ERROR_REMEDY` cùng đối tượng, **rỗng phần kế toán** tới khi gói nội dung gọi **`registerErrorRemedies({ roles, remedies, stopTheLineRole })`**. Gói kế toán đăng ký lúc nạp: 4 phương án sổ (`UNBALANCED_ENTRY`, `PERIOD_LOCKED`, `POSTING_FAILED`, `LEDGER_APPEND_ONLY`), nhãn `accountant` / `chief_accountant`, vai bước dừng ghi sổ `chief_accountant` (lõi riêng: `owner`). open-ketoan (`@ketoan/contracts`) thấy như cũ — ma trận 650 import, thiếu 0, kiểu MỚI 0. Ranh giới **75 → 69**.
+
 ### Đổi (S004-W2-8 phần 2a — vai kế toán rời @bizcity/contracts)
 - 2026-11-29 — <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> **Phá vỡ với app import `ROLES` / `Role` / `ROLE_LABELS` từ `@bizcity/contracts`:** danh sách vai tĩnh (`chief_accountant`, `accountant`…) là của open-ketoan ⇒ nay ở **`@bizcity/accounting-contracts`** (nội dung giữ nguyên). open-ketoan import từ `@ketoan/contracts` (= gói kế toán) — **không đổi dòng nào**; open-cake không dùng. Lõi dùng vai theo sổ đăng ký (`core/roles.ts`). Ranh giới **78 → 75**.
 

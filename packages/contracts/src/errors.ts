@@ -5,7 +5,7 @@
  * docs/contracts/BIZCITY-ERRORS-v1.md §3 — check SC-ERR-1 so hai nơi. Mỗi mã một dòng (bộ kiểm đọc tệp này bằng regex).
  */
 import type { ErrorCode } from './api.js';
-import { SCREENS, STOP_THE_LINE_STEP, type Remedy } from './remedy.js';
+import { registerRemedyData, type Remedy } from './remedy.js';
 
 export type ErrorCategory = 'input' | 'auth' | 'state' | 'ledger' | 'platform' | 'server';
 
@@ -248,21 +248,8 @@ export type PeriodLockScope = 'period' | 'branch' | 'doc-type';
  * Phương án khắc phục theo `reason` (thắng) hoặc `code` — một nguồn cho mọi nơi trả lỗi (§4b mục 2). Màn dẫn tới là SCREENS (SC-FIX-1).
  * Không chứa lệnh sửa dữ liệu (R-FIX-2).
  */
-export const ERROR_REMEDY: Partial<Record<ErrorCode | ErrorReason, Remedy>> = {
-  UNBALANCED_ENTRY: {
-    steps: [STOP_THE_LINE_STEP, { text: 'Mở chứng từ theo khoá trong ngữ cảnh, xem nhật ký định khoản', screen: SCREENS.ACC14 }, { text: 'Báo nhóm Lõi kèm mã tra cứu: luật định khoản sinh bút toán lệch', role: 'core_team' }],
-    owner: 'core_team', verify: { code: 'LEDGER_BALANCED' }, stopTheLine: true, forbid: ['Không sửa tay bút toán cho cân'],
-  },
-  PERIOD_LOCKED: {
-    steps: [{ text: 'Xem kỳ và phạm vi khoá trong ngữ cảnh', screen: SCREENS.ACC2 }, { text: 'Kế toán trưởng mở khoá kỳ (hoặc lập chứng từ ở kỳ đang mở)', screen: SCREENS.ACC2, role: 'chief_accountant' }, { text: 'Gửi lại chứng từ sau khi mở khoá' }],
-    owner: 'chief_accountant', verify: { screen: SCREENS.ACC2 },
-  },
-  POSTING_FAILED: {
-    steps: [{ text: 'Mở chứng từ theo khoá trong ngữ cảnh, xem nhật ký định khoản và lý do', screen: SCREENS.ACC14 }, { text: 'Bổ sung cấu hình định khoản còn thiếu (lý do, tài khoản ngầm định)', screen: SCREENS.ACC18, role: 'chief_accountant' }, { text: 'Định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'accountant' }],
-    owner: 'accountant', verify: { screen: SCREENS.ACC14 },
-  },
-  LEDGER_APPEND_ONLY: {
-    steps: [{ text: 'Không sửa hay xoá sổ cái: ghi bút toán đảo qua định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Nghi có đường ghi vòng qua ứng dụng: báo nhóm Lõi kèm mã tra cứu', role: 'core_team' }],
-    owner: 'accountant', verify: { code: 'LEDGER_TRIGGERS' }, forbid: ['Không tắt trigger bảo vệ sổ'],
-  },
-};
+// [2026-11-29 10:55 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — mục của sổ kế toán (UNBALANCED_ENTRY, PERIOD_LOCKED, POSTING_FAILED, LEDGER_APPEND_ONLY) do gói kế toán đăng ký (registerErrorRemedies).
+export const ERROR_REMEDY: Partial<Record<ErrorCode | ErrorReason, Remedy>> = {};
+/** Gói nội dung đăng ký phương án khắc phục + nhãn vai + vai bước dừng ghi sổ vào lõi (một lần lúc nạp). */
+export const registerErrorRemedies = (d: { roles?: Record<string, string>; remedies?: Partial<Record<ErrorCode | ErrorReason, Remedy>>; stopTheLineRole?: string }): void =>
+  registerRemedyData({ ...d, remedies: d.remedies as Record<string, Remedy> | undefined }, ERROR_REMEDY as Record<string, Remedy>);
