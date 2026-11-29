@@ -31,6 +31,9 @@
   - **Scoreboard DX:** TP-10 / TP-14 ⇒ D2, TP-13 ⇒ D3.
   - Test `document-screen.test.mjs` 3 ca, `web-shell.test.mjs` thêm 1 ca.
 
+### Đổi (S004-W2-6b — kiểm ranh giới hiểu gói tuỳ chọn @bizcity/catalog)
+- 2026-11-29 — <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b --> `kiem-ranh-gioi`: trong `packages/catalog/src` (Common Catalog Modules, ADR-0002) R-BANG không tính 10 bảng danh mục trung lập ngành; bảng kế toán vẫn chặn (đã thử: `selectFrom('items')` không tính, `selectFrom('ledger_entries')` ⇒ KHÔNG ĐẠT). ADR-0001 có khối "Bổ sung D2 — xem ADR-0002".
+
 ### Thêm (S005-F3-2 — @bizcity/web-shell, lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> **Gói mới `@bizcity/web-shell` 0.6.0** (ADR-0005: React 18.3.1 peer, không bundler, không import platform).
   - **`model`** (thuần):
