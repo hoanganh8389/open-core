@@ -43,11 +43,11 @@ test('SC-ENT-3 / SC-ENT-5: mở rộng không đổi được trường của ch
 
 test('extendEntity: Cake / Kiot thêm trường, quan hệ; metadata tách theo app', () => {
   E.extendEntity('thu.hang', {
-    app: 'cake',
+    app: 'cake', table: 'cake_thu_hang_ext',
     fields: { 'cake.trade_name': { ...E.field.text('Tên thương mại', { optional: true, search: true }), storage: 'meta' }, 'cake.sales_copy': { ...E.field.text('Nội dung bán hàng', { optional: true }), storage: 'extension' } },
   });
   E.extendEntity('thu.hang', {
-    app: 'kiot',
+    app: 'kiot', table: 'kiot_thu_hang_ext',
     fields: { 'kiot.diem': { ...E.field.number('Điểm thưởng', { default: 0 }), storage: 'extension' }, 'kiot.gia_ban': { ...E.field.money('Giá bán', { min: 0 }), storage: 'extension' } },
     relations: { 'kiot.chinh_sach': { to: 'kiot.chinh-sach', kind: 'many', via: 'item_id', label: 'Chính sách bán' } },
   });

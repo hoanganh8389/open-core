@@ -2,12 +2,12 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F1-3) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **48 %** | origin/main @ 4dde504 |
+| open-core | **49 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -53,7 +53,7 @@
 | TP-23 | lưu trữ / khôi phục | D2 | D1 | D0 |
 | TP-24 | bốn trạng thái + lỗi có cách sửa | D0 | D2 | D1 |
 | TP-25 | màn Cài đặt + nguồn giá trị + lịch sử | D1 | D0 | D1 |
-| TP-26 | trường phụ thuộc tổ chức | D1 | D0 | D0 |
+| TP-26 | trường phụ thuộc tổ chức | D2 | D0 | D0 |
 | TP-27 | thông báo theo sự kiện + kênh | D1 | D0 | D1 |
 | TP-28 | việc (task) có hạn | D0 | D0 | D0 |
 | TP-29 | tìm đa thực thể + saved views | D1 | D0 | D0 |
@@ -187,7 +187,7 @@
 - **open-ketoan** (D1): settings.ts (đọc); lịch sử chỉ AccountingProfilePage.tsx:88
 
 ### TP-26 trường phụ thuộc tổ chức
-- **open-core** (D1): registerSettingScopes (0006) cho cài đặt; chưa có cho trường
+- **open-core** (D2): packages/platform/src/entity/entity.ts — registerField(..., { storage: 'meta' }) + entityValues.set(..., { type: 'branch' | 'org', id }); đọc giải chi nhánh > tổ chức > tenant kèm nguồn (entity_field_values, lõi 0008; test/entity-values.test.mjs)
 - **open-cake** (D0): không có
 - **open-ketoan** (D0): bảng riêng theo tính năng (stock_levels, bảng giá theo chi nhánh)
 

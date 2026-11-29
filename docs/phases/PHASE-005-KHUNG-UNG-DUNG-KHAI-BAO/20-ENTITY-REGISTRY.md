@@ -139,6 +139,24 @@ Một thực thể đổi lớp ở app khác nhau: `masterdata.item` là `maste
 - Mỗi thực thể có `schemaVersion`. Đổi trường theo kiểu **chỉ thêm** thì cùng phiên bản. Bỏ / đổi kiểu thì tăng phiên bản, kèm bộ chuyển đổi `meta` (R-DATA-7 của open-cake).
 - Không đọc CSDL lúc khai báo. Registry thuần trong bộ nhớ, dựng lại được trong test không cần Postgres.
 
+## 6b. Lưu giá trị trường mở rộng (S005-F1-3) <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 -->
+
+- **`storage: 'meta'`** ⇒ bảng lõi **`entity_field_values`** (migration 0008):
+  - mỗi dòng = (thực thể, bản ghi, trường `<app>.<cột>`, phạm vi `tenant` / `org` / `branch`, giá trị JSON);
+  - đọc giải **chi nhánh > tổ chức > tenant**, trả kèm **nguồn**;
+  - `null` = xoá giá trị ở phạm vi đó.
+- **`storage: 'extension'`** ⇒ bảng 1-1 của app, khai ở `extendEntity({ app, table })`:
+  - cột `tenant_id`, `entity_id`, một cột cho mỗi trường, `updated_at`;
+  - chỉ phạm vi tenant.
+- **API:**
+  - `entityValues.get / set`;
+  - `extensionActions(key, app, { read, write })` ⇒ `<app>.<thực-thể>-ext.get / .set`, `GET / PUT /api/v1/<app>/<thực-thể>/:id/ext`, có sự kiện `.changed`.
+- **Ghi:** kiểm kiểu theo khai báo, bản ghi chủ phải tồn tại, validator **của app đó** chạy, không ghi được trường của chủ hay của app khác.
+- **Vì sao không dùng tên `entity_meta`:**
+  - trình chạy migration sắp mọi nguồn theo tên tệp, nên lõi 0008 chạy **trước** `0103_flex.sql` của open-cake trên CSDL mới;
+  - nếu lõi tạo `entity_meta`, lệnh tạo bảng của Cake sẽ hỏng, tức Cake vỡ khi nâng lõi (trái LANES §7 T-2);
+  - open-cake dời dữ liệu `entity_meta` sang `entity_field_values` theo khuôn expand → backfill → so khớp → chuyển → bỏ, ở repo open-cake (bàn giao LANES §8).
+
 ## 7. Quan hệ với cái đã có
 
 | Đã có | Sau phase này |
