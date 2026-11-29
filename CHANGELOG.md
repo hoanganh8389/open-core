@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Sửa (R-MONEY-12 — danh sách không qua float8; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:13 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — danh sách đọc số và tổng không qua float8 -->
+  - **Lỗi:** `listEngine` đọc cột money / number / qty bằng `::float8` và đổi tổng (`sum`, vốn cộng bằng numeric) sang `::float8`. Tổng hoặc giá trị vượt ~15 chữ số có nghĩa bị **làm tròn âm thầm** (vd tổng `99999999999999.99` ra `…98`); con trỏ phân trang so trên số đã đổi.
+  - **Sửa:** đọc `::numeric::text` rồi đổi qua `decimalFromDb` (vượt ⇒ `CONFLICT` có tên cột, không trả số sai); tổng cũng vậy. Số được đổi **trước** khi che, nên cột số bị che vẫn ra rỗng (không lộ chữ số). Con trỏ mang chuỗi numeric chính xác.
+  - **Lỗi ẩn đi kèm, đã sửa:** tên cột đầu ra trùng tên cột bảng làm `ORDER BY` của PostgreSQL khớp cột đầu ra trước cột bảng; trước đây đúng nhờ đầu ra là float8, đổi kiểu đầu ra sẽ sắp theo chữ và sót dòng khi phân trang. Nay đầu ra đặt tên `__c_<field>`.
+  - **Kiểm:** `decimal.test.mjs` +1 ca (tổng vượt độ chính xác, che số, phân trang theo cột số). Phá phần tổng ⇒ hỏng; phá phần đổi-trước-khi-che ⇒ hỏng; để tên đầu ra trùng ⇒ test con trỏ keyset hỏng.
+
 ### Sửa (R-MONEY — số thập phân không còn sai âm thầm; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
   - **Lỗi (đo được):** trường `field.money` / `field.number` của `defineEntity` dùng `z.coerce.number()`, nên nhận âm thầm: ô trống / `null` ⇒ **0** (ô tiền bỏ trống khi nhập tệp thành 0 đồng), `true` ⇒ 1, `"0x10"` ⇒ 16, `"1e3"` ⇒ 1000, `"12.345"` (CSDL tự làm tròn thành 12.35), `"99999999999999.99"` ⇒ …98 (mất xu), `"Infinity"` (lọt kiểm, CSDL báo lỗi 500).
