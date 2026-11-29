@@ -17,10 +17,9 @@
  *   warn  — qua cổng khi có lý do (D023-6 / R-INTAKE-6), có bằng chứng
  *   info  — nhắc / học (IN-* `hint` và catalog `info` / `guide` gom về đây)
  */
-import { INTAKE_CATALOG, type IntakeCode } from './intake-findings.js';
-import { CATALOG_HINTS } from './catalog-hint.js';
+import { CATALOG_HINTS, addCatalogHints, addCatalogHintExamples, type CatalogHintDef } from './catalog-hint.js';
 import { LIBRARY_FINDINGS, type LibraryFindingCode } from './library-findings.js';
-import { basisOf, type BasisKey } from './legal-basis.js';
+import { basisOf, addLegalBases, type LegalBasis } from './legal-basis.js';
 
 export type FindingGate = 'A' | 'B' | 'L';
 export type FindingLevel = 'block' | 'warn' | 'info';
@@ -42,36 +41,62 @@ export interface FindingEntry {
   /** Trạng thái nội dung trong danh mục gốc (giữ để tương thích; không còn là cổng chờ duyệt — ADR-0020). */
   status: 'draft' | 'approved';
   /** Căn cứ (R-GATE-11): văn bản trong docs/can-cu hoặc NOI-BO = quy ước phần mềm. */
-  basis: { key: BasisKey; title: string; page: string }[];
+  basis: { key: string; title: string; page: string }[];
   /** Danh mục gốc. */
   source: 'bizcity_intake_findings' | 'bizcity_catalog_hint' | 'bizcity_library' | `bizcity_library:${string}`;
 }
 
-function fromIntake(code: IntakeCode): FindingEntry {
-  const s = INTAKE_CATALOG[code];
-  return {
-    code, gate: 'B', level: s.severity === 'hint' ? 'info' : s.severity, step: s.layer, title: s.title, why: s.why, fix: s.fix,
-    rule: s.ref, learn: `docs/huong-dan/loi-dau-vao/${code}.md`, status: 'approved', basis: basisOf(code), source: 'bizcity_intake_findings',
-  };
+// [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 (B-12, Q-P4-8) — mã đầu vào (Gate B, bizcity_intake_findings@1) + luật nhắc danh mục + căn cứ là nội dung của gói kế toán; lõi giữ thư viện (cổng L).
+//   FINDINGS_LIBRARY là CÙNG MỘT mảng: dựng lại (giữ thứ tự Gate A → Gate B → cổng L như trước) mỗi lần gói nội dung đăng ký bằng registerFindingsData.
+/** Một mã đầu vào (Gate B) — khuôn tối thiểu lõi cần để dựng FindingEntry. */
+export interface IntakeFindingDef { severity: 'block' | 'warn' | 'hint'; layer: string; title: string; why: string; fix: string; ref: string }
+const INTAKE: Record<string, IntakeFindingDef> = {};
+
+function build(): FindingEntry[] {
+  return [
+    ...Object.values(CATALOG_HINTS).map((d): FindingEntry => ({
+      code: d.id, gate: 'A', level: d.level === 'guide' ? 'info' : d.level, step: d.entity, title: d.title, why: d.why,
+      fix: d.fix ?? '', rule: d.rule ?? 'R-GATE-2', learn: d.learn && !d.learn.includes('{') ? d.learn : null, status: d.status, basis: basisOf(d.id), source: 'bizcity_catalog_hint',
+    })),
+    ...Object.entries(INTAKE).map(([code, s]): FindingEntry => ({
+      code, gate: 'B', level: s.severity === 'hint' ? 'info' : s.severity, step: s.layer, title: s.title, why: s.why, fix: s.fix,
+      rule: s.ref, learn: `docs/huong-dan/loi-dau-vao/${code}.md`, status: 'approved', basis: basisOf(code), source: 'bizcity_intake_findings',
+    })),
+    ...(Object.keys(LIBRARY_FINDINGS) as LibraryFindingCode[]).map((code): FindingEntry => {
+      const d = LIBRARY_FINDINGS[code];
+      return {
+        code, gate: 'L', level: d.level, step: d.step, title: d.title, why: d.why, fix: d.fix, rule: 'ADR-0032',
+        learn: 'docs/contracts/BIZCITY-LIBRARY-v1.md', status: 'approved', basis: basisOf(code), source: 'bizcity_library',
+      };
+    }),
+  ];
 }
 
-/** Mọi mã tĩnh của các cổng, một khuôn. Thứ tự: Gate A, Gate B, cổng L; mỗi cổng theo thứ tự khai trong danh mục gốc. */
-export const FINDINGS_LIBRARY: readonly FindingEntry[] = [
-  ...Object.values(CATALOG_HINTS).map((d): FindingEntry => ({
-    code: d.id, gate: 'A', level: d.level === 'guide' ? 'info' : d.level, step: d.entity, title: d.title, why: d.why,
-    fix: d.fix ?? '', rule: d.rule ?? 'R-GATE-2', learn: d.learn && !d.learn.includes('{') ? d.learn : null, status: d.status, basis: basisOf(d.id), source: 'bizcity_catalog_hint',
-  })),
-  ...(Object.keys(INTAKE_CATALOG) as IntakeCode[]).map(fromIntake),
-  ...(Object.keys(LIBRARY_FINDINGS) as LibraryFindingCode[]).map((code): FindingEntry => {
-    const d = LIBRARY_FINDINGS[code];
-    return {
-      code, gate: 'L', level: d.level, step: d.step, title: d.title, why: d.why, fix: d.fix, rule: 'ADR-0032',
-      learn: 'docs/contracts/BIZCITY-LIBRARY-v1.md', status: 'approved', basis: basisOf(code), source: 'bizcity_library',
-    };
-  }),
-];
+/** Mọi mã tĩnh của các cổng, một khuôn. Thứ tự: Gate A, Gate B, cổng L; mỗi cổng theo thứ tự khai / đăng ký. */
+export const FINDINGS_LIBRARY: readonly FindingEntry[] = build();
+const BY_CODE = new Map<string, FindingEntry>();
+function refresh(): void {
+  const all = build();
+  (FINDINGS_LIBRARY as FindingEntry[]).splice(0, FINDINGS_LIBRARY.length, ...all);
+  BY_CODE.clear(); for (const f of all) BY_CODE.set(f.code, f);
+}
+refresh();
 
-const BY_CODE = new Map(FINDINGS_LIBRARY.map((f) => [f.code, f]));
+/**
+ * Gói nội dung (vd @bizcity/accounting-contracts) đăng ký dữ liệu phát hiện vào lõi — một lần lúc nạp gói. Thứ tự gọi = thứ tự trong FINDINGS_LIBRARY.
+ * hints / hintExamples: luật nhắc danh mục (Gate A) · intake: mã đầu vào (Gate B) · bases / basis: văn bản căn cứ + căn cứ theo mã (R-GATE-11).
+ */
+export function registerFindingsData(d: {
+  hints?: Record<string, CatalogHintDef>; hintExamples?: Record<string, Record<string, string>>;
+  intake?: Record<string, IntakeFindingDef>; bases?: Record<string, LegalBasis>; basis?: Record<string, readonly string[]>;
+}): void {
+  if (d.hints) addCatalogHints(d.hints);
+  if (d.hintExamples) addCatalogHintExamples(d.hintExamples);
+  if (d.intake) Object.assign(INTAKE, d.intake);
+  if (d.bases || d.basis) addLegalBases(d.bases ?? {}, d.basis ?? {});
+  refresh();
+}
+
 
 /** Tra một mã (người, dev, AI). Không có → undefined. */
 export function explainFinding(code: string): FindingEntry | undefined {

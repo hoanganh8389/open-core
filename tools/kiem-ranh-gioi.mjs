@@ -34,7 +34,8 @@ const CATALOG_SRC = 'packages/catalog/src/';
 /** Luật → hàm đếm trên mã đã bỏ chú thích. id ổn định (ghi vào sổ nợ). */
 const RULES = {
   'R-BANG': { label: 'tên bảng kế toán trong mã lõi', count: (s) => (s.match(tableRe) ?? []).length },
-  'R-IMPORT': { label: 'import @ketoan/* hoặc đường dẫn của app', count: (s) => (s.match(/from\s+['"](?:@ketoan|@open-ketoan|@cake|@open-cake)\//g) ?? []).length },
+  // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — lõi không import gói nội dung kế toán @bizcity/accounting-contracts (chiều phụ thuộc: gói kế toán → contracts, không ngược lại)
+  'R-IMPORT': { label: 'import @ketoan/*, @bizcity/accounting-contracts hoặc đường dẫn của app', count: (s) => (s.match(/from\s+['"](?:@ketoan\/|@open-ketoan\/|@cake\/|@open-cake\/|@bizcity\/accounting-contracts\b)/g) ?? []).length },
   'R-SO': { label: 'cổng sổ cứng (ctx.ledger / registerLedger*)', count: (s) => (s.match(/\bctx\.ledger\b|\bregisterLedger[A-Z]\w*\b|\bLedgerQuery\b|\bIngestResult\b/g) ?? []).length },
   'R-VAI': { label: 'vai / vai ký / quyền kế toán cứng', count: (s) => (s.match(/\b(?:chief_accountant|cashier|ketoan_truong)\b|['"](?:ledger|catalog|payments|invoices|inventory):[a-z-]+['"]/g) ?? []).length },
   'R-THANG': { label: 'bậc cài đặt kế toán cứng (accounting_unit)', count: (s) => (s.match(/\baccounting_unit(?:_id)?\b/g) ?? []).length },
@@ -72,7 +73,8 @@ for (const pkg of readdirSync(pkgRoot)) {
     const code = stripComments(readFileSync(f, 'utf8'));
     // [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — khu cách ly src/ketoan-legacy (mã + kiểu bảng chỉ open-ketoan dùng, xoá ở 0.8): mỗi tệp tính 1 R-CACH-LY, không đo luật khác;
     //   tệp lõi ngoài khu mà import vào khu (tệp trỏ ở đường cũ cũng vậy) ⇒ R-CACH-LY = số chỗ import. Sổ chỉ được giảm như mọi luật.
-    if (rel.startsWith('packages/platform/src/ketoan-legacy/')) { (measured[rel] ??= {})['R-CACH-LY'] = 1; continue; }
+    // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — gói nội dung kế toán (giao open-ketoan ở 0.8, Q-P4-7) tính như khu cách ly
+    if (rel.startsWith('packages/platform/src/ketoan-legacy/') || rel.startsWith('packages/accounting-contracts/src/')) { (measured[rel] ??= {})['R-CACH-LY'] = 1; continue; }
     const intoQuarantine = (code.match(/from\s+['"][^'"]*ketoan-legacy\/[^'"]*['"]/g) ?? []).length;
     if (intoQuarantine) (measured[rel] ??= {})['R-CACH-LY'] = intoQuarantine;
     // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — bỏ qua có lý do theo dòng: `// ranh-gioi: bỏ qua R-XXX — <lý do>` ở cuối dòng ⇒ luật đó không đếm dòng ấy (báo nhầm, vd 'items' là khoá kiểu)

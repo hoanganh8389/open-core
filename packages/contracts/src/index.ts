@@ -12,28 +12,22 @@ export * from './enums.js';
 export * from './api.js';
 export * from './errors.js';
 // [2026-11-02 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W1: danh mục phát hiện tiền kiểm IN-*
-export * from './intake-findings.js';
 export * from './documents.js';
-export * from './vouchers.js';
 export * from './money.js';
 // [2026-10-31 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-012 — ledger.query (PHASES 3.7, S012-2): xuất kiểu câu hỏi đọc sổ.
 export * from './ledger-query.js';
 // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.* (PHASES 2.7): docRef, liên kết, phiên bản, đính kèm.
 export * from './doc-refs.js';
 export * from './spine.js'; // [2026-11-28 05:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-2 — định danh chung trên dây (spine 1.2)
-export * from './invoices.js';
 export * from './connections.js';
 // [2026-11-02 07:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — phương án khắc phục có cấu trúc (bizcity_remedy@1)
 export * from './remedy.js';
 export * from './module.js';
 export * from './dvt.js';
-export * from './print-templates.js';
-export * from './print-profile.js'; // [2026-11-11 Nguyễn Văn Thủy] hồ sơ in: thông tin đơn vị trên bản in, người ký (đóng góp)
 // [2026-11-01 09:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W1: mã tra cứu: đọc requestId / traceId, nội dung Chép / Báo lỗi chỉ gồm mã.
 export * from './ma-tra-cuu.js';
 export * from './ket-noi.js'; // [2026-11-22 02:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4: nhận ra mất kết nối máy chủ, lịch thử lại
 export * from './loi-trinh-duyet.js'; // [2026-11-22 04:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: khuôn lỗi giao diện gửi về máy chủ
-export * from './costing-formula.js';
 // [2026-11-02 10:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W4: màn Bàn điều tra, bộ lọc trên địa chỉ, Kịch bản → màn.
 export * from './ban-dieu-tra.js';
 export * from './catalog-hint.js';
@@ -44,3 +38,4 @@ export * from './item-master.js'; // [2026-11-03 10:30 PM Johnny Chu - Chu Hoàn
 export * from './entity-codes.js'; // [2026-11-08 01:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-026 — S026-4: entity_codes / resolveEntity (đối tượng, chi nhánh, kho)
 export * from './library-bindings.js'; // [2026-11-09 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b: bảng gắn trường ↔ thư viện + khuôn libraryFindings[]
 export * from './master-data-core.js'; // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-1…3 — cơ chế danh mục ở lõi (NC-008): newId, entity_links, data_authority
+// [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — vouchers, invoices, costing-formula, intake-findings, print-profile, print-templates, quy-tac/*, nội dung luật nhắc + căn cứ VN ⇒ @bizcity/accounting-contracts (gói đó xuất lại toàn bộ gói này).
