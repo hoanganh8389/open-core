@@ -69,8 +69,11 @@ for (const pkg of readdirSync(pkgRoot)) {
     if (rel.startsWith('packages/platform/src/ketoan-legacy/')) { (measured[rel] ??= {})['R-CACH-LY'] = 1; continue; }
     const intoQuarantine = (code.match(/from\s+['"][^'"]*ketoan-legacy\/[^'"]*['"]/g) ?? []).length;
     if (intoQuarantine) (measured[rel] ??= {})['R-CACH-LY'] = intoQuarantine;
+    // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — bỏ qua có lý do theo dòng: `// ranh-gioi: bỏ qua R-XXX — <lý do>` ở cuối dòng ⇒ luật đó không đếm dòng ấy (báo nhầm, vd 'items' là khoá kiểu)
+    const raw = readFileSync(f, 'utf8').split(/\r?\n/);
+    const skip = (id) => stripComments(raw.map((l) => (new RegExp(`ranh-gioi: bỏ qua [^—]*\\b${id}\\b`).test(l) && /—\s*\S/.test(l.split('ranh-gioi:')[1] ?? '') ? '' : l)).join('\n'));
     for (const [id, r] of Object.entries(RULES)) {
-      const k = r.count(code);
+      const k = r.count(raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code);
       if (k) (measured[rel] ??= {})[id] = k;
     }
     if (/-ketoan-/.test(path.basename(f))) (measured[rel] ??= {})['R-TEP'] = 1; // tệp chuyển tiếp *-ketoan-* (xoá sau B4, S004-W2-7)
@@ -97,6 +100,7 @@ if (args.has('--ghi')) {
     $comment: '[2026-11-28 09:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-1 — sổ nợ ranh giới Core (R-CORE-8, PHASE-004 · 30): số vi phạm mỗi (tệp, luật) còn lại; CHỈ ĐƯỢC GIẢM. Sinh bằng node tools/kiem-ranh-gioi.mjs --ghi. S004-W2-6: sổ rỗng + chạy --strict.',
     rules: Object.fromEntries(Object.entries(RULES).map(([k, v]) => [k, v.label])),
     total: total(measured), files,
+    ...(debt.chuyen_tiep ? { chuyen_tiep: debt.chuyen_tiep } : {}),
   }, null, 2) + '\n');
   console.log(`Đã ghi ${path.relative(root, NO)} — tổng ${total(measured)} vi phạm ở ${Object.keys(files).length} tệp.`);
   process.exit(0);
@@ -108,9 +112,21 @@ console.log(`Ranh giới Core (R-CORE-8): ${total(measured)} vi phạm · ${Obje
 for (const [id, k] of Object.entries(byRule)) console.log(`  ${id.padEnd(9)} ${String(k).padStart(5)}  ${RULES[id].label}`);
 for (const x of down) console.log(`  ↓ ${x.f} ${x.id}: ${x.was} → ${x.now} (trả nợ — chạy --ghi để cập nhật sổ)`);
 
+// [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — --strict: mọi vi phạm còn lại phải nằm trong DANH SÁCH CHUYỂN TIẾP tường minh của sổ (`chuyen_tiep`: mẫu đường dẫn → luật, mốc xoá, lý do).
+//   Vi phạm ngoài danh sách ⇒ CHẶN dù tổng không tăng. Mục danh sách không còn vi phạm ⇒ nhắc xoá mục (danh sách chỉ được co).
 if (args.has('--strict')) {
-  if (total(measured)) { console.error(`\nKHÔNG ĐẠT (--strict): còn ${total(measured)} vi phạm — mã kế toán phải ra khỏi lõi (PHASE-004 · 30).`); process.exit(1); }
-  console.log('ĐẠT (--strict): lõi sạch.');
+  const ct = debt.chuyen_tiep ?? [];
+  const glob = (g) => new RegExp('^' + g.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  const thieu = ct.filter((c) => !c.path || !c.rules?.length || !c.xoa_o || !c.ly_do);
+  if (thieu.length) { console.error('\nKHÔNG ĐẠT (--strict): mục chuyển tiếp thiếu path / rules / xoa_o / ly_do: ' + thieu.map((c) => c.path).join(', ')); process.exit(1); }
+  const ngoai = []; const dung = new Set();
+  for (const [file, r] of Object.entries(measured)) for (const [id, k] of Object.entries(r)) {
+    const hit = ct.find((c) => glob(c.path).test(file) && c.rules.includes(id));
+    if (hit) dung.add(hit.path); else ngoai.push(`  ${file} ${id} × ${k}`);
+  }
+  for (const c of ct) if (!dung.has(c.path)) console.log(`  · mục chuyển tiếp "${c.path}" không còn vi phạm — xoá khỏi sổ (mốc ${c.xoa_o})`);
+  if (ngoai.length) { console.error(`\nKHÔNG ĐẠT (--strict): vi phạm NGOÀI danh sách chuyển tiếp — mã kế toán không được vào lõi (R-CORE-8):\n${ngoai.join('\n')}`); process.exit(1); }
+  console.log(`ĐẠT (--strict): ${total(measured) ? `còn ${total(measured)} vi phạm, đều thuộc danh sách chuyển tiếp (${ct.length} mục, có mốc xoá)` : 'lõi sạch'}.`);
 } else if (args.has('--check')) {
   if (up.length) { console.error('\nKHÔNG ĐẠT: số vi phạm TĂNG so với sổ nợ (lõi không được thêm nghiệp vụ kế toán):\n' + up.map((x) => `  ${x.f} ${x.id} (${RULES[x.id].label}): ${x.was} → ${x.now}`).join('\n')); process.exit(1); }
   console.log(`ĐẠT: không tăng so với sổ nợ${down.length ? ` (đã giảm ${down.length} chỗ — cập nhật sổ bằng --ghi)` : ''}.`);

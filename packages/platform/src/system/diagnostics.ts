@@ -408,7 +408,7 @@ export const PLATFORM_DIAGNOSTICS: DiagCheck[] = [
   {
     // bizcity_event@1 §5, R-OUTBOX-3: việc giao hết lượt thử thì nằm im — phải có người xem.
     code: 'EVENT_DEAD', closeRef: 'PC-003', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Xem lỗi giao của subscriber ở Hệ thống → sự kiện (GET /api/v1/system/events)' }, { text: 'Sửa nguyên nhân (địa chỉ nhận, khoá, hệ thống ngoài)', role: 'operator' }, { text: 'Phát lại sự kiện (core.events.replay)', role: 'chief_accountant' }], owner: 'accountant', verify: { code: 'EVENT_DEAD' } },
+    remedy: { steps: [{ text: 'Xem lỗi giao của subscriber ở Hệ thống → sự kiện (GET /api/v1/system/events)' }, { text: 'Sửa nguyên nhân (địa chỉ nhận, khoá, hệ thống ngoài)', role: 'operator' }, { text: 'Phát lại sự kiện (core.events.replay)', role: 'owner' }], owner: 'operator', verify: { code: 'EVENT_DEAD' } }, // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — hạ tầng sự kiện là việc vận hành, không phải vai kế toán (R-CORE-8)
     title: 'Không có sự kiện hết lượt giao (dead) chưa xử lý',
     fix: 'Một nơi nhận (subscriber) lỗi liên tục nên sự kiện dừng giao. Xem lỗi ở GET /api/v1/system/events, sửa nguyên nhân (kết nối, cấu hình) rồi phát lại: POST /api/v1/system/events/replay.',
     run: (trx, s) => {

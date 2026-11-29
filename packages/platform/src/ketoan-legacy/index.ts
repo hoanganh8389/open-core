@@ -6,11 +6,14 @@ import './db-types.js';
 export type { KetoanLegacyTables } from './db-types.js';
 export { resolveInstallation } from './pos-installation-auth.js';
 import { sql } from 'kysely';
+import { z } from 'zod';
+import { extendEnv } from '../config/env.js';
+import { registerAppScopes } from '../core/apps.js';
 import { INSTALLATION_KEY_PREFIX, registerApiKeyResolver } from '../core/auth.js';
 import { ketoanAuthzPreset } from '../core/authz-ketoan-legacy.js';
 import { providePort } from '../core/ports.js';
 import { MASTERDATA, type MasterdataPort, type OrgScopeInfo } from '../core/masterdata-port.js';
-import { registerSettingImpactSource } from '../core/settings.js';
+import { registerSettingImpactSource, registerSettingScopes } from '../core/settings.js';
 import { registerBackupRequiredTables } from '../db/site-backup.js';
 import { resolveInstallation } from './pos-installation-auth.js';
 
@@ -62,6 +65,12 @@ export function installKetoanLegacy(): void {
   providePort(MASTERDATA, (c) => ketoanMasterdata(c.tx, c.tenantId));
   registerSettingImpactSource(ketoanSettingImpact);
   registerBackupRequiredTables([{ table: 'ledger_entries', label: 'sổ cái' }]);
+  // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — BOOK_MODE (B-9) + quyền đọc khoá app của kế toán
+  extendEnv({ BOOK_MODE: z.enum(['internal', 'tax']).default('internal') });
+  registerAppScopes(['catalog:read', 'ledger:read']);
+  // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (B-8, Q-P4-4) — bậc cài đặt đơn vị hạch toán của kế toán (giữa tenant và branch), trường tương thích accountingUnitId; tồn tại = bảng accounting_units như trước 0.7
+  registerSettingScopes([{ key: 'accounting_unit', between: { wider: 'tenant', narrower: 'branch' }, alias: 'accountingUnitId',
+    exists: async (trx, tenantId, id) => ((await sql<{ n: number }>`SELECT count(*)::int AS n FROM accounting_units WHERE tenant_id = ${tenantId} AND id = ${id}::bigint`.execute(trx)).rows[0]?.n ?? 0) > 0 }]);
 }
 // [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.

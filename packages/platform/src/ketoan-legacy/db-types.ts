@@ -1866,6 +1866,14 @@ export interface KetoanLegacyTables {
   voucher_recurrence_runs: VoucherRecurrenceRunsTable;
 }
 
+// [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (B-9) — biến môi trường của open-ketoan (giá trị: installKetoanLegacy → extendEnv)
+declare module '../config/env.js' {
+  interface AppEnv {
+    /** Loại sổ: internal = sổ nội bộ (nhận mọi chứng từ); tax = sổ thuế — chỉ kéo phiếu có số hoá đơn điện tử, nhật ký gửi riêng (consumer=tax). */
+    BOOK_MODE: 'internal' | 'tax';
+  }
+}
+
 declare module '../db/types.js' {
   // eslint-disable-next-line @typescript-eslint/no-empty-interface
   interface AppDatabase extends KetoanLegacyTables {}

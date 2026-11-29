@@ -254,6 +254,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - `ma-tran --only ketoan --strict` trên `main` @ `9fcd67d` đang **KHÔNG ĐẠT** vì 7 lỗi kiểu có sẵn (khớp tên 647 · thiếu 0). Đưa 7 lỗi này về 0 là việc của lane R (PHASE-001 B2); tới lúc đó T-1 dùng so danh sách với `origin/main`.
 - Việc kế tiếp của lane T: S004-DM-4 (`defineAxis`) — giữ số migration ở CLAIMS khi cần.
 
+### 2026-11-29 10:02 AM · lane R · S004-W2-4c + S004-W2-6 (kiểm ranh giới chặn)
+- PR: (mở) nhánh `feat/s004-w2-6-chan`, chồng S004-W2-10.
+- Tệp chung đã chạm: `config/env.ts` — `extendEnv`, `AppEnv`, bỏ `BOOK_MODE` · `core/apps.ts` — `APP_SCOPES` chỉ còn phạm vi chung + `registerAppScopes` / `appScopes()` · `core/settings.ts` — `SettingScopeDef.alias` · `system/diagnostics.ts` — remedy EVENT_DEAD vai `owner` / `operator` · `tools/kiem-ranh-gioi.mjs` — `--strict` theo danh sách chuyển tiếp + bỏ qua theo dòng có lý do · `package.json` — `pnpm test` chạy `--strict`.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL 99 / 99 · `kiem-ranh-gioi --strict` ĐẠT (88, 0 ngoài danh sách) · ma trận chạy lại sau khi phiên trước dừng (xem PR).
+- **Lane kia cần biết / cần làm:** `pnpm test` giờ **chặn mọi vi phạm ranh giới ngoài danh sách chuyển tiếp**, kể cả khi tổng không tăng — mã lane T không được nhắc bảng / vai / quyền kế toán; báo nhầm thì ghi `// ranh-gioi: bỏ qua R-XXX — <lý do>` trên dòng đó. App cần biến môi trường riêng ⇒ `extendEnv`, không thêm vào lược đồ lõi.
+- Việc kế tiếp của lane: S004-W2-8 (`@bizcity/accounting-contracts`) để co danh sách chuyển tiếp; phát hành 0.7.0.
+
 ### 2026-11-29 01:09 AM · lane R · S004-W2-10 (B-15 phần SQL còn lại)
 - PR: (mở) nhánh `feat/s004-b15-sql-tho`, chồng S004-W2-9.
 - Tệp chung đã chạm: `core/settings.ts` — `registerSettingImpactSource`, bậc `branch` qua `MASTERDATA` · `db/site-backup.ts` — `registerBackupRequiredTables`, `inspectBackup` thêm `missing` · `tools/kiem-ranh-gioi.mjs` — TABLES thêm `fiscal_periods`, `intake_inbox`, `posting_log`, `branches` · `test/hooks-w24.test.mjs` — nhà cấp `MASTERDATA` giả cho bậc branch.

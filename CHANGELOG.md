@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W2-4c + S004-W2-6 — biến môi trường app, phạm vi khoá app mở, kiểm ranh giới chặn)
+- 2026-11-29 — <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> **`extendEnv(shape)`** + kiểu **`AppEnv`**: app thêm biến môi trường (kiểm zod, trùng biến lõi bị chặn); **`BOOK_MODE` rời lược đồ lõi** (open-ketoan: khu cách ly). **`APP_SCOPES`** chỉ còn `documents:read`, `documents:write`, `reports:read`; app khai thêm quyền đọc bằng `registerAppScopes` (`appScopes()`). **`registerSettingScopes`** nhận `alias` (trường tương thích, vd `accountingUnitId`) — lõi không còn nhắc `accounting_unit`. Remedy EVENT_DEAD dùng vai chung. `installKetoanLegacy()` đăng ký cả bốn (BOOK_MODE, `catalog:read` / `ledger:read`, bậc `accounting_unit`). **`kiem-ranh-gioi --strict`** trong `pnpm test`: mọi vi phạm phải thuộc danh sách chuyển tiếp (8 mục, mốc xoá + lý do) — 88 / 0 ngoài danh sách.
+
 ### Đổi (S004-W2-10 — cài đặt và sao lưu không đọc bảng kế toán)
 - 2026-11-29 — <!-- [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 --> `registerSettingImpactSource({ lockedPeriodAt, pendingIntake })`: kỳ khoá (chặn đổi khoá loại A) và bể chờ nạp do app cấp — chưa đăng ký ⇒ không kỳ khoá, bể chờ 0. Bậc cài đặt `branch` xác nhận chi nhánh qua cổng `MASTERDATA` (thiếu nhà cấp ⇒ `NOT_FOUND`). `registerBackupRequiredTables([{ table, label }])`: bảng bắt buộc của bản sao lưu site; `inspectBackup` trả thêm `missing` (`ledger` cũ = đủ bảng bắt buộc). open-ketoan: `installKetoanLegacy()` đăng ký bản đúng SQL cũ + `ledger_entries`. Bộ kiểm ranh giới đo thêm 4 bảng.
 
