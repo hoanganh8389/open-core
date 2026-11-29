@@ -95,6 +95,16 @@ Ma trận app chạy codemod trên bản tạm trước khi đo (trả tệp g�
 3. [20 — diễn tập](20-DIEN-TAP-NANG-CAP.md) đạt trên bản sao CSDL thật: bất biến lệch = 0.
 4. Claim R-FLOW trên tệp nền đã nhả (NT-HT-003, NT-MH-011, HT20).
 
+**Đo cổng ②** <!-- [2026-11-29 09:50 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② -->: `KETOAN_TEST_DATABASE_URL=… node tools/ma-tran-app.mjs --ketoan <repo> --only tgz --tgz --chay-that` — bản tạm riêng, bỏ ba gói nền khỏi workspace, cài lõi từ tgz (đóng từ mã lõi đang sửa, `dong-goi --goc file:…`), `tsc` + vitest `apps/api`, so với mốc nền riêng. Kết quả: xem PHASE-004 · 40 §4.
+
+### 7.1 Các bước đổi nguồn thật ở open-ketoan (R-FLOW) — đúng thứ tự
+
+1. `node <open-core>/tools/doi-nguon/ketoan-0.7.mjs . --ban <x.y.z>`: tệp nạp ở 7 điểm vào, kiểu bảng sang khu cách ly, `SYSTEM_ROLES` / `PERMISSIONS` sang khu cách ly, 16 `package.json` trỏ tgz của Release.
+2. Bỏ `packages/platform`, `packages/contracts`, `packages/module-sdk` khỏi repo (workspace `packages/*` tự hết).
+3. **Bỏ mọi mục của gói lõi trong `package-lock.json`** (`packages/{platform, contracts, module-sdk}`, `node_modules/@bizcity/{platform, contracts, module-sdk}`, `node_modules/@ketoan/contracts` và mọi bản lồng `…/node_modules/<gói>`), xoá các thư mục đó trong `node_modules` của gốc và từng workspace, rồi `npm install`. **Không làm bước này** ⇒ npm giữ cấu trúc khoá cũ, chép **một bản lõi vào mỗi workspace** (đo: 10+ bản `@bizcity/platform`) — sổ đăng ký trong bộ nhớ tách rời (Kernel đăng ký vào bản của nó, API đọc bản khác), lỗi lúc chạy khó lần. Kiểm sau cài: mỗi gói lõi **đúng 1** mục trong khoá.
+4. `npm run build`, `npm test` (cổng ②), diễn tập (cổng ③).
+5. Sửa 53 tệp + 21 tài liệu ở §8 (G-6, G-9) trong cùng PR hoặc PR kế tiếp — trước khi xoá nền riêng thì chúng còn đúng, sau thì hỏng.
+
 ## 8. Tệp của open-ketoan trỏ thẳng nền riêng (S004-W1-11 · G-6, G-9)
 <!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] S004-W1-11 — đo trên open-ketoan origin/main 25149f9 -->
 
