@@ -26,7 +26,7 @@ Kế toán phàn nàn về số ở năm chỗ, và cả năm có cùng một g�
 | **R-MONEY-8** | **Không tính tiền bằng số thực.** Tính bằng số nguyên (xu, `toCents`) trong mã, hoặc `numeric` trong SQL. Cấm trên đại lượng tiền / số lượng: `Math.round`, `toFixed`, `parseFloat`, `Number(...)` rồi cộng dồn, `::float8` / `::real` trong SQL | máy kiểm tĩnh (việc 2 ở §4); đầu vào: `checkDecimal`, đầu ra: `decimalFromDb` |
 | **R-MONEY-9** | **Làm tròn đúng một lần, bằng đúng một hàm** (`roundMoney`, nửa xa số 0, bước ghi rõ). Thuế, bảo hiểm, chiết khấu: nhân tỷ lệ rồi làm tròn **một** lần trên đúng cơ sở tính mà quy định yêu cầu | `roundMoney`; golden |
 | **R-MONEY-10** | **Chênh lệch làm tròn phải nhìn thấy được.** Khi một tổng được chia hoặc gộp lại mà có chênh lệch do làm tròn, chênh lệch đó nằm ở một chỗ xác định và đọc được (dòng / trường "chênh lệch làm tròn" nếu quy định cho phép), không lặng lẽ dồn vào một dòng nghiệp vụ | `allocate` (Σ = tổng, dư theo thứ tự xác định); cách trình bày do app kế toán quyết |
-| **R-MONEY-11** | **Bất biến kiểm ngay khi ghi, không chờ cuối kỳ.** Σ dòng = tổng chứng từ · Nợ = Có · Σ phần phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0. Sai ⇒ **chặn ghi**, lỗi có trường + cách sửa | trục chứng từ của lõi (việc 3 ở §4); bộ đo bất biến khi nâng cấp (lane R) |
+| **R-MONEY-11** | **Bất biến kiểm ngay khi ghi, không chờ cuối kỳ.** Σ dòng = tổng chứng từ · Nợ = Có · Σ phần phân bổ = tổng gốc · tồn số lượng 0 ⇒ giá trị 0. Sai ⇒ **chặn ghi**, lỗi **truy được** theo §3b (chứng từ nào, dòng nào, trường nào, lệch bao nhiêu, sửa thế nào) | trục chứng từ của lõi (việc 3 ở §4); bộ đo bất biến khi nâng cấp (lane R) |
 | **R-MONEY-12** | **Báo cáo cộng từ số đã ghi sổ**, bằng `numeric`, đổi sang số JSON qua `decimalFromDb` (vượt độ chính xác ⇒ báo, không trả số sai) | `listEngine` (việc 1 ở §4) |
 | **R-MONEY-13** | **Excel / CSV không đoán định dạng.** Xuất xlsx: ô kiểu **số thật**. Nhập: theo mẫu có cột kiểu số; CSV chỉ nhận số dạng máy (`1234567.89`), gặp `1.000.000` / `1,5` ⇒ báo lỗi theo dòng kèm gợi ý, không đoán (`1.000` có thể là một nghìn hoặc một phẩy không). Ô trống ≠ 0. Xuất CSV chặn chèn công thức | `checkDecimal` (#97), `csvCell` (#93) |
 
@@ -45,6 +45,31 @@ const parts = allocate(total, weights);                // R-MONEY-3, 10
 const v = decimalFromDb(row.amount);                   // R-MONEY-12
 // ❌ Math.round(a * 1.1) · a.toFixed(2) · parseFloat(s) · sum(x)::float8 · tính lại amount = qty * price ở báo cáo
 ```
+
+## 3b. Lỗi bất biến phải truy được và sửa được
+
+<!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — chủ (2026-11-29): "nguyên tắc kiểm thật này cần ghi nhớ để người dùng trace được lỗi ở đâu, chứng từ nào, và sửa". -->
+
+Một lỗi bất biến chỉ có ích khi người dùng **tìm được đúng chỗ sai và biết cách sửa**. "Tổng không khớp" mà không nói chứng từ nào, dòng nào thì kế toán lại phải dò bằng tay.
+
+**Mọi lỗi R-MONEY-11** (chặn khi ghi, hoặc phát hiện khi đối soát) mang đủ các trường sau trong `details`:
+
+| Trường | Nghĩa | Ví dụ |
+|---|---|---|
+| `rule` | bất biến nào bị vi phạm | `R-MONEY-11.lines-total` (Σ dòng = tổng) · `.debit-credit` (Nợ = Có) · `.allocation` (Σ phân bổ = tổng gốc) · `.zero-stock` (tồn 0 ⇒ giá trị 0) |
+| `docRef`, `docNo` | **chứng từ nào**: mã ổn định + số chứng từ người đọc được | `ban-hang.hoa-don:01J…`, `HD-2026-0142` |
+| `link` | đường mở thẳng chứng từ trên màn hình | `/app/ban-hang/hoa-don/01J…` |
+| `line` | **dòng nào** (khoá dòng hoặc số thứ tự hiển thị); bỏ khi lỗi ở cấp chứng từ | `{ key: "L3", index: 3 }` |
+| `field` | **trường nào** | `total`, `amount`, `debit` |
+| `expected`, `actual`, `diff` | **lệch bao nhiêu**, dạng chuỗi thập phân chính xác (không làm tròn khi báo) | `"1250000.00"`, `"1249999.00"`, `"-1.00"` |
+| `remedy` | **sửa thế nào**: theo hợp đồng `bizcity_remedy@1` (bước có động từ, màn, vai làm được, cách kiểm lại, việc không được làm) | "Mở chứng từ → sửa thành tiền dòng 3 hoặc tổng → Lưu" · không được: "sửa tổng cho khớp mà không xem dòng" |
+| `requestId` | mã tra cứu: tìm lại đúng lần ghi trong nhật ký kiểm và Bàn soi | (từ yêu cầu) |
+
+Thêm ba luật đi kèm:
+
+1. **Một lỗi một chỗ sai.** Nhiều dòng sai thì báo **từng dòng** (danh sách), không gộp thành một câu chung.
+2. **Câu báo bằng ngôn ngữ người dùng**, nêu số chứng từ và số tiền, ví dụ: *"Hoá đơn HD-2026-0142: tổng các dòng 1.249.999 đ, tổng chứng từ 1.250.000 đ — lệch 1 đ ở dòng 3."* Mã kỹ thuật nằm ở `details`, không đẩy lên câu chính.
+3. **Lỗi phát hiện sau** (đối soát, nâng cấp, bộ đo bất biến) vào **danh sách việc cần sửa** có link tới từng chứng từ và ghi một dòng vào **Hoạt động** của chứng từ đó; không chỉ nằm trong log.
 
 ## 4. Việc đang làm (lõi)
 

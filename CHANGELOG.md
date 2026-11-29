@@ -6,6 +6,7 @@
 - 2026-11-29 — <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
   - [docs/R-MONEY.md](docs/R-MONEY.md) (bản gốc): số đã ghi sổ là nguồn duy nhất · không tính tiền bằng số thực · làm tròn một lần bằng một hàm · chênh lệch làm tròn nhìn thấy được · bất biến kiểm ngay khi ghi · báo cáo cộng từ số đã ghi sổ · Excel / CSV không đoán định dạng. R-MONEY-1…6 giữ bản gốc ở open-ketoan (PHASE-030 · 18).
   - Danh sách việc ở lõi (tổng danh sách `numeric`, máy kiểm tĩnh, bất biến khi ghi chứng từ) và câu hỏi ADR-0009 ghi trong tệp.
+  - §3b (chủ yêu cầu): lỗi bất biến phải **truy được** — `details` có `rule`, chứng từ (`docRef`, `docNo`, `link`), dòng, trường, `expected` / `actual` / `diff` dạng chuỗi chính xác, `remedy` theo `bizcity_remedy@1`, `requestId`; báo từng dòng; câu báo nêu số chứng từ + số tiền; lỗi phát hiện sau vào danh sách việc cần sửa + Hoạt động của chứng từ.
 
 ### Sửa (R-MONEY-12 — danh sách không qua float8; lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:13 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — danh sách đọc số và tổng không qua float8 -->
