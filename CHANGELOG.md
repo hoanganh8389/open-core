@@ -2,6 +2,23 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow; lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow -->
+  - **`defineDocumentScreen({ type, columns?, filters?, create?, activities?, menu? })`** (`@bizcity/platform/entity/document-screen`) cho loại chứng từ quản lý.
+    - Loại phản chiếu, cột lạ, `create` không phải action ghi ⇒ chặn lúc nạp.
+    - Metadata: danh sách qua `core.document.list` **lọc sẵn loại** (`list.fixed`); trạng thái + nhãn từ workflow.
+  - **Ba action chung:**
+    - `core.document.detail`: đầu phiếu + nhãn + phiên bản + hoạt động + chuỗi chứng từ + **nút workflow đúng người gọi**, tách nhiệm (người lập không thấy "Duyệt");
+    - `core.document.transition`: qua `workflow.plan`, lý do bắt buộc khi khai;
+    - `core.document.note`.
+  - **Sổ màn:** `screen.ts` nhận cả màn chứng từ (`registerScreenDef`, `anyScreenMeta`); `core.meta.screens` / `core.meta.menu` gộp hai loại màn.
+  - **web-shell:**
+    - `DocumentDetail`: số, nhãn trạng thái, @phiên bản, nút workflow, ô lý do trên màn (không `window.prompt`), Thông tin, Chuỗi chứng từ, Hoạt động + ô ghi chú theo quyền;
+    - `ListScreen` gửi kèm `list.fixed`; `ScreenRenderer` chọn chi tiết chứng từ.
+  - **Module mẫu:** giao diện Phiếu yêu cầu = 3 dòng (trước ước ≈ 175). Golden **89 dòng, đo thật toàn bộ**.
+  - **Scoreboard DX:** TP-10 / TP-14 ⇒ D2, TP-13 ⇒ D3.
+  - Test `document-screen.test.mjs` 3 ca, `web-shell.test.mjs` thêm 1 ca.
+
 ### Đổi (S004-W2-6b — kiểm ranh giới hiểu gói tuỳ chọn @bizcity/catalog)
 - 2026-11-29 — <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b --> `kiem-ranh-gioi`: trong `packages/catalog/src` (Common Catalog Modules, ADR-0002) R-BANG không tính 10 bảng danh mục trung lập ngành; bảng kế toán vẫn chặn (đã thử: `selectFrom('items')` không tính, `selectFrom('ledger_entries')` ⇒ KHÔNG ĐẠT). ADR-0001 có khối "Bổ sung D2 — xem ADR-0002".
 
