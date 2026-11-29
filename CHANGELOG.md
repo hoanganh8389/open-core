@@ -2,14 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-DOC — gỡ đoạn chép thừa trong tài liệu của #66; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:47 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — gỡ đoạn chép thừa do "$`" trong chuỗi thay thế -->
+  - **Lỗi:** commit bde6921 (#66) sửa tài liệu bằng `String.replace` với chuỗi thay thế chứa `{25}$` + dấu huyền; với `replace`, cặp "$`" nghĩa là "chèn toàn bộ phần đứng trước chỗ khớp". Kết quả trên `main`: LANES.md lặp nguyên §1–§6 (~13 700 ký tự); `docs/adr/README.md`, tài liệu 36 và CHANGELOG có đầu tệp chép vào giữa câu.
+  - **Sửa:** dựng lại đúng đoạn chép từ bản trước lỗi (5430162) và mô phỏng các lần thay của bde6921, chỉ gỡ khi văn bản khớp từng ký tự; rà mọi tệp `.md` trên `main`: tiêu đề đầu tệp không còn xuất hiện lần hai.
+  - **Phòng lại:** script sửa tài liệu của lane T dùng `split(a).join(b)` (không diễn giải `$`), không dùng `replace` với chuỗi thay thế.
+
 ### Đổi (ADR-0008 — định danh ổn định; lane T)
 - 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
   - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
-  - **`@bizcity/contracts`:** `ULID_RE` là khuôn chung duy nhất, siết thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}# Changelog
-
-## [Chưa phát hành]
-
- (trước nhận ký tự đầu 8–Z, tràn 48 bit); `ulidTime`, `ulidSchema` (spine), `itemId` của chứng từ dùng chung khuôn này.
+  - **`@bizcity/contracts`:** `ULID_RE` là khuôn chung duy nhất, siết thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}$` (trước nhận ký tự đầu 8–Z, tràn 48 bit); `ulidTime`, `ulidSchema` (spine), `itemId` của chứng từ dùng chung khuôn này.
   - **Sửa lỗi (D5 truy nguồn gốc):** `entityLinks.resolveLocal` / `resolveRemote` không có `at` nay so bằng `now()` của CSDL thay vì đồng hồ tiến trình Node; trước đó đồng hồ Node chậm hơn Postgres vài ms làm tra "hiện tại" ra ánh xạ cũ (bắt được khi chạy cả bộ `pnpm test`).
   - **Vector chung** `packages/contracts/vectors/ulid.vectors.json` (`bizcity_ulid_vectors@1`, phát hành cùng gói): 6 ca, 8 chuỗi sai, 3 đầu vào lỗi. Test `ulid-vectors.test.mjs` 3 ca.
 

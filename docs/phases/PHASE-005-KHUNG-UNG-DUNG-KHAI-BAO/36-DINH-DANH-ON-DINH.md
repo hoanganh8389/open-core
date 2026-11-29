@@ -28,37 +28,7 @@
 
 **Nhận xét:**
 - Chuỗi đầu ra của cả năm bộ sinh ULID đều qua regex chung `^[0-9A-HJKMNP-TV-Z]{26}$`. **Dữ liệu đã cấp hợp lệ, giữ nguyên.**
-- **Khuôn kiểm ULID nhận cả ký tự đầu `8`–`Z`** (tràn 48 bit thời gian) ở mọi nơi: `ULID_RE`, `ulidSchema`, CHECK của CSDL, `refs.schema.json`. Bộ sinh không tạo ra chuỗi như vậy, nên chỉ là lỗ ở khâu kiểm. ADR-0008 siết khuôn chung thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}# PHASE-005 · 36 — Định danh ổn định qua nhiều nền tảng: hiện trạng, chỗ lệch, phương án
-
-<!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — chủ yêu cầu: "phân tích kỹ định dạng mã định danh hiện tại và định dạng mã ổn định trợ giúp bất biến nhiều nền tảng, gợi ý phương án migration nếu có". Lane T. -->
-
-> **Đọc kèm:** ADR-0001 (MD-1…MD-5) · NC-008 ADR-P2 §1, §8, §9 · spine 1.2 (`bizcity-platform/schema/spine/refs.schema.json` + `vectors/refs.vectors.json`) · [35](35-BA-LOP-DANH-MUC.md).
-> **Trạng thái:** **đã chốt** 2026-11-29 <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định --> — chủ đồng ý Q-ID-1…6 theo đề xuất; quyết định ghi ở [ADR-0008](../../adr/ADR-0008-dinh-danh-on-dinh.md) (thêm D5 truy xuất nguồn gốc). Phân tích dưới đây Đo trên mã thật ngày 2026-11-29 (open-core `main` 0.7.0, open-ketoan `origin/main`, open-cake, open-kiot, open-platform).
-
-## 1. Kết luận ngắn
-
-1. **ULID là định dạng đúng** cho mọi trục khoá bằng ID (`item_id`, `contact_id`, chứng từ). Năm nền tảng đều đã sinh ra chuỗi ULID hợp lệ, nên **không cần đổi dữ liệu đã có**.
-2. **Bộ sinh thì chưa thống nhất:** bốn hiện thực, ba cách lấy bit ngẫu nhiên, một chỗ dùng nguồn ngẫu nhiên không an toàn (`random()` của Postgres ở kế toán). Mới chỉ TS có vector kiểm. Cần **một thuật toán, ba hiện thực (TS · PHP · SQL), một bộ vector**.
-3. **Trục khoá bằng mã** (đối tác, chi nhánh, kho, nút tổ chức) **lên dây bằng `code` + `as_of`, không bằng ID**. Spine 1.2 coi `{ "id": … }` của `PartnerRef` / `BranchRef` là **sai**. `uid` chỉ là khoá nội bộ ổn định, không bao giờ lên dây.
-4. **Khuôn mã (code) đang lệch** giữa spine, kế toán và các PR Common Catalog chưa merge (#58 / #60 / #63): chữ hoa / thường, độ dài, ký tự `/`, ĐVT có khoảng trắng, mã mặt hàng thiếu `kind`, hiệu lực theo giờ thay vì theo ngày. **Sửa ở các PR đó trước khi merge**; chưa có dữ liệu thật nên không cần migration.
-5. **MD-2 mâu thuẫn với kế toán:** ADR-0001 MD-2 cấm cấp lại mã cho mặt hàng khác. CSDL kế toán (0065) chỉ cấm chồng khoảng hiệu lực, nên cho cấp lại sau khi khoảng cũ đóng. Cần chủ chốt một luật (Q-ID-3).
-
-## 2. Hiện trạng: các bộ sinh định danh
-
-| Nơi | Hàm | Định dạng | Ngẫu nhiên | Đơn điệu trong 1 ms | Vector kiểm |
-|---|---|---|---|---|---|
-| open-core `@bizcity/contracts` | `newId(kind)` / `ulidFrom(ms, bytes)` | ULID 26 ký tự Crockford, viết hoa | 80 bit **ghép bit** đúng đặc tả từ `crypto.getRandomValues` | không | **có** (`01ARYZ6S41000G40R40M30E209`, biên 0 và 2⁴⁸−1) |
-| open-core `db/site-provisioner` | `newSiteId()` | ULID | 16 byte, mỗi byte `% 32` (bỏ 3 bit / byte, vẫn đều vì 256 / 32 = 8) | không | không |
-| open-cake `apps/api/src/runtime.ts` | `newUlid()` | ULID | như `newSiteId` (`randomBytes` + `% 32`) | không | không |
-| open-kiot `class-bizcity-kiot-ulid.php` | `BizCity_Kiot_Ulid::generate()` | ULID | `random_bytes(16)` + `% 32` | không | không |
-| open-ketoan `bizcity_ulid()` (SQL, 0065) | `DEFAULT bizcity_ulid()` | ULID | **`random()` của Postgres** — không phải nguồn mật mã | không | không |
-| open-core `core/events.ts` | `uuidv7()` | UUID v7 (RFC 9562), có gạch | `randomBytes` | không | không |
-| open-core `core/authz/engine.ts` | `dz_` + `randomUUID()` | UUID v4 có tiền tố | CSPRNG | — | — |
-| kế toán (đa số bảng), Kiot, WordPress | `bigint` tự tăng | số | — | — | — |
-
-**Nhận xét:**
-- Chuỗi đầu ra của cả năm bộ sinh ULID đều qua regex chung `^[0-9A-HJKMNP-TV-Z]{26}$`. **Dữ liệu đã cấp hợp lệ, giữ nguyên.**
- <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->.
+- **Khuôn kiểm ULID nhận cả ký tự đầu `8`–`Z`** (tràn 48 bit thời gian) ở mọi nơi: `ULID_RE`, `ulidSchema`, CHECK của CSDL, `refs.schema.json`. Bộ sinh không tạo ra chuỗi như vậy, nên chỉ là lỗ ở khâu kiểm. ADR-0008 siết khuôn chung thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}$` <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->.
 - Khác nhau ở cách lấy 80 bit ngẫu nhiên. Cách `% 32` vẫn đều (mỗi giá trị 0…31 đúng 8 lần trên 256 byte — đã chạy kiểm), nhưng **không làm vector được**. Đo ngày 2026-11-29 với `ms = 1469918176385`, byte `00 01 … 0F`: `ulidFrom` ra `01ARYZ6S41000G40R40M30E209`, cách `% 32` ra `01ARYZ6S410123456789ABCDEF`. Không chứng minh được TS, PHP, SQL "cùng một thuật toán".
 - `random()` của Postgres là bộ sinh giả ngẫu nhiên theo phiên. Rủi ro trùng thấp, nhưng có thể đoán được. Nên đổi sang `gen_random_bytes` (pgcrypto) hoặc `gen_random_uuid()` lấy byte.
 - Không bộ nào **đơn điệu trong cùng mili-giây**. Hai ID cấp cùng 1 ms sắp ngẫu nhiên. Dùng làm khoá thì không sao; **con trỏ phân trang phải là `(updated_at, id)`**, như `sync ChangePage` của spine đã làm.
