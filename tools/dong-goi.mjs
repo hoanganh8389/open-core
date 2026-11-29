@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 // [2026-11-27 11:31 PM Johnny Chu - Chu Hoàng Anh] C2 — dời từ bizcity-platform sang open-core; Release ở repo open-core
-const REPO = 'hoanganh8389/open-core';
+const REPO = 'hoanganh8389/open-silk'; // [2026-11-29 10:33 PM Johnny Chu - Chu Hoàng Anh] repo đổi tên open-core → open-silk (URL cũ GitHub còn chuyển hướng)
 // [2026-11-29 09:44 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② — `--goc <tiền tố>`: phụ thuộc @bizcity/* giữa các gói trỏ `<tiền tố><tệp>` thay URL Release
 //   (ma trận làn tgz: `file:<thư mục ra>/` — không thì gói lồng tải bản Release CŨ về, hai bản lõi trong một app).
 const gi = process.argv.indexOf('--goc'); const GOC = gi > 0 ? process.argv[gi + 1] : null;

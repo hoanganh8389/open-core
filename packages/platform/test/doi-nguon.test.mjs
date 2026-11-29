@@ -22,7 +22,7 @@ test('đổi nguồn: 7 điểm vào nạp ketoan-legacy-nap; package.json gói 
   assert.ok(existsSync(path.join(d, 'apps/api/src/ketoan-legacy-nap.ts')));
   const api = JSON.parse(readFileSync(pkgApi, 'utf8')).dependencies;
   assert.equal(api['@bizcity/platform'], tgzUrl('@bizcity/platform', '0.7.0'));
-  assert.equal(api['@ketoan/contracts'], 'https://github.com/hoanganh8389/open-core/releases/download/v0.7.0/bizcity-accounting-contracts-0.7.0.tgz');
+  assert.equal(api['@ketoan/contracts'], 'https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-accounting-contracts-0.7.0.tgz');
   assert.equal(api.zod, '3.0.0');
   assert.equal(JSON.parse(readFileSync(pkgMod, 'utf8')).peerDependencies['@bizcity/module-sdk'], tgzUrl('@bizcity/module-sdk', '0.7.0'));
   assert.equal(readFileSync(pkgNen, 'utf8'), goc.get(pkgNen), 'nền riêng packages/platform không đụng (sẽ bỏ)');
