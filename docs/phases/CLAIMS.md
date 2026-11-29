@@ -57,6 +57,7 @@
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
+| ADR | 0008 | T | định danh ổn định qua nhiều nền tảng <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0005 | T | `@bizcity/web-shell`: React 18.3.1 peer, không bundler <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | viết, chấp nhận 2026-11-29 |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
 | R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |
