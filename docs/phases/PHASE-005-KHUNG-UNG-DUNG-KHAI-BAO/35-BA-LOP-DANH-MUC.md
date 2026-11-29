@@ -87,8 +87,18 @@ Cổng ghi là `dataAuthority.assertWritable(axis, instance)` (đã có, 0007). 
   - service + action ghi viết một lần;
   - `defineScreen` mặc định.
 - Bật theo instance (`module install`) và theo tenant (`tenant_modules`).
-- Phụ thuộc: `catalog.item` cần `catalog.uom` + `catalog.category`; `catalog.warehouse` cần `catalog.organization`.
+- Phụ thuộc: `catalog.item` cần `catalog.category`; `catalog.uom` cần `catalog.item` (đảo chiều khi code, xem dưới) <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->; `catalog.warehouse` cần `catalog.organization`.
 - **Không chạy trên CSDL open-ketoan:** kế toán không cài các module này. LANES §7 T-2 vẫn đúng.
+
+**Cách làm đã chốt khi code (S005-CC-1, lane T)** <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+- **Một module `catalog` gồm module con**, không phải bảy module có khoá riêng. Lý do: khoá thực thể phải dạng `catalog.<tên>` (CSDL lõi 0008 / 0009 chỉ nhận phần module không có gạch nối), còn `module-sdk` buộc thực thể / action mang tiền tố khoá module. Bảy khoá `catalog-<tên>` sẽ trái một trong hai.
+- Mỗi module con vẫn **chọn được theo instance** (`catalogModule({ parts })`, nguồn migration `catalog-<tên>`) và **bật / tắt theo đơn vị** (`tenant_modules` khoá `catalog-<tên>`). Phụ thuộc giữa module con kiểm lúc nạp.
+- **Tiền tố bảng `cc_`**, vì open-cake đã có `catalog_items`, `catalog_categories`, `catalog_item_units`. **Dải migration 09xx** cho cả gói (category 0900–0909, …).
+- **Quyền** `catalog:read` / `catalog:write`: cùng tên với quyền danh mục của kế toán; hai bên không bao giờ nạp chung một tiến trình (kế toán không cài gói).
+- **ĐVT của kế toán đi theo mặt hàng** (`product_units`: `sku`, `unit`, `ratio`, `is_default`), không phải một danh mục ĐVT riêng. Module con `uom` (CC-2) theo khuôn đó để chế độ B nhận feed không cần chuyển đổi.
+- **Vì vậy `uom` cần `item`**, không ngược lại <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->: mặt hàng giữ ĐVT gốc (cột `uom`, tỷ lệ 1); `uom` giữ ĐVT quy đổi (`cc_item_units`, tỷ lệ ≠ 1). Feed kế toán có dòng tỷ lệ 1 ⇒ đó là ĐVT gốc của mặt hàng; `catalog.uom.of` trả lại đúng khuôn ấy (dòng gốc trước).
+- **Trục khoá bằng mã (S005-CC-3)** <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) -->: nút tổ chức, kho, đối tác dùng `uid` (ULID) làm khoá bảng và trên dây, không lộ số tự tăng (ADR-P2 §1). Mã có phiên bản nằm ở nguồn nền `catalog-core` (`cc_code_history`, migration 0900), luôn chạy cùng mọi lựa chọn module con. Khoá thực thể cây đơn vị: `catalog.org-unit` (module con `organization`, trục `org_unit`).
+- **Dải migration theo module con:** category 0900–0909 · item 0910–0919 · uom 0920–0929 · organization 0930 · warehouse 0940 · partner 0950 · location 0960. Các nguồn gộp theo tên tệp, nên số phải tăng theo thứ tự phụ thuộc.
 
 ## 5. Ranh giới — để không thành ERP nguyên khối
 

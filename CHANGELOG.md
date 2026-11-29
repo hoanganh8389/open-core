@@ -8,6 +8,41 @@
   - **Sửa:** dựng lại đúng đoạn chép từ bản trước lỗi (5430162) và mô phỏng các lần thay của bde6921, chỉ gỡ khi văn bản khớp từng ký tự; rà mọi tệp `.md` trên `main`: tiêu đề đầu tệp không còn xuất hiện lần hai.
   - **Phòng lại:** script sửa tài liệu của lane T dùng `split(a).join(b)` (không diễn giải `$`), không dùng `replace` với chuỗi thay thế.
 
+### Thêm (S005-CC-3 — Common Catalog: cây đơn vị, kho, đối tác; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) -->
+  - **Trục khoá bằng mã** (ADR-P2 §1): bảng dùng `uid` (ULID) làm khoá, ID vật lý không lên dây. Mã có phiên bản ở nguồn nền mới `catalog-core` (`cc_code_history`), luôn chạy cùng mọi module con; đổi mã bằng `<key>.recode`, xem lịch sử bằng `<key>.codes`; mã đã cấp không cấp lại.
+  - **Module con `organization`** (`catalog.org-unit`, bảng `cc_org_units`): pháp nhân là gốc; chi nhánh, phòng ban cần cha không "nhỏ" hơn mình; cây không vòng; không lưu trữ khi còn đơn vị con hoặc kho đang dùng.
+  - **Module con `warehouse`** (`cc_warehouses`), cần `organization`: kho thuộc một chi nhánh có thật (MD-4); kho con một tầng, cùng chi nhánh với kho cha; tối đa một kho mặc định mỗi chi nhánh.
+  - **Module con `partner`** (`cc_partners`): khách / nhà cung cấp / cả hai; mã duy nhất; mã số thuế trùng được phép, `catalog.partner.same-tax` chỉ báo — không tự gộp (ADR-P2 §8).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã giữ nguyên chữ (spine `partner_code`); chi nhánh và kho theo `branch_code` (chữ HOA, ≤ 20); lịch sử mã theo ngày; `uid` ULID ký tự đầu 0–7, chỉ nội bộ; mã chỉ khác hoa / thường thì báo `case_twins`; `<key>.resolve({code, as_of})` cho đơn vị, kho, đối tác trả đúng một bản ghi (kể cả mã đã đổi) + `ref: {code, as_of}` không mang `uid` + chủ dữ liệu (D5).
+  - Test `don-vi-kho-doi-tac.test.mjs` 5 ca chạy thật.
+
+### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->
+  - **Module con `item`** (`cc_items`, `cc_item_codes` lịch sử mã), bảy trường lõi `item_id · code · name · category · uom · brand · status`:
+    - MD-1: `item_id` = `newId('item')` (ULID), không xoá; `draft → active → retired`, ngừng là cuối; biến thể là `item_id` riêng, một tầng; không ngừng mặt hàng gốc khi còn biến thể đang dùng;
+    - MD-2: `catalog.item.recode` đóng khoảng hiệu lực mã cũ, mở mã mới; mã từng thuộc mặt hàng khác không cấp lại; `catalog.item.codes` xem lịch sử;
+    - phân loại / thương hiệu đúng loại (thương hiệu = phân loại `brand`).
+  - **Module con `uom`** (`cc_item_units`, khuôn `product_units` của kế toán), cần `item`:
+    - MD-3: ĐVT gốc tỷ lệ 1 ở mặt hàng; ĐVT quy đổi tỷ lệ > 0 và ≠ 1, khác tên ĐVT gốc; đổi tỷ lệ = phiên bản mới + sự kiện; tối đa một mặc định; ngừng không xoá; không đổi ĐVT gốc khi đã có quy đổi;
+    - `catalog.uom.of` trả dòng gốc tỷ lệ 1 trước rồi ĐVT quy đổi — cùng khuôn feed kế toán.
+  - **MD-5 trong gói:** `registerCatalogReference` — phân loại đang được mặt hàng (chưa ngừng) dùng thì không lưu trữ.
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã mặt hàng giữ nguyên chữ, khuôn spine `^[A-Za-z0-9_./-]{1,64}$`; lịch sử mã có `kind` (sku · barcode · alias · external:*) và hiệu lực theo ngày như `item_codes` của kế toán; `catalog.item.code-add` / `code-close` cho mã phụ; (kind, mã) không cấp lại cho mặt hàng khác kể cả khi đã thôi dùng (D4); `catalog.item.resolve` tra (kind, mã, ngày) ra đúng một mặt hàng, trạng thái `current · superseded · not_yet · not_found`, `ref` dạng ItemRef và chủ dữ liệu (D5); ĐVT theo spine (không khoảng trắng, ≤ 20); ULID ký tự đầu 0–7.
+  - Test `item-uom.test.mjs` 6 ca chạy thật.
+
+### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+  - **Gói tuỳ chọn mới `@bizcity/catalog`** (ADR-0002): danh mục trung lập ngành cho app chạy độc lập. open-ketoan không cài.
+  - **Một module `catalog` gồm module con.** Mỗi module con có nguồn migration riêng `catalog-<tên>` (dải 09xx) và khoá bật / tắt theo đơn vị `catalog-<tên>`.
+    - `catalogModule({ instance, parts })`: chọn module con, kiểm phụ thuộc, trả `ModuleDef` (module-sdk) + nguồn migration;
+    - `catalogGate`: module con được chọn và đang bật; khi ghi thì ghi nhận chủ `local` nếu trục chưa có chủ, rồi `assertWritable` (bản chiếu / chủ khác ⇒ `CONFLICT AXIS_READ_ONLY`).
+  - **Module con `category`** (bảng `cc_categories`): nhóm, nhãn, ngành, thương hiệu.
+    - Đọc do `defineEntity` lớp `master` sinh; ghi `catalog.category.create / update / archive` viết một lần ở gói.
+    - Luật: mã duy nhất theo loại, cha cùng loại và đang dùng, cây không vòng, không lưu trữ khi còn con đang dùng, khôi phục cần cha đang dùng.
+    - Mỗi lần ghi: validator của Domain Extension, sự kiện `catalog.category.changed`, dòng Hoạt động, tăng phiên bản. Màn mặc định `defineScreen`.
+  - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
+  - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> Theo ADR-0008 Q-ID-1: mã phân loại giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì báo ở `case_twins`, không chặn. Gói lên 0.7.0 cùng lõi (R-CORE-1).
 ### Đổi (ADR-0008 — định danh ổn định; lane T)
 - 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
   - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
@@ -27,6 +62,14 @@
 
 ### Sửa (HOTFIX-TEST — CSDL thử tách theo worktree, hết lỗi "tệp hỏng lúc nạp" chập chờn)
 - 2026-11-29 — <!-- [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `packages/platform/test/_csdl.mjs`: tên CSDL thử có hậu tố 6 hex của đường dẫn gốc repo (`HAU_TO`, `tenCsdl(name)`; `TEST_DB_SUFFIX` ghi đè). Trước đây tên cố định (`oc_t_entity` …): hai lane chạy `pnpm test` cùng lúc trên một máy Postgres thử thì `DROP DATABASE … WITH (FORCE)` của lane này cắt kết nối của lane kia ⇒ một tệp test hỏng ở mức tệp, chạy lại thì đạt. `dien-tap-buoc.test.mjs` đổi theo (CSDL nguồn + nhãn diễn tập có hậu tố). Kiểm phân biệt: hai bản `entity.test.mjs` chạy song song cùng hậu tố ⇒ một bản hỏng 3 / 3 lần; khác hậu tố ⇒ cả hai đạt 3 / 3 lần.
+
+### Thêm (TAM-NHIN — README mới, lộ trình, tiến độ, phương án kỹ thuật của nhân, hệ sinh thái; lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> **README** viết lại phần đầu: "Business Application Kernel for the AI Era", sứ mệnh, điểm khác biệt (ba trụ cột dữ liệu chạy xuyên suốt, nói bằng ví dụ), ví dụ mã thật từ module mẫu, sơ đồ năm lớp + sợi chỉ, bảng hệ sinh thái, sáu thước đo; khối "Cài" theo 0.7.0.
+- **`docs/ROADMAP.md`**: sáu thước đo kèm số hôm nay (chưa đo thì ghi chưa đo), bảy cột mốc M1…M7 gắn vào phase / lane có sẵn (đề xuất thứ tự).
+- **`docs/PROGRESS.md`**: tiến độ theo lớp L1–L5 + sợi chỉ, theo phase, theo lane; mỗi dòng có tệp / test / PR; chỗ scoreboard ERP đang lệch.
+- **`docs/KERNEL.md`**: mười nguyên tắc của nhân gắn vào R-CORE / R-PLAT, bề mặt của nhân, mục lục 44 chuẩn, chính sách ổn định.
+- **`docs/ECOSYSTEM.md`**: repo nền, app chạy trên nhân kèm bản lõi đo được, app nối qua hợp đồng, app trong kế hoạch.
+- PHASE-006 · 20 §7 + ADR-0007: đối chiếu `defineCache` với chuẩn `bizcity_cache@1` (còn lệch — S006-C1-3).
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
