@@ -8,7 +8,7 @@
 | Hiện tại (open-ketoan) | Sau khi chuyển | Ghi chú |
 |---|---|---|
 | `packages/platform` 0.1.0 (workspace) | `@bizcity/platform` từ release open-core (URL tgz, cùng cách open-cake) | đóng băng ngay lúc đổi nguồn; xoá ở B4 |
-| `packages/contracts` 0.1.0 = `@ketoan/contracts` | `@bizcity/contracts` từ release + **alias** `@ketoan/contracts` → `@bizcity/contracts` trong thời gian chuyển (R-6) | phần riêng kế toán của contracts (danh mục hàng VN, thuế…) ở lại gói của kế toán — xem §5 |
+| `packages/contracts` 0.1.0 = `@ketoan/contracts` | `@bizcity/contracts` từ release + **alias `@ketoan/contracts` → `@bizcity/accounting-contracts`** <!-- [2026-11-29 02:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> (gói kế toán xuất lại toàn bộ gói chung + phần riêng kế toán ⇒ không đổi dòng import nào; `package.json`: `"@ketoan/contracts": "<URL bizcity-accounting-contracts-<bản>.tgz>"` — `dong-goi.mjs` in sẵn) | phần riêng kế toán của contracts (danh mục hàng VN, thuế…) ở lại gói của kế toán — xem §5 |
 | `packages/kernel` 0.1.0 (Accounting Kernel) | **ở lại** open-ketoan | phụ thuộc `@bizcity/platform` release |
 | `packages/module-sdk` 1.0.0 | W3: dời sang open-core (`@bizcity/module-sdk`); trong lúc chờ: ở lại, đổi import `@ketoan/contracts` → `@bizcity/contracts` | phần kiểu sổ tách sang cổng sổ của kế toán ([30 §3](30-RANH-GIOI-CORE.md#3-cổng-port-thay-cho-ctxledger)) |
 | `packages/cli`, `ui-kit`, `vn-rulepacks` | ở lại (W3 xét phần chung của `cli`, `ui-kit` theo `bizcity_ux@1`) | `vn-rulepacks` là nghiệp vụ VN — luôn ở kế toán |
@@ -72,6 +72,7 @@ node <open-core>/tools/doi-nguon/ketoan-0.7.mjs <open-ketoan>
 | tệp chuyển tiếp `apps/api/src/db/types.ts` thêm `export * from '@bizcity/platform/ketoan-legacy/db-types'` | 1 tệp |
 | `src/ketoan-legacy-nap.ts` (nạp kiểu bảng vào `AppDatabase`) ở `apps/api`, `packages/kernel`, `packages/module-sdk`; bản `apps/api` gọi `installKetoanLegacy()` (móc khoá `okti_`) và `main.ts` import ở dòng đầu | 3 tệp mới + `main.ts` |
 | (E-5, E-6) `...extra.roles]` → `...(extra.roles as Role[])]` ở tệp dùng `Role` của `@ketoan/contracts` + `extraAuthz` · (E-7) `SYSTEM_ROLES` lấy từ `@bizcity/platform/ketoan-legacy/index` <!-- [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a --> | `access.service.ts`, `role-assignment.service.ts`, `authz-shadow.test.ts` |
+| tệp nạp `apps/api` import `@ketoan/contracts` ở dòng đầu (S004-W2-8: nội dung VN đăng ký vào lõi trước mọi mã khác) <!-- [2026-11-29 02:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> | tệp nạp `apps/api` |
 | `installKetoanLegacy()` = `ketoanAuthzPreset()` (R-1) + móc khoá `okti_` + `BOOK_MODE` (`extendEnv`) + quyền khoá app `catalog:read` / `ledger:read` + bậc cài đặt `accounting_unit` (alias `accountingUnitId`) <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> + kỳ khoá / bể chờ cho cài đặt + bảng bắt buộc `ledger_entries` của bản sao lưu <!-- [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 --> + nhà cấp cổng `MASTERDATA` <!-- [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 --> (thiếu ⇒ vai theo chi nhánh / kho / nút không có phạm vi) | tệp nạp `apps/api` |
 | `@bizcity/platform/masterdata/*`, `documents/signature.routes`, `core/catalog-warn` | **không sửa** — đường cũ là tệp trỏ tới khu cách ly ở 0.7 |
 

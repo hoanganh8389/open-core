@@ -205,6 +205,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:14 PM · lane R · S004-W2-8 phần 1 (@bizcity/accounting-contracts)
+- PR: (mở) nhánh `feat/s004-w2-8-accounting-contracts`, chồng S004-W2-6b (#45).
+- **Tệp chung đã chạm (contracts — lane T cần biết):** `catalog-hint.ts` — `CATALOG_HINTS` / `CATALOG_HINT_EXAMPLES` **rỗng khi chỉ có lõi**, đầy khi gói kế toán được nạp (cùng đối tượng); `legal-basis.ts` — còn kiểu `LegalBasis` + sổ, `basisOf` trả `key: string`; `LEGAL_BASES` / `FINDING_BASIS` / `BasisKey` chỉ còn ở gói kế toán; `findings.ts` — `FINDINGS_LIBRARY` dựng lại khi `registerFindingsData(...)`; `index.ts` — bỏ `export *` 6 tệp đã dời. Gói mới `packages/accounting-contracts`; `package.json` build thêm gói này.
+- Số đã giữ / nhả: không.
+- Kiểm: mốc trước tách 109 / 65 / 56 / 109 trùng đúng sau khi nạp gói kế toán · `pnpm test` có CSDL 113 / 113 · `kiem-ranh-gioi --strict` 78 (9 mục chuyển tiếp) · `dong-goi` ra thêm `bizcity-accounting-contracts-<bản>.tgz` · ma trận: xem PR.
+- **Lane kia cần biết / cần làm:** mã lane T **không** dựa vào luật nhắc / mã đầu vào / căn cứ kế toán có sẵn trong contracts — app cần thì nạp gói nội dung của nó; lõi muốn thêm nhóm phát hiện dùng `registerFindingsData`. Lõi import `@bizcity/accounting-contracts` ⇒ `--strict` chặn (R-IMPORT).
+- Việc kế tiếp của lane: phát hành 0.7.0 (lõi + `@bizcity/accounting-contracts`), rồi S005-ML-1 (`defineModule` + `requires.modules`).
+
 ### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
 - PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
 - Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).
