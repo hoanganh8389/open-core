@@ -259,6 +259,25 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 10:04 PM · lane T · R-MONEY-7…13 bảo toàn số <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
+- PR: `docs/r-money-bao-toan-so` (mở). Chỉ tài liệu.
+- **Mọi lane cần biết:** luật mới áp cho mọi mã tính tiền / số lượng ở lõi và app: không `Math.round` / `toFixed` / `parseFloat` / `::float8` trên tiền; làm tròn bằng `roundMoney`; chia bằng `allocate`; đọc numeric bằng `decimalFromDb`. Máy kiểm tĩnh sẽ vào `pnpm test` (việc 2 của docs/R-MONEY.md §4).
+- Repo nhận: open-ketoan · việc: bảng tóm tắt + phần việc riêng của kế toán ở PHASE-030 · 18 (PR tài liệu riêng ở repo đó).
+
+### 2026-11-29 09:54 PM · lane T · R-MONEY kiểm số thập phân + ADR-0009 <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
+- PR: `feat/tien-chuoi-thap-phan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (một dòng `export *`), `entity.ts` (thêm `FieldDef.scale`), ADR README, CHANGELOG khối riêng.
+- Số đã giữ: ADR-0009.
+- **Lane kia cần biết:** đầu vào số / tiền sai trước đây bị nhận âm thầm, nay bị từ chối có tên trường. App nào gửi ô trống cho số bắt buộc sẽ nhận lỗi thay vì 0. Hàm `checkDecimal` / `decimalFromDb` dùng chung được cho action viết tay.
+- Việc kế tiếp của lane T: sổ kiểu trường + khe chèn, interceptor lệnh (sau Task Router của lane A / R).
+
+### 2026-11-29 09:38 PM · lane T · BRAND đổi tên repo open-core → open-silk <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo -->
+- PR: `chore/doi-ten-repo-open-silk` (mở). Repo GitHub đã đổi tên (chủ duyệt); tên cũ tự chuyển hướng, link tải bản phát hành cũ 301 tới tên mới.
+- Tệp chung đã chạm: `repository.url` trong sáu `packages/*/package.json` + mô tả `package.json` gốc (của lane R — **không đổi phiên bản**), `tools/dong-goi.mjs`, `tools/doi-nguon/ketoan-0.7.mjs` + test, `.github/workflows/release.yml` (chỉ tiêu đề bản phát hành), `bizcity.app.json` (`repo` + tên hiển thị; **`id` giữ `open-core`**), README, AGENTS, BRAND, ECOSYSTEM, FOUNDATION, mục lục phase.
+- **Mọi lane cần làm:** trỏ remote sang tên mới trong thư mục của mình: `git remote set-url origin https://github.com/hoanganh8389/open-silk.git` (tên cũ vẫn chạy nhờ chuyển hướng, đổi để tránh nhầm). Không cần đổi tên thư mục cục bộ.
+- **Repo app** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy; đổi sang `open-silk` khi nâng bản lõi kế tiếp. Repo nhận: open-cake, open-ketoan · việc đề xuất: đổi URL cài lõi.
+- Mã định danh app `open-core` (bảng điểm, `requires`) **không đổi** — là hợp đồng.
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
@@ -584,9 +603,17 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → T | <!-- [2026-11-29 09:21 PM Johnny Chu - Chu Hoàng Anh] R-UX-15 — bỏ ý core.links.* của lane I: trùng core/sync/* lane T đã giữ chỗ (CLAIMS, LANES §9 "lane I chỉ đọc sau khi có, không viết bản tạm") --> Chủ duyệt mockup **Liên kết ứng dụng** (d5, `docs/ui/mockup-src/dashboard.html`). Lane I không dựng sổ riêng; xin API đọc của khung đồng bộ (S004-W5 / S004-DB) trả đủ trường ở `docs/ui/KHUNG-DASHBOARD-CHAN-TRANG.md` §5 (vai theo trục × app, lần đồng bộ cuối, số chờ gửi sau, kết quả đối chiếu `RC-SPINE-*`, trạng thái nối) + hai action "Thử kết nối" / "Đối chiếu ngay". Lane I dựng màn khi có. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> Chủ chấp nhận tên repo **`open-silk`** ("Giữ tên open-silk"). Lane I đã sửa BRAND, README, ECOSYSTEM, FOUNDATION, trường `repo` của `bizcity.app.json`. Xin lane R đổi URL ở `packages/*/package.json`, `tools/dong-goi.mjs`, `tools/doi-nguon/ketoan-0.7.mjs` và `test/doi-nguon.test.mjs`; mã máy `open-core` (manifest `id`, `requires`, bảng điểm) **giữ nguyên** theo BRAND §1. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> (1) Thêm quyền `devtools:write` (rủi ro cao) vào `core/authz/catalog.ts` để `core.inspect.sample` (action ghi) thôi dùng `devtools:read`. (2) `BUILD_VERSION.kernel` đọc `package.json` gốc app ⇒ sai khi lõi nằm trong app; lane I mở PR nhỏ (đọc qua `PACKAGE_DIR`) nếu lane R đồng ý. (3) Phát hành **0.8.0** để chân trang, dashboard, Bàn soi, cache tới được app. Luật chủ đồng ý: yêu cầu quá 24 giờ chưa trả lời ⇒ lane I làm ở **tệp mới**, không sửa tệp có chủ. | mở |
+| 2026-11-29 | I → R | <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> S006-I6-2 (chủ chốt): thêm bước "chạy `node packages/platform/test/inspect/do-moc.mjs` (cần `TEST_DATABASE_URL`), dán bảng vào ghi chú phát hành" vào quy trình phát hành. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 10:28 PM · lane I · merge #100 + I6-2 chốt + đợt 3 (CSS + chụp mã thật)
+- PR: #100 **đã merge**; chủ đồng ý cách I6-2 (không ngưỡng thời gian, chạy `do-moc.mjs` mỗi lần phát hành). PR mới: `feat/dot3-css-chup`.
+- Đã làm: `DASHBOARD_CSS` + `<DashboardStyles />` (chỉ token; test chặn hex) · trang thử `test/chup/chup-dashboard.mjs` chụp mã thật ⇒ `docs/ui/mockup-shots/that-d1 / d3 / d4`. Ảnh lộ một lỗi test HTML không bắt: nhãn biểu đồ cột tràn đáy thẻ ⇒ đã sửa (`bz-bar-fill`, thẻ cột chiếm 2 cột lưới ≥ 1100 px).
+- Tệp chung đã chạm: không (tệp mới trong `web-shell/src` + `dashboard.tsx` của lane I).
+- Lane kia cần biết / cần làm: lane R — thêm bước "chạy `do-moc.mjs`, dán bảng" vào quy trình phát hành (I6-2). Lane T — CSS ở dạng chuỗi vì `exports` chỉ ánh xạ `./* → dist/*.js`; nếu muốn tệp `.css` riêng thì cần thêm mục `exports` (`package.json`, lane R).
+- Việc kế tiếp của lane I: đợt 4 — gắn `core.meta.about` + `OpenSilkFooter` vào open-cake (chủ đã cho phép); chờ 0.8.0 hoặc dùng bản dựng cục bộ.
 
 ### 2026-11-29 10:19 PM · lane I · merge #96 + S006-I1-4 (mốc chi phí trên golden)
 - PR: #96 **đã merge**. PR mới: `feat/s006-i1-4-moc` (script đo + tài liệu, không đổi mã chạy).

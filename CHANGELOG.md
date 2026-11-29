@@ -5,6 +5,34 @@
 ### Đổi (S004-W2-8 phần 2a — vai kế toán rời @bizcity/contracts)
 - 2026-11-29 — <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> **Phá vỡ với app import `ROLES` / `Role` / `ROLE_LABELS` từ `@bizcity/contracts`:** danh sách vai tĩnh (`chief_accountant`, `accountant`…) là của open-ketoan ⇒ nay ở **`@bizcity/accounting-contracts`** (nội dung giữ nguyên). open-ketoan import từ `@ketoan/contracts` (= gói kế toán) — **không đổi dòng nào**; open-cake không dùng. Lõi dùng vai theo sổ đăng ký (`core/roles.ts`). Ranh giới **78 → 75**.
 
+### Tài liệu (R-MONEY-7…13 — bảo toàn số cho kế toán; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
+  - [docs/R-MONEY.md](docs/R-MONEY.md) (bản gốc): số đã ghi sổ là nguồn duy nhất · không tính tiền bằng số thực · làm tròn một lần bằng một hàm · chênh lệch làm tròn nhìn thấy được · bất biến kiểm ngay khi ghi · báo cáo cộng từ số đã ghi sổ · Excel / CSV không đoán định dạng. R-MONEY-1…6 giữ bản gốc ở open-ketoan (PHASE-030 · 18).
+  - Danh sách việc ở lõi (tổng danh sách `numeric`, máy kiểm tĩnh, bất biến khi ghi chứng từ) và câu hỏi ADR-0009 ghi trong tệp.
+  - §3b (chủ yêu cầu): lỗi bất biến phải **truy được** — `details` có `rule`, chứng từ (`docRef`, `docNo`, `link`), dòng, trường, `expected` / `actual` / `diff` dạng chuỗi chính xác, `remedy` theo `bizcity_remedy@1`, `requestId`; báo từng dòng; câu báo nêu số chứng từ + số tiền; lỗi phát hiện sau vào danh sách việc cần sửa + Hoạt động của chứng từ.
+
+### Sửa (R-MONEY-12 — danh sách không qua float8; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:13 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — danh sách đọc số và tổng không qua float8 -->
+  - **Lỗi:** `listEngine` đọc cột money / number / qty bằng `::float8` và đổi tổng (`sum`, vốn cộng bằng numeric) sang `::float8`. Tổng hoặc giá trị vượt ~15 chữ số có nghĩa bị **làm tròn âm thầm** (vd tổng `99999999999999.99` ra `…98`); con trỏ phân trang so trên số đã đổi.
+  - **Sửa:** đọc `::numeric::text` rồi đổi qua `decimalFromDb` (vượt ⇒ `CONFLICT` có tên cột, không trả số sai); tổng cũng vậy. Số được đổi **trước** khi che, nên cột số bị che vẫn ra rỗng (không lộ chữ số). Con trỏ mang chuỗi numeric chính xác.
+  - **Lỗi ẩn đi kèm, đã sửa:** tên cột đầu ra trùng tên cột bảng làm `ORDER BY` của PostgreSQL khớp cột đầu ra trước cột bảng; trước đây đúng nhờ đầu ra là float8, đổi kiểu đầu ra sẽ sắp theo chữ và sót dòng khi phân trang. Nay đầu ra đặt tên `__c_<field>`.
+  - **Kiểm:** `decimal.test.mjs` +1 ca (tổng vượt độ chính xác, che số, phân trang theo cột số). Phá phần tổng ⇒ hỏng; phá phần đổi-trước-khi-che ⇒ hỏng; để tên đầu ra trùng ⇒ test con trỏ keyset hỏng.
+
+### Sửa (R-MONEY — số thập phân không còn sai âm thầm; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
+  - **Lỗi (đo được):** trường `field.money` / `field.number` của `defineEntity` dùng `z.coerce.number()`, nên nhận âm thầm: ô trống / `null` ⇒ **0** (ô tiền bỏ trống khi nhập tệp thành 0 đồng), `true` ⇒ 1, `"0x10"` ⇒ 16, `"1e3"` ⇒ 1000, `"12.345"` (CSDL tự làm tròn thành 12.35), `"99999999999999.99"` ⇒ …98 (mất xu), `"Infinity"` (lọt kiểm, CSDL báo lỗi 500).
+  - **Sửa, giữ hợp đồng JSON là number:** hàm mới `checkDecimal` / `decimalFromDb` ở `@bizcity/contracts` (`decimal.ts`) + tệp vector chung `vectors/decimal.vectors.json` (TS / PHP / SQL). Đầu vào chỉ nhận number hữu hạn hoặc chuỗi thập phân thuần, tối đa `scale` chữ số lẻ (tiền mặc định 2, khai được bằng `scale` trên trường) và 15 chữ số có nghĩa. Ô trống của số tuỳ chọn / có mặc định = không nhập (lấy mặc định), không phải 0. Đọc cột numeric vượt độ chính xác của số JSON ⇒ lỗi, không trả số sai.
+  - **Thay đổi hành vi:** đầu vào trước đây bị nhận sai âm thầm nay bị từ chối (lỗi kiểm, có tên trường; nhập tệp báo theo dòng). Đầu vào hợp lệ không đổi.
+  - **Kiểm:** `decimal.test.mjs` 4 / 4 (vector 25 + 6 ca; thêm / sửa / nhập / đọc trên Postgres thật); gỡ phần kiểm trong bản build ⇒ 3 / 4 hỏng.
+  - **Còn:** tổng danh sách (`sum(…)::float8` ở `listEngine`); chọn number hay chuỗi trên dây ⇒ [ADR-0009](docs/adr/ADR-0009-so-thap-phan-tren-day.md), chờ chủ.
+
+### Tài liệu (BRAND — repo đổi tên open-core → open-silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo open-core → open-silk; giữ mã định danh app "open-core" và tên gói @bizcity/* -->
+  - Repo GitHub đổi tên `hoanganh8389/open-core` → **`hoanganh8389/open-silk`** (chủ duyệt). Tên cũ GitHub tự chuyển hướng: trang repo, `git clone`, và link tải bản phát hành (`…/open-core/releases/download/v0.7.0/…` ⇒ 301 tới tên mới, đã kiểm).
+  - **Bổ sung phần #96 (lane I) chưa đổi**; README / BRAND / ECOSYSTEM / FOUNDATION lấy theo #96. Sửa theo tên mới: link cài trong README, `repository.url` của sáu gói, `REPO` trong `tools/dong-goi.mjs` và `tools/doi-nguon/ketoan-0.7.mjs` (+ test), `repo` trong `bizcity.app.json`, tiêu đề bản phát hành trong `release.yml`, tài liệu cửa trước, BRAND §1.
+  - **Giữ nguyên:** mã định danh app `"id": "open-core"`, khoá `open-core` trong bảng điểm, `requires: { "open-core": … }`, tên gói `@bizcity/*`; link lịch sử trong LANES / CLAIMS / CHANGELOG cũ (đã tự chuyển hướng).
+  - **App đang cài lõi** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy nhờ chuyển hướng; đổi sang tên mới khi nâng bản lõi kế tiếp.
+
 ### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
   - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
@@ -166,6 +194,9 @@
 
 ### Đổi (đợt 1 gỡ rủi ro + tên repo `open-silk`, lane I)
 - 2026-11-29 — <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> **`core.meta.about`:** người chưa đăng nhập chỉ nhận `{ openSilk }`; phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập. **Gói truy vết TP-7:** chỉ quét giá trị chữ (số đo không còn bị chặn nhầm). **ADR-0006 §5.7:** không đặt cờ lấy mẫu trên bản thật trước khi có mốc chi phí; cờ theo từng tiến trình. **Tên repo:** `hoanganh8389/open-silk` (chủ chấp nhận); BRAND §1 tách tên repo với mã máy `open-core` (giữ), cấm tạo lại repo tên cũ; link trong README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi theo.
+
+### Thêm (đợt 3 — CSS dashboard + chụp mã thật, lane I)
+- 2026-11-29 — <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> **`@bizcity/web-shell/dashboard-css`:** `DASHBOARD_CSS` và `<DashboardStyles />` — kiểu cho `DashboardScreen` và `OpenSilkFooter` theo mockup đã duyệt, chỉ dùng token `bizcity_ux@1` (không mã hex), có cỡ điện thoại. Biểu đồ cột: nhãn nằm trong thẻ, thẻ cột rộng hai cột lưới trên màn rộng. Trang thử `packages/web-shell/test/chup/chup-dashboard.mjs` vẽ mã thật và chụp `docs/ui/mockup-shots/that-*.png`. S006-I6-2 chốt: không ngưỡng thời gian trong `pnpm test`.
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->

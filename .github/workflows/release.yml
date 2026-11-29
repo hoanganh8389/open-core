@@ -30,4 +30,4 @@ jobs:
       - run: node tools/dong-goi.mjs "${GITHUB_REF_NAME#v}" dist-release
       - name: Tạo Release
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" dist-release/*.tgz --title "open-core $GITHUB_REF_NAME" --notes "Gói @bizcity/contracts và @bizcity/platform $GITHUB_REF_NAME (open-core). Cài bằng URL tệp (README)."
+        run: gh release create "$GITHUB_REF_NAME" dist-release/*.tgz --title "Open Silk $GITHUB_REF_NAME" --notes "Gói @bizcity/contracts và @bizcity/platform $GITHUB_REF_NAME (open-core). Cài bằng URL tệp (README)."
