@@ -123,7 +123,7 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 
 | Ngày | Từ → tới | Yêu cầu | Trạng thái |
 |---|---|---|---|
-| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | mở |
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | **một phần xong** (R [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b: ADR-0001 có khối "Bổ sung D2 — xem ADR-0002"; `kiem-ranh-gioi` cho `packages/catalog/src` giữ bảng danh mục trung lập, bảng kế toán vẫn chặn). **Còn:** `requires.modules` trong `defineModule` — làm ở S005-ML-1 |
 
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 

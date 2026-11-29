@@ -23,7 +23,13 @@ const TABLES = ['ledger_entries', 'ledger_lines', 'ledger_links', 'ledger_balanc
   'voucher_templates', 'voucher_recurrences', 'voucher_recurrence_runs',
   // [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 — đo thêm bảng B-15 bộ kiểm chưa biết (kỳ kế toán, bể chờ nạp, nhật ký định khoản, cây đơn vị)
   'fiscal_periods', 'intake_inbox', 'posting_log', 'branches'];
-const tableRe = new RegExp(`(?:['"\`]|\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+|^\\s{2}|\\bselectFrom\\()(?:${TABLES.join('|')})(?:['"\`]|\\s*:\\s*\\w+Table\\b|\\s|$)`, 'gm');
+const reBang = (names) => new RegExp(`(?:['"\`]|\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+|^\\s{2}|\\bselectFrom\\()(?:${names.join('|')})(?:['"\`]|\\s*:\\s*\\w+Table\\b|\\s|$)`, 'gm');
+const tableRe = reBang(TABLES);
+// [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b (ADR-0002, PHASE-005 · 35) — gói TUỲ CHỌN @bizcity/catalog (Common Catalog Modules, lane T) được giữ
+//   bảng danh mục TRUNG LẬP NGÀNH (mặt hàng, mã, nhóm, kho, đối tác, cây đơn vị) ở nguồn migration riêng; bảng / luật kế toán (sổ, thuế, kho vận, định khoản, kỳ) vẫn chặn.
+const CATALOG_NEUTRAL = new Set(['items', 'item_codes', 'item_classes', 'item_classification', 'warehouses', 'warehouse_types', 'warehouse_type_ops', 'partners', 'partner_groups', 'branches']);
+const tableReCatalog = reBang(TABLES.filter((t) => !CATALOG_NEUTRAL.has(t)));
+const CATALOG_SRC = 'packages/catalog/src/';
 
 /** Luật → hàm đếm trên mã đã bỏ chú thích. id ổn định (ghi vào sổ nợ). */
 const RULES = {
@@ -73,7 +79,8 @@ for (const pkg of readdirSync(pkgRoot)) {
     const raw = readFileSync(f, 'utf8').split(/\r?\n/);
     const skip = (id) => stripComments(raw.map((l) => (new RegExp(`ranh-gioi: bỏ qua [^—]*\\b${id}\\b`).test(l) && /—\s*\S/.test(l.split('ranh-gioi:')[1] ?? '') ? '' : l)).join('\n'));
     for (const [id, r] of Object.entries(RULES)) {
-      const k = r.count(raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code);
+      const src = raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code;
+      const k = id === 'R-BANG' && rel.startsWith(CATALOG_SRC) ? (src.match(tableReCatalog) ?? []).length : r.count(src);
       if (k) (measured[rel] ??= {})[id] = k;
     }
     if (/-ketoan-/.test(path.basename(f))) (measured[rel] ??= {})['R-TEP'] = 1; // tệp chuyển tiếp *-ketoan-* (xoá sau B4, S004-W2-7)
