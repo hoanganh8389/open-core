@@ -3,6 +3,7 @@
 <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 — chủ chốt Q-FND-1 (FND-11 ⇒ lane I): khảo sát bảy bộ đệm rời rạc, một lỗi khoá thiếu site (PR #59), thiết kế `defineCache` tự ghép site + đơn vị vào khoá. Chỉ tài liệu; tên hàm là đề xuất. -->
 
 > **Trạng thái:** ◐ `defineCache` có mã (S006-C1-1); Q-C-1, Q-C-2, Q-C-4 đã chốt; **Q-C-3 (huỷ sau commit, chạm `core/actions.ts`) chờ lane R** (§6). <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 -->
+> **Chuẩn phải khớp:** [`bizcity_cache@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CACHE-v1.md) (chủ duyệt 2026-11-25). <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> Bản thiết kế này và ADR-0007 **viết mà chưa đối chiếu chuẩn đó** — bảng lệch ở §7, sửa ở S006-C1-3.
 > **Nguồn:** [FOUNDATION](../../FOUNDATION.md) §3 "Cache framework", FND-11; chủ chốt Q-FND-1 (2026-11-29): FND-11 ⇒ lane I, ADR trước khi code.
 > **Không làm ở đây:** L2 Redis (cần ADR riêng theo R-PLAT-5), cache số dư sổ cái, cache quyết định quyền ngoài những gì đang có.
 
@@ -84,3 +85,15 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 | Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | **chốt: có** (chủ "tiếp", 2026-11-29 03:50 PM) <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> |
 | Q-C-3 | Huỷ sau commit: dựng móc `afterCommit` nhỏ trong `runAction` (chạm `core/actions.ts` — tệp chung, xin lane R) hay đợi đường sự kiện của lane T? | móc `afterCommit` nhỏ, chỉ thêm, lane R duyệt |
 | Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | **chốt: có** (chủ "tiếp") |
+
+## 7. Đối chiếu với chuẩn `bizcity_cache@1` <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN -->
+
+| Luật | Nội dung | `defineCache` trên `main` | Việc |
+|---|---|---|---|
+| R-CACHE-1 | không đệm số dư, sổ, công nợ, tồn kho, báo cáo, trạng thái chứng từ | ✅ không có bộ đệm nào như vậy; chưa có bộ kiểm chặn | S006-C1-3 (ghi vào tài liệu dùng) |
+| R-CACHE-3 | chỉ danh mục chậm đổi + tra cứu ngoài; TTL ≤ 5 phút | ❌ cho phép không đặt hạn; `core.authz.extra-roles` dùng lại cả ngày theo `authz_version` (hành vi có từ PHASE-028, trước chuẩn) | S006-C1-3: trần 5 phút mặc định; ngoại lệ phải khai lý do |
+| R-CACHE-4 · R-SITE-6 | khoá có site + tenant + config_version | ✅ site / đơn vị do lõi ghép; phiên bản truyền khi đọc | — |
+| R-CACHE-5 | xoá sau commit, qua sự kiện | ❌ `forget` chạy ngay tại chỗ gọi | S006-C1-4 (Q-C-3, cần lane R) |
+| R-CACHE-6 | mặc định trong tiến trình; test không Redis | ✅ | — |
+| R-STD-CACHE-1 | một giao diện `get / set / del / wrap`, adapter `memory` + `redis`; không `new Map()` làm đệm | ◐ có `get(key, opts, load)` (= wrap), `peek`, `set`, `forget` (= del); chưa có lớp adapter; còn 5 bộ đệm `Map` chưa dời | S006-C1-3, S006-C2-3…4 |
+| R-STD-CACHE-4 · SC-CACHE-P2 | mỗi chỗ đệm khai khoá, TTL, sự kiện làm mất hiệu lực; test xanh khi `CACHE=off` | ❌ chưa có công tắc | S006-C1-3 |
