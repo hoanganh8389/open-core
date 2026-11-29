@@ -9,6 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| I | FOUNDATION — tuyên ngôn của chủ vào repo + đối chiếu mã + giao FND-01…14 theo lane <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | `docs/FOUNDATION.md` (mới), đoạn định vị `README.md`, `docs/ARCHITECTURE.md` §6 | #49 | mở PR | 2026-11-29 |
 | I | S006-I0…I6 Bàn soi (Inspector) — PHASE-006, lane I (LANES §9) <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane I: Bàn soi --> | `packages/platform/src/inspect/**` (mới), `test/inspect*`, `docs/phases/PHASE-006-*`, ADR-0006; chỉ thêm ở `core/tracing.ts`, `db/client.ts`, `config/env.ts` | `docs/lane-i-inspector` · #49 | thiết kế chốt (Q-P6-1…5); S006-I1 đang làm ở `feat/s006-i1-bo-thu` | 2026-11-29 |
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
 | R | ADR-0001 ranh giới Master Data + R-CORE-9 | `docs/adr/ADR-0001-*`, `AGENTS.md` | #30 | mở PR | 2026-11-29 |

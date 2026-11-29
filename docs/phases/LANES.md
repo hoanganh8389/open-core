@@ -419,8 +419,19 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | `contracts/ban-dieu-tra.ts` có màn `/dev/ghi-so` (nghĩa kế toán) nằm trong hợp đồng chung. Lane I chỉ báo; xử lý theo sổ nợ ranh giới là việc của lane R. | mở |
 | 2026-11-29 | I → T | S005-F3-2 đã merge (#47), bản đó chưa có khe: xin một **khe gắn khối** ở chân web-shell (khối nạp chậm, nhận `call`), để Bàn soi không sửa mã web-shell. Trước đó lane I chỉ làm phần máy chủ. | mở |
 | 2026-11-29 | I → T | Khi dựng `event_inbox`, `sync_changes`, `sync_cursors`: giữ cột `trace_parent` (hoặc `trace_id`) như `event_outbox` đang có, để Bàn soi nối được lần nhận với lần phát. | mở |
+| 2026-11-29 | I → R | <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> Tuyên ngôn (`docs/FOUNDATION.md` §9, §11.3): ánh xạ FND-01…14 vào luật có sẵn ở `AGENTS.md` (không tự đánh số canon) + mẫu README app, kiểm manifest / phiên bản lõi thật, mẫu PR có "lý do bảng mới", authority, bằng chứng (S005-UC, S005-BX-3). Bảng giao FND ở FOUNDATION §11.2. | mở |
+| 2026-11-29 | I → T | Tuyên ngôn §3, §11.2: nối ref select, `decimal` / `qty` (hiện `money` / `number` dùng `z.coerce.number()` — số thực JS), thang lưu trữ (FND-05) và kịch bản dọc (§8) vào checklist PHASE-005 + Scoreboard DX. Q-FND-2 đề xuất `decimal` / `qty` trước `field.ref`. | mở |
+| 2026-11-29 | I → chủ | Q-FND-1: FND-05 (thang lưu trữ) và FND-11 (lớp cache chung) chưa lane nào giữ. Đề xuất FND-05 ⇒ T, FND-11 ⇒ I (ADR riêng trước khi code). | chờ chủ |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 03:11 PM · lane I · FOUNDATION (tuyên ngôn vào repo)
+- PR: #49 (thêm commit). Chủ giao: "thêm tài liệu này vào quá trình phân tích, lộ trình và tiếp".
+- Tệp chung đã chạm: `README.md` — **chỉ** đoạn định vị (dòng "open-core là WordPress core…"), không đụng dòng trạng thái / phiên bản · `docs/ARCHITECTURE.md` — thêm §6 cuối tệp · `docs/FOUNDATION.md` mới · CLAIMS một dòng · CHANGELOG khối riêng.
+- Số đã giữ / nhả: không.
+- Kiểm: chỉ tài liệu — `kiem-khung` (số ở PR).
+- Lane kia cần biết / cần làm: ba yêu cầu mới ở §9.4 (R: AGENTS + mẫu; T: decimal / ref / thang lưu trữ; chủ: Q-FND-1). Bảng giao FND-01…14 ở FOUNDATION §11.2 — lane nào thấy sai chỗ giao thì sửa dòng đó của mình.
+- Việc kế tiếp của lane I: S006-I2 (`core.inspect.*`).
 
 ### 2026-11-29 02:29 PM · lane I · S006-I0-1 (khảo sát + thiết kế + mở lane)
 - PR: nhánh `docs/lane-i-inspector` (mở). Chỉ tài liệu. Chủ chốt Q-P6-1 (mở lane I) lúc 02:40 PM.
