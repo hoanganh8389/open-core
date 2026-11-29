@@ -29,6 +29,10 @@ export { defineSubscriber } from '@bizcity/platform/core/events';
 export { defineHook, HOOKS } from '@bizcity/platform/core/hooks';
 export type { HookDef, HookContext, ReferenceCheckInput } from '@bizcity/platform/core/hooks';
 export type { NotifyInput } from '@bizcity/platform/core/notify';
+// [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — quy tắc thông báo khai báo (một subscriber mỗi kênh) + sổ bộ gửi kênh ngoài (email / zalo / webhook)
+/** `subscribers: [...defineNotificationRule({ id, module, on, to, title, link, channels })]` — không viết mã gửi. */
+export { defineNotificationRule, registerNotificationChannel, NOTIFY_CHANNELS } from '@bizcity/platform/core/notify-rules';
+export type { NotificationRuleDef, NotifyChannel, ChannelSender, ChannelMessage } from '@bizcity/platform/core/notify-rules';
 import type { HookDef } from '@bizcity/platform/core/hooks';
 export type { SubscriberDef, SubscriberContext, EventEnvelope } from '@bizcity/platform/core/events';
 

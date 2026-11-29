@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F7-3 — quy tắc thông báo, kênh ngoài, chuông; lane T)
+- 2026-11-29 — <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
+  - **`defineNotificationRule`** (`@bizcity/platform/core/notify-rules`, xuất ở `@bizcity/module-sdk`): module khai `on` · `to` · `title` · `link` · `channels`, không viết mã gửi. Một quy tắc ⇒ một subscriber outbox mỗi kênh (`<quy tắc>.<kênh>`), nên mỗi kênh thử lại / dead riêng. Khai báo sai bị chặn lúc nạp.
+  - **Người nhận:** một người; mọi người có một quyền; hoặc hàm trả `users.id` từ sự kiện. Chỉ người dùng đang hoạt động. Gửi theo quyền tính quyền như lúc đăng nhập (vai trò chính ∪ vai trò bổ sung còn hiệu lực), tối đa 200 người.
+  - **Chuông (`in_app`):** gửi theo quyền ⇒ một dòng theo quyền; gửi theo người ⇒ một dòng mỗi người. Giao lại sự kiện không thêm dòng. Chuông luôn bật.
+  - **Kênh ngoài (`email` / `zalo` / `webhook`):** qua sổ bộ gửi `registerNotificationChannel`; lõi không giữ khoá nhà cung cấp. Chưa cấu hình ở đơn vị ⇒ `skipped`; người tắt nhận ⇒ `skipped`. Mỗi (quy tắc, sự kiện, người, kênh) một dòng `notification_deliveries`; khoá chống trùng chuyển cho bộ gửi để khi thử lại nhà cung cấp không gửi hai lần.
+  - **Migration lõi 0011:** `notification_deliveries`, `notification_prefs` (RLS). Kế toán: "chờ".
+  - **Action:** `core.notify.mine` (chuông của người gọi), `core.notify.read`, `core.notify.prefs`, `core.notify.prefs-set` (bật / tắt một kênh, mọi quy tắc hoặc một quy tắc). Khoá API ⇒ `FORBIDDEN`.
+  - **web-shell `NotificationBell`:** số chưa đọc trên nút, danh sách, mở đường dẫn, đọc tất cả, trạng thái rỗng.
+  - **Kiểm:** `notify-rules.test.mjs` 4 / 4, `web-shell.test.mjs` 11 / 11. Gỡ chốt chống trùng trong bản build ⇒ test hỏng. Bảng điểm DX TP-27: D1 ⇒ D2.
+  - **Còn:** bộ gửi email / Zalo thật (app cấp); `traceparent` trên dòng gửi.
+
 ### Sửa (HOTFIX-DOC — gỡ đoạn chép thừa trong tài liệu của #66; lane T)
 - 2026-11-29 — <!-- [2026-11-29 04:47 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — gỡ đoạn chép thừa do "$`" trong chuỗi thay thế -->
   - **Lỗi:** commit bde6921 (#66) sửa tài liệu bằng `String.replace` với chuỗi thay thế chứa `{25}$` + dấu huyền; với `replace`, cặp "$`" nghĩa là "chèn toàn bộ phần đứng trước chỗ khớp". Kết quả trên `main`: LANES.md lặp nguyên §1–§6 (~13 700 ký tự); `docs/adr/README.md`, tài liệu 36 và CHANGELOG có đầu tệp chép vào giữa câu.

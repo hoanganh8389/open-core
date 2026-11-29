@@ -228,6 +228,23 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 06:36 PM · lane T · S005-F7-3 quy tắc thông báo + kênh + chuông <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
+- PR: `feat/s005-f7-3-quy-tac-thong-bao` (mở), tạo từ `origin/main` sau #71.
+- Tệp chung đã chạm:
+  - migration **0011** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0011` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0011 + hai bảng;
+  - `module-sdk/src/index.ts` thêm xuất `defineNotificationRule`, `registerNotificationChannel`;
+  - `docs/scoreboard/dx.json` TP-27 D1 ⇒ D2 (DX.md sinh lại);
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0011. Trống kế tiếp: 0012.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết:
+  - bốn action mới `core.notify.mine / read / prefs / prefs-set` (REST `/api/v1/notifications…`, MCP) cần đưa vào `mountActions` của app;
+  - quy tắc đăng ký như subscriber: `subscribers: [...defineNotificationRule({…})]`;
+  - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
+- Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
+
 ### 2026-11-29 04:05 PM · lane R · S004-W1-8/9 (migration mặc định + codemod đủ điểm vào)
 - PR: (mở) nhánh `feat/s004-w1-8-migration-mac-dinh` <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — bàn giao -->.
 - Tệp chung đã chạm: `platform/src/db/migrate.ts` (thêm `registerMigrationDefaults`, `resetMigrationDefaults`, hook `deferred` — không đổi chữ ký cũ), `db/migrate-ketoan-legacy.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/ketoan-0.7.mjs`.
