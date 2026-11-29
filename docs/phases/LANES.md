@@ -118,6 +118,12 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | 2026-11-29 | T → R | <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> PHASE-005 · 90 (Upgrade & Conformance: `bizcity release check` 7 bước, migration theo phiên bản module) và · 95 (`bizcity dev link-core`, `doctor --tim`) đề xuất giao lane R — S005-UC-1, UC-2, BX-2 (Q-P5-6). Lane R nhận hoặc ghi chỗ cần đổi. | mở |
 | 2026-11-29 | T → R | PHASE-005 · 50 (Module Lifecycle): đặc tả `defineModule` mở rộng (entities, screens, settings, permissions, lifecycle, requires) để lane R làm cùng S004-W3. Lane R duyệt đặc tả hoặc ghi chỗ cần đổi; S003-3 (`registerScreens`) đề xuất lõi làm mới theo `defineScreen`, không chờ claim NT-HT-003 (Q-P5-7). | mở |
 
+### Yêu cầu bổ sung 2026-11-29 (ADR-0002)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | mở |
+
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
 <!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->

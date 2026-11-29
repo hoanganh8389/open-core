@@ -16,6 +16,17 @@
   - Test `entity-extend.test.mjs` 4 ca.
   - **Chưa có:** lưu / đọc giá trị trường mở rộng (`entity_meta`, bảng `extension`) — S005-F1-3.
 
+### Thêm (tài liệu — ba lớp danh mục, ADR-0002, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 --> **PHASE-005 · 35** + **ADR-0002** (chủ chốt): phân biệt ba lớp.
+  - **Master Data Engine** — bắt buộc: định danh, phiên bản, chủ dữ liệu, kiểm, ánh xạ.
+  - **Common Catalog Modules** — tuỳ chọn, gói `@bizcity/catalog`: Item, UOM, Category, Organization, Warehouse, Location, Partner; mỗi module một nguồn migration, bật theo nhu cầu.
+  - **Domain Extensions** — của app.
+  - **Ba trách nhiệm:** Core giữ mã, instance giữ dữ liệu, `data_authority` quyết ai ghi.
+  - **Chạy độc lập:** Common Catalog là chủ cục bộ.
+  - **Nối open-ketoan:** Kế toán là nguồn sự thật (bảng, migration, luật danh mục); Core giữ hợp đồng, định danh, cổng, đồng bộ; Cake / Kiot giữ bản chiếu.
+  - Bổ sung ADR-0001 D2 (không sửa).
+  - Cập nhật: YC-P5-16, gói `catalog` ở PHASE-005 · 10, ghi chú ở · 20 / · 30, CHECKLIST S005-CC-1…5, CLAIMS (ADR-0002), LANES (một yêu cầu T → R).
+
 ### Thêm (S005-F1 — Entity Registry bản đầu, lane T)
 - 2026-11-29 — <!-- [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry bản đầu --> **`@bizcity/platform/entity/entity`**.
   - **API:**
