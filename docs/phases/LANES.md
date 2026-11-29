@@ -294,6 +294,15 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết:** khác gợi ý ở mục ML-1 (`modules: { 'catalog-uom': '^1' }`), gói là **một module `catalog`** gồm module con, vì khoá thực thể phải dạng `catalog.<tên>` (CSDL lõi 0008 / 0009) mà `module-sdk` buộc tiền tố khoá module. App phụ thuộc thì khai `requires.modules: { catalog: '~0.6' }`; chọn module con bằng `catalogModule({ instance, parts })`. Lý do đầy đủ ở PHASE-005 · 35 §4.
 - Quyền `catalog:read` / `catalog:write` trong gói có dòng `ranh-gioi: bỏ qua R-VAI — …` (quyền danh mục trung lập, không phải vai kế toán). Yêu cầu ở §6.
 - Việc kế tiếp của lane T: S005-CC-2 (`uom` theo khuôn `product_units` của kế toán + `item`) hoặc S005-F7-3.
+
+### 2026-11-29 03:28 PM · lane R · S005-ML-2 (chạy vòng đời module)
+- PR: (mở) nhánh `feat/s005-ml-2-vong-doi` <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — bàn giao -->.
+- Tệp chung đã chạm: mới `platform/src/core/module-plan.ts` (semver, `planModules`, `dependentsOf`, kiểu vòng đời — **dời từ module-sdk**, module-sdk xuất lại, tên không đổi) và `platform/src/core/module-lifecycle.ts`; không sửa `module-registry.ts`.
+- Số đã giữ / nhả: không (không migration mới — dùng `module_registry`, `tenant_modules`, `schema_migrations` có sẵn).
+- Kiểm: `pnpm test` có CSDL 149 / 149 · `--strict` ĐẠT.
+- **Lane kia cần biết / cần làm:** gói `@bizcity/catalog` (S005-CC-1): app gọi `registerModules([...])` lúc khởi động, cài bằng `installModules(mods, { by, ... })` — mỗi module **phải** khai `dir` (thư mục mã, để băm khớp `decideLoad`) hoặc app truyền `hashOf`; migration của module chạy trong schema `mod_<khoá>` (bảng phải có `tenant_id` + RLS + FORCE + chính sách — thiếu ⇒ không cài) <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) -->. Màn Phân hệ: web-shell vẽ từ `GET /api/v1/modules` (`core.module.list`), nút bật / tắt gọi `core.module.enable / disable` (quyền `settings:write`, có lý do).
+- Việc kế tiếp của lane: ML-3 (`@bizcity/cli`: `module install / enable / list`, `doctor`) — sau khi phát hành 0.7.0 (#55).
+
 ### 2026-11-29 03:15 PM · lane R · phát hành 0.7.0
 - PR: (mở) nhánh `release/0.7.0` <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 -->.
 - Tệp chung đã chạm: `package.json` (gốc + 5 gói) **0.6.0 → 0.7.0**, `bizcity.app.json`, `docs/scoreboard/scoreboard.json` (+ SCOREBOARD.md sinh lại), README dòng trạng thái, CHANGELOG mục `[0.7.0]` + lưu ý nâng cấp.

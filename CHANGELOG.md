@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-ML-2 — chạy vòng đời module)
+- 2026-11-29 — <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — vòng đời --> `core/module-lifecycle.ts`: **`registerModules`**, **`installModules`** (thứ tự theo phụ thuộc; migration riêng qua `runModuleMigrations` có sẵn — schema `mod_<khoá>`, vai trò `mod_<khoá>_owner` / `_rw`, bảng thiếu `tenant_id` / RLS / FORCE / chính sách ⇒ quay lui, sổ `<khoá>/<tệp>` <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) -->; `module_registry` + `history` chỉ thêm; `onInstall` lần đầu, `onUpgrade { from, to }` khi đổi bản, cài lại cùng bản không gọi lại; **không ghi băm giả** — bắt buộc `dir` hoặc `hashOf`), **`setModuleEnabled`** (bật cần module phụ thuộc đang bật; tắt bị chặn khi module đang bật khác cần — nêu tên; `onEnable` / `onDisable`), **`moduleHealth`** (giới hạn thời gian), action **`core.module.list`** (`GET /api/v1/modules`, `conformance:read`) / **`core.module.enable` / `disable`** (`settings:write`, có lý do). `core/module-plan.ts`: semver + `planModules` + `dependentsOf` dời từ module-sdk xuống lõi (module-sdk xuất lại). 6 ca trên Postgres.
+
 ### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:05 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
   - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
