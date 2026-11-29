@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (BRAND — token màu thương hiệu; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
+  - Thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào bản chép token `bizcity_ux@1` (`docs/ui/mockup-src/tokens.css`); giữ `--primary` xanh. Luật dùng ở BRAND §2.
+  - Token gốc ở ui-kit của open-cake: chưa thêm (repo khác), ghi yêu cầu ở LANES.
+
 ### Tài liệu (BRAND — tên sản phẩm Open Silk; lane T)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
   - **Tên sản phẩm:** Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Chuẩn tên gọi và câu chuyện ở [docs/BRAND.md](docs/BRAND.md).
