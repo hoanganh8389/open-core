@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Sửa (R-MONEY — số thập phân không còn sai âm thầm; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
+  - **Lỗi (đo được):** trường `field.money` / `field.number` của `defineEntity` dùng `z.coerce.number()`, nên nhận âm thầm: ô trống / `null` ⇒ **0** (ô tiền bỏ trống khi nhập tệp thành 0 đồng), `true` ⇒ 1, `"0x10"` ⇒ 16, `"1e3"` ⇒ 1000, `"12.345"` (CSDL tự làm tròn thành 12.35), `"99999999999999.99"` ⇒ …98 (mất xu), `"Infinity"` (lọt kiểm, CSDL báo lỗi 500).
+  - **Sửa, giữ hợp đồng JSON là number:** hàm mới `checkDecimal` / `decimalFromDb` ở `@bizcity/contracts` (`decimal.ts`) + tệp vector chung `vectors/decimal.vectors.json` (TS / PHP / SQL). Đầu vào chỉ nhận number hữu hạn hoặc chuỗi thập phân thuần, tối đa `scale` chữ số lẻ (tiền mặc định 2, khai được bằng `scale` trên trường) và 15 chữ số có nghĩa. Ô trống của số tuỳ chọn / có mặc định = không nhập (lấy mặc định), không phải 0. Đọc cột numeric vượt độ chính xác của số JSON ⇒ lỗi, không trả số sai.
+  - **Thay đổi hành vi:** đầu vào trước đây bị nhận sai âm thầm nay bị từ chối (lỗi kiểm, có tên trường; nhập tệp báo theo dòng). Đầu vào hợp lệ không đổi.
+  - **Kiểm:** `decimal.test.mjs` 4 / 4 (vector 25 + 6 ca; thêm / sửa / nhập / đọc trên Postgres thật); gỡ phần kiểm trong bản build ⇒ 3 / 4 hỏng.
+  - **Còn:** tổng danh sách (`sum(…)::float8` ở `listEngine`); chọn number hay chuỗi trên dây ⇒ [ADR-0009](docs/adr/ADR-0009-so-thap-phan-tren-day.md), chờ chủ.
+
 ### Tài liệu (BRAND — repo đổi tên open-core → open-silk; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo open-core → open-silk; giữ mã định danh app "open-core" và tên gói @bizcity/* -->
   - Repo GitHub đổi tên `hoanganh8389/open-core` → **`hoanganh8389/open-silk`** (chủ duyệt). Tên cũ GitHub tự chuyển hướng: trang repo, `git clone`, và link tải bản phát hành (`…/open-core/releases/download/v0.7.0/…` ⇒ 301 tới tên mới, đã kiểm).
