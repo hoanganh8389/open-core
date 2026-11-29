@@ -205,6 +205,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 08:28 PM · lane R · S004-W1-12 (nguyên nhân 9 tệp hỏng mới)
+- PR: cùng nhánh `feat/s004-w1-10-lan-chay-ketoan` (#77) <!-- [2026-11-29 08:28 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — bàn giao -->.
+- Tệp chung đã chạm: `ketoan-legacy/index.ts` (thêm `KETOAN_PERMISSIONS`), `tools/doi-nguon/ketoan-0.7.mjs` (đổi import `PERMISSIONS`), `tools/ma-tran-app.mjs` (`DATA_DIR` riêng).
+- Số đã giữ / nhả: không.
+- **Lane kia cần biết / cần làm:** G-10 **không phải lỗi lõi** (nhật ký JSONL của lần chạy trước + id đơn vị lặp lại khi dựng lại CSDL). G-11: thêm / bớt quyền nền ở `PERMISSIONS` của lõi ⇒ `KETOAN_PERMISSIONS` giữ danh sách 0.1 cho kế toán — không sửa danh sách đó (test chặn quyền nền thiếu).
+- Việc kế tiếp của lane: số của lần chạy đủ; #57, #77 chờ merge.
+
 ### 2026-11-29 07:12 PM · lane R · S004-W1-10/11 (làn chạy thật open-ketoan + danh sách tệp trỏ nền riêng)
 - PR: (mở) nhánh `feat/s004-w1-10-lan-chay-ketoan` <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — bàn giao -->.
 - Tệp chung đã chạm: `tools/ma-tran-app.mjs` (làn chạy thật open-ketoan), PHASE-004 · 10 §8, · 40 §4.

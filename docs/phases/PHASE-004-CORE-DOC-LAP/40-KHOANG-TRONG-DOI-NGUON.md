@@ -104,7 +104,10 @@ Chưa chạy test của open-ketoan trên lõi; chưa diễn tập trên bản s
 
 ### G-10 — trạng thái rò giữa các tệp test khi chạy trên lõi · vừa
 
-`conformance-engine`, `conformance-gate`, `phase022-checks`, `library-bindings`, `quy-tac-mat-hang`, `thu-vien-module`, `thu-vien-su-dung`: hỏng khi chạy cả bộ, **qua khi chạy riêng**. Dấu hiệu: số đếm gấp đôi / gấp ba (4 thay 2, 6 thay 2, một mã hai lần), lượt Kiểm chuẩn có sẵn ở đơn vị mới. Trên nền riêng không có. Nghi: một sổ đăng ký / bộ đếm trong bộ nhớ của lõi sống qua các tệp test (gói nạp từ `node_modules` không bị nạp lại giữa tệp, gói nạp từ mã nguồn thì có) — **chưa xác định**; có thể chỉ là cách ma trận nối gói (`@bizcity/contracts` từ `dist`, phần còn lại từ mã nguồn), cũng có thể là lỗi thật khi app đăng ký lại.
+`conformance-engine`, `conformance-gate`, `phase022-checks`, `library-bindings`, `quy-tac-mat-hang`, `thu-vien-module`, `thu-vien-su-dung`: hỏng khi chạy cả bộ, **qua khi chạy riêng**. Dấu hiệu: số đếm gấp đôi / gấp ba (4 thay 2, 6 thay 2, một mã hai lần), lượt Kiểm chuẩn có sẵn ở đơn vị mới. Trên nền riêng không có.
+
+**Nguyên nhân (đã đo)** <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 -->: **lỗi của ma trận, không phải của lõi.** Từ 0161, nhật ký Kiểm chuẩn / số đếm thư viện / khai báo ghi ra JSONL ở `DATA_DIR/nhat-ky/<luồng>/<id đơn vị>/` (mặc định `./data` của `apps/api`). Ma trận **dựng lại CSDL** mỗi lần ⇒ id đơn vị lặp lại từ 1, nhưng `DATA_DIR` của bản tạm **còn nguyên** ⇒ đơn vị "mới" đọc nhật ký của lần chạy trước cùng id (186 id đơn vị trong `thu-vien/` có dòng từ hai lần chạy). Lần đo nền riêng chạy trên `DATA_DIR` sạch nên qua; lần đo lõi chạy sau nên hỏng — chạy riêng 9 tệp thì id khác nên qua.
+**Sửa:** ma trận đặt `DATA_DIR` riêng, mới mỗi lần chạy (`open-ketoan-data-{nen,loi}`). Bài học cho app: test dựa vào id đơn vị lặp lại được + nhật ký ngoài CSDL ⇒ test phụ thuộc trạng thái máy; open-ketoan nên đặt `DATA_DIR` tạm cho vitest.
 
 ### G-11 — quyền kế toán không còn trong `PERMISSIONS` tĩnh của lõi · vừa
 
@@ -112,15 +115,30 @@ Chưa chạy test của open-ketoan trên lõi; chưa diễn tập trên bản s
 - `apps.test.ts`: vé iframe của app `pos-ngoai` thiếu `catalog:read` — phạm vi app kế toán không vào quyền của vé.
 - Kiểu vẫn khớp (mảng vẫn có, tên vẫn có) ⇒ ma trận kiểu không thấy; chỉ làn chạy thật thấy.
 
+**Nguyên nhân (đã đo)** <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 -->: open-ketoan đọc `PERMISSIONS` như "danh sách quyền nền" ở 4 chỗ (`apps.service.ts:170` lọc quyền của vé iframe, `system.routes.ts:351` màn quyền, `phan-quyen-tgs.test.ts`, `authz-manifest.test.ts`). Lõi chỉ còn 12 quyền nền; 6 quyền kế toán là quyền module (`ketoanAuthzPreset`). Đổi sang `isKnownPermission` **sai**: hàm đó nhận mọi quyền module (`ban-hang:*`…) ⇒ vé mang thừa quyền (đã thử, test bắt được).
+**Sửa:** khu cách ly xuất `KETOAN_PERMISSIONS` = đúng 18 quyền, đúng thứ tự của `PERMISSIONS` 0.1; codemod đổi `import { PERMISSIONS } from '@bizcity/platform/core/auth'` ⇒ `import { KETOAN_PERMISSIONS as PERMISSIONS } from '@bizcity/platform/ketoan-legacy/index'` (cùng cách `SYSTEM_ROLES`, E-7); thân tệp không đổi. Test: mọi quyền trong danh sách có thật sau `ketoanAuthzPreset`, quyền nền của lõi đều có trong danh sách. Đo: `apps.test` qua, `phan-quyen-tgs` phần "quyền có thật" qua.
+**Còn lại (thuộc G-6, không phải lúc chạy):** `phan-quyen-tgs` "khớp nguồn" — `scripts/phan-quyen/tgs-anh-xa.mjs` đọc **văn bản** `packages/platform/src/core/authz/catalog.ts` (18 quyền ở 0.1, lõi còn 12) ⇒ sinh lại khác tệp trong repo. Đã có trong danh sách 10 §8; sửa ở open-ketoan khi bỏ nền riêng.
+
 ### Sự cố bản tạm (ghi để không lặp)
 
 Lần chạy đầu, giữa bộ test **nền riêng**, `apps/api` của bản tạm bị xoá (trừ `node_modules`) ⇒ 225 tệp hỏng, lần đo trên lõi "No test files found". Lần sau không lặp; chưa tìm ra tệp test gây ra. Ma trận nay kiểm sau mỗi lần chạy và chép lại `apps/api` từ git; mốc dùng lại bản ghi cùng bản app (`open-ketoan-vitest-nen.log.rev`).
+
+### Đo lại sau khi sửa G-10, G-11 <!-- [2026-11-29 09:27 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 -->
+
+| | Tệp qua / hỏng | Test qua / hỏng / bỏ qua |
+|---|---|---|
+| nền riêng (mốc) | 379 / 15 | 3122 / 21 / 12 |
+| lõi 0.7 + codemod (lõi 0f63d25) | 375 / 15 | 3113 / 22 / 12 |
+
+- **Tệp hỏng MỚI = 1:** `phan-quyen-tgs` phần "khớp nguồn" — G-6 (script đọc văn bản tệp nền riêng), không phải lúc chạy.
+- 4 tệp không xong ở lần này (`entry-edits`, `khuyen-mai-tu-ap`, `mcp-journal`, `rulepack-approval`): vitest báo **"Worker exited unexpectedly"** (5 lần; nền riêng cũng 2 lần). Chạy riêng 4 tệp: **32 / 32 qua** ⇒ do tải máy (lần này 64 phút, chạy song song việc khác trên cùng Postgres), không do lõi.
+- ⇒ **Phần lúc chạy của open-ketoan trên lõi 0.7: không còn khoảng trống đã biết**; còn G-6 / G-9 (tệp trỏ đường nền riêng) — việc của open-ketoan khi xoá nền riêng.
 
 ### Việc kế tiếp
 
 | Mã việc | Khoảng trống | Làm gì | Bằng chứng xong |
 |---|---|---|---|
-| **S004-W1-12** | G-10, G-11 | G-10: tìm sổ / bộ đếm rò (chia đôi bộ test: tệp nào chạy trước làm hỏng); sửa ở lõi nếu là lỗi đăng ký lại, hoặc sửa cách nối gói của ma trận. G-11: lõi giữ tương thích (`PERMISSIONS` của bản tương thích gồm quyền module đã đăng ký, hoặc codemod đổi chỗ đọc sang `isKnownPermission`); vé iframe nhận phạm vi app đã đăng ký | làn chạy thật: tệp hỏng MỚI = 0 |
+| **S004-W1-12** | G-10, G-11 | G-10: `DATA_DIR` riêng mỗi lần chạy (ma trận). G-11: `KETOAN_PERMISSIONS` + codemod đổi import <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — đã làm, xem nguyên nhân ở trên --> | làn chạy thật: tệp hỏng MỚI chỉ còn phần G-6 (`phan-quyen-tgs` khớp nguồn) |
 
 ## 5. Bài học (đưa vào cách làm)
 

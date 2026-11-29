@@ -46,6 +46,21 @@ function walk(d, out = []) {
   return out;
 }
 
+/**
+ * [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-11) — `PERMISSIONS` mà open-ketoan import từ lõi ⇒ `KETOAN_PERMISSIONS` của khu cách ly (đúng danh sách
+ *   0.1: quyền lõi + catalog:*, ledger:read, payments:*, periods:lock). Từ P2b-3 các quyền kế toán là quyền MODULE đăng ký lúc chạy, không còn trong mảng của lõi ⇒
+ *   vé iframe mất `catalog:read` (apps.service lọc theo mảng), kiểm ánh xạ TGS báo ledger:read không có thật. Không đổi sang isKnownPermission: hàm đó nhận MỌI
+ *   quyền module (ban-hang:*…) ⇒ vé sẽ mang quá nhiều quyền. Cùng cách SYSTEM_ROLES (E-7). Chỉ đổi import; tên dùng trong tệp giữ nguyên.
+ */
+export function knownPermission(s) {
+  const imp = /import\s+\{([^}]*\bPERMISSIONS\b[^}]*)\}\s*from\s*(['"])@bizcity\/platform\/core\/auth\2;?/;
+  return s.replace(imp, (m, list, q) => {
+    const keep = list.split(',').map((x) => x.trim()).filter((x) => x && x !== 'PERMISSIONS');
+    return [keep.length ? `import { ${keep.join(', ')} } from ${q}@bizcity/platform/core/auth${q};` : null,
+      `import { KETOAN_PERMISSIONS as PERMISSIONS } from ${q}@bizcity/platform/ketoan-legacy/index${q}; // đổi nguồn lõi 0.7 (G-11): danh sách quyền 0.1`].filter(Boolean).join('\n');
+  });
+}
+
 /** Trả { changed: Map<tệp, nội dung gốc>, created: tệp mới }. Không ghi khi dry. */
 export function doiNguon(dir, { dry = false, ban = null } = {}) {
   const names = legacyNames();
@@ -71,6 +86,7 @@ export function doiNguon(dir, { dry = false, ban = null } = {}) {
     });
     // (E-5, E-6) Role của lõi là string; Role của @ketoan/contracts là union vai kế toán ⇒ ép kiểu vai bổ sung đọc từ lõi (chỉ kiểu, không đổi logic)
     if (/import\s+type\s+\{[^}]*\bRole\b[^}]*\}\s*from\s*['"]@ketoan\/contracts['"]/.test(o) && /\bextraAuthz\b/.test(o)) o = o.replace(/\.\.\.extra\.roles\]/g, '...(extra.roles as Role[])]');
+    o = knownPermission(o);
     if (o !== s) put(f, o);
   }
   for (const g of GOI) {

@@ -132,8 +132,11 @@ async function ketoanRun(dir, label) {
   const logFile = path.join(WORK, `open-ketoan-vitest-${label}.log`), revFile = `${logFile}.rev`;
   const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
   if (label === 'nen' && !process.argv.includes('--chay-lai-moc') && existsSync(revFile) && readFileSync(revFile, 'utf8') === rev) { log(`  open-ketoan: mốc chạy thật dùng lại bản ghi @ ${rev.slice(0, 7)}`); return { ...parseVitest(readFileSync(logFile, 'utf8')), damaged: false, reused: true }; }
+  // [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-10) — DATA_DIR RIÊNG, MỚI mỗi lần: CSDL dựng lại ⇒ id đơn vị lặp lại từ 1, mà nhật ký JSONL (DATA_DIR/nhat-ky:
+  //   Kiểm chuẩn, số đếm thư viện, khai báo…) của lần trước còn ⇒ test đọc dữ liệu lần trước (đếm gấp đôi, "đơn vị mới" đã có lượt Kiểm chuẩn). Mặc định của app là ./data.
+  const dataDir = path.join(WORK, `open-ketoan-data-${label}`); rmSync(dataDir, { recursive: true, force: true }); mkdirSync(dataDir, { recursive: true });
   let out = '';
-  try { out = execSync(`npx vitest run${label === 'loi' && arg('vitest-loc', '') ? ` ${arg('vitest-loc', '')}` : ''}`, { cwd: path.join(dir, 'apps/api'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 512 << 20, env: { ...process.env, DATABASE_URL: u.toString() } }); }
+  try { out = execSync(`npx vitest run${label === 'loi' && arg('vitest-loc', '') ? ` ${arg('vitest-loc', '')}` : ''}`, { cwd: path.join(dir, 'apps/api'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 512 << 20, env: { ...process.env, DATABASE_URL: u.toString(), DATA_DIR: dataDir } }); }
   catch (e) { out = `${e.stdout ?? ''}${e.stderr ?? ''}`; }
   out = out.replace(/\x1b\[[0-9;]*m/g, '');
   writeFileSync(logFile, out); // bản ghi đủ để xem lý do hỏng
