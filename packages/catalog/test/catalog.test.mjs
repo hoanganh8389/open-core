@@ -29,10 +29,13 @@ const xem = (t = t1) => nguoi(t, 2, 'catalog:read');
 const loi = async (p) => { try { await p; return null; } catch (e) { return e; } };
 
 test('chọn module con: phụ thuộc, chưa có mã, tên lạ; ModuleDef + nguồn migration', () => {
-  assert.throws(() => C.resolveCatalogParts(['item']), /"item" cần module con "uom".*"item" cần module con "category"|chưa có mã/);
+  assert.throws(() => C.resolveCatalogParts(['uom']), /"uom" cần module con "item"/);
+  assert.throws(() => C.resolveCatalogParts(['uom', 'item']), /"item" cần module con "category"/);
+  assert.throws(() => C.resolveCatalogParts(['warehouse', 'organization']), /chưa có mã/);
+  assert.deepEqual(C.resolveCatalogParts(['uom', 'item', 'category']).map((x) => x.part), ['category', 'item', 'uom'], 'phụ thuộc trước');
   assert.throws(() => C.resolveCatalogParts(['kho']), /không phải module con/);
   assert.throws(() => C.resolveCatalogParts([]), /ít nhất một/);
-  assert.deepEqual(C.builtCatalogParts(), ['category']);
+  assert.deepEqual(C.builtCatalogParts(), ['category', 'item', 'uom']);
   const m = C.catalogModule({ instance: 'cake-thu', parts: ['category'] });
   assert.equal(m.module.manifest.key, 'catalog');
   assert.ok(m.module.manifest.actions.includes('catalog.category.create'));

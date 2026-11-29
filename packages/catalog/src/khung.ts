@@ -22,9 +22,10 @@ export const CATALOG_WRITE: Permission = 'catalog:write'; // ranh-gioi: bỏ qua
 
 /** Bảy module con theo PHASE-005 · 35 §4 và phụ thuộc giữa chúng. `built` = đã có trong gói. */
 export const CATALOG_PLAN: Readonly<Record<string, { label: string; requires: readonly string[] }>> = {
-  uom: { label: 'Đơn vị tính', requires: [] },
+  // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — ĐVT đi theo mặt hàng như product_units của kế toán: mặt hàng giữ ĐVT gốc (tỷ lệ 1), uom giữ ĐVT quy đổi ⇒ uom cần item (đảo chiều so với 35 §4 bản đầu)
   category: { label: 'Phân loại', requires: [] },
-  item: { label: 'Mặt hàng', requires: ['uom', 'category'] },
+  item: { label: 'Mặt hàng', requires: ['category'] },
+  uom: { label: 'Đơn vị quy đổi', requires: ['item'] },
   organization: { label: 'Cây đơn vị', requires: [] },
   warehouse: { label: 'Kho', requires: ['organization'] },
   partner: { label: 'Đối tác', requires: [] },
@@ -51,6 +52,23 @@ export function registerCatalogPart(p: CatalogPart): void {
 export const builtCatalogParts = (): string[] => [...parts.keys()].sort();
 /** Thư mục migration của một module con, tính từ dist/ của gói. */
 export const partMigrations = (dir: string): string => fileURLToPath(new URL(`../migrations/${dir}/`, import.meta.url));
+
+// [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — tham chiếu giữa module con (MD-5): module con dùng một bản ghi của module khác khai bộ đếm ở đây;
+//   ngừng / lưu trữ bản ghi bị dùng ⇒ CONFLICT nêu chỗ dùng. Chỉ đếm module con instance ĐÃ CHỌN (bảng của module con chưa chọn không có).
+type RefCheck = (tx: unknown, tenantId: string, id: string) => Promise<string | null>;
+const refs = new Map<string, { part: string; check: RefCheck }[]>();
+/** Module con `part` khai: bản ghi trục `axis` đang được nó dùng thì trả câu "đang dùng ở …", không thì null. */
+export function registerCatalogReference(axis: string, part: string, check: RefCheck): void {
+  refs.set(axis, [...(refs.get(axis) ?? []).filter((r) => r.part !== part), { part, check }]);
+}
+/** Ném CONFLICT (reason IN_USE) nếu bản ghi đang được module con khác dùng. */
+export async function assertNotReferenced(tx: unknown, tenantId: string, axis: string, id: string): Promise<void> {
+  for (const r of refs.get(axis) ?? []) {
+    if (!enabledParts.has(r.part)) continue;
+    const used = await r.check(tx, tenantId, id);
+    if (used) throw Errors.conflict(`Đang dùng ở ${used} — ngừng / chuyển chỗ dùng trước`, { reason: 'IN_USE', part: r.part });
+  }
+}
 
 /** Thứ tự module con theo phụ thuộc (phụ thuộc trước). Thiếu phụ thuộc / chưa có mã ⇒ lỗi nêu tên. */
 export function resolveCatalogParts(wanted: readonly string[]): CatalogPart[] {
@@ -102,6 +120,8 @@ export function catalogModule(opts: { instance: string; parts: readonly string[]
   return { module, sources: chosen.map((p) => ({ name: `catalog-${p.part}`, dir: p.migrations })), parts: chosen.map((p) => p.part) };
 }
 
+// [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con khác hỏi trước khi đọc bảng của một module con (bảng chỉ có khi instance chọn)
+export const isCatalogPartEnabled = (part: string): boolean => enabledParts.has(part);
 /** Chỉ cho test: quên cấu hình. */
 export const resetCatalog = (): void => { instance = undefined; enabledParts = new Set(); };
 

@@ -360,6 +360,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Số đã giữ / nhả: không (không migration mới).
 - **Lane kia cần biết / cần làm:** migration lõi mới của lane T vẫn phải có mục trong `CORE_COVERED_BY_KETOAN` (test chặn). Viết "chờ …" ⇒ **hoãn** (không ghi sổ, chạy được sau); viết lý do khác ⇒ **ghi sổ vĩnh viễn, không chạy**. Mặc định nên là "chờ".
 - Việc kế tiếp của lane: gắn tag v0.7.0 + Release 5 tgz → sửa #57 (G-3) → W1-10.
+### 2026-11-29 03:44 PM · lane T · S005-CC-2 mặt hàng + ĐVT quy đổi
+- PR: `feat/s005-cc-2-mat-hang-dvt` (mở), **chồng trên #58** (CC-1) — merge #58 trước.
+- Tệp chung đã chạm: CHANGELOG khối riêng; `pnpm-lock.yaml` (gói catalog thêm `@bizcity/contracts`). Không có migration lõi.
+- Số đã giữ: migration gói 0911, 0921 (dải 09xx đã giữ ở CC-1). Migration lõi trống kế tiếp vẫn là 0011.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- **Lane kia cần biết:** đổi phụ thuộc so với 35 §4 bản đầu — `uom` cần `item` (ĐVT đi theo mặt hàng như `product_units` của kế toán). Trục chủ dữ liệu của ĐVT là `item`. Vector hợp đồng với feed kế toán (CC-4) sẽ cần mẫu `product_units` thật từ lane R.
+- Việc kế tiếp của lane T: S005-CC-3 (cây đơn vị, kho, đối tác) hoặc S005-F7-3.
 
 ### 2026-11-29 03:35 PM · lane T · S005-CC-1 gói `@bizcity/catalog`
 - PR: `feat/s005-cc-1-khung-danh-muc` (mở), từ `origin/main` sau #54.

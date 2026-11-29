@@ -12,8 +12,8 @@ Quyết định: [ADR-0002](../../docs/adr/ADR-0002-ba-lop-danh-muc.md). Đặc 
 ```ts
 import { catalogModule } from '@bizcity/catalog';
 
-const catalog = catalogModule({ instance: 'open-cake', parts: ['category'] });
-await runMigrations(log, { sources: [lõi, ...catalog.sources, app] });  // nguồn `catalog-category`, dải 09xx
+const catalog = catalogModule({ instance: 'open-cake', parts: ['category', 'item', 'uom'] });
+await runMigrations(log, { sources: [lõi, ...catalog.sources, app] });  // nguồn catalog-category → catalog-item → catalog-uom (dải 09xx)
 // đưa catalog.module (ModuleDef của @bizcity/module-sdk) vào danh sách module; catalog.module.actions vào mountActions
 ```
 
@@ -32,8 +32,11 @@ await runMigrations(log, { sources: [lõi, ...catalog.sources, app] });  // ngu�
 | Module con | Trạng thái | Cần |
 |---|---|---|
 | `category` — phân loại cây: nhóm, nhãn, ngành, thương hiệu | **có** (S005-CC-1) | — |
-| `uom` · `item` | chưa (S005-CC-2) | `item` cần `uom` + `category` |
+| `item` — mặt hàng: bảy trường lõi, mã có phiên bản, biến thể một tầng, draft → active → retired | **có** (S005-CC-2) | `category` |
+| `uom` — ĐVT quy đổi theo mặt hàng (khuôn `product_units` của kế toán) | **có** (S005-CC-2) | `item` |
 | `organization` · `warehouse` · `partner` | chưa (S005-CC-3) | `warehouse` cần `organization` |
 | `location` | chưa (S005-CC-5) | `warehouse` |
+
+**Truy nguồn gốc (ADR-0008 D5):** `catalog.item.resolve({ kind, code, as_of })` trả đúng một mặt hàng kể cả mã đã thôi dùng (mã không cấp lại — D4), kèm `ref` dạng ItemRef để gửi app khác và chủ dữ liệu (instance, epoch).
 
 Luật trong gói chỉ trung lập ngành: không có tài khoản, thuế, giá vốn, tồn kho, giá bán.

@@ -30,6 +30,9 @@ importers:
 
   packages/catalog:
     dependencies:
+      '@bizcity/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@bizcity/module-sdk':
         specifier: workspace:*
         version: link:../module-sdk
