@@ -135,6 +135,9 @@
 ### Thêm (FOOTER-1 — chân trang gọn, lane I)
 - 2026-11-29 — <!-- [2026-11-29 08:58 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/web-shell/footer`:** `OpenSilkFooter` — một dòng "Open Silk phiên bản x", chữ nhỏ, góc dưới phải, số từ `core.meta.about`; chưa có số ⇒ để trống. Chủ chốt kiểu chân trang 2026-11-29; mockup bỏ bảng thông tin phiên bản (d2).
 
+### Thêm (R-UX-14 — DashboardScreen, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 --> **`@bizcity/web-shell/dashboard`:** `DashboardScreen` + `DashboardCardView` + `cardState()` theo mockup d1 / d3 chủ duyệt: app khai thẻ (`kpi` · `list` · `bars`), mỗi thẻ tự gọi action riêng, đủ bốn trạng thái (đang tải · rỗng · lỗi có "Cách sửa" + mã · không có quyền), một thẻ lỗi không làm hỏng thẻ khác, nút Nạp lại.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
