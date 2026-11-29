@@ -1,0 +1,89 @@
+// [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] S006-I2-1 / I2-2 — Bàn soi đọc ra qua action: quyền devtools:read, cô lập đơn vị, tắt ⇒ NOT_READY,
+// action không quyền hiện trên Bàn soi (kịch bản 6 của FOUNDATION §8), trace của chính core.inspect.* không hiện.
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { z } from 'zod';
+import { sql } from 'kysely';
+import { csdlMoi, themDonVi, nguoi, skip } from './_csdl.mjs';
+
+const url = await csdlMoi('oc_t_inspect_act');
+const { env } = await import('../dist/config/env.js');
+env.OTEL_SDK_DISABLED = ''; // cần span thật; không bộ xuất nào — span chỉ tới chỗ nghe tại chỗ
+const { initTracing, disableTracing } = await import('../dist/core/tracing.js');
+initTracing();
+const ins = await import('../dist/inspect/collector.js');
+const { inspectTracesAction, inspectTraceAction, INSPECTOR_ACTIONS } = await import('../dist/inspect/actions.js');
+const { defineAction, runAction } = await import('../dist/core/actions.js');
+const { db } = await import('../dist/db/client.js');
+
+let t1, t2;
+before(async () => { if (url) { t1 = await themDonVi(url, 'soi-a'); t2 = await themDonVi(url, 'soi-b'); } });
+after(async () => { ins.disableInspector(); await disableTracing(); await db.destroy(); });
+beforeEach(() => { ins.disableInspector(); ins.enableInspector(); });
+
+const LAP = defineAction({
+  id: 'thu.soi2.lap', title: 'Soi: lặp', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({}), output: z.object({ n: z.number() }), expose: {},
+  async handler(ctx) { let n = 0; for (let i = 0; i < 3; i++) n += (await sql`SELECT ${i}::int AS v`.execute(ctx.data.tx)).rows.length; return { n }; },
+});
+const nhanVien = (t) => nguoi(t, 1, 'documents:read');
+const devA = () => nguoi(t1, 9, 'devtools:read');
+const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-soi2-0001' });
+
+test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace']);
+  for (const a of INSPECTOR_ACTIONS) {
+    assert.equal(a.permission, 'devtools:read');
+    assert.equal(a.effect, 'read');
+    assert.equal(a.expose.mcp, true);
+    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/traces/);
+  }
+});
+
+test('danh sách + chi tiết: chỉ trace của đơn vị người gọi; nhóm SQL có nơi gọi', { skip }, async () => {
+  await goi(LAP, {}, nhanVien(t1));
+  await goi(LAP, {}, nhanVien(t2));
+  const r = (await goi(inspectTracesAction, {}, devA())).data;
+  assert.equal(r.enabled, true);
+  assert.equal(r.traces.length, 1, 'chỉ trace của đơn vị A');
+  assert.equal(r.traces[0].root, 'action thu.soi2.lap');
+  assert.equal(r.traces[0].tenantId, t1);
+  const d = (await goi(inspectTraceAction, { traceId: r.traces[0].traceId }, devA())).data;
+  const g = d.groups.find((x) => x.count === 3);
+  assert.ok(g);
+  assert.match(g.callers[0].caller, /inspect-actions\.test\.mjs:\d+$/);
+  // đơn vị B không đọc được trace của A theo mã
+  await assert.rejects(goi(inspectTraceAction, { traceId: r.traces[0].traceId }, nguoi(t2, 9, 'devtools:read')), (e) => e.code === 'NOT_FOUND');
+});
+
+test('không có devtools:read ⇒ từ chối', { skip }, async () => {
+  await assert.rejects(goi(inspectTracesAction, {}, nhanVien(t1)), (e) => e.code === 'FORBIDDEN');
+});
+
+test('action không quyền hiện trên Bàn soi với mã lỗi, tính là từ chối đúng luật', { skip }, async () => {
+  await assert.rejects(goi(LAP, {}, nguoi(t1, 1, 'payments:approve')), (e) => e.code === 'FORBIDDEN');
+  const [s] = (await goi(inspectTracesAction, {}, devA())).data.traces;
+  assert.ok(s, 'trace của lời gọi bị từ chối phải có');
+  const d = (await goi(inspectTraceAction, { traceId: s.traceId }, devA())).data;
+  const root = d.spans.find((x) => x.name === 'action thu.soi2.lap');
+  assert.equal(root.attributes['bizcity.error.code'], 'FORBIDDEN');
+  assert.equal(root.attributes['bizcity.outcome'], 'rejected');
+  assert.equal(s.rejected >= 1, true);
+  assert.equal(s.sqlCount, 0, 'bị chặn trước khi chạy câu nào');
+});
+
+test('trace của chính core.inspect.* không hiện', { skip }, async () => {
+  for (let i = 0; i < 3; i++) await goi(inspectTracesAction, {}, devA());
+  assert.equal((await goi(inspectTracesAction, {}, devA())).data.traces.length, 0);
+});
+
+test('Bàn soi tắt: danh sách báo enabled=false, chi tiết báo NOT_READY', { skip }, async () => {
+  ins.disableInspector();
+  const r = (await goi(inspectTracesAction, {}, devA())).data;
+  assert.deepEqual([r.enabled, r.traces.length], [false, 0]);
+  await assert.rejects(goi(inspectTraceAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
+});
+
+test('traceId sai khuôn ⇒ lỗi kiểm dữ liệu, không đọc gì', { skip }, async () => {
+  await assert.rejects(goi(inspectTraceAction, { traceId: 'abc' }, devA()));
+});

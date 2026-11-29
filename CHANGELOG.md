@@ -235,6 +235,13 @@
   - Bộ đệm vòng có trần (50 trace · 500 span · 300 câu · 15 phút), nhãn "trùng" / "nghi N+1" / "chậm", lọc theo đơn vị, ẩn trace `core.inspect.*`.
   - Không bảng, không migration, không phụ thuộc mới. Test: `inspect-sql.test.mjs` 6 / 6, `inspect.test.mjs` 6 / 6 trên Postgres; vector che dữ liệu `test/inspect/sql-vectors.json`.
 
+### Thêm (S006-I2 — Bàn soi: đọc ra qua action, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 --> **`@bizcity/platform/inspect/actions`**: `core.inspect.traces` (`GET /api/v1/system/inspect/traces`) và `core.inspect.trace` (`GET /api/v1/system/inspect/traces/:traceId`), REST + MCP, quyền `devtools:read` có sẵn.
+  - Chỉ trả trace của đơn vị người gọi; trace không có đơn vị không xem được qua action.
+  - Bàn soi tắt ⇒ danh sách `enabled: false`, chi tiết `NOT_READY` (mã có sẵn, không thêm mã lỗi).
+  - App tự gắn: `mountActions(app, [...INSPECTOR_ACTIONS])` — lõi không tự mở đường.
+  - Test `inspect-actions.test.mjs` 7 / 7 trên Postgres, gồm action không quyền hiện trên Bàn soi với `FORBIDDEN` / `rejected`.
+
 ### Thêm (FOUNDATION — tuyên ngôn nền tảng, lane I — chỉ tài liệu)
 - 2026-11-29 — <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> **`docs/FOUNDATION.md`**: tuyên ngôn của chủ (Standalone by default. Connected by design.) nguyên văn + §11 đối chiếu với mã @ `fd6436a` và giao FND-01…14 cho lane có sẵn. README đổi đoạn định vị ("AI-ready TypeScript Business Application Framework"); ARCHITECTURE thêm §6 dẫn về tuyên ngôn. Không đổi mã, không đổi canon.
 

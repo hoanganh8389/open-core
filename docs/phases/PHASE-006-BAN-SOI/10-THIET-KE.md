@@ -123,7 +123,7 @@ Không có đường nào để một yêu cầu HTTP tự bật Bàn soi cho ch
 | `packages/platform/src/core/tracing.ts` | chưa ghi chủ | thêm `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, `currentSpanId`, bộ xử lý rẽ nhánh trong `initTracing` <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 — thêm currentSpanId khi làm I1-2 --> | tệp duy nhất được import SDK (R-OBS-7) |
 | `packages/platform/src/db/client.ts` | chưa ghi chủ | thêm một dòng trong `log` | chỗ duy nhất thấy mọi câu SQL |
 | `packages/platform/src/config/env.ts` | lane R vừa sửa (W2-4c, đã merge) | thêm khoá `INSPECTOR` | cần đọc trước khi nạp module |
-| `packages/contracts/src/errors.ts` | chung, chỉ thêm | thêm lý do `INSPECTOR_OFF` (**ở S006-I2**, chưa làm ở I1) | mã lỗi mới phải có trong danh mục; cần lên BIZCITY-ERRORS ở chuẩn |
+| ~~`packages/contracts/src/errors.ts`~~ | — | **không chạm**: Bàn soi tắt ⇒ `NOT_READY` có sẵn kèm câu hướng dẫn <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 — bỏ mã INSPECTOR_OFF --> | tránh sửa tệp chung + chuẩn BIZCITY-ERRORS cho một trạng thái chỉ có ở máy phát triển |
 | `CHANGELOG.md` | chung | khối riêng `### Thêm (S006-… , lane I)` | R-PLAT-4 |
 
 **Không chạm:** `package.json` (test `packages/platform/test/*.test.mjs` tự nhận tệp mới), `packages/*/package.json`, `pnpm-lock.yaml`, `contracts/src/index.ts`, `db/types.ts`, `migrations/`, `core/actions.ts`, `core/ports.ts`, `ketoan-legacy/**`, `packages/web-shell/**`, `tools/kiem-ranh-gioi.mjs`, `docs/scoreboard/*`.
@@ -134,12 +134,12 @@ Mã mới của lane I không được nhắc bảng / vai / quyền kế toán 
 
 | Action | Loại | Trả |
 |---|---|---|
-| `core.inspect.traces` | `defineListAction` | danh sách trace gần nhất: gốc, thời gian, số câu, số nhóm trùng, số lỗi |
+| `core.inspect.traces` | `defineAction` (đọc bộ nhớ, không SQL nên không dùng `defineListAction`) <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 --> | danh sách trace gần nhất: gốc, thời gian, số câu, số nhóm trùng, số lỗi; tắt ⇒ `enabled: false` |
 | `core.inspect.trace` | `defineAction`, `effect: 'read'` | một trace: cây span, câu SQL gom theo `fingerprint` và theo `caller`, các nhãn |
 | `core.inspect.pack` | `defineAction`, `effect: 'read'` (I-3) | gói truy vết `bizcity_trace_pack@1` |
 
 - Quyền: `devtools:read` (đã có trong `core/authz/catalog.ts`, mức rủi ro `high`). Không thêm quyền.
-- **Chỉ trả trace của đúng đơn vị người gọi.** Trace không có `tenantId` (việc nền) chỉ người có vai chủ bản cài một đơn vị xem được — cùng điều kiện với chế độ Vận hành của Bàn điều tra (`DEVTOOLS_OPS`).
+- **Chỉ trả trace của đúng đơn vị người gọi.** Trace không có `tenantId` (việc nền) **hiện không ai xem được qua action** (S006-I2 chọn cách chặt nhất). Mở cho chủ bản cài một đơn vị theo `DEVTOOLS_OPS` là việc sau, khi có ca cần. <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 -->
 - Vì là action nên có sẵn REST và công cụ MCP: agent sửa lỗi đọc được trace mà không cần giao diện.
 - Chính các lời gọi `core.inspect.*` **không** được thu (tránh Bàn soi tự soi mình và lấp đầy bộ đệm).
 

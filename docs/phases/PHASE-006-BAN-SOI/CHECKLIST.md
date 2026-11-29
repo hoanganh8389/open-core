@@ -17,8 +17,8 @@
 | S006-I1-3 | `inspect/collector.ts`: bộ đệm vòng có trần, gom trùng / nghi N+1 / chậm, đếm bỏ | I | INS-1 | ☑ `enableInspector` / `disableInspector` / `listInspectorTraces` / `getInspectorTrace` / `inspectorStats`; tự bật khi `INSPECTOR=dev`; lọc theo đơn vị; ẩn trace `core.inspect.*` |
 | S006-I1-4 | Test trên Postgres thật (action lặp 5 câu + 1 lỗi kiểm dữ liệu) + đo mốc chi phí | I | INS-1 | ◐ `inspect.test.mjs` 6 / 6 (trên action thử, chưa trên module `golden`); mốc chi phí đo hai chế độ (bảng dưới) — chế độ "không nạp mã Bàn soi" chưa đo |
 | **I-2** | **Đọc ra** | | | |
-| S006-I2-1 | `core.inspect.traces`, `core.inspect.trace`; quyền `devtools:read`; lý do lỗi `INSPECTOR_OFF` | I | INS-2 | ☐ |
-| S006-I2-2 | Test cô lập: đơn vị A không đọc được trace của đơn vị B; không quyền ⇒ từ chối; lời gọi `core.inspect.*` không bị thu | I | INS-2 | ☐ |
+| S006-I2-1 | `core.inspect.traces`, `core.inspect.trace`; quyền `devtools:read`; Bàn soi tắt ⇒ `NOT_READY` có sẵn (bỏ ý thêm mã `INSPECTOR_OFF`: không cần đụng `errors.ts` / BIZCITY-ERRORS) <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 --> | I | INS-2 | ☑ `src/inspect/actions.ts`, `INSPECTOR_ACTIONS` (app tự `mountActions`); `GET /api/v1/system/inspect/traces`, `…/traces/:traceId`; MCP + `ai: 'read'` |
+| S006-I2-2 | Test cô lập: đơn vị A không đọc được trace của đơn vị B; không quyền ⇒ từ chối; lời gọi `core.inspect.*` không bị thu | I | INS-2 | ☑ `inspect-actions.test.mjs` 7 / 7 trên Postgres; thêm ca "action không quyền hiện trên Bàn soi" (kịch bản 6, FOUNDATION §8) |
 | S006-I2-3 | Khối action / quyền trên cây span: quyết định quyền, trạng thái chống gửi trùng (đọc thuộc tính span đã có; thiếu thuộc tính nào thì ghi yêu cầu, không tự thêm vào `actions.ts`) | I | INS-2 | ☐ |
 | **I-3** | **Gói truy vết** | | | |
 | S006-I3-1 | Đề xuất `bizcity_trace_pack@1` ở bizcity-platform (chuẩn + vector) | I | INS-3 | ☐ |
@@ -59,6 +59,9 @@ Thêm cho lane I: test `inspect-tat.test.mjs` — `INSPECTOR` tắt ⇒ kết qu
 | S006-I1 | 2026-11-29 03:06 PM | `node --test inspect-sql.test.mjs inspect.test.mjs` | ĐẠT — 12 / 12, 0 bỏ qua |
 | S006-I1 | 2026-11-29 03:06 PM | `node ../bizcity-platform/tools/standard-check.mjs --repo .` | ĐẠT — 0 chặn, 1 cảnh báo có sẵn (SC-STD-3 chưa có selfcheck) |
 | S006-I1 | 2026-11-29 03:06 PM | `pnpm run ma-tran -- --ketoan ../open-ketoan-main --cake ../open-cake --strict` | ĐẠT — open-ketoan khớp tên 647 · thiếu 0 · kiểu MỚI 0; open-cake 67 · 0 · MỚI 0 |
+| S006-I2 | 2026-11-29 03:21 PM | `TEST_DATABASE_URL=… pnpm test` | lần 1: 150 / 151 — hỏng ở mức tệp `dien-tap-buoc.test.mjs` (lane R), chạy riêng 5 / 5 ĐẠT; lần 2 cả bộ: **ĐẠT 155 / 155, 0 bỏ qua** — chập chờn, không do lane I |
+| S006-I2 | 2026-11-29 03:21 PM | `node --test inspect-actions.test.mjs` | ĐẠT 7 / 7 |
+| S006-I2 | 2026-11-29 03:21 PM | `standard-check` · `ma-tran --strict` | ĐẠT 0 chặn · open-ketoan MỚI 0, open-cake MỚI 0 |
 | S006-I0-1 | 2026-11-29 | `node tools/kiem-khung.mjs` | ĐẠT — 0 chặn, 17 cảnh báo (có sẵn). **Chưa chạy** `pnpm test` có CSDL, `standard-check`, `ma-tran` (chỉ tài liệu) |
 
 ## Mốc chi phí (S006-I1-4) <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 -->
