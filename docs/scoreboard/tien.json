@@ -1,0 +1,4 @@
+{
+  "$comment": "[2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — sổ nợ \"tính tiền bằng số thực\" của lõi (docs/R-MONEY.md): mỗi mục một vi phạm cũ theo dấu vân; CHỈ ĐƯỢC GIẢM. Sinh bằng node tools/kiem-tien.mjs --ghi.",
+  "debts": []
+}

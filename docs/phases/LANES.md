@@ -278,6 +278,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Repo app** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy; đổi sang `open-silk` khi nâng bản lõi kế tiếp. Repo nhận: open-cake, open-ketoan · việc đề xuất: đổi URL cài lõi.
 - Mã định danh app `open-core` (bảng điểm, `requires`) **không đổi** — là hợp đồng.
 
+### 2026-11-29 11:17 PM · lane T · R-MONEY-8 máy kiểm tĩnh tiền <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
+- PR: `feat/r-money-8-kiem-tien` (mở). Không migration.
+- Tệp chung đã chạm: `package.json` gốc (thêm **một bước** `node tools/kiem-tien.mjs --check` vào `test` — không đổi phiên bản), `docs/scoreboard/tien.json` (mới), CHANGELOG khối riêng.
+- **Mọi lane cần biết:** `pnpm test` nay đỏ khi có chỗ MỚI làm tròn / chia / đọc / ép tiền bằng số thực. Sửa theo câu gợi ý của máy kiểm; chỉ bỏ qua bằng chú thích có lý do.
+- Repo nhận: **open-cake** · việc: 3 chỗ đo được (`apps/api/src/orders/service.ts:67` thành tiền dòng, `:205` tổng đơn, `packages/contracts/src/catalog/standard.ts:36` kiểm số lẻ) ⇒ `roundMoney` / cộng bằng số nguyên / `checkDecimal`.
+- Repo nhận: **open-ketoan** · việc: SC-STD-5 (`tests/conformance/checks/module/money.check.mjs`) khớp nhầm "TICKET" vì `ck[A-Z_]` — đề xuất `\bck[A-Z_]`; cân nhắc thêm hai mẫu R-MONEY-8 (`parseFloat`, ép SQL số thực).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
@@ -604,9 +611,15 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> Chủ chấp nhận tên repo **`open-silk`** ("Giữ tên open-silk"). Lane I đã sửa BRAND, README, ECOSYSTEM, FOUNDATION, trường `repo` của `bizcity.app.json`. Xin lane R đổi URL ở `packages/*/package.json`, `tools/dong-goi.mjs`, `tools/doi-nguon/ketoan-0.7.mjs` và `test/doi-nguon.test.mjs`; mã máy `open-core` (manifest `id`, `requires`, bảng điểm) **giữ nguyên** theo BRAND §1. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> (1) Thêm quyền `devtools:write` (rủi ro cao) vào `core/authz/catalog.ts` để `core.inspect.sample` (action ghi) thôi dùng `devtools:read`. (2) `BUILD_VERSION.kernel` đọc `package.json` gốc app ⇒ sai khi lõi nằm trong app; lane I mở PR nhỏ (đọc qua `PACKAGE_DIR`) nếu lane R đồng ý. (3) Phát hành **0.8.0** để chân trang, dashboard, Bàn soi, cache tới được app. Luật chủ đồng ý: yêu cầu quá 24 giờ chưa trả lời ⇒ lane I làm ở **tệp mới**, không sửa tệp có chủ. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> S006-I6-2 (chủ chốt): thêm bước "chạy `node packages/platform/test/inspect/do-moc.mjs` (cần `TEST_DATABASE_URL`), dán bảng vào ghi chú phát hành" vào quy trình phát hành. | mở |
+| 2026-11-29 | I → R | <!-- [2026-11-29 11:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 S019-3 B1 (open-cake) --> **Bằng chứng lưu toàn bộ đầu vào (STD-EVD-5).** `runActionUntraced` (`core/actions.ts`) ghi `after = { input }` vào `audit_logs.after_data` của MỌI bằng chứng thành công (chỉ che mật khẩu, rút gọn khi lớn). `bizcity_evidence@1` STD-EVD-5: "chỉ trường thay đổi; trường pii ghi băm" — chuẩn tự ghi "chưa có" ở lõi. Chặn open-cake chạy action ghi qua lõi (open-cake PR #12: so sánh 202 / 203, khác biệt duy nhất là điểm này; cake không lưu nội dung vì PII). Xin một trong hai: (a) `def.evidence.input: 'none' | 'hash' | 'full'` (mặc định giữ như cũ để không phá app khác), hoặc (b) mặc định theo STD-EVD-5. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 11:18 PM · lane I · open-cake B1 (bộ chuyển đổi) + yêu cầu lõi
+- open-cake: #10 (kế hoạch) + #11 (đổi 26 mã action _ → -) **đã merge**; #12 bộ chuyển đổi ActionSpec → `defineAction` / `runAction`, cờ `CAKE_CORE_RUNTIME` mặc định tắt. So sánh cả bộ test: đường cũ 203 / 203, qua lõi (`cake.catalog`) 202 / 203.
+- Khác biệt duy nhất = lõi lưu toàn bộ đầu vào vào bằng chứng, trái STD-EVD-5 ⇒ yêu cầu lane R ở §9.4. Hai phiên tên "Open-cake trong projects/ của crm (fork)" đều nhận lane T; lane I nhắn bằng [ref].
+- Việc kế tiếp của lane I: bật cờ cho action ĐỌC của cake (không có bằng chứng) nếu chủ đồng ý; action ghi chờ lõi.
 
 ### 2026-11-29 10:28 PM · lane I · merge #100 + I6-2 chốt + đợt 3 (CSS + chụp mã thật)
 - PR: #100 **đã merge**; chủ đồng ý cách I6-2 (không ngưỡng thời gian, chạy `do-moc.mjs` mỗi lần phát hành). PR mới: `feat/dot3-css-chup`.
