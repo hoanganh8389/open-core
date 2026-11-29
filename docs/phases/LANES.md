@@ -284,6 +284,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Mọi lane / app cần biết:** action ghi chứng từ có dòng tiền nên truyền `lines` cho `ctx.documents.create / update` (hoặc gọi `assertLinesTotal` / `assertBalanced` từ module-sdk) để lỗi lệch tổng chặn ngay và chỉ đúng chứng từ + dòng. Đầu vào `"1.000"` / `"12.500"` cho tiền nay bị từ chối có gợi ý.
 - Repo nhận: open-ketoan · việc: dùng `assertBalanced` cho kiểm Nợ = Có ở cửa ghi sổ khi lên lõi (R-FLOW).
 
+### 2026-11-29 11:17 PM · lane T · R-MONEY-8 máy kiểm tĩnh tiền <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
+- PR: `feat/r-money-8-kiem-tien` (mở). Không migration.
+- Tệp chung đã chạm: `package.json` gốc (thêm **một bước** `node tools/kiem-tien.mjs --check` vào `test` — không đổi phiên bản), `docs/scoreboard/tien.json` (mới), CHANGELOG khối riêng.
+- **Mọi lane cần biết:** `pnpm test` nay đỏ khi có chỗ MỚI làm tròn / chia / đọc / ép tiền bằng số thực. Sửa theo câu gợi ý của máy kiểm; chỉ bỏ qua bằng chú thích có lý do.
+- Repo nhận: **open-cake** · việc: 3 chỗ đo được (`apps/api/src/orders/service.ts:67` thành tiền dòng, `:205` tổng đơn, `packages/contracts/src/catalog/standard.ts:36` kiểm số lẻ) ⇒ `roundMoney` / cộng bằng số nguyên / `checkDecimal`.
+- Repo nhận: **open-ketoan** · việc: SC-STD-5 (`tests/conformance/checks/module/money.check.mjs`) khớp nhầm "TICKET" vì `ck[A-Z_]` — đề xuất `\bck[A-Z_]`; cân nhắc thêm hai mẫu R-MONEY-8 (`parseFloat`, ép SQL số thực).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
