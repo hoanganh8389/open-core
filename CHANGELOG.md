@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (R-MONEY-8 — máy kiểm tĩnh "không tính tiền bằng số thực"; lane T)
+- 2026-11-29 — <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
+  - `tools/kiem-tien.mjs`: bắt (1) làm tròn tiền bằng `Math.round / floor / ceil / trunc / toFixed`, (2) hàm chia tiền tự viết khi tệp không dùng `allocate / schedule` chung — **cùng heuristic và cùng mã SC-STD-5** với bộ kiểm của open-ketoan để hai repo báo giống nhau; thêm (3) `parseFloat` trên tiền, (4) ép tiền sang `float8 / real / double precision` trong SQL. Mỗi dòng báo: mã luật · tệp:dòng · dòng mã · cách sửa · trỏ `docs/R-MONEY.md`.
+  - Sổ nợ `docs/scoreboard/tien.json` theo dấu vân, chỉ được giảm; `--check` trong `pnpm test`. Lõi hiện **0 vi phạm** (miễn có lý do: `contracts/src/money.ts` — chính là thư viện tiền). Bỏ qua có chủ ý: chú thích `kiem-tien: bỏ qua — <lý do>` trên dòng.
+  - Khác SC-STD-5 một chỗ: `\bck[A-Z_]` thay `ck[A-Z_]` — mẫu cũ khớp giữa chữ "TICKET" (báo nhầm `apps.ts:137`); đã báo lại open-ketoan.
+  - Quét repo app: `node tools/kiem-tien.mjs --goc ../open-cake --duoi apps/api/src,packages` (chỉ đọc). Đo 2026-11-29 trên open-cake: 3 chỗ (thành tiền dòng và tổng đơn ở `orders/service.ts:67, 205`; kiểm số lẻ của giá ở `catalog/standard.ts:36`).
+  - **Kiểm:** `kiem-tien.test.mjs` 3 / 3 trên repo giả (bắt đủ bốn loại; không báo nhầm roundMoney / allocate dùng chung, "TICKET", chú thích, dòng bỏ qua có lý do, tệp test). Bỏ `\b` trước `ck` ⇒ 2 ca hỏng.
+
 ### Đổi (S004-W2-8 phần 2a — vai kế toán rời @bizcity/contracts)
 - 2026-11-29 — <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> **Phá vỡ với app import `ROLES` / `Role` / `ROLE_LABELS` từ `@bizcity/contracts`:** danh sách vai tĩnh (`chief_accountant`, `accountant`…) là của open-ketoan ⇒ nay ở **`@bizcity/accounting-contracts`** (nội dung giữ nguyên). open-ketoan import từ `@ketoan/contracts` (= gói kế toán) — **không đổi dòng nào**; open-cake không dùng. Lõi dùng vai theo sổ đăng ký (`core/roles.ts`). Ranh giới **78 → 75**.
 
