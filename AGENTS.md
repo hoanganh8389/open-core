@@ -4,7 +4,7 @@
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — luật cho người và agent làm trên mã lõi; R-PLAT-1…5 chép nguyên mã từ bizcity-platform (không đặt lại). -->
 
-Đọc: [README](README.md) → [NC-003](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/research/NC-003-TACH-OPEN SILK.md) (kế hoạch C0–C8) → [canon §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md) → [bản đồ chuẩn](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/README.md).
+Đọc: [README](README.md) → [NC-003](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/research/NC-003-TACH-OPEN-CORE.md) (kế hoạch C0–C8) → [canon §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md) → [bản đồ chuẩn](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/README.md).
 
 ## Vị trí
 

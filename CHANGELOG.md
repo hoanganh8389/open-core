@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:05 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
+  - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
+  - **Sửa:** trả đúng đường dẫn; chạy bộ kiểm liên kết tương đối trên mọi `.md`: không còn link chết do lần đổi tên. Còn 3 link chết có từ trước trong README của gói (`packages/contracts`, `packages/platform`), chưa sửa ở đây.
+  - **Phòng lại:** đổi chữ hàng loạt không đụng đường dẫn; chạy bộ kiểm liên kết trước khi đẩy.
+
 ### Tài liệu (BRAND — token màu thương hiệu; lane T)
 - 2026-11-29 — <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
   - Thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào bản chép token `bizcity_ux@1` (`docs/ui/mockup-src/tokens.css`); giữ `--primary` xanh. Luật dùng ở BRAND §2.

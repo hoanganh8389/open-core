@@ -107,7 +107,7 @@
 
 | Phase | Mục tiêu | ☑ | ◐ | ☐ | ⛔ |
 |---|---|---|---|---|---|
-| [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md) | open-ketoan chạy trên open-core | 5 | 0 | 3 | 1 |
+| [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md) | open-ketoan chạy trên open-core | 5 | 0 | 3 | 1 |
 | [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) | dòng dữ liệu xuyên app | 2 | 0 | 5 | 0 |
 | [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md) | khung quản trị chung | 0 | 8 | 11 | 1 |
 | [004](phases/PHASE-004-CORE-DOC-LAP/README.md) | lõi độc lập, ranh giới sạch | 21 | 7 | 21 | 1 |
