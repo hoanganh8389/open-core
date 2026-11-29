@@ -546,6 +546,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 08:09 PM · lane I · merge #78 + bizcity-platform #46 + S006-I3-2 (`core.inspect.pack`)
+- PR: #78 @ open-core và #46 @ bizcity-platform **đã merge** (chủ: "merge và đồng ý hướng đi", "merge và tiếp"). bizcity-platform làm ở worktree riêng `bp-ins`, không đụng nhánh `std/core-first` đang mở ở checkout chính. PR mới: `feat/s006-i3-2-inspect-pack`.
+- Tệp chung đã chạm: không (`inspect/pack.ts` mới, `inspect/actions.ts` + test của lane I; đọc `module_registry`, `schema_migrations`; ghi một dòng `audit_logs` mỗi lần xuất gói).
+- Số đã giữ / nhả: không.
+- Kiểm: `inspect-pack` 6 / 6 · `inspect-actions` 11 / 11 · toàn bộ `pnpm test` xem PR.
+- Lane kia cần biết / cần làm: `INSPECTOR_ACTIONS` có năm action (thêm `core.inspect.pack`).
+- Việc kế tiếp của lane I: S006-I5-3 chờ khe web-shell (lane T); S006-C1-4 chờ Q-C-3 (lane R); vector JSON của trace pack khi chủ chấp nhận chuẩn.
+
 ### 2026-11-29 06:57 PM · lane I · merge #72 + #73 + S006-I4-1 (`core.inspect.links`)
 - PR: #72 @ `4420980` và #73 @ `6f0cb18` **đã merge** (chủ: "merge và tiếp, đồng ý đề xuất" — Q-I5-1…4 chấp nhận theo đề xuất). PR mới: `feat/s006-i4-1-trace-outbox-audit`.
 - Tệp chung đã chạm: không (chỉ `inspect/actions.ts` + test của lane I; đọc `event_outbox`, `event_deliveries`, `audit_logs` — không thêm bảng, không đổi cột).

@@ -103,6 +103,9 @@
 ### Thêm (S006-I4-1 — `core.inspect.links`, lane I)
 - 2026-11-29 — <!-- [2026-11-29 06:57 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.links` (`GET /api/v1/system/inspect/traces/:traceId/links`, MCP, `devtools:read`): từ một trace ra các sự kiện đã đẩy (loại, subject, từng người nhận: trạng thái, số lần, lỗi cuối cắt 200 ký tự) và bằng chứng (`audit_logs`: action, đối tượng, kết quả). Chỉ đọc, lọc theo đơn vị người gọi, không trả nội dung sự kiện / trước-sau; Bàn soi tắt ⇒ `NOT_READY`. `INSPECTOR_ACTIONS` có bốn action.
 
+### Thêm (S006-I3-2 — `core.inspect.pack`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:09 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.pack` (`GET /api/v1/system/inspect/traces/:traceId/pack`, MCP, `devtools:read`) xuất gói truy vết `bizcity_trace_pack@1` (bizcity-platform, `0.1.0-draft`): lõi + module + migration cuối, cây span (thuộc tính qua danh sách cho phép), SQL đã chuẩn hoá, mã lỗi kèm cách sửa, sự kiện (không nội dung). Trần 512 KB (cắt span sâu trước); gói tự quét số điện thoại / email / token / đường dẫn tuyệt đối, trúng ⇒ không xuất; mỗi lần xuất ghi một dòng `audit_logs`.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
