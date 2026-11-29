@@ -152,6 +152,9 @@
 ### Thêm (R-UX-14 — DashboardScreen, lane I)
 - 2026-11-29 — <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 --> **`@bizcity/web-shell/dashboard`:** `DashboardScreen` + `DashboardCardView` + `cardState()` theo mockup d1 / d3 chủ duyệt: app khai thẻ (`kpi` · `list` · `bars`), mỗi thẻ tự gọi action riêng, đủ bốn trạng thái (đang tải · rỗng · lỗi có "Cách sửa" + mã · không có quyền), một thẻ lỗi không làm hỏng thẻ khác, nút Nạp lại.
 
+### Thêm (S006-I6-1 — Bàn soi chế độ lấy mẫu, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> **`@bizcity/platform` Bàn soi:** `INSPECTOR=sampled` (được phép ở bản thật) + action ghi `core.inspect.sample` (`POST /api/v1/system/inspect/sample`): đặt cờ lấy mẫu ≤ 20 % yêu cầu trong 1 … 60 phút, hết hạn tự gỡ; chỉ qua cổng Vận hành (`DEVTOOLS_OPS=true`, chủ đơn vị, bản cài một đơn vị); mỗi lần bật / tắt một dòng bằng chứng. Khi có cờ: quyết theo `traceId`, giữ dấu vân + bảng + thời gian, **không câu SQL, không nơi gọi**. ADR-0006 §5.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 

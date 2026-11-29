@@ -44,7 +44,7 @@
 | S006-C1-3 | Khớp chuẩn `bizcity_cache@1`: `CACHE=off` + bộ test xanh khi tắt (SC-CACHE-P2); hạn mặc định và trần 5 phút (R-CACHE-3); `invalidatedBy` bắt buộc (R-STD-CACHE-4); tên `get / set / del / wrap` (R-STD-CACHE-1) <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | I | `BIZCITY-CACHE-v1` | ☑ `cache.test.mjs` 15 / 15; `pnpm test` bật đệm 199 / 199, `CACHE=off` 184 đạt + 15 bỏ qua có lý do (đều là ca kiểm chính cơ chế đệm), 0 hỏng. Còn: lớp adapter redis (chuẩn chỉ cần khi ≥ 2 bản API), xoá sau commit (S006-C1-4) |
 | S006-C2-3…4 | Dời bóng quyền + phân hệ tắt (lane R), khai báo thư viện + workflow (thứ tự 20 §4) | I viết · chủ tệp duyệt | — | ☐ |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
-| S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☐ |
+| S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☑ <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> `INSPECTOR=sampled` + action ghi `core.inspect.sample` (cổng Vận hành, ≤ 20 %, 1 … 60 phút, bằng chứng mỗi lần bật / tắt); quyết theo `traceId`; không câu, không nơi gọi. `inspect-sampled.test.mjs` 4 / 4; ADR-0006 §5 |
 | S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☐ |
 | S006-I6-3 | Span yêu cầu HTTP ở máy chủ lõi (hiện `startServerSpan` do app gọi) | **R** | S004-W3-1 | ⛔ chờ `@bizcity/server` |
 

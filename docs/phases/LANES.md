@@ -586,6 +586,12 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 09:34 PM · lane I · merge #92 + S006-I6-1 (Bàn soi chế độ lấy mẫu)
+- PR: #92 **đã merge**. PR mới: `feat/s006-i6-1-sampled`.
+- Tệp chung đã chạm: `config/env.ts` (`INSPECTOR` thêm `'sampled'`; câu báo của chặn `dev` ở bản thật chỉ sang `sampled`). Còn lại là tệp lane I (`inspect/collector.ts`, `inspect/actions.ts`, test, ADR-0006 §5).
+- Lane kia cần biết / cần làm: `INSPECTOR_ACTIONS` có thêm `core.inspect.sample` — action **ghi** (`sideEffects: ['settings']`, cần `Idempotency-Key`), không MCP; dùng cổng `DEVTOOLS_OPS` như Bàn điều tra. App muốn mở đường thì `mountActions` như các action Bàn soi khác.
+- Việc kế tiếp của lane I: S006-I1-4 (mốc chi phí trên module `golden`) ⇒ rồi S006-I6-2 (ngưỡng chặn).
+
 ### 2026-11-29 09:21 PM · lane I · merge #91 + bỏ ý `core.links.*`
 - PR: #91 **đã merge** (`DashboardScreen`). PR mới: `docs/links-hop-dong` (chỉ tài liệu).
 - Quyết định của lane I: **không** viết hợp đồng `core.links.*` đã đề xuất ở #91 — trùng `core/sync/*` lane T giữ chỗ (CLAIMS) và trái LANES §9 ("lane I chỉ đọc sau khi có"). Thay bằng danh sách trường màn d5 cần đọc, gửi lane T (§9.4).
