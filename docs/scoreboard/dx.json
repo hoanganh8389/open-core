@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F3-1)",
+  "measuredAt": "2026-11-29 (F3-2)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -220,8 +220,8 @@
     },
     "TP-07": {
       "open-core": {
-        "level": 1,
-        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: cột, tìm, bộ lọc + phép, sắp, hàng loạt"
+        "level": 2,
+        "evidence": "defineScreen (packages/platform/src/entity/screen.ts) + packages/web-shell/src/components.tsx ListScreen: cột, tìm, chip lọc ✕, sắp, URL (bizcity_list@1), hàng loạt, xuất, tải thêm — golden man-hinh.mjs 1 khối; còn thiếu: chọn cột, saved views"
       },
       "open-cake": {
         "level": 1,
@@ -234,8 +234,8 @@
     },
     "TP-08": {
       "open-core": {
-        "level": 1,
-        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: ô form theo kiểu, bắt buộc, giới hạn, mặc định, phần mở rộng của app"
+        "level": 2,
+        "evidence": "packages/web-shell/src/components.tsx FormSheet: ô theo kiểu, bắt buộc, mặc định, enum, kiểm phía trình duyệt cùng luật máy chủ, lỗi máy chủ về đúng ô (packages/web-shell/src/model.ts)"
       },
       "open-cake": {
         "level": 1,
@@ -248,8 +248,8 @@
     },
     "TP-09": {
       "open-core": {
-        "level": 1,
-        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: action chi tiết + cờ hoạt động"
+        "level": 2,
+        "evidence": "packages/web-shell/src/components.tsx DetailScreen: thông tin, nút theo quyền, nhãn lưu trữ, chỗ khối hoạt động (nội dung hoạt động: F3-3)"
       },
       "open-cake": {
         "level": 0,
@@ -332,8 +332,8 @@
     },
     "TP-15": {
       "open-core": {
-        "level": 2,
-        "evidence": "defineAction.permission; che cột theo ListColumn.permission"
+        "level": 3,
+        "evidence": "packages/platform/src/entity/screen.ts screenMeta lọc nút theo quyền ở máy chủ + web-shell chỉ vẽ nút có trong metadata (test/web-shell.test.mjs ca chỉ-xem)"
       },
       "open-cake": {
         "level": 1,
@@ -458,8 +458,8 @@
     },
     "TP-24": {
       "open-core": {
-        "level": 0,
-        "evidence": "lõi chưa có bộ vẽ màn"
+        "level": 3,
+        "evidence": "packages/web-shell/src/components.tsx StateBox + model.viewState: đang tải / rỗng / lỗi có cách sửa (remedy) / không quyền — tự có ở mọi màn sinh ra"
       },
       "open-cake": {
         "level": 2,
@@ -559,11 +559,12 @@
     "files": [
       "packages/platform/test/golden/0001_golden.sql",
       "packages/platform/test/golden/nhom-khach.mjs",
-      "packages/platform/test/golden/phieu-yeu-cau.mjs"
+      "packages/platform/test/golden/phieu-yeu-cau.mjs",
+      "packages/platform/test/golden/man-hinh.mjs"
     ],
-    "baselineLoc": 78,
+    "baselineLoc": 86,
     "test": "TEST_DATABASE_URL=… node --test packages/platform/test/golden.test.mjs (3 / 3 ĐẠT trên Postgres 16)",
-    "note": "Phần máy chủ: 177 dòng (0.6, F0) ⇒ 78 dòng (Entity Registry, F1) — Nhóm khách 112 ⇒ 13 dòng, cùng test, cùng mã action. Phiếu yêu cầu (lớp document) chưa đổi: 48 dòng. Giao diện chưa đo được (lõi chưa có web-shell), ước ≈ 350 theo màn tương đương ở app."
+    "note": "Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện Nhóm khách: ≈ 108–118 dòng React viết tay ⇒ 8 dòng (defineScreen + appMount, golden/man-hinh.mjs, vẽ thật trong packages/web-shell/test). Mốc 78 ⇒ 86 vì PHẠM VI ĐO MỞ RỘNG thêm giao diện (trước không đếm được), không phải mã nặng thêm. Còn ước: giao diện Phiếu yêu cầu (lớp document, chưa có defineScreen cho chứng từ) ≈ 175 dòng."
   },
   "debt": {
     "open-cake": {

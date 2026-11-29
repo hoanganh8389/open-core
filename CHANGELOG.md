@@ -2,6 +2,25 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F3-2 — @bizcity/web-shell, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> **Gói mới `@bizcity/web-shell` 0.6.0** (ADR-0005: React 18.3.1 peer, không bundler, không import platform).
+  - **`model`** (thuần):
+    - `parseListUrl` / `listUrl` / `listInput` (URL ↔ trạng thái `bizcity_list@1`, chỉ nhận trường / phép / cột sắp trong metadata);
+    - `filterChips`;
+    - `validateForm` (cùng luật máy chủ, câu báo có "Cách sửa");
+    - `serverErrors` (lỗi máy chủ ⇒ ô);
+    - `viewState` (bốn trạng thái).
+  - **`components`:**
+    - `ListScreen`: tìm, chip ✕, sắp, hàng loạt, xuất, tải thêm;
+    - `FormSheet`: tấm form, Esc, lỗi dưới ô;
+    - `DetailScreen`;
+    - `ScreenRenderer`: tuyến view + id + lọc.
+  - Gọi action qua props `call`.
+  - **Test** `packages/web-shell/test/web-shell.test.mjs` 7 ca: vẽ HTML bằng `react-dom/server` từ metadata **thật** của `defineEntity` + `defineScreen`.
+  - **Module mẫu:** giao diện Nhóm khách = 8 dòng (`golden/man-hinh.mjs`) thay ≈ 108–118 dòng React. Mốc golden 78 ⇒ 86 vì phạm vi đo thêm giao diện.
+  - **Scoreboard DX:** TP-07 / 08 / 09 D1 ⇒ D2, TP-15 / 24 ⇒ D3.
+  - `package.json` gốc: build + test thêm web-shell.
+
 ### Thêm (S005-F3-1 — defineScreen phía máy chủ, lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> **`@bizcity/platform/entity/screen`**: `defineScreen({ entity, views, searchable, filters, columns, actions, bulk, import, export, activities, app, menu })` (đúng mẫu của chủ), `registerScreens` (bí danh S003-3), `screenMeta`, action `core.meta.screens` (GET /api/v1/meta/screens) và `core.meta.menu` (GET /api/v1/meta/menu).
   - **Metadata màn:**
