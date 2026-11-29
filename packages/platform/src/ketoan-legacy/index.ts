@@ -81,3 +81,10 @@ export function installKetoanLegacy(): void {
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.
 import { ROLES, type Role } from '@bizcity/contracts';
 export const SYSTEM_ROLES = Object.values(ROLES) as Role[];
+// [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-11) — danh sách quyền TĨNH như PERMISSIONS 0.1 của open-ketoan (quyền lõi + quyền kế toán; cùng thứ tự):
+//   app đọc mảng này để biết "quyền nền" (vé iframe, ánh xạ TGS, màn quyền). Lõi không giữ quyền kế toán trong PERMISSIONS (P2b-3) — codemod đổi import sang đây. 0.8: về open-ketoan.
+export const KETOAN_PERMISSIONS = [
+  'catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'documents:edit-all', 'documents:bypass-date-lock', 'ledger:read', 'reports:read',
+  'payments:approve', 'payments:approve-final', 'periods:lock', 'settings:write', 'users:write', 'conformance:read', 'conformance:run', 'conformance:approve',
+  'review:read', 'devtools:read',
+] as const;

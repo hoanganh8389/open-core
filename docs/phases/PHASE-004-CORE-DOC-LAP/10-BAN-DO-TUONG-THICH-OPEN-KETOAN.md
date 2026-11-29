@@ -94,3 +94,37 @@ Ma trận app chạy codemod trên bản tạm trước khi đo (trả tệp g�
 2. `npm test` của open-ketoan trên gói release đạt đủ (không ít hơn số test trên nền riêng).
 3. [20 — diễn tập](20-DIEN-TAP-NANG-CAP.md) đạt trên bản sao CSDL thật: bất biến lệch = 0.
 4. Claim R-FLOW trên tệp nền đã nhả (NT-HT-003, NT-MH-011, HT20).
+
+## 8. Tệp của open-ketoan trỏ thẳng nền riêng (S004-W1-11 · G-6, G-9)
+<!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] S004-W1-11 — đo trên open-ketoan origin/main 25149f9 -->
+
+**Cách đo:** `git grep` chuỗi `packages/{platform, contracts, module-sdk}` và `-w @bizcity/platform` / `-w @ketoan/contracts` ở `origin/main`, trừ chính ba gói nền, `package-lock.json`, `docs/**` (hồ sơ lịch sử, không chạy) và dòng chú thích. Lệnh đo lại ở cuối mục.
+
+**Kết quả:** **53 tệp mã / cấu hình** (198 dòng) + **21 tài liệu quy trình**. Con số 77 ở [40](40-KHOANG-TRONG-DOI-NGUON.md) là ước lượng trước khi bỏ dòng chú thích.
+
+Việc sửa thuộc **open-ketoan** (R-FLOW), làm cùng lúc **xoá nền riêng** — không làm trước: khi nền riêng còn, các tệp này vẫn đúng.
+
+### 8.1 Mã / cấu hình (hỏng khi xoá nền riêng)
+
+| Nhóm | Tệp (số dòng) | Đổi thành |
+|---|---|---|
+| dựng / CI / triển khai | `.github/workflows/ci.yml` (4), `.github/workflows/conformance.yml`, `docker/api.Dockerfile` (14), `docker/web.Dockerfile` (6), `package.json` | bỏ `COPY packages/{contracts, platform, module-sdk}`; `npm ci` lấy tgz Release; bỏ `npm run build -w @bizcity/platform` / `-w @ketoan/contracts` |
+| mã app / module / migration | `apps/api/src/modules/system/gates.routes.ts` (4), `apps/api/test/mat-khau-mac-dinh.test.ts`, `apps/api/test/phan-quyen-tgs.test.ts`, `apps/web/src/features/system/ArchitecturePage.tsx`, `db/migrations/0184_tenant_secrets.sql`, `modules/mua-hang/domain/package.json` | xem từng dòng: đường hiển thị (màn Kiến trúc, cổng) hoặc tham chiếu tệp nguồn |
+| thư viện nội dung | `libraries/vn.can-cu-phap-ly/build.mjs` (2), `libraries/vn.can-cu-phap-ly/library.json` | trỏ `@ketoan/contracts` (gói kế toán của lõi) |
+| `packages/cli` | `packages/cli/bin/bizcity.mjs`, `packages/cli/lib/library.mjs` (2), `packages/cli/lib/module-accounting.mjs`, `packages/cli/lib/sources.mjs` (2), `packages/cli/test/accounting-cli.test.mjs` (2), `packages/cli/test/library-cli.test.mjs` (2) | đọc nguồn qua gói (`require.resolve`) |
+| script | `scripts/do-bang-chung-core.mjs` (3), `scripts/kiem-chuan.sh`, `scripts/kiem-nang-cap.sh`, `scripts/moi-truong-dev.mjs`, `scripts/phan-quyen/tgs-anh-xa.mjs`, `scripts/ra-soat-dong-gop.mjs` (2), `scripts/sinh-ma-loi.mjs` (2) | trỏ `node_modules/@bizcity/*/dist` hoặc bỏ phần đo lõi |
+| bộ kiểm chuẩn `tests/conformance` | `tests/conformance/baseline.json` (88), `tests/conformance/checks/action/action.check.mjs` (5), `tests/conformance/checks/action/ledger-side-effects.check.mjs`, `tests/conformance/checks/audit/audit.check.mjs`, `tests/conformance/checks/authz/authz.check.mjs` (2), `tests/conformance/checks/contract/contract.check.mjs` (4), `tests/conformance/checks/contract/errors-reason.check.mjs` (2), `tests/conformance/checks/contract/errors.check.mjs` (2), `tests/conformance/checks/contract/findings-notify.check.mjs` (2), `tests/conformance/checks/contract/findings.check.mjs` (5), `tests/conformance/checks/contract/intake.check.mjs`, `tests/conformance/checks/data/types-sync.check.mjs`, `tests/conformance/checks/docs/doc-drift.check.mjs` (2), `tests/conformance/checks/document/document.check.mjs`, `tests/conformance/checks/flow/flow.lib.mjs`, `tests/conformance/checks/flow/flow.test.mjs` (2), `tests/conformance/checks/gates/gates.lib.mjs` (2), `tests/conformance/checks/kernel/kernel.check.mjs`, `tests/conformance/checks/library/library.check.mjs` (2), `tests/conformance/checks/release/nhat-ky-loi.check.mjs` (2), `tests/conformance/checks/release/truy-vet.check.mjs` (2), `tests/conformance/checks/remedy/remedy.check.mjs` (2), `tests/conformance/checks/ui/failure-map.check.mjs` (3), `tests/conformance/fixtures/expect.json`, `tests/conformance/lib/depgraph.mjs`, `tests/conformance/lib/framework-files.mjs`, `tests/conformance/lib/layers.mjs` (2) | đọc mã lõi trong `node_modules/@bizcity/*` (hoặc bỏ check thuộc lõi — lõi đã có `kiem-khung` / `kiem-ranh-gioi`); `baseline.json` sinh lại |
+
+### 8.2 Tài liệu quy trình (chỉ người / agent đọc — sai hướng dẫn, không hỏng chạy)
+
+`.github/PULL_REQUEST_TEMPLATE.md`, `.github/copilot-instructions.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `README.md`, `apps/api/README.md`, `db/seeds/README.md`, `modules/hoa-don-dien-tu/AGENTS.md`, `modules/loyalty/AGENTS.md`, `modules/phan-quyen/AGENTS.md`, `modules/phieu-ban/AGENTS.md`, `modules/thiet-lap/AGENTS.md`, `modules/thu-vien/AGENTS.md`, `modules/tra-cuu/AGENTS.md`, `modules/voucher/AGENTS.md`, `modules/xuat-dieu-chinh/AGENTS.md`, `packages/module-sdk/API.md`, `skills/build-pos-with-open-ketoan/SKILL.md`, `skills/contribute-production-module/SKILL.md`, `templates/starter-module/AGENTS.md`.
+
+Đổi: chỉ vào gói lõi (`@bizcity/platform`, `@bizcity/contracts`, `@ketoan/contracts` = gói kế toán của lõi) và tài liệu open-core thay cho đường `packages/…` trong repo.
+
+### 8.3 Đo lại
+
+```sh
+git grep -n -E "packages/(platform|contracts|module-sdk)(/|\b)|-w @bizcity/platform|-w @ketoan/contracts" origin/main -- . \
+  ':!packages/platform' ':!packages/contracts' ':!packages/module-sdk' ':!package-lock.json' ':!docs' ':!*.md' \
+  | grep -v -E "^[^:]+:[^:]+:[0-9]+:\s*(//|\*|/\*|#|--)"
+```
