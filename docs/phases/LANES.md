@@ -245,6 +245,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 08:51 PM · lane T · PHASE-007 lập phase + chia năm lane <!-- [2026-11-29 08:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — đối chiếu Open Mercato, đường vàng, sợi tơ: lập phase + năm lane -->
+- PR: `docs/phase-007-opensilk` (mở). Chỉ tài liệu. Kèm sửa 6 liên kết gãy do #81 (HOTFIX-DOC).
+- Tệp chung đã chạm: `docs/phases/README.md` (thêm dòng PHASE-007), CLAIMS (6 dòng), LANES (§10 mới + khối này), CHANGELOG khối riêng; README / AGENTS / ARCHITECTURE / ECOSYSTEM / PROGRESS (chỉ trả đường dẫn `…-OPEN-CORE`).
+- Số đã giữ: không migration, không ADR, không R-CORE.
+- Kiểm: `pnpm test` có CSDL (số ở PR); bộ kiểm liên kết tương đối: 3 link chết còn lại có từ trước (README của gói) ⇒ S007-A-5.
+- **Lane kia cần biết / cần làm:** đọc §10 cuối tệp này và tệp `LANE-<tên>.md` của mình; nhận việc bằng cách đổi dòng của lane ở CLAIMS từ "đề xuất" sang "nhận". Hai lane mới **V** và **A** chờ chủ trả lời Q-P7-1.
+- Việc kế tiếp của lane T: S007-G0-3 (xác nhận cột của mình) ⇒ S007-T-6 (ma trận định danh + chủ, vector hợp đồng) ⇒ S007-T-8 (test âm đường action).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
@@ -686,3 +694,50 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 - Đã bắt kịp `main` @ `408b5a0` (#47 merge trong lúc viết). PR #45, #48 của lane R không chạm tệp nào của lane I; chúng đang xung đột với `main` ở đầu `CHANGELOG.md` (và #48 ở đầu LANES §8, `package.json`) do #47 — có từ trước lane I.
 - Lane kia cần biết / cần làm: sáu yêu cầu ở §9.4. Không có gì chặn việc đang làm của lane R (S004-W2-8, S005-ML-1) và lane T (S005-F3-3).
 - Việc kế tiếp của lane I: (chủ chốt Q-P6-2…5 lúc 02:47 PM) ⇒ S006-I0-2, I0-3 ⇒ S006-I1 (mã, merge ngoài cửa sổ đóng băng 0.7.0).
+
+## 10. PHASE-007 — năm lane
+
+<!-- [2026-11-29 08:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — đối chiếu Open Mercato, đường vàng, sợi tơ: lập phase + năm lane -->
+
+> Nguồn: [PHASE-007](PHASE-007-DOI-CHIEU-OPEN-MERCATO/README.md) (đề bài của chủ 2026-11-29). Mục này **thêm** hai lane và chia lại phần màn hình; §1–§9 giữ nguyên hiệu lực.
+> Chỗ nào §1–§9 nói "lane kia" thì nay là **mọi lane còn lại**. Lane mới theo đủ §4 (tệp chung), §5 (bàn giao), §7.1 T-1…T-4, §7.3 (cửa sổ đóng băng), §7.4 (nhịp gộp).
+
+### 10.1 Năm lane
+
+| Lane | Tên | Trạng thái | Giao việc | Thư mục làm việc |
+|---|---|---|---|---|
+| **R** | Module & phát hành | đang chạy | [LANE-R.md](PHASE-007-DOI-CHIEU-OPEN-MERCATO/LANE-R.md) | `D:/projects/open-core` |
+| **T** | Dữ liệu & sợi tơ | đang chạy | [LANE-T.md](PHASE-007-DOI-CHIEU-OPEN-MERCATO/LANE-T.md) | worktree `D:/projects/oc-*` |
+| **V** | Khung màn hình | **mới — chờ Q-P7-1** | [LANE-V.md](PHASE-007-DOI-CHIEU-OPEN-MERCATO/LANE-V.md) | worktree `D:/projects/oc-v-*` |
+| **I** | Bàn soi & cache | đang chạy | [LANE-I.md](PHASE-007-DOI-CHIEU-OPEN-MERCATO/LANE-I.md) | theo §9 |
+| **A** | AI DX, nghiên cứu Open Mercato, tài liệu | **mới — chờ Q-P7-1** | [LANE-A.md](PHASE-007-DOI-CHIEU-OPEN-MERCATO/LANE-A.md) | worktree `D:/projects/oc-a-*` |
+
+**Session nhận lane theo tên của mình.** Một session = một lane. Bước nhận việc: (1) đọc `LANE-<tên>.md`; (2) đổi dòng của lane ở CLAIMS sang "nhận" trong PR đầu tiên; (3) làm S007-G0-3 trước mọi việc khác.
+
+### 10.2 Tệp đổi chủ khi lane mới có session
+
+| Tệp | Trước | Sau | Ghi chú |
+|---|---|---|---|
+| `packages/web-shell/**` | T | **V** | T vẫn sửa được khi V chưa có session |
+| `packages/action-client/**`, `packages/ui-kit/**` (chưa có) | T (kế hoạch) | **V** | thêm gói ⇒ báo R |
+| `docs/ui/**`, `examples/**` | T | **V** | |
+| `packages/platform/src/entity/screen.ts`, `document-screen.ts` | T | **T** (không đổi) | V đề xuất qua §6 |
+| `docs/research/open-mercato/**` (chưa có) | — | **A** | lane khác nộp phần của mình bằng PR |
+| `docs/BRAND.md`, AGENTS theo thư mục, skill | T (BRAND) / — | **A** | AGENTS gốc vẫn là tệp chung |
+
+### 10.3 Chưa có session cho lane mới
+
+- **V chưa mở:** S007-V-* ở lại lane **T**; thứ tự ưu tiên của T khi đó: sợi tơ (T-6, T-10, T-7) trước, màn hình sau.
+- **A chưa mở:** S007-G0-1, G0-1b, A-7 về lane **R**; S007-A-2 (thương hiệu), A-5 (link) về lane **T**; skill mỗi lane tự viết phần của mình; A-8 (đánh giá) hoãn.
+
+### 10.4 Thứ tự phụ thuộc giữa các lane
+
+```text
+A: G0-1 ghim nguồn ────► mọi lane: phần đối chiếu Open Mercato (G1)
+R: R-2 app khung ──────► V: hai app mẫu (V-2) ──► A: đánh giá (A-8)
+V: V-6 khe gắn khối ───► I: khối Bàn soi (I-4)
+T: T-10 sổ nhận / feed ► I: khối Đồng bộ (I-5)
+T: T-6 vector hợp đồng ► T: T-10, T-11 ► T-7 E2E ba app
+```
+
+Việc **không** chờ ai: S007-G0-2 (R), G0-3 (mọi lane), T-6, T-8 (T), I-3 (I).

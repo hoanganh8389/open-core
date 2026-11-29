@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (PHASE-007 — đối chiếu Open Mercato, đường vàng, sợi tơ; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-007 — đối chiếu Open Mercato, đường vàng, sợi tơ: lập phase + năm lane -->
+  - **Phase mới** [PHASE-007](docs/phases/PHASE-007-DOI-CHIEU-OPEN-MERCATO/README.md) lập từ đề bài của chủ (nguyên văn ở `00-DE-BAI.md`, có SHA-256): cổng G0–G6, bản đồ OM01–22 → lane → mã việc đã có, checklist, sáu chỗ đề bài khác repo ở HEAD, năm câu hỏi cần chủ quyết.
+  - **Năm lane:** R (module & phát hành) · T (dữ liệu & sợi tơ) · V (khung màn hình, mới) · I (Bàn soi & cache) · A (AI DX, nghiên cứu, tài liệu, mới). Mỗi lane một tệp giao việc `LANE-<tên>.md`; LANES §10; CLAIMS.
+  - Chỉ tài liệu; chưa có mã của phase này. Không thay phase nào: việc đã có mã giữ ở checklist phase gốc.
+
+### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:51 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
+  - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
+  - **Sửa:** trả đúng đường dẫn; chạy bộ kiểm liên kết tương đối trên mọi `.md`: không còn link chết do lần đổi tên. Còn 3 link chết có từ trước (README của gói) ⇒ S007-A-5.
+  - **Phòng lại:** đổi chữ hàng loạt phải chạy bộ kiểm liên kết trước khi đẩy; bộ kiểm vào `pnpm test` ở S007-A-5.
+
 ### Tài liệu (BRAND — token màu thương hiệu; lane T)
 - 2026-11-29 — <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
   - Thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào bản chép token `bizcity_ux@1` (`docs/ui/mockup-src/tokens.css`); giữ `--primary` xanh. Luật dùng ở BRAND §2.

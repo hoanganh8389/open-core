@@ -4,7 +4,7 @@
 
 <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 — kiến trúc open-core một trang (chủ: "readme, kiến trúc và ui ux mockup trong cài đặt hệ thống để theo dõi"). -->
 
-> **Đọc kèm:** [README](../README.md) · [Scoreboard](scoreboard/SCOREBOARD.md) · [Mockup web-shell](ui/mockup-shots/) · phase [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md) · [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) · [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md)
+> **Đọc kèm:** [README](../README.md) · [Scoreboard](scoreboard/SCOREBOARD.md) · [Mockup web-shell](ui/mockup-shots/) · phase [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md) · [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) · [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md)
 > **Luật cấp hệ:** canon open-hub R-CANON-17 (ba vai), 18 (trụ cột), 19 (REST + React chuẩn) · nghiên cứu bizcity-platform NC-003 / 004 / 005
 
 ## 1. Vị trí
