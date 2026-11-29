@@ -9,9 +9,14 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| I | S006-C0…C2 lớp cache chung (FND-11, chủ chốt Q-FND-1) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | `packages/platform/src/cache/**` (mới), PHASE-006 · 20, ADR-0007; dời bộ đệm cũ mỗi bộ một PR | #61 · `feat/s006-c1-define-cache` · `feat/s006-c2-1-role-cache` | C0 merge `ba1c5b0`; C1 + C2-1 mở PR |  2026-11-29 |
+| I | S006-C0-2 HOTFIX khoá đệm vai trò kèm site | `core/security/role-assignments.ts`, `test/role-cache-site.test.mjs` | #59 | đã merge `06d5698` (chủ duyệt) <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> | 2026-11-29 |
+| I | FOUNDATION — tuyên ngôn của chủ vào repo + đối chiếu mã + giao FND-01…14 theo lane <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | `docs/FOUNDATION.md` (mới), đoạn định vị `README.md`, `docs/ARCHITECTURE.md` §6 | #49 | mở PR | 2026-11-29 |
+| I | S006-I0…I6 Bàn soi (Inspector) — PHASE-006, lane I (LANES §9) <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane I: Bàn soi --> | `packages/platform/src/inspect/**` (mới), `test/inspect*`, `docs/phases/PHASE-006-*`, ADR-0006; chỉ thêm ở `core/tracing.ts`, `db/client.ts`, `config/env.ts` | `docs/lane-i-inspector` · #49 · #53 `feat/s006-i1-bo-thu` · `feat/s006-i2-doc-ra` | thiết kế chốt (Q-P6-1…5); S006-I1 ở #53; S006-I2 mở PR (chồng #53) | 2026-11-29 |
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
 | R | ADR-0001 ranh giới Master Data + R-CORE-9 | `docs/adr/ADR-0001-*`, `AGENTS.md` | #30 | mở PR | 2026-11-29 |
 | R | S004-W1-7a E-1…E-7 + R-1 về 0 từ phía lõi (tương thích `pendingMigrations` + codemod đổi nguồn) | `db/migrate.ts`, `ketoan-legacy/*`, `tools/doi-nguon/*` | `feat/s004-w1-2b-loi-kieu-ketoan` | mở PR | 2026-11-29 |
+| R | S004-W2-6 phát hành 0.7.0 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành --> (5 gói, `dong-goi` theo thứ tự phụ thuộc, bộ đo W-6 / W-7 cho 0008 / 0009) | `package.json` các gói, `bizcity.app.json`, `CHANGELOG.md`, `tools/dong-goi.mjs`, `tools/dien-tap/do-bat-bien.mjs` | `release/0.7.0` | mở PR | 2026-11-29 |
 | R | S004-W2-8 phần 1: gói `@bizcity/accounting-contracts` + sổ đăng ký phát hiện / luật nhắc / căn cứ ở contracts (Q-P4-7, Q-P4-8 chốt) | `packages/accounting-contracts/**`, `contracts/src/{catalog-hint,findings,legal-basis,index}.ts`, `tools/{dong-goi,ma-tran-app,kiem-ranh-gioi}.mjs`, codemod | `feat/s004-w2-8-accounting-contracts` (chồng W2-6b) | mở PR | 2026-11-29 |
 | R | S004-W2-8 phần 1: gói `@bizcity/accounting-contracts` + sổ đăng ký phát hiện / luật nhắc / căn cứ ở contracts (Q-P4-7, Q-P4-8 chốt) | `packages/accounting-contracts/**`, `contracts/src/{catalog-hint,findings,legal-basis,index}.ts`, `tools/{dong-goi,ma-tran-app,kiem-ranh-gioi}.mjs`, codemod | `feat/s004-w2-8-accounting-contracts` (chồng W2-6b) | mở PR | 2026-11-29 |
 | R | S004-W2-6b ADR-0001 "xem ADR-0002" + kiểm ranh giới hiểu gói `@bizcity/catalog` (yêu cầu lane T) | `docs/adr/ADR-0001-*`, `tools/kiem-ranh-gioi.mjs` | `feat/s004-ranh-gioi-catalog` | mở PR | 2026-11-29 |
@@ -23,7 +28,8 @@
 | T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
-| T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | mở PR | 2026-11-29 |
+| T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | đã merge (#52) | 2026-11-29 |
+| T | S005-F7-2 việc có hạn + @nhắc + Việc của tôi <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | `src/entity/collab.ts`, `src/entity/mentions.ts`, migration 0010, web-shell `MyTasks` | `feat/s005-f7-2-viec-thong-bao` | mở PR | 2026-11-29 |
 | T | S005-F3-3 màn chứng từ <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow --> | `src/entity/document-screen.ts`, `src/entity/screen.ts`, web-shell `DocumentDetail`, golden `man-hinh.mjs` | `feat/s005-f3-3-man-chung-tu` | mở PR | 2026-11-29 |
 | T | S005-F3-2 `@bizcity/web-shell` (ADR-0005) <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | `packages/web-shell/*`, `docs/adr/ADR-0005-*`, golden `man-hinh.mjs`, `package.json` (build + test: chỉ thêm) | #47 | đã merge `408b5a0` | 2026-11-29 |
 | T | S005-F3-1 `defineScreen` phía máy chủ <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | `src/entity/screen.ts`, `test/screen.test.mjs` | #46 | đã merge `2e49b2b` | 2026-11-29 |
@@ -35,6 +41,7 @@
 | R | S005-UC-1…2 Upgrade & Conformance + S005-BX-2 core-dev / doctor (đặc tả PHASE-005 · 90, · 95) <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> | `tools/*`, `packages/cli` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
 | R | S005-ML-1…4 Module Lifecycle (theo đặc tả PHASE-005 · 50) | `packages/{server, module-sdk, cli, testing}` | `feat/s005-ml-1-module-sdk` (ML-1) <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — lane R nhận --> | ML-1 đã merge (#50); **ML-2** `feat/s005-ml-2-vong-doi` mở PR <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — lane R -->; ML-3…4 giữ chỗ | 2026-11-29 |
 | R | S005-BX-3 R-CORE-10 "Lõi trước" + chuẩn `bizcity_core_first@1` / SC-STD-4 (bizcity-platform #45) + khối AGENTS / mẫu PR ở open-core, open-cake; bàn giao open-ketoan (R-FLOW) <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 — chủ giao trực tiếp cho lane R --> | `AGENTS.md`, `.github/pull_request_template.md` | `docs/s005-bx3-loi-truoc` | mở PR | 2026-11-29 |
+| R | S004-W1-8…11 xử lý khoảng trống đổi nguồn ([PHASE-004 · 40](PHASE-004-CORE-DOC-LAP/40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | `db/migrate.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/*`, `tools/ma-tran-app.mjs` | #62 (tài liệu) → W1-8/9 `feat/s004-w1-8-migration-mac-dinh` mở PR <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> | đang làm | 2026-11-29 |
 
 ## Số đã giữ
 
@@ -43,8 +50,9 @@
 | migration lõi | 0006 | R | S004-W2-4a | đã merge (#26) |
 | migration lõi | 0007 | T | S004-DM-2/3 | đã merge (#29) |
 | migration lõi | 0008 | T | S005-F1-3 `entity_field_values` <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | đã merge (#44) |
-| migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | PR mở |
-| migration lõi | 0010 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | đã merge (#52) |
+| migration lõi | 0010 | T | S005-F7-2 `entity_tasks` <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | PR mở |
+| migration lõi | 0011 | — | — | **trống** — giữ ở đây trước khi viết |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
@@ -53,3 +61,5 @@
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
 | R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |
 | R-CORE | 11 | — | — | **trống** |
+| ADR | 0006 | I | Bàn soi: nghe span tại chỗ, không đường ống chẩn đoán thứ hai <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 --> | viết, chấp nhận 2026-11-29 |
+| ADR | 0007 | I | lớp cache chung: lõi ghép phạm vi vào khoá, có trần, có số đo <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | viết, **đề xuất** — chờ Q-C-1…4 |

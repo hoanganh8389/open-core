@@ -43,7 +43,23 @@ export interface MigrationHooks {
   // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — app có sẵn nội dung của một migration nguồn khác (vd migration LÕI đã nằm trong dãy của app: open-ketoan 0183 ≡ lõi 0003).
   /** Trả lý do (chuỗi) ⇒ ghi nhận file là đã áp, KHÔNG chạy SQL; null / undefined ⇒ chạy như thường. Gọi cho mọi file chưa có trong schema_migrations. */
   coveredBy?(file: string, source: string): string | null | undefined;
+  // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — "chờ" khác "đã có": coveredBy ghi sổ ⇒ bỏ mục đó sau này tệp cũng KHÔNG BAO GIỜ chạy.
+  /** Trả lý do ⇒ HOÃN: lần này không chạy, KHÔNG ghi sổ, không tính là chưa áp. App bỏ hoãn ⇒ lần chạy sau áp như thường. */
+  deferred?(file: string, source: string): string | null | undefined;
 }
+
+// [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — cấu hình migration MẶC ĐỊNH của app: lời gọi không tham số (`runMigrations()`, `pendingMigrations()`,
+//   `requiredSchemaVersion()`) của app cũ dùng cấu hình app đăng ký lúc nạp (vd installKetoanLegacy). Không đăng ký ⇒ hành vi cũ (một nguồn db/migrations, không hook).
+let defaults: { sources?: MigrationSource[]; hooks?: MigrationHooks } = {};
+/** App đăng ký nguồn + hook dùng khi lời gọi không truyền `sources` / `dir` / `hooks`. Gọi lại ⇒ thay. */
+export function registerMigrationDefaults(d: { sources?: MigrationSource[]; hooks?: MigrationHooks }): void { defaults = { ...d }; }
+/** Cho test. */
+export function resetMigrationDefaults(): void { defaults = {}; }
+const withDefaults = <T extends MigrationSet & { hooks?: MigrationHooks }>(o: T): T => ({
+  ...o,
+  ...(o.sources?.length || o.dir ? {} : defaults.sources?.length ? { sources: defaults.sources } : {}),
+  ...(o.hooks ? {} : defaults.hooks ? { hooks: defaults.hooks } : {}),
+});
 
 export interface MigrationSet {
   /** Một thư mục (cách cũ); trống = db/migrations. Bỏ qua khi có `sources`. */
@@ -77,7 +93,8 @@ export function planMigrations(o: MigrationSet = {}): PlannedMigration[] {
   return out.sort((a, b) => a.file.localeCompare(b.file));
 }
 
-export async function runMigrations(log: (msg: string) => void = console.log, opts: RunMigrationsOptions = {}): Promise<string[]> {
+export async function runMigrations(log: (msg: string) => void = console.log, given: RunMigrationsOptions = {}): Promise<string[]> {
+  const opts = withDefaults(given);
   // Kết nối RIÊNG bằng vai trò của DATABASE_URL (chủ sở hữu bảng), không mượn pool của API: kết nối trong pool có thể đã chuyển
   // sang vai trò ứng dụng (DB_SET_ROLE) hoặc gắn đơn vị (RLS) — migration cần quyền DDL và thấy đủ mọi đơn vị.
   const plan = planMigrations(opts);
@@ -98,6 +115,8 @@ export async function runMigrations(log: (msg: string) => void = console.log, op
       for (const m of plan) {
         if (done.has(m.file)) continue;
         // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
+        const wait = opts.hooks?.deferred?.(m.file, m.source);
+        if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
         const cover = opts.hooks?.coveredBy?.(m.file, m.source);
         if (cover) {
           await client.query('INSERT INTO schema_migrations (name, source) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.file, m.source]);
@@ -131,7 +150,7 @@ export async function runMigrations(log: (msg: string) => void = console.log, op
 
 /** Phiên bản lược đồ bản ứng dụng này cần: tên tệp migration cuối cùng của mọi nguồn (cổng lược đồ, R-SITE-9). */
 export function requiredSchemaVersion(set: string | MigrationSet = {}): string {
-  const plan = planMigrations(typeof set === 'string' ? { dir: set } : set);
+  const plan = planMigrations(typeof set === 'string' ? { dir: set } : withDefaults(set));
   return plan[plan.length - 1]?.file ?? '';
 }
 
@@ -147,14 +166,15 @@ export async function appliedSchemaVersion(c: { query: (q: string) => Promise<{ 
  * [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-1…E-4) — `q` tuỳ chọn như `runMigrations`: không truyền ⇒ mở kết nối riêng tới DATABASE_URL
  *   (hoặc `opts.connectionString`) rồi đóng — chỗ gọi cũ `pendingMigrations()` của open-ketoan chạy nguyên trên lõi.
  */
-export async function pendingMigrations(q?: MigrationClient, opts: MigrationSet & { hooks?: MigrationHooks; connectionString?: string } = {}): Promise<string[]> {
+export async function pendingMigrations(q?: MigrationClient, given: MigrationSet & { hooks?: MigrationHooks; connectionString?: string } = {}): Promise<string[]> {
+  const opts = withDefaults(given);
   if (!q) {
     const client = new pg.Client({ connectionString: opts.connectionString ?? env.DATABASE_URL });
     await client.connect();
     try { return await pendingMigrations(client, opts); } finally { await client.end(); }
   }
   // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — bỏ file nguồn khác đã có nội dung (coveredBy)
-  const plan = planMigrations(opts).filter((m) => !opts.hooks?.coveredBy?.(m.file, m.source));
+  const plan = planMigrations(opts).filter((m) => !opts.hooks?.coveredBy?.(m.file, m.source) && !opts.hooks?.deferred?.(m.file, m.source));
   const files = plan.map((m) => m.file);
   const has = await q.query<{ ok: boolean }>("SELECT to_regclass('schema_migrations') IS NOT NULL AS ok");
   if (!has.rows[0]?.ok) return files;
@@ -162,7 +182,7 @@ export async function pendingMigrations(q?: MigrationClient, opts: MigrationSet 
   return files.filter((f) => !done.has(f) && !opts.hooks?.isApplied?.(f, done));
 }
 
-// Chạy trực tiếp bằng dòng lệnh: một thư mục (DB_DIR/migrations), không hook.
+// Chạy trực tiếp bằng dòng lệnh: cấu hình mặc định đã đăng ký (không có ⇒ một thư mục DB_DIR/migrations, không hook).
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   runMigrations()
     .then((list) => console.log(list.length ? `Đã áp ${list.length} migration.` : 'Cơ sở dữ liệu đã mới nhất.'))

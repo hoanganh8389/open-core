@@ -87,7 +87,10 @@ test('open-ketoan: mọi migration lõi đều có quyết định cho CSDL open
   const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
   const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
   assert.deepEqual(core, Object.keys(CORE_COVERED_BY_KETOAN).sort(), 'thêm migration lõi ⇒ quyết định nó có chạy trên CSDL open-ketoan không (PHASE-001 R-4)');
-  for (const f of core) assert.ok(ketoanLegacyHooks.coveredBy(f, 'platform'));
+  // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mỗi tệp đúng MỘT trong hai: đã có (ghi sổ) hoặc hoãn (không ghi sổ)
+  for (const f of core) assert.ok(Boolean(ketoanLegacyHooks.coveredBy(f, 'platform')) !== Boolean(ketoanLegacyHooks.deferred(f, 'platform')), f);
+  assert.ok(ketoanLegacyHooks.deferred('0005_platform_truc_chung_tu.sql', 'platform'));
+  assert.equal(ketoanLegacyHooks.deferred('0003_platform_external_sub.sql', 'platform'), null);
   assert.equal(ketoanLegacyHooks.coveredBy('0186_doc_bao_cao_pos.sql', 'app'), null);
 });
 
@@ -110,4 +113,38 @@ test('schema_migrations: thêm source + module vào bảng cũ; dòng cũ = app,
     // chạy lại vô hại
     assert.deepEqual(await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: core }, { name: 'app', dir: app }] }), []);
   } finally { await c.end(); }
+});
+
+// [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — cấu hình mặc định: lời gọi KHÔNG THAM SỐ của open-ketoan đi đúng đường (nguồn lõi + app, hook kế toán); "chờ" = hoãn, không ghi sổ
+test('mặc định của app: không đăng ký ⇒ như cũ; đăng ký ⇒ lời gọi không tham số dùng nguồn + hook; tham số tường minh thắng', async () => {
+  const { registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
+  try {
+    registerMigrationDefaults({ sources });
+    assert.equal(requiredSchemaVersion(), requiredSchemaVersion({ sources }));
+    assert.notEqual(requiredSchemaVersion(), requiredSchemaVersion({ sources: [{ name: 'platform', dir: platform }] }));
+    assert.equal(requiredSchemaVersion({ sources: [{ name: 'platform', dir: platform }] }), '0001_nen.sql');
+  } finally { resetMigrationDefaults(); }
+});
+
+test('CSDL open-ketoan cũ + runMigrations() không tham số sau installKetoanLegacy ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const { registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
+  const { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } = await import('../dist/db/migrate-ketoan-legacy.js');
+  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  // dãy app kiểu open-ketoan: tệp gốc + tệp đổi tên + một tệp mới; tệp nào chạy lại sẽ lỗi (bảng đã có)
+  const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await c.query("CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
+    registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
+    const applied = await runMigrations(() => {});
+    assert.deepEqual(applied, ['0190_moi.sql'], 'chỉ tệp mới của app; tệp gốc / đổi tên / lõi không chạy');
+    const names = new Set((await c.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
+    for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) assert.equal(names.has(f), !why.startsWith('chờ'), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`);
+    assert.ok(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql'));
+    assert.deepEqual(await pendingMigrations(c), [], 'API khởi động được');
+    assert.deepEqual(await runMigrations(() => {}), []);
+    assert.equal((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, null, '0005 hoãn — chưa chạm CSDL kế toán');
+  } finally { resetMigrationDefaults(); await c.end(); }
 });

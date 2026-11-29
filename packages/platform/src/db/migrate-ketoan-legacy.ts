@@ -59,8 +59,13 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // nhận khi open-ketoan lên lõi qua R-FLOW (LANES §7 T-2).
   '0008_platform_gia_tri_truong_mo_rong.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán khai trường bằng cột của bảng chủ, chưa dùng entity_field_values',
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — entity_activities: kế toán có nhật ký riêng; nhận khi lên lõi qua R-FLOW (LANES §7 T-2).
+  // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — entity_tasks: nhận khi kế toán lên lõi qua R-FLOW (LANES §7 T-2).
+  '0010_platform_viec_co_han.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng việc có hạn của lõi',
   '0009_platform_hoat_dong_thuc_the.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán có nhật ký thao tác riêng, chưa dùng entity_activities',
 };
+
+/** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
+const isWaiting = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chờ') ?? false;
 
 const record = (c: MigrationClient, name: string) => c.query('INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [name]);
 
@@ -84,7 +89,9 @@ export const ketoanLegacyHooks: MigrationHooks = {
     await c.query('DROP TABLE _run_log_export');
     if (rows.length) log(`→ Ghi ${rows.length} dòng nhật ký cũ ra JSONL (DATA_DIR/nhat-ky)`);
   },
-  coveredBy: (file) => CORE_COVERED_BY_KETOAN[file] ?? null,
+  // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục "chờ …" là HOÃN (không ghi sổ): trước đây coveredBy ghi sổ cả mục chờ ⇒ khi open-ketoan lên lõi và bỏ mục, tệp lõi vẫn không bao giờ chạy.
+  coveredBy: (file) => (isWaiting(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
+  deferred: (file) => (isWaiting(file) ? CORE_COVERED_BY_KETOAN[file]! : null),
   isApplied(file, done) {
     if (done.has(LAST_OLD) && BASELINE.includes(file)) return true;
     return RENAMED[file] !== undefined && done.has(RENAMED[file]!);

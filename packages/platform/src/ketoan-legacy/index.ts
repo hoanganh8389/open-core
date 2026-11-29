@@ -15,6 +15,9 @@ import { providePort } from '../core/ports.js';
 import { MASTERDATA, type MasterdataPort, type OrgScopeInfo } from '../core/masterdata-port.js';
 import { registerSettingImpactSource, registerSettingScopes } from '../core/settings.js';
 import { registerBackupRequiredTables } from '../db/site-backup.js';
+import { registerMigrationDefaults } from '../db/migrate.js';
+import { ketoanLegacyHooks } from '../db/migrate-ketoan-legacy.js';
+import { MIGRATIONS_DIR, PLATFORM_MIGRATIONS_DIR } from '../db/paths.js';
 import { resolveInstallation } from './pos-installation-auth.js';
 
 /**
@@ -71,6 +74,8 @@ export function installKetoanLegacy(): void {
   // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (B-8, Q-P4-4) — bậc cài đặt đơn vị hạch toán của kế toán (giữa tenant và branch), trường tương thích accountingUnitId; tồn tại = bảng accounting_units như trước 0.7
   registerSettingScopes([{ key: 'accounting_unit', between: { wider: 'tenant', narrower: 'branch' }, alias: 'accountingUnitId',
     exists: async (trx, tenantId, id) => ((await sql<{ n: number }>`SELECT count(*)::int AS n FROM accounting_units WHERE tenant_id = ${tenantId} AND id = ${id}::bigint`.execute(trx)).rows[0]?.n ?? 0) > 0 }]);
+  // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — lời gọi không tham số runMigrations() / pendingMigrations() của open-ketoan: nguồn LÕI + app, hook gộp tệp gốc / đổi tên / coveredBy / hoãn
+  registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: MIGRATIONS_DIR }], hooks: ketoanLegacyHooks });
 }
 // [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.

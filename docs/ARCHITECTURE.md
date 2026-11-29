@@ -71,3 +71,9 @@ trình duyệt ── web-shell (ListScreen / FormSheet) ── action-client �
 | `pnpm run kiem-luoc-do -- --app-migrations …` | lược đồ bảng lõi khớp giữa mọi CSDL |
 | `node tools/scoreboard.mjs` | scoreboard ERP-12 × app ⇒ `docs/scoreboard/SCOREBOARD.md` + màn Tình trạng nền tảng |
 | `node tools/dong-goi.mjs <x.y.z>` | đóng tgz mọi gói cùng số ⇒ GitHub Release |
+
+## 6. Nền tảng — tuyên ngôn và nguyên tắc
+
+<!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION — ARCHITECTURE dẫn về tuyên ngôn, không chép lại -->
+
+Phạm vi ngành / module, năm lớp L1–L5, thang quyết định lưu trữ, sợi chỉ xuyên suốt (định danh · danh mục có chủ · chứng từ · sự kiện), chính sách định danh, chủ dữ liệu theo trục, cache và quan sát: **[FOUNDATION.md](FOUNDATION.md)** (định hướng của chủ, chưa phải canon; §11 đối chiếu từng khẳng định với mã và giao việc theo lane).

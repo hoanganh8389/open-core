@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F7-1)",
+  "measuredAt": "2026-11-29 (F7-2)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -501,7 +501,7 @@
     "TP-27": {
       "open-core": {
         "level": 1,
-        "evidence": "core/notify.ts sendNotification gọi tay; chỉ in_app"
+        "evidence": "core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)"
       },
       "open-cake": {
         "level": 0,
@@ -514,8 +514,8 @@
     },
     "TP-28": {
       "open-core": {
-        "level": 0,
-        "evidence": "không có"
+        "level": 3,
+        "evidence": "packages/platform/src/entity/collab.ts — core.task.create / complete / mine / of cho MỌI thực thể defineEntity và chứng từ (ref), quyền theo bản ghi, báo người được giao, ghi Hoạt động; web-shell MyTasks; migration 0010"
       },
       "open-cake": {
         "level": 0,

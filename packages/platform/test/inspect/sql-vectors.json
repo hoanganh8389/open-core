@@ -1,0 +1,19 @@
+{
+  "$comment": "[2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I0-3 — vector che dữ liệu của Bàn soi (ADR-0006 §2.3): câu vào ⇒ câu đã chuẩn hoá; mọi chuỗi trong 'forbidden' không được còn ở đầu ra của bất kỳ ca nào.",
+  "forbidden": ["0912345678", "0987654321", "a@b.vn", "abc123", "secret-token", "it''s", "Nguyễn Văn A", "4111111111111111", "350"],
+  "cases": [
+    { "name": "chuỗi: số điện thoại, email", "in": "select * from contacts where phone = '0912345678' and email = 'a@b.vn'", "out": "select * from contacts where phone = ? and email = ?" },
+    { "name": "tham số $n giữ, số ⇒ ?", "in": "SELECT \"name\" FROM t WHERE id = $1 LIMIT 50", "out": "SELECT \"name\" FROM t WHERE id = $1 LIMIT ?" },
+    { "name": "danh sách IN gộp", "in": "select 1 from t where id in ($1, $2, $3)", "out": "select ? from t where id in (…)" },
+    { "name": "VALUES nhiều dòng gộp", "in": "insert into t (a, b) values ($1, $2), ($3, $4), ($5, $6)", "out": "insert into t (a, b) values (…)" },
+    { "name": "chú thích và nháy kép đôi", "in": "select x -- token=abc123\nfrom t /* sdt 0987654321 */ where y = 'it''s'", "out": "select x from t where y = ?" },
+    { "name": "chuỗi $$", "in": "select $$secret-token$$ as k, $q$Nguyễn Văn A$q$ as n", "out": "select ? as k, ? as n" },
+    { "name": "định danh có số giữ nguyên, số âm / mũ", "in": "select col2, t1.x from tbl_2024 t1 where n > -3.5e2 and card = 4111111111111111", "out": "select col2, t1.x from tbl_2024 t1 where n > -? and card = ?" },
+    { "name": "định danh trong nháy kép giữ nguyên", "in": "select \"Ma 350\" from \"t\" where k = 350", "out": "select \"Ma 350\" from \"t\" where k = ?", "allow": ["350"] },
+    { "name": "khoảng trắng gộp", "in": "  select\n\t a ,  b\n from   t  ", "out": "select a , b from t" }
+  ],
+  "sameFingerprint": [
+    ["select 1 from t where id in ($1, $2)", "select 1 from t where id in ($1, $2, $3, $4, $5)"],
+    ["select * from t where code = 'A1'", "select * from t where code = 'B2'"]
+  ]
+}
