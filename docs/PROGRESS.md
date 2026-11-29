@@ -1,0 +1,147 @@
+# Tiến độ kỹ thuật Open-Core
+
+<!-- [2026-11-29 04:41 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — bảng tiến độ kỹ thuật theo lớp L1–L5 + sợi chỉ xuyên suốt, theo phase, theo lane; mọi dòng có bằng chứng (tệp / test / PR) hoặc ghi "chưa đo". Viết tay, cập nhật mỗi khi lane bàn giao; số máy sinh nằm ở hai scoreboard. -->
+
+> **Đo lúc:** 2026-11-29 04:41 PM · `main` @ `a1c5db5` · bản phát hành mới nhất **0.7.0**.
+> **Số máy sinh (nguồn sự thật cho điểm):** [Scoreboard ERP-12](scoreboard/SCOREBOARD.md) (đo 2026-11-28) · [Scoreboard DX](scoreboard/DX.md) (đo 2026-11-29).
+> **Ký hiệu:** ☑ có mã + test chạy thật trên `main` · ◐ có một phần · ☐ chưa có · ⛔ bị chặn. Tài liệu không tính là "có".
+> **Đọc kèm:** [ROADMAP](ROADMAP.md) (cột mốc) · [KERNEL](KERNEL.md) (phương án kỹ thuật) · [LANES](phases/LANES.md) (ai làm gì).
+
+## 1. Một cái nhìn
+
+| Thước đo | Giá trị | Nguồn |
+|---|---|---|
+| Bản phát hành | 0.7.0 (2026-11-29), năm gói | GitHub Release `v0.7.0` |
+| Test trên Postgres thật | 192 / 192 đạt, 0 bỏ qua | `pnpm test` trên `main` + #69, 2026-11-29 |
+| Mức đáp ứng ERP-12 của lõi | 55 % | Scoreboard ERP (đo 2026-11-28 — **cũ**, xem §5) |
+| Điểm DX của lõi (developer còn phải tự viết bao nhiêu) | 70 % | Scoreboard DX |
+| Module mẫu: dòng viết tay phần máy chủ | 177 ⇒ 78 | Scoreboard DX |
+| App đang chạy trên bản phát hành của lõi | 1 (open-cake @ 0.7.0) | `package.json` của app |
+| Ứng dụng nối nhau qua đường chung của lõi | 0 | PHASE-002 chưa xong |
+| CI trên GitHub | **không chạy** (tài khoản bị khoá thanh toán) — bằng chứng là kiểm tại máy | LANES §8 |
+
+## 2. Theo lớp
+
+### Sợi chỉ xuyên suốt — Định danh · API · Sự kiện · Hợp đồng · Chủ dữ liệu · Đồng bộ
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| Định danh bất biến `newId(kind)` (ULID) | ☑ | `contracts/src/master-data-core.ts`, `master-data.test.mjs` | T | vector PHP qua chuẩn |
+| Ánh xạ ID xuyên bản cài (`entity_links`) | ☑ | migration 0007, `master-data.test.mjs` | T | — |
+| Chủ dữ liệu theo trục (`data_authority`) | ◐ | migration 0007, chỉ chế độ `local` | T | chuyển chủ có epoch (S004-DB-4) |
+| Phong bì sự kiện + outbox cùng giao dịch | ☑ | `core/events.ts`, `documents-events.test.mjs` | T | phong bì 1.4 (S004-W5-1) |
+| Sổ nhận chống trùng (`event_inbox`) | ☐ | — | T | S004-W5-2 |
+| Feed + con trỏ + snapshot | ☐ | — | T | S004-W5-3, S004-DB-1…3; chuẩn `bizcity_sync@1` |
+| Đối soát có băm | ☐ | — | T | S004-W5-4 |
+| Gửi / nhận chứng từ xuyên app | ☐ | — | T | S002-4 |
+| Truy nguồn xuyên app (`core.trace.lookup`) | ☐ | — | T | S004-W4-4 |
+| Hợp đồng do bên giữ chuẩn phát, lõi phải qua bộ kiểm | ☑ | `standard-check` 0 chặn | R | — |
+
+### L1 — Open-Core Kernel
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| CSDL: Postgres + Kysely, RLS theo đơn vị | ☑ | `db/client.ts`, `nen-tang.test.mjs` | R | — |
+| Nhiều site, mỗi site một CSDL | ☑ | `db/site*.ts` | R | `/_sites/v1` vào `@bizcity/server` |
+| Migration theo nguồn, không tự đổi CSDL app | ☑ | `db/migrate.ts`, `migrate.test.mjs`, #67 | R | migration theo phiên bản module (S005-UC-2) |
+| Giao dịch + chống gửi trùng + bằng chứng chuỗi băm | ☑ | `core/actions.ts`, `core/audit.ts`, `actions-runtime.test.mjs` | R | — |
+| Danh tính, phiên, vé | ◐ | `core/auth.ts`, `session-state.test.mjs` | R | test SSO ở lõi |
+| Bí mật mã hoá theo đơn vị | ◐ | `core/secrets.ts` | R | test ở lõi |
+| Tệp / Storage | ◐ | scoreboard P9 mức 2 | R | Storage của open-cake lên lõi |
+| Việc nền + định kỳ | ◐ | scoreboard P10 mức 3 | T | `registerJob` chung |
+| Đệm có phạm vi (`defineCache`) | ◐ | `cache/cache.ts`, `cache.test.mjs` 11 / 11; 2 / 7 bộ đệm cũ đã dời | I | **chưa khớp đủ chuẩn `bizcity_cache@1`**: thiếu công tắc `CACHE=off`, trần hạn 5 phút, xoá sau commit, lớp adapter (S006-C1-3) |
+| Truy vết OpenTelemetry + danh sách thuộc tính được phép | ☑ | `core/tracing.ts` | R | span HTTP ở máy chủ lõi |
+| Nhân sạch nghiệp vụ kế toán | ◐ | `kiem-ranh-gioi --strict` đạt với danh sách chuyển tiếp; gói `@bizcity/accounting-contracts` | R | bỏ khu cách ly `ketoan-legacy` (0.8) |
+
+### L2 — Business Application Engine
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| `defineAction` ⇒ REST + MCP | ☑ | `core/actions.ts`, `authz-manifest.test.mjs` | R | máy chủ lõi gắn sẵn |
+| Quyền + phạm vi + vai của đơn vị | ☑ | `core/authz/*`, `roles.test.mjs`, `role-cache-site.test.mjs` | R | màn × thao tác lên lõi |
+| `defineEntity` (sáu lớp thực thể) | ☑ | `entity/entity.ts`, `entity.test.mjs` | T | trường `ref`, `decimal`, `qty`, `datetime`, `file` |
+| `extendEntity` + giá trị trường mở rộng | ☑ | migration 0008, `entity-extend.test.mjs`, `entity-values.test.mjs` | T | open-cake dời `entity_meta` |
+| Workflow YAML + nút chuyển trạng thái | ☑ | `core/workflow.ts`, `workflow.test.mjs` | T | — |
+| Cổng giữa các miền (`definePort`, `MASTERDATA`) | ☑ | `core/ports.ts`, `ports.test.mjs`, `masterdata-port.test.mjs` | R | `resolveItem` / `resolveEntity` |
+| Module: manifest, phụ thuộc | ◐ | `packages/module-sdk` (#50) | R | hook vòng đời + màn Phân hệ (S005-ML-2) |
+| Cài đặt theo bậc | ◐ | `core/settings.ts`, migration 0006 | T | `defineSetting` + màn sinh từ registry (S005-F6) |
+
+### L3 — Business Continuity Framework
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| Trục chứng từ: đầu phiếu, đánh số, phiên bản, liên kết | ☑ | `core/document-spine.ts`, `document-spine.test.mjs` | T | S004-CT-1…5 (UNIQUE số, liên kết `pending`) |
+| Tìm + xuất chứng từ | ☑ | `core/document-search.ts`, `document-search.test.mjs` | T | — |
+| Hoạt động / ghi chú / @nhắc / việc có hạn | ☑ | migration 0009, 0010; #52, #54 | T | quy tắc thông báo + kênh (F7-3) |
+| Danh mục chung tuỳ chọn (`@bizcity/catalog`) | ◐ | PR #63 đang mở (đơn vị, kho, đối tác) | T | hàng, ĐVT, nhóm; chế độ bản chiếu (CC-4) |
+| Đồng bộ nhiều app | ☐ | xem "Sợi chỉ" | T | PHASE-002 |
+
+### L4 — Application Framework
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| Danh sách / lọc / con trỏ / xuất (`bizcity_list@1`) | ☑ | `core/list*.ts`, `list-action.test.mjs` | T | XLSX, xuất nền > 10 000 dòng |
+| Màn sinh từ khai báo: List · Form · Detail | ☑ | `entity/screen.ts`, `packages/web-shell` (#47) | T | `ui-kit`, `action-client`, ảnh so mockup |
+| Màn chứng từ | ☑ | `entity/document-screen.ts` (#51) | T | — |
+| Nhập có chạy thử từng dòng | ◐ | `defineEntity` có `import`; module mẫu chạy | T | ghép cột trên giao diện, chạy nền |
+| Tìm đa thực thể, saved views | ☐ | — | T | S005-F8 |
+| Báo cáo, dashboard | ☐ | — | T | S005-F9 |
+
+### L5 — Developer & AI Experience
+
+| Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
+|---|---|---|---|---|
+| Bộ test chạy trên Postgres thật | ☑ | 192 ca; CSDL thử tách theo worktree (#69) | chung | CI GitHub đang tắt |
+| Ma trận tương thích với app thật | ☑ | `tools/ma-tran-app.mjs` | R | `release-report.json` |
+| Diễn tập nâng cấp trên bản sao CSDL | ☑ | `tools/dien-tap/*` | R | — |
+| Scoreboard ERP + DX, có bánh cóc | ☑ | `tools/scoreboard*.mjs` | R, T | đo lại ERP (§5) |
+| Bàn soi: SQL theo nơi gọi, lỗi, quyền, đệm | ◐ | `inspect/*`, 4 tệp test; REST + MCP | I | giao diện (cần mockup), gói truy vết, chế độ cho bản chạy thật |
+| CLI + scaffold | ☐ | — | R | S005-ML-3 |
+| `@bizcity/server` (một lệnh là chạy) | ☐ | — | R | S004-W3-1 |
+| `@bizcity/testing` | ☐ | — | R | S005-ML-4 |
+| Luật cho AI agent | ◐ | `AGENTS.md`, R-CORE-10 | R | ánh xạ FND-01…14, `core-capabilities.json` |
+
+## 3. Theo phase
+
+Đếm dòng trạng thái trong checklist từng phase, 2026-11-29 04:41 PM.
+
+| Phase | Mục tiêu | ☑ | ◐ | ☐ | ⛔ |
+|---|---|---|---|---|---|
+| [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md) | open-ketoan chạy trên open-core | 5 | 0 | 3 | 1 |
+| [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) | dòng dữ liệu xuyên app | 2 | 0 | 5 | 0 |
+| [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md) | khung quản trị chung | 0 | 8 | 11 | 1 |
+| [004](phases/PHASE-004-CORE-DOC-LAP/README.md) | lõi độc lập, ranh giới sạch | 21 | 7 | 21 | 1 |
+| [005](phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/README.md) | khung ứng dụng khai báo | 4 | 13 | 20 | 1 |
+| [006](phases/PHASE-006-BAN-SOI/README.md) | Bàn soi + lớp cache chung | 15 | 1 | 9 | 5 |
+
+Một số checklist ghi trạng thái chậm hơn mã (vd PHASE-005 có nhiều việc đã merge còn để ◐). Chủ từng phase cập nhật; bảng này chỉ đếm, không sửa hộ.
+
+## 4. Theo lane
+
+| Lane | Phạm vi | Vừa xong (2026-11-29) | Đang / kế tiếp |
+|---|---|---|---|
+| **R** — ranh giới + phát hành | PHASE-004 W1–W3, PHASE-001, Module Lifecycle, phát hành | 0.7.0; `@bizcity/accounting-contracts`; `@bizcity/module-sdk`; migration mặc định của app | S005-ML-2; open-cake và open-ketoan lên 0.7.0; bỏ khu cách ly (0.8) |
+| **T** — ba trụ cột + khung khai báo | PHASE-002, PHASE-004 W4–W5, PHASE-005 F0–F9, Common Catalog | web-shell, màn chứng từ, hoạt động, việc có hạn | Common Catalog (#63); thông báo F7-3; sau đó đồng bộ |
+| **I** — Bàn soi + cache | PHASE-006 | bộ thu + SQL theo nơi gọi, `core.inspect.*`, `defineCache`, hai bộ đệm bảo mật đã dời, sửa lỗi đệm vai trò giữa hai site, CSDL thử tách theo worktree | khớp chuẩn `bizcity_cache@1` (S006-C1-3); mockup thanh Bàn soi; gói truy vết |
+
+## 5. Chỗ số đo đang lệch — cần đo lại
+
+Scoreboard ERP đo ngày 2026-11-28, trước nhiều thay đổi đã merge. Ba dòng thấy rõ là thấp hơn hiện trạng:
+
+| Dòng scoreboard | Ghi | Hiện trạng `main` |
+|---|---|---|
+| P7 Nhập chung | mức 0 | `defineEntity` có nhập chạy thử từng dòng, module mẫu chạy |
+| P11 Đệm | mức 1 | `defineCache` có mã + test |
+| P15 Menu · màn · khung app | mức 1 | `@bizcity/web-shell` đã phát hành trong 0.7.0 |
+
+Scoreboard do lane R sinh từ `scoreboard.json`; yêu cầu đo lại ghi ở LANES §9.4. Bảng §2 ở trên không thay scoreboard — nó chỉ ra bằng chứng để người đo kiểm.
+
+## 6. Rủi ro kỹ thuật đang mở
+
+| Rủi ro | Vì sao đáng lo | Ai giữ |
+|---|---|---|
+| Tiền và số lượng dùng số thực JS trong `defineEntity` | sai số làm lệch chứng từ / sổ | T (Q-FND-2: `decimal` / `qty` trước `field.ref`) |
+| Sợi chỉ xuyên app chưa chạy thật | điểm khác biệt chính của Open-Core mới chứng minh được trong một app | T (PHASE-002) |
+| `defineCache` chưa khớp đủ chuẩn đệm | thiếu `CACHE=off`, xoá sau commit | I (S006-C1-3), R duyệt móc `afterCommit` |
+| CI GitHub tắt | "đạt" đang dựa vào kiểm tại máy từng lane | chủ dự án |
+| open-ketoan chưa lên bản phát hành của lõi | app lớn nhất chưa chứng minh đường nâng cấp | R (PHASE-001) |
