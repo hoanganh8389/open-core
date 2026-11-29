@@ -89,8 +89,10 @@ export function resolveCatalogParts(wanted: readonly string[]): CatalogPart[] {
 }
 
 /** Nguồn migration cho các module con đã chọn — app nối vào `runMigrations({ sources: [lõi, …catalog, app] })`. */
-export const catalogMigrationSources = (wanted: readonly string[]): MigrationSource[] =>
-  resolveCatalogParts(wanted).map((p) => ({ name: `catalog-${p.part}`, dir: p.migrations }));
+// [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — nguồn nền catalog-core (lịch sử mã của trục khoá bằng mã) luôn đứng đầu, đi kèm mọi lựa chọn
+const sourcesOf = (chosen: readonly CatalogPart[]): MigrationSource[] =>
+  [{ name: 'catalog-core', dir: partMigrations('core') }, ...chosen.map((p) => ({ name: `catalog-${p.part}`, dir: p.migrations }))];
+export const catalogMigrationSources = (wanted: readonly string[]): MigrationSource[] => sourcesOf(resolveCatalogParts(wanted));
 
 let instance: string | undefined;
 let enabledParts = new Set<string>();
@@ -117,7 +119,7 @@ export function catalogModule(opts: { instance: string; parts: readonly string[]
     actions, entities: chosen.flatMap((p) => [...p.entities]), screens: chosen.flatMap((p) => [...p.screens]),
     permissions: [CATALOG_READ, CATALOG_WRITE], requires: { core: `~${CORE_VERSION}` },
   });
-  return { module, sources: chosen.map((p) => ({ name: `catalog-${p.part}`, dir: p.migrations })), parts: chosen.map((p) => p.part) };
+  return { module, sources: sourcesOf(chosen), parts: chosen.map((p) => p.part) };
 }
 
 // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con khác hỏi trước khi đọc bảng của một module con (bảng chỉ có khi instance chọn)

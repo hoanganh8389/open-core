@@ -30,7 +30,7 @@ const loi = async (p) => { try { await p; return null; } catch (e) { return e; }
 const data = async (def, input, auth = chu()) => (await goi(def, input, auth)).data;
 
 test('nguồn migration theo phụ thuộc: category → item → uom', () => {
-  assert.deepEqual(C.catalogMigrationSources(['uom', 'item', 'category']).map((s) => s.name), ['catalog-category', 'catalog-item', 'catalog-uom']);
+  assert.deepEqual(C.catalogMigrationSources(['uom', 'item', 'category']).map((s) => s.name), ['catalog-core', 'catalog-category', 'catalog-item', 'catalog-uom']);
 });
 
 test('mặt hàng: ULID, phân loại / thương hiệu đúng loại, biến thể một tầng, trạng thái một chiều; MD-5 chặn lưu trữ phân loại đang dùng', { skip }, async () => {
