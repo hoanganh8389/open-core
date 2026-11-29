@@ -30,10 +30,13 @@ export interface ExtraAuthz {
 
 // [2026-11-09 02:30 PM kiennt] PHASE-028 — S028-16: đệm theo tenants.authz_version — truyền version thì đệm còn đúng khi CÙNG version (không theo thời gian); đổi vai trò / luật / lần gán ở bản API nào cũng làm đệm mọi bản cũ ngay (trigger 0075)
 // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
-// Hai vùng tên: có authz_version ⇒ hợp lệ khi cùng version VÀ cùng ngày (version = "<authz>@<ngày>", không hạn giờ); không có ⇒ hạn CACHE_MS.
+// Hai vùng tên: có authz_version ⇒ hợp lệ khi cùng version VÀ cùng ngày (version = "<authz>@<ngày>") và chưa quá 5 phút; không có ⇒ hạn CACHE_MS.
 // Đường không version không dùng lại mục của đường có version (tối đa thêm một lần đọc, không bao giờ cũ hơn).
-const byVersion = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles', scope: 'site', max: 10_000 });
-const byTime = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles-ttl', scope: 'site', ttlMs: CACHE_MS, max: 10_000 });
+// [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — khớp bizcity_cache@1: khai invalidatedBy; vùng theo version nay cũng hết hạn sau 5 phút (R-CACHE-3) — chỉ đọc lại sớm hơn, không bao giờ cũ hơn
+const byVersion = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles', scope: 'site', max: 10_000,
+  invalidatedBy: ['tenants.authz_version tăng (trigger 0075: đổi vai trò / luật / lần gán)', 'sang ngày mới (hiệu lực theo ngày)', 'forgetRoles / forgetAllRoles', 'hết hạn 5 phút'] });
+const byTime = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles-ttl', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
+  invalidatedBy: ['hết hạn 15 giây', 'forgetRoles / forgetAllRoles'] });
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 

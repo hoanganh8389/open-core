@@ -7,7 +7,7 @@
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **70 %** | origin/main @ 4dde504 |
+| open-core | **72 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -44,7 +44,7 @@
 | TP-14 | chuỗi chứng từ | D2 | D0 | D1 |
 | TP-15 | quyền đọc / ghi + ẩn nút | D3 | D1 | D1 |
 | TP-16 | phạm vi vai (chi nhánh / kho) | D2 | D0 | D1 |
-| TP-17 | che dữ liệu nhạy cảm | D1 | D0 | D0 |
+| TP-17 | che dữ liệu nhạy cảm | D2 | D0 | D0 |
 | TP-18 | menu + số đếm + route URL | D1 | D0 | D1 |
 | TP-19 | REST + MCP cho action | D2 | D1 | D2 |
 | TP-20 | idempotency + audit cho ghi | D3 | D3 | D2 |
@@ -54,7 +54,7 @@
 | TP-24 | bốn trạng thái + lỗi có cách sửa | D3 | D2 | D1 |
 | TP-25 | màn Cài đặt + nguồn giá trị + lịch sử | D1 | D0 | D1 |
 | TP-26 | trường phụ thuộc tổ chức | D2 | D0 | D0 |
-| TP-27 | thông báo theo sự kiện + kênh | D1 | D0 | D1 |
+| TP-27 | thông báo theo sự kiện + kênh | D2 | D0 | D1 |
 | TP-28 | việc (task) có hạn | D3 | D0 | D0 |
 | TP-29 | tìm đa thực thể + saved views | D1 | D0 | D0 |
 | TP-30 | báo cáo (tham số, nhóm, drill-down, PDF / Excel) | D0 | D0 | D1 |
@@ -142,7 +142,7 @@
 - **open-ketoan** (D1): authz scope kinds (core/authz/types.ts:40); chỉ một chỗ dùng (bao-cao-kho.ts)
 
 ### TP-17 che dữ liệu nhạy cảm
-- **open-core** (D1): maskValue theo quyền cột ở list (core/list.ts); không có ở API chi tiết
+- **open-core** (D2): FieldDef.sensitive (true ⇒ quyền ghi của thực thể, hoặc tên quyền xem) trong entity/entity.ts: che ở list / export (cột có permission), get, kết quả create / update; nhật ký sửa chỉ ghi "đã đổi"; không ghi / nhập được trường mình không thấy; metadata sensitive
 - **open-cake** (D0): Contacts.tsx:60 hiện SĐT nguyên; chỉ flex pii
 - **open-ketoan** (D0): không có che trường
 
@@ -192,7 +192,7 @@
 - **open-ketoan** (D0): bảng riêng theo tính năng (stock_levels, bảng giá theo chi nhánh)
 
 ### TP-27 thông báo theo sự kiện + kênh
-- **open-core** (D1): core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)
+- **open-core** (D2): packages/platform/src/core/notify-rules.ts — defineNotificationRule({ on, to: người | quyền | hàm, title, link, channels }) ⇒ một subscriber outbox mỗi kênh; in_app chống trùng; email / zalo / webhook qua sổ bộ gửi (chưa cấu hình ⇒ skipped, người tắt ⇒ skipped, khoá chống trùng); chuông core.notify.mine / read + tuỳ chọn; web-shell NotificationBell; migration 0011. Bộ gửi email / Zalo thật do app cấp
 - **open-cake** (D0): chuông chưa có xử lý (Shell.tsx:84)
 - **open-ketoan** (D1): ctx.notify.send in_app; không có quy tắc / kênh
 

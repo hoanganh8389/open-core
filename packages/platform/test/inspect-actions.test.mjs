@@ -31,12 +31,13 @@ const devA = () => nguoi(t1, 9, 'devtools:read');
 const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-soi2-0001' });
 
 test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
-  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace']);
+  // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — thêm core.inspect.caches
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links', 'core.inspect.pack']);
   for (const a of INSPECTOR_ACTIONS) {
     assert.equal(a.permission, 'devtools:read');
     assert.equal(a.effect, 'read');
     assert.equal(a.expose.mcp, true);
-    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/traces/);
+    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/(traces|caches)/);
   }
 });
 
@@ -86,4 +87,93 @@ test('Bàn soi tắt: danh sách báo enabled=false, chi tiết báo NOT_READY',
 
 test('traceId sai khuôn ⇒ lỗi kiểm dữ liệu, không đọc gì', { skip }, async () => {
   await assert.rejects(goi(inspectTraceAction, { traceId: 'abc' }, devA()));
+});
+
+// [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 — core.inspect.links: từ trace ⇒ sự kiện đã đẩy + bằng chứng, cô lập đơn vị, không trả nội dung
+const { inspectLinksAction } = await import('../dist/inspect/actions.js');
+const GHI = defineAction({
+  id: 'thu.soi4.ghi', title: 'Soi: ghi + sự kiện', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
+  async handler(ctx) { await ctx.events.emit('thu.soi4.da-ghi', { bi_mat: '0909123456' }, { subject: 'thu.soi4:1' }); return { ok: true }; },
+});
+
+test('core.inspect.links: trace của action ghi ⇒ thấy sự kiện + bằng chứng, không lộ nội dung; đơn vị khác không thấy', { skip }, async () => {
+  await runAction(GHI, {}, { auth: nguoi(t1, 1, 'documents:write'), requestId: 'r-soi4-0001', idempotencyKey: 'khoa-soi4-001' });
+  const tr = (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => x.rootName?.includes?.('thu.soi4.ghi') || JSON.stringify(x).includes('thu.soi4.ghi'));
+  assert.ok(tr, 'thấy trace của action ghi');
+  const r = (await goi(inspectLinksAction, { traceId: tr.traceId }, devA())).data;
+  assert.equal(r.events.length, 1);
+  assert.equal(r.events[0].type, 'thu.soi4.da-ghi');
+  assert.ok(r.audit.some((a) => a.action === 'thu.soi4.ghi' && a.ok === true));
+  assert.ok(!JSON.stringify(r).includes('0909123456'), 'không trả nội dung sự kiện');
+  const khac = (await goi(inspectLinksAction, { traceId: tr.traceId }, nguoi(t2, 9, 'devtools:read'))).data;
+  assert.deepEqual([khac.events.length, khac.audit.length], [0, 0]);
+});
+
+test('core.inspect.links: Bàn soi tắt ⇒ NOT_READY; traceId sai khuôn ⇒ lỗi', { skip }, async () => {
+  await assert.rejects(goi(inspectLinksAction, { traceId: 'abc' }, devA()));
+  ins.disableInspector();
+  await assert.rejects(goi(inspectLinksAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
+});
+
+// [2026-11-29 08:07 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — core.inspect.pack chạy thật: TP-1 không dữ liệu khách, TP-5 chỉ đơn vị mình + một dòng bằng chứng, TP-6 tắt ⇒ NOT_READY
+const { inspectPackAction } = await import('../dist/inspect/actions.js');
+
+test('core.inspect.pack: gói đúng schema, có sự kiện, không lộ số điện thoại; ghi bằng chứng; đơn vị khác không xuất được', { skip }, async () => {
+  await runAction(GHI, {}, { auth: nguoi(t1, 1, 'documents:write'), requestId: 'r-soi5-0001', idempotencyKey: 'khoa-soi5-001' });
+  const tr = (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => JSON.stringify(x).includes('thu.soi4.ghi'));
+  assert.ok(tr, 'thấy trace của action ghi');
+  const p = (await goi(inspectPackAction, { traceId: tr.traceId }, devA())).data;
+  assert.equal(p.schema, 'bizcity_trace_pack@1');
+  assert.equal(p.traceId, tr.traceId);
+  assert.ok(p.core.lastMigration, 'có migration cuối');
+  assert.ok(p.events.some((e) => e.type === 'thu.soi4.da-ghi'));
+  assert.ok(!JSON.stringify(p).includes('0909123456'), 'TP-1: không có nội dung sự kiện');
+  const ev = await sql`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'core.inspect.pack' AND object_id = ${tr.traceId} AND tenant_id = ${t1}::bigint`.execute(db);
+  assert.equal(ev.rows[0].n, 1, 'TP-5: một dòng bằng chứng');
+  await assert.rejects(goi(inspectPackAction, { traceId: tr.traceId }, nguoi(t2, 9, 'devtools:read')), (e) => e.code === 'NOT_FOUND');
+  await assert.rejects(goi(inspectPackAction, { traceId: tr.traceId }, nguoi(t1, 2, 'documents:read')), (e) => e.code === 'FORBIDDEN');
+});
+
+test('core.inspect.pack: Bàn soi tắt ⇒ NOT_READY (TP-6)', { skip }, async () => {
+  ins.disableInspector();
+  await assert.rejects(goi(inspectPackAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
+});
+
+// [2026-11-29 08:37 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 — khối action / quyền trên cây span: qua cửa quyền, bị từ chối, gửi trùng, bước + SQL thuộc đúng action
+const BUOC = defineAction({
+  id: 'thu.soi6.buoc', title: 'Soi: có bước', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
+  async handler(ctx) {
+    await ctx.trace.step('doc-truoc', async () => { await sql`SELECT 1`.execute(ctx.data.tx); await sql`SELECT 2`.execute(ctx.data.tx); });
+    return { ok: true };
+  },
+});
+const traceCo = async (id) => (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => JSON.stringify(x).includes(id));
+
+test('khối action: qua cửa quyền, gửi trùng new → replayed, bước và SQL tính vào đúng action', { skip }, async () => {
+  const ghi = nguoi(t1, 1, 'documents:write');
+  await runAction(BUOC, {}, { auth: ghi, requestId: 'r-soi6-0001', idempotencyKey: 'khoa-soi6-001' });
+  const t = await traceCo('thu.soi6.buoc');
+  const a = (await goi(inspectTraceAction, { traceId: t.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(a.authz, 'allowed');
+  assert.equal(a.effect, 'write');
+  assert.equal(a.outcome, 'ok');
+  assert.equal(a.idempotency, 'new');
+  assert.deepEqual(a.steps, ['doc-truoc']);
+  assert.ok(a.sql.count >= 2, 'hai câu trong bước tính vào action');
+  ins.clearInspector();
+  await runAction(BUOC, {}, { auth: ghi, requestId: 'r-soi6-0002', idempotencyKey: 'khoa-soi6-001' });
+  const t2 = await traceCo('thu.soi6.buoc');
+  const b = (await goi(inspectTraceAction, { traceId: t2.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(b.idempotency, 'replayed', 'gửi lặp cùng khoá ⇒ trả lại kết quả cũ');
+});
+
+test('khối action: thiếu quyền ⇒ authz denied, mã FORBIDDEN, không đếm SQL nghiệp vụ', { skip }, async () => {
+  await assert.rejects(runAction(BUOC, {}, { auth: nguoi(t1, 2, 'documents:read'), requestId: 'r-soi6-0003', idempotencyKey: 'khoa-soi6-002' }));
+  const t = await traceCo('thu.soi6.buoc');
+  const a = (await goi(inspectTraceAction, { traceId: t.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(a.authz, 'denied');
+  assert.equal(a.code, 'FORBIDDEN');
+  assert.deepEqual(a.steps, []);
 });

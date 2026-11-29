@@ -9,12 +9,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { base, csdlMoi, themDonVi, skip } from './_csdl.mjs';
+import { base, csdlMoi, themDonVi, skip, tenCsdl, HAU_TO } from './_csdl.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PG_PKG = path.join(here, '../package.json').split(path.sep).join('/');
-const NGUON = 'oc_t_dt_nguon';
-const url = await csdlMoi(NGUON);
+// [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL thử có hậu tố theo worktree: nhiều lane dùng chung một máy Postgres thử; tên cố định ⇒ DROP DATABASE … WITH (FORCE) của lane này cắt kết nối test của lane kia (tệp hỏng lúc nạp, chập chờn)
+const NGUON = tenCsdl('oc_t_dt_nguon');
+const url = await csdlMoi('oc_t_dt_nguon');
 const { dienTap } = await import(new URL('../../../tools/dien-tap/dien-tap.mjs', import.meta.url).href);
 const { doApi, soApi } = await import(new URL('../../../tools/dien-tap/do-api.mjs', import.meta.url).href);
 
@@ -29,7 +30,7 @@ try { await c.query(${JSON.stringify(sqlText)}); } finally { await c.end(); }
 console.log('migrate xong');\n`);
   return `"${process.execPath}" "${f}"`;
 }
-const chay = (nhan, lenhMigrate) => dienTap({ server: base, nguon: NGUON, nhan, lenhMigrate, hoSo: 'core', out: path.join(dir, nhan) });
+const chay = (nhan, lenhMigrate) => dienTap({ server: base, nguon: NGUON, nhan: HAU_TO ? `${nhan}_${HAU_TO}` : nhan, lenhMigrate, hoSo: 'core', out: path.join(dir, nhan) });
 const buoc = (bb) => Object.fromEntries(bb.buoc.map((b) => [b.ma, b.dat]));
 
 test('migration lặp lại được: nâng cấp · chạy lại (giống hệt) · quay lui (giống hệt trước) · nâng cấp lại (tái lập) ⇒ ĐẠT; nguồn không đổi', { skip }, async () => {

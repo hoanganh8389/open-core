@@ -1,4 +1,6 @@
-# Kiến trúc open-core
+# Kiến trúc Open Silk
+
+<!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
 
 <!-- [2026-11-28 06:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-003 S003-13 — kiến trúc open-core một trang (chủ: "readme, kiến trúc và ui ux mockup trong cài đặt hệ thống để theo dõi"). -->
 
@@ -12,14 +14,14 @@ open-hub canon (luật cấp hệ)
    │
 open-platform = bizcity-platform        chuẩn BIZCITY-* · schema · bộ kiểm (standard-check, spine-check, list-check)
    │ quy định                                   ▲ phải qua
-open-core (repo này) = HẠ TẦNG                  │
+Open Silk (repo này) = HẠ TẦNG                  │
    @bizcity/platform   kernel: người dùng · vai · cài đặt · meta · chứng từ · tệp · việc nền · đệm · bí mật · sự kiện · bằng chứng · migration · nhiều site
    @bizcity/contracts  JSON chuẩn: phong bì, lỗi, spine (*Ref, QtyLine, DocLink), danh sách (ListQuery, ListPage)
    @bizcity/server     (S003) Fastify: site theo Host, ctx, defineAction / defineListAction ⇒ REST + MCP, /api/v1/setup/*, /_sites/v1
    @bizcity/web-shell  (S003) khung app + ListScreen · DetailScreen + Hoạt động · FormSheet · ImportScreen · SetupScreen · PlatformStatus
    @bizcity/ui-kit     (S003) token một nguồn (bizcity_ux@1) + thành phần
    │ ^MAJOR.MINOR (Release tgz)
-app = open-core + module:  open-cake (+crm) · open-ketoan (+ketoan) · POS · HRM · MRP · open-kiot (bản TS sau này)
+app = Open Silk + module:  open-cake (+crm) · open-ketoan (+ketoan) · POS · HRM · MRP · open-kiot (bản TS sau này)
    │ /_sites/v1
 open-setup: registry Workspace × app = instance, ghi core_version
 ```
@@ -73,6 +75,8 @@ trình duyệt ── web-shell (ListScreen / FormSheet) ── action-client �
 | `node tools/dong-goi.mjs <x.y.z>` | đóng tgz mọi gói cùng số ⇒ GitHub Release |
 
 ## 6. Nền tảng — tuyên ngôn và nguyên tắc
+
+<!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> Phương án kỹ thuật của nhân (năm lớp theo sơ đồ mới, mười nguyên tắc, bề mặt của nhân, mục lục hợp đồng, chính sách ổn định): **[KERNEL.md](KERNEL.md)**. Lộ trình: [ROADMAP.md](ROADMAP.md). Tiến độ: [PROGRESS.md](PROGRESS.md). Hệ sinh thái: [ECOSYSTEM.md](ECOSYSTEM.md).
 
 <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION — ARCHITECTURE dẫn về tuyên ngôn, không chép lại -->
 

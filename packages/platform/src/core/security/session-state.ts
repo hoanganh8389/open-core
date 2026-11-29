@@ -14,21 +14,25 @@
  */
 import { sql } from 'kysely';
 import { db, type Db } from '../../db/client.js';
-import { siteScopedKey } from '../../db/site.js';
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 — đệm trạng thái phiên dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; hạn 15 s; người dùng không tồn tại vẫn không lưu đệm
+import { defineCache } from '../../cache/cache.js';
 
 const CACHE_MS = 15_000;
-const cache = new Map<string, { version: number; active: boolean; at: number }>();
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 — đệm trạng thái phiên dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; hạn 15 s; người dùng không tồn tại vẫn không lưu đệm
+// [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — khớp bizcity_cache@1: khai invalidatedBy
+const sessions = defineCache<{ version: number; active: boolean } | null>({ name: 'core.auth.session-state', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
+  invalidatedBy: ['hết hạn 15 giây', 'bumpSession (đổi / đặt lại mật khẩu, đăng xuất máy khác)', 'forgetSession (khoá / mở khoá tài khoản)'] });
 
 /** Vé còn dùng được: tài khoản còn hoạt động và số phiên bản phiên trong vé đúng bằng số hiện tại. */
 export async function sessionStillValid(userId: string, sv: number): Promise<boolean> {
-  const key = siteScopedKey(userId);
-  const hit = cache.get(key);
-  let state = hit && Date.now() - hit.at < CACHE_MS ? hit : null;
-  if (!state) {
+  // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 — đệm trạng thái phiên dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; hạn 15 s; người dùng không tồn tại vẫn không lưu đệm
+  const state = await sessions.get(userId, {}, async () => {
     const row = await db.selectFrom('users').select(['session_version', 'is_active']).where('id', '=', userId).executeTakeFirst();
-    if (!row) return false;
-    state = { version: Number(row.session_version), active: row.is_active, at: Date.now() };
-    cache.set(key, state);
+    return row ? { version: Number(row.session_version), active: row.is_active } : null;
+  });
+  if (!state) {
+    sessions.forget(userId); // như cũ: không đệm người dùng không tồn tại
+    return false;
   }
   return state.active && state.version === sv;
 }
@@ -48,11 +52,11 @@ export async function checkSession(userId: string, sv: number, conn: Db = db): P
 /** Thu hồi mọi vé đang có của người dùng (tăng số phiên bản phiên); trả số mới để cấp vé mới cho máy đang thao tác (nếu cần). */
 export async function bumpSession(trx: Db, userId: string): Promise<number> {
   const row = await trx.updateTable('users').set({ session_version: sql`session_version + 1` }).where('id', '=', userId).returning('session_version').executeTakeFirstOrThrow();
-  cache.delete(siteScopedKey(userId));
+  sessions.forget(userId);
   return Number(row.session_version);
 }
 
 /** Bỏ nhớ đệm của người dùng (vd vừa khoá / mở khoá tài khoản). */
 export function forgetSession(userId: string): void {
-  cache.delete(siteScopedKey(userId));
+  sessions.forget(userId);
 }

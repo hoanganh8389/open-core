@@ -7,6 +7,151 @@
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).
 - 2026-11-29 — <!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] S004-W1-11 --> PHASE-004 · 10 §8: 53 tệp mã / cấu hình + 21 tài liệu quy trình của open-ketoan trỏ thẳng nền riêng (việc của open-ketoan khi xoá nền riêng).
 
+### Thêm (S005-ML-2 — chạy vòng đời module)
+- 2026-11-29 — <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — vòng đời --> `core/module-lifecycle.ts`: **`registerModules`**, **`installModules`** (thứ tự theo phụ thuộc; migration riêng qua `runModuleMigrations` có sẵn — schema `mod_<khoá>`, vai trò `mod_<khoá>_owner` / `_rw`, bảng thiếu `tenant_id` / RLS / FORCE / chính sách ⇒ quay lui, sổ `<khoá>/<tệp>` <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) -->; `module_registry` + `history` chỉ thêm; `onInstall` lần đầu, `onUpgrade { from, to }` khi đổi bản, cài lại cùng bản không gọi lại; **không ghi băm giả** — bắt buộc `dir` hoặc `hashOf`), **`setModuleEnabled`** (bật cần module phụ thuộc đang bật; tắt bị chặn khi module đang bật khác cần — nêu tên; `onEnable` / `onDisable`), **`moduleHealth`** (giới hạn thời gian), action **`core.module.list`** (`GET /api/v1/modules`, `conformance:read`) / **`core.module.enable` / `disable`** (`settings:write`, có lý do). `core/module-plan.ts`: semver + `planModules` + `dependentsOf` dời từ module-sdk xuống lõi (module-sdk xuất lại). 6 ca trên Postgres.
+
+### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:05 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
+  - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
+  - **Sửa:** trả đúng đường dẫn; chạy bộ kiểm liên kết tương đối trên mọi `.md`: không còn link chết do lần đổi tên. Còn 3 link chết có từ trước trong README của gói (`packages/contracts`, `packages/platform`), chưa sửa ở đây.
+  - **Phòng lại:** đổi chữ hàng loạt không đụng đường dẫn; chạy bộ kiểm liên kết trước khi đẩy.
+
+### Tài liệu (BRAND — token màu thương hiệu; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
+  - Thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào bản chép token `bizcity_ux@1` (`docs/ui/mockup-src/tokens.css`); giữ `--primary` xanh. Luật dùng ở BRAND §2.
+  - Token gốc ở ui-kit của open-cake: chưa thêm (repo khác), ghi yêu cầu ở LANES.
+
+### Tài liệu (BRAND — tên sản phẩm Open Silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
+  - **Tên sản phẩm:** Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Chuẩn tên gọi và câu chuyện ở [docs/BRAND.md](docs/BRAND.md).
+  - **Đổi:** README (tiêu đề, mục "Vì sao tên là Open Silk"), AGENTS, ARCHITECTURE, ECOSYSTEM, FOUNDATION, KERNEL, PROGRESS, ROADMAP, mục lục phase; mô tả `package.json` của các gói; `name` hiển thị trong `bizcity.app.json`.
+  - **Giữ, có chủ ý:** tên repo `open-core`, tên gói `@bizcity/*`, khoá `open-core` trong bảng điểm và công cụ, `id` trong `bizcity.app.json`, dấu thời gian trong chú thích, nhật ký và tài liệu phase đã ghi. BizCity là tên công ty.
+  - **Logo** <!-- [2026-11-29 08:27 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt logo opensilk (chữ đen, chấm đỏ trên chữ i, sợi chỉ đỏ đi qua chữ o); màu đo từ ảnh gốc -->: `docs/brand/opensilk-logo.png` (chủ duyệt), hiện ở đầu README. Màu đo từ ảnh: đỏ sợi chỉ `#E6040E`, mực `#13171A`, nền trắng; luật dùng ở BRAND §2.
+  - **Chưa làm (chủ quyết):** nhãn hiệu Open Silk trong `TRADEMARK.md`, logo SVG + nền tối, màu vào token `bizcity_ux@1`, đổi tên repo / gói, mockup + ảnh chụp.
+
+### Thêm (S005-F4-2 — che trường nhạy cảm của phần mở rộng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) -->
+  - Trường mở rộng (`extendEntity` / `registerField`, `storage: 'meta' | 'extension'`) nhận `sensitive` như trường của chủ. `true` ⇒ quyền ghi của phần mở rộng (`permissions.write` truyền cho `extensionActions`); hoặc nêu tên quyền xem. Quyền chưa đăng ký bị chặn lúc nạp.
+  - `<app>.<thực-thể>-ext.get` che giá trị cho người thiếu quyền (giữ `source`); `.set` ghi trường mình không thấy ⇒ `FORBIDDEN`. Metadata phần mở rộng đánh dấu `sensitive`.
+  - **Chứng từ:** đầu phiếu ở lõi chỉ có cột cố định (số, ngày, tiêu đề, mã đối tác, trạng thái, tổng tiền), không có trường tự do ⇒ không có chỗ gắn `sensitive` ở lõi. Trường nhạy cảm của dòng chứng từ nằm ở bảng của app, app che bằng `sensitive` khi khai thực thể của mình.
+  - **Kiểm:** `entity-ext-sensitive.test.mjs` 2 / 2; gỡ che ở `.get` ⇒ test hỏng.
+
+### Thêm (S005-F4-1 — che trường nhạy cảm; lane T)
+- 2026-11-29 — <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
+  - **`field.<kiểu>(…, { sensitive })`:** `true` ⇒ chỉ người có quyền GHI của thực thể thấy nguyên giá trị; hoặc nêu tên quyền xem (vd `'reports:read'`). Khai sai (thực thể chỉ đọc mà `true`, quyền chưa đăng ký) bị chặn lúc nạp.
+  - **Che ở mọi đường ra:** danh sách và xuất (cơ chế cột có sẵn, kèm `meta.masked`), `<key>.get`, kết quả `create` / `update`. Giá trị che dạng `09…567`; trường trống cũng che (`***`) để không lộ có / không.
+  - **Nhật ký sửa:** ai đọc được hoạt động cũng thấy, nên chỉ ghi "trường này đã đổi" (`•••`), không ghi trước / sau.
+  - **Ghi:** không thêm / sửa / nhập được trường mình không thấy ⇒ `FORBIDDEN` (tránh gửi lại giá trị đã che đè mất dữ liệu thật).
+  - **Metadata:** `core.meta.entities` đánh dấu `sensitive` để giao diện biết.
+  - **Kiểm:** `entity-sensitive.test.mjs` 4 / 4; gỡ che ở `get` ⇒ test hỏng. Bảng điểm DX TP-17: D1 ⇒ D2.
+  - **Chưa có:** che ở trường phần mở rộng (`meta` / `extension`), và ở chứng từ.
+
+### Thêm (S005-F7-3 — quy tắc thông báo, kênh ngoài, chuông; lane T)
+- 2026-11-29 — <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
+  - **`defineNotificationRule`** (`@bizcity/platform/core/notify-rules`, xuất ở `@bizcity/module-sdk`): module khai `on` · `to` · `title` · `link` · `channels`, không viết mã gửi. Một quy tắc ⇒ một subscriber outbox mỗi kênh (`<quy tắc>.<kênh>`), nên mỗi kênh thử lại / dead riêng. Khai báo sai bị chặn lúc nạp.
+  - **Người nhận:** một người; mọi người có một quyền; hoặc hàm trả `users.id` từ sự kiện. Chỉ người dùng đang hoạt động. Gửi theo quyền tính quyền như lúc đăng nhập (vai trò chính ∪ vai trò bổ sung còn hiệu lực), tối đa 200 người.
+  - **Chuông (`in_app`):** gửi theo quyền ⇒ một dòng theo quyền; gửi theo người ⇒ một dòng mỗi người. Giao lại sự kiện không thêm dòng. Chuông luôn bật.
+  - **Kênh ngoài (`email` / `zalo` / `webhook`):** qua sổ bộ gửi `registerNotificationChannel`; lõi không giữ khoá nhà cung cấp. Chưa cấu hình ở đơn vị ⇒ `skipped`; người tắt nhận ⇒ `skipped`. Mỗi (quy tắc, sự kiện, người, kênh) một dòng `notification_deliveries`; khoá chống trùng chuyển cho bộ gửi để khi thử lại nhà cung cấp không gửi hai lần.
+  - **Migration lõi 0011:** `notification_deliveries`, `notification_prefs` (RLS). Kế toán: "chờ".
+  - **Action:** `core.notify.mine` (chuông của người gọi), `core.notify.read`, `core.notify.prefs`, `core.notify.prefs-set` (bật / tắt một kênh, mọi quy tắc hoặc một quy tắc). Khoá API ⇒ `FORBIDDEN`.
+  - **web-shell `NotificationBell`:** số chưa đọc trên nút, danh sách, mở đường dẫn, đọc tất cả, trạng thái rỗng.
+  - **Kiểm:** `notify-rules.test.mjs` 4 / 4, `web-shell.test.mjs` 11 / 11. Gỡ chốt chống trùng trong bản build ⇒ test hỏng. Bảng điểm DX TP-27: D1 ⇒ D2.
+  - **Còn:** bộ gửi email / Zalo thật (app cấp); `traceparent` trên dòng gửi.
+
+### Sửa (HOTFIX-DOC — gỡ đoạn chép thừa trong tài liệu của #66; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:47 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — gỡ đoạn chép thừa do "$`" trong chuỗi thay thế -->
+  - **Lỗi:** commit bde6921 (#66) sửa tài liệu bằng `String.replace` với chuỗi thay thế chứa `{25}$` + dấu huyền; với `replace`, cặp "$`" nghĩa là "chèn toàn bộ phần đứng trước chỗ khớp". Kết quả trên `main`: LANES.md lặp nguyên §1–§6 (~13 700 ký tự); `docs/adr/README.md`, tài liệu 36 và CHANGELOG có đầu tệp chép vào giữa câu.
+  - **Sửa:** dựng lại đúng đoạn chép từ bản trước lỗi (5430162) và mô phỏng các lần thay của bde6921, chỉ gỡ khi văn bản khớp từng ký tự; rà mọi tệp `.md` trên `main`: tiêu đề đầu tệp không còn xuất hiện lần hai.
+  - **Phòng lại:** script sửa tài liệu của lane T dùng `split(a).join(b)` (không diễn giải `$`), không dùng `replace` với chuỗi thay thế.
+
+### Thêm (S005-CC-3 — Common Catalog: cây đơn vị, kho, đối tác; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) -->
+  - **Trục khoá bằng mã** (ADR-P2 §1): bảng dùng `uid` (ULID) làm khoá, ID vật lý không lên dây. Mã có phiên bản ở nguồn nền mới `catalog-core` (`cc_code_history`), luôn chạy cùng mọi module con; đổi mã bằng `<key>.recode`, xem lịch sử bằng `<key>.codes`; mã đã cấp không cấp lại.
+  - **Module con `organization`** (`catalog.org-unit`, bảng `cc_org_units`): pháp nhân là gốc; chi nhánh, phòng ban cần cha không "nhỏ" hơn mình; cây không vòng; không lưu trữ khi còn đơn vị con hoặc kho đang dùng.
+  - **Module con `warehouse`** (`cc_warehouses`), cần `organization`: kho thuộc một chi nhánh có thật (MD-4); kho con một tầng, cùng chi nhánh với kho cha; tối đa một kho mặc định mỗi chi nhánh.
+  - **Module con `partner`** (`cc_partners`): khách / nhà cung cấp / cả hai; mã duy nhất; mã số thuế trùng được phép, `catalog.partner.same-tax` chỉ báo — không tự gộp (ADR-P2 §8).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã giữ nguyên chữ (spine `partner_code`); chi nhánh và kho theo `branch_code` (chữ HOA, ≤ 20); lịch sử mã theo ngày; `uid` ULID ký tự đầu 0–7, chỉ nội bộ; mã chỉ khác hoa / thường thì báo `case_twins`; `<key>.resolve({code, as_of})` cho đơn vị, kho, đối tác trả đúng một bản ghi (kể cả mã đã đổi) + `ref: {code, as_of}` không mang `uid` + chủ dữ liệu (D5).
+  - Test `don-vi-kho-doi-tac.test.mjs` 5 ca chạy thật.
+
+### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->
+  - **Module con `item`** (`cc_items`, `cc_item_codes` lịch sử mã), bảy trường lõi `item_id · code · name · category · uom · brand · status`:
+    - MD-1: `item_id` = `newId('item')` (ULID), không xoá; `draft → active → retired`, ngừng là cuối; biến thể là `item_id` riêng, một tầng; không ngừng mặt hàng gốc khi còn biến thể đang dùng;
+    - MD-2: `catalog.item.recode` đóng khoảng hiệu lực mã cũ, mở mã mới; mã từng thuộc mặt hàng khác không cấp lại; `catalog.item.codes` xem lịch sử;
+    - phân loại / thương hiệu đúng loại (thương hiệu = phân loại `brand`).
+  - **Module con `uom`** (`cc_item_units`, khuôn `product_units` của kế toán), cần `item`:
+    - MD-3: ĐVT gốc tỷ lệ 1 ở mặt hàng; ĐVT quy đổi tỷ lệ > 0 và ≠ 1, khác tên ĐVT gốc; đổi tỷ lệ = phiên bản mới + sự kiện; tối đa một mặc định; ngừng không xoá; không đổi ĐVT gốc khi đã có quy đổi;
+    - `catalog.uom.of` trả dòng gốc tỷ lệ 1 trước rồi ĐVT quy đổi — cùng khuôn feed kế toán.
+  - **MD-5 trong gói:** `registerCatalogReference` — phân loại đang được mặt hàng (chưa ngừng) dùng thì không lưu trữ.
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã mặt hàng giữ nguyên chữ, khuôn spine `^[A-Za-z0-9_./-]{1,64}$`; lịch sử mã có `kind` (sku · barcode · alias · external:*) và hiệu lực theo ngày như `item_codes` của kế toán; `catalog.item.code-add` / `code-close` cho mã phụ; (kind, mã) không cấp lại cho mặt hàng khác kể cả khi đã thôi dùng (D4); `catalog.item.resolve` tra (kind, mã, ngày) ra đúng một mặt hàng, trạng thái `current · superseded · not_yet · not_found`, `ref` dạng ItemRef và chủ dữ liệu (D5); ĐVT theo spine (không khoảng trắng, ≤ 20); ULID ký tự đầu 0–7.
+  - Test `item-uom.test.mjs` 6 ca chạy thật.
+
+### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+  - **Gói tuỳ chọn mới `@bizcity/catalog`** (ADR-0002): danh mục trung lập ngành cho app chạy độc lập. open-ketoan không cài.
+  - **Một module `catalog` gồm module con.** Mỗi module con có nguồn migration riêng `catalog-<tên>` (dải 09xx) và khoá bật / tắt theo đơn vị `catalog-<tên>`.
+    - `catalogModule({ instance, parts })`: chọn module con, kiểm phụ thuộc, trả `ModuleDef` (module-sdk) + nguồn migration;
+    - `catalogGate`: module con được chọn và đang bật; khi ghi thì ghi nhận chủ `local` nếu trục chưa có chủ, rồi `assertWritable` (bản chiếu / chủ khác ⇒ `CONFLICT AXIS_READ_ONLY`).
+  - **Module con `category`** (bảng `cc_categories`): nhóm, nhãn, ngành, thương hiệu.
+    - Đọc do `defineEntity` lớp `master` sinh; ghi `catalog.category.create / update / archive` viết một lần ở gói.
+    - Luật: mã duy nhất theo loại, cha cùng loại và đang dùng, cây không vòng, không lưu trữ khi còn con đang dùng, khôi phục cần cha đang dùng.
+    - Mỗi lần ghi: validator của Domain Extension, sự kiện `catalog.category.changed`, dòng Hoạt động, tăng phiên bản. Màn mặc định `defineScreen`.
+  - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
+  - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> Theo ADR-0008 Q-ID-1: mã phân loại giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì báo ở `case_twins`, không chặn. Gói lên 0.7.0 cùng lõi (R-CORE-1).
+### Đổi (ADR-0008 — định danh ổn định; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
+  - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
+  - **`@bizcity/contracts`:** `ULID_RE` là khuôn chung duy nhất, siết thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}$` (trước nhận ký tự đầu 8–Z, tràn 48 bit); `ulidTime`, `ulidSchema` (spine), `itemId` của chứng từ dùng chung khuôn này.
+  - **Sửa lỗi (D5 truy nguồn gốc):** `entityLinks.resolveLocal` / `resolveRemote` không có `at` nay so bằng `now()` của CSDL thay vì đồng hồ tiến trình Node; trước đó đồng hồ Node chậm hơn Postgres vài ms làm tra "hiện tại" ra ánh xạ cũ (bắt được khi chạy cả bộ `pnpm test`).
+  - **Vector chung** `packages/contracts/vectors/ulid.vectors.json` (`bizcity_ulid_vectors@1`, phát hành cùng gói): 6 ca, 8 chuỗi sai, 3 đầu vào lỗi. Test `ulid-vectors.test.mjs` 3 ca.
+
+### Tài liệu (PHASE-005 · 36 — định danh ổn định qua nhiều nền tảng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng -->
+  - Đo năm bộ sinh ULID (open-core ×2, open-cake, open-kiot PHP, open-ketoan SQL), UUID v7 của sự kiện và `bigint` tự tăng; đối chiếu spine 1.2 và lược đồ kế toán.
+  - Kết luận: dữ liệu ULID đã cấp hợp lệ, không viết lại; cần một thuật toán + một bộ vector cho TS / PHP / SQL; trục khoá bằng mã lên dây bằng `{code, as_of}`, `uid` chỉ nội bộ.
+  - Liệt kê bảy chỗ lệch khuôn mã ở Common Catalog (C1…C7) để sửa trước khi merge #58 / #60 / #63; câu chờ chủ Q-ID-1…6.
+### Đổi (S006-C2-2 / C1-2 / I7-1 — đệm phiên dùng defineCache, đơn vị tường minh, khối Cache trên Bàn soi; lane I)
+- 2026-11-29 — <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> `core/security/session-state.ts`: bỏ `Map` tự viết, dùng `defineCache` `core.auth.session-state` (hạn 15 s); người dùng không tồn tại vẫn không đệm; `sessionStillValid` / `checkSession` / `bumpSession` / `forgetSession` giữ chữ ký. Test mới `session-state.test.mjs` 4 / 4.
+- `@bizcity/platform/cache`: `scope: 'tenant'` nhận `{ tenantId }` tường minh (action truyền `ctx.tenant.id`); khác đơn vị của ngữ cảnh ⇒ `CacheScopeError`.
+- Bàn soi: mỗi lần đọc `defineCache` trong yêu cầu vào trace (khoá chỉ ở dạng băm 8 hex); action mới `core.inspect.caches` (`GET /api/v1/system/inspect/caches`, `devtools:read`) trả số đếm theo vùng tên. Test `inspect-cache.test.mjs` 4 / 4.
+
+### Sửa (HOTFIX-TEST — CSDL thử tách theo worktree, hết lỗi "tệp hỏng lúc nạp" chập chờn)
+- 2026-11-29 — <!-- [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `packages/platform/test/_csdl.mjs`: tên CSDL thử có hậu tố 6 hex của đường dẫn gốc repo (`HAU_TO`, `tenCsdl(name)`; `TEST_DB_SUFFIX` ghi đè). Trước đây tên cố định (`oc_t_entity` …): hai lane chạy `pnpm test` cùng lúc trên một máy Postgres thử thì `DROP DATABASE … WITH (FORCE)` của lane này cắt kết nối của lane kia ⇒ một tệp test hỏng ở mức tệp, chạy lại thì đạt. `dien-tap-buoc.test.mjs` đổi theo (CSDL nguồn + nhãn diễn tập có hậu tố). Kiểm phân biệt: hai bản `entity.test.mjs` chạy song song cùng hậu tố ⇒ một bản hỏng 3 / 3 lần; khác hậu tố ⇒ cả hai đạt 3 / 3 lần.
+
+### Thêm (TAM-NHIN — README mới, lộ trình, tiến độ, phương án kỹ thuật của nhân, hệ sinh thái; lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> **README** viết lại phần đầu: "Business Application Kernel for the AI Era", sứ mệnh, điểm khác biệt (ba trụ cột dữ liệu chạy xuyên suốt, nói bằng ví dụ), ví dụ mã thật từ module mẫu, sơ đồ năm lớp + sợi chỉ, bảng hệ sinh thái, sáu thước đo; khối "Cài" theo 0.7.0.
+- **`docs/ROADMAP.md`**: sáu thước đo kèm số hôm nay (chưa đo thì ghi chưa đo), bảy cột mốc M1…M7 gắn vào phase / lane có sẵn (đề xuất thứ tự).
+- **`docs/PROGRESS.md`**: tiến độ theo lớp L1–L5 + sợi chỉ, theo phase, theo lane; mỗi dòng có tệp / test / PR; chỗ scoreboard ERP đang lệch.
+- **`docs/KERNEL.md`**: mười nguyên tắc của nhân gắn vào R-CORE / R-PLAT, bề mặt của nhân, mục lục 44 chuẩn, chính sách ổn định.
+- **`docs/ECOSYSTEM.md`**: repo nền, app chạy trên nhân kèm bản lõi đo được, app nối qua hợp đồng, app trong kế hoạch.
+- PHASE-006 · 20 §7 + ADR-0007: đối chiếu `defineCache` với chuẩn `bizcity_cache@1` (còn lệch — S006-C1-3).
+
+### Đổi (S006-C1-3 — `defineCache` khớp chuẩn `bizcity_cache@1`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> **`@bizcity/platform/cache`**:
+  - **R-CACHE-3:** hạn mặc định 5 phút; khai `ttlMs` quá 300 000 ⇒ ném lúc khai. `core.authz.extra-roles` (theo `authz_version` + ngày) nay cũng hết hạn sau 5 phút — đọc lại sớm hơn, không bao giờ cũ hơn.
+  - **R-STD-CACHE-4:** `invalidatedBy` bắt buộc (cái gì làm đệm cũ), hiện ở `listCaches()`. **Phá vỡ với mã gọi `defineCache` không khai trường này** — trong lõi đã sửa đủ ba chỗ.
+  - **R-STD-CACHE-1:** thêm `wrap`, `del`; `get` không hàm nạp = chỉ đọc đệm.
+  - **SC-CACHE-P2:** biến môi trường `CACHE=off` ⇒ mọi lần đọc đi thẳng nguồn, không đọc / ghi đệm, số đo ghi `bypass`. `CACHE=off pnpm test`: 184 đạt + 15 bỏ qua (ca kiểm chính cơ chế đệm), 0 hỏng.
+
+### Thêm (S006-I4-1 — `core.inspect.links`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 06:57 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.links` (`GET /api/v1/system/inspect/traces/:traceId/links`, MCP, `devtools:read`): từ một trace ra các sự kiện đã đẩy (loại, subject, từng người nhận: trạng thái, số lần, lỗi cuối cắt 200 ký tự) và bằng chứng (`audit_logs`: action, đối tượng, kết quả). Chỉ đọc, lọc theo đơn vị người gọi, không trả nội dung sự kiện / trước-sau; Bàn soi tắt ⇒ `NOT_READY`. `INSPECTOR_ACTIONS` có bốn action.
+
+### Thêm (S006-I3-2 — `core.inspect.pack`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:09 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.pack` (`GET /api/v1/system/inspect/traces/:traceId/pack`, MCP, `devtools:read`) xuất gói truy vết `bizcity_trace_pack@1` (bizcity-platform, `0.1.0-draft`): lõi + module + migration cuối, cây span (thuộc tính qua danh sách cho phép), SQL đã chuẩn hoá, mã lỗi kèm cách sửa, sự kiện (không nội dung). Trần 512 KB (cắt span sâu trước); gói tự quét số điện thoại / email / token / đường dẫn tuyệt đối, trúng ⇒ không xuất; mỗi lần xuất ghi một dòng `audit_logs`.
+
+### Thêm (S006-I2-3 — khối action trên Bàn soi, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 --> **`@bizcity/platform` Bàn soi:** `core.inspect.trace` trả thêm `actions`: mỗi action trong yêu cầu một khối (effect, dry-run, kết quả, mã lỗi, đã qua cửa quyền / bị từ chối / chưa đăng nhập, chống gửi trùng new / replayed, action cha, SQL + đệm + bước thuộc riêng action). Chỉ đọc thuộc tính span đã có.
+
+### Thêm (FOOTER-1 — thông tin phiên bản cho chân trang, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/platform/core/about`:** action công khai `core.meta.about` (`GET /api/v1/meta/about`, MCP) trả tên + phiên bản app (`bizcity.app.json`), phiên bản **Open Silk** thật đang chạy (gói lõi, không phải gốc app), phiên bản chuẩn, commit rút gọn — nguồn duy nhất cho chân trang mọi app. Mockup khung dashboard + chân trang `docs/ui/mockup-src/dashboard.html`, ảnh `d1…d5`, đề xuất R-UX-5 / R-UX-6.
+
+### Thêm (FOOTER-1 — chân trang gọn, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:58 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/web-shell/footer`:** `OpenSilkFooter` — một dòng "Open Silk phiên bản x", chữ nhỏ, góc dưới phải, số từ `core.meta.about`; chưa có số ⇒ để trống. Chủ chốt kiểu chân trang 2026-11-29; mockup bỏ bảng thông tin phiên bản (d2).
+
+### Thêm (R-UX-14 — DashboardScreen, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 --> **`@bizcity/web-shell/dashboard`:** `DashboardScreen` + `DashboardCardView` + `cardState()` theo mockup d1 / d3 chủ duyệt: app khai thẻ (`kpi` · `list` · `bars`), mỗi thẻ tự gọi action riêng, đủ bốn trạng thái (đang tải · rỗng · lỗi có "Cách sửa" + mã · không có quyền), một thẻ lỗi không làm hỏng thẻ khác, nút Nạp lại.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
