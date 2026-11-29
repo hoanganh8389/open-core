@@ -2,6 +2,22 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F3-1 — defineScreen phía máy chủ, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> **`@bizcity/platform/entity/screen`**: `defineScreen({ entity, views, searchable, filters, columns, actions, bulk, import, export, activities, app, menu })` (đúng mẫu của chủ), `registerScreens` (bí danh S003-3), `screenMeta`, action `core.meta.screens` (GET /api/v1/meta/screens) và `core.meta.menu` (GET /api/v1/meta/menu).
+  - **Metadata màn:**
+    - danh sách: cột, tìm, bộ lọc + phép + giá trị enum, sắp, ẩn lưu trữ;
+    - form: ô theo kiểu, bắt buộc, giới hạn, mặc định, phần mở rộng của app;
+    - chi tiết: action + hoạt động;
+    - nút, hàng loạt, nhập, xuất, menu.
+  - **Quyền lọc trước khi tới trình duyệt:** không có quyền thì không có nút; không đọc được thực thể thì không có màn.
+  - **SC-ENT-4 chặn lúc nạp:**
+    - nút không có action (lớp `master` / `document` không có ghi sinh sẵn — truyền action của chủ);
+    - trường lạ ở cột / tìm / lọc;
+    - tìm trên trường chưa khai `search`;
+    - xlsx chưa có.
+  - Test `screen.test.mjs` 5 ca.
+  - **Scoreboard DX:** TP-07 / 08 / 09 / 18 lõi D0 ⇒ D1 (có metadata, chưa có bộ vẽ web-shell — F3-2).
+
 ### Thêm (S005-F1-3 — giá trị trường mở rộng, lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 -->
   - **Migration lõi 0008 `entity_field_values`:** giá trị trường mở rộng `storage: 'meta'` theo phạm vi `tenant` / `org` / `branch` (trường phụ thuộc tổ chức); RLS.

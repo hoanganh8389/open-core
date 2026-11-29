@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F1-3)",
+  "measuredAt": "2026-11-29 (F3-1)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -220,8 +220,8 @@
     },
     "TP-07": {
       "open-core": {
-        "level": 0,
-        "evidence": "lõi chưa có web-shell / ListScreen (S003-6)"
+        "level": 1,
+        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: cột, tìm, bộ lọc + phép, sắp, hàng loạt"
       },
       "open-cake": {
         "level": 1,
@@ -234,8 +234,8 @@
     },
     "TP-08": {
       "open-core": {
-        "level": 0,
-        "evidence": "lõi chưa có FormSheet"
+        "level": 1,
+        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: ô form theo kiểu, bắt buộc, giới hạn, mặc định, phần mở rộng của app"
       },
       "open-cake": {
         "level": 1,
@@ -248,8 +248,8 @@
     },
     "TP-09": {
       "open-core": {
-        "level": 0,
-        "evidence": "lõi chưa có DetailScreen"
+        "level": 1,
+        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: action chi tiết + cờ hoạt động"
       },
       "open-cake": {
         "level": 0,
@@ -374,8 +374,8 @@
     },
     "TP-18": {
       "open-core": {
-        "level": 0,
-        "evidence": "lõi chưa có registerScreens / menu (S003-3)"
+        "level": 1,
+        "evidence": "packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: menu theo nhóm / thứ tự; chưa có số đếm, chưa có route URL"
       },
       "open-cake": {
         "level": 0,
