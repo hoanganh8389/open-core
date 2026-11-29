@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-BX-3 — Lõi trước, bánh xe đóng góp)
+- 2026-11-29 — <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> **R-CORE-10** trong AGENTS.md + khối chung "Lõi trước" (`bizcity:loi-truoc@1`, `bizcity_core_first@1` của bizcity-platform) + `.github/pull_request_template.md` có ô "Lõi hay app?". `standard-check --repo` SC-STD-4 đạt.
+
 ### Đổi (S004-W2-4c + S004-W2-6 — biến môi trường app, phạm vi khoá app mở, kiểm ranh giới chặn)
 - 2026-11-29 — <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> **`extendEnv(shape)`** + kiểu **`AppEnv`**: app thêm biến môi trường (kiểm zod, trùng biến lõi bị chặn); **`BOOK_MODE` rời lược đồ lõi** (open-ketoan: khu cách ly). **`APP_SCOPES`** chỉ còn `documents:read`, `documents:write`, `reports:read`; app khai thêm quyền đọc bằng `registerAppScopes` (`appScopes()`). **`registerSettingScopes`** nhận `alias` (trường tương thích, vd `accountingUnitId`) — lõi không còn nhắc `accounting_unit`. Remedy EVENT_DEAD dùng vai chung. `installKetoanLegacy()` đăng ký cả bốn (BOOK_MODE, `catalog:read` / `ledger:read`, bậc `accounting_unit`). **`kiem-ranh-gioi --strict`** trong `pnpm test`: mọi vi phạm phải thuộc danh sách chuyển tiếp (8 mục, mốc xoá + lý do) — 88 / 0 ngoài danh sách.
 
