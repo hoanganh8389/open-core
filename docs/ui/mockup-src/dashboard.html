@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- [2026-11-29 08:56 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ chốt: chỉ "Open Silk phiên bản x", dưới cùng bên phải, chữ nhỏ; bỏ khung d2 (bảng thông tin) -->
 <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — mockup khung dashboard chuẩn + chân trang phiên bản cho MỌI app dùng Open Silk (chủ 2026-11-29: "open-cake, open-ketoan, các repo khác… thông tin phiên bản ở footer và mockup shots chuẩn hoá dashboard view framework"). Khung 1800 × 1100; mở #d1…#d5. Số liệu nghiệp vụ là MINH HOẠ (có nhãn). Phiên bản đọc từ core.meta.about. Dùng token .titlebar / .statusbar / .kpi / .state / .skeleton của bizcity_ux@1; lớp riêng tiền tố ds-. -->
 <html lang="vi">
 <head>
@@ -7,7 +8,7 @@
 <link rel="stylesheet" href="tokens.css">
 <style>
   body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
-  .ds-frame { width: 1800px; height: 1100px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr 36px; }
+  .ds-frame { width: 1800px; height: 1100px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr 24px; }
   body.one .ds-frame { margin: 0; } body.one .ds-frame:not(:target) { display: none; }
   .mono { font-family: "IBM Plex Mono", monospace; }
   .titlebar .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; } .titlebar .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); }
@@ -37,7 +38,9 @@
   .ds-list .m { margin-left: auto; color: var(--muted-foreground); font-size: 13px; }
   .ds-tag { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; background: var(--muted); color: var(--muted-foreground); }
   .ds-tag.w { background: var(--warning-soft); color: var(--warning); } .ds-tag.ok { background: var(--success-soft); color: var(--success); } .ds-tag.r { background: var(--destructive-soft); color: var(--destructive); }
-  /* chân trang chuẩn = token .statusbar */
+  /* chân trang chuẩn: một dòng chữ nhỏ, góc dưới phải (chủ chốt 2026-11-29) */
+  .ds-foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); background: var(--background); }
+  .ds-phone .ds-foot { font-size: 11px; padding: 0 24px; }
   .statusbar { position: relative; z-index: 3; }
   .statusbar .ds-silk { display: inline-flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
   .statusbar .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #E6040E; }
@@ -53,7 +56,7 @@
   .ds-btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
   .ds-demo { position: absolute; right: 16px; top: 66px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
   .ds-cap { position: absolute; left: 270px; top: 64px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
-  .ds-inspect { position: absolute; left: 0; right: 0; bottom: 36px; height: 34px; background: #0f1f3d; color: #e6ebf5; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 13px; z-index: 3; }
+  .ds-inspect { position: absolute; left: 0; right: 0; bottom: 24px; height: 34px; background: #0f1f3d; color: #e6ebf5; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 13px; z-index: 3; }
   .ds-inspect b { color: #fff; } .ds-inspect .dev { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #ffd66b; color: #3a2a00; font-weight: 700; }
   /* bốn trạng thái */
   .ds-states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -62,7 +65,7 @@
   .ds-err { border: 1px solid #f2c4c4; background: var(--destructive-soft); border-radius: 10px; padding: 10px 12px; font-size: 13px; text-align: left; display: grid; gap: 3px; } .ds-err code { color: var(--destructive); font-size: 12px; }
   /* điện thoại */
   .ds-phones { padding: 26px 60px; display: flex; gap: 56px; align-items: flex-start; grid-row: 2 / 4; }
-  .ds-phone { width: 390px; height: 844px; border-radius: 40px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr 32px; position: relative; }
+  .ds-phone { width: 390px; height: 844px; border-radius: 40px; border: 10px solid #1c2433; background: var(--background); overflow: hidden; display: grid; grid-template-rows: 52px 1fr 22px; position: relative; }
   .ds-phone .titlebar { padding: 0 14px; } .ds-phone .ds-main { padding: 14px; gap: 12px; }
   .ds-phone .ds-kpis { grid-template-columns: 1fr 1fr; gap: 10px; } .ds-phone .ds-kpi .v { font-size: 20px; }
   .ds-phone .statusbar { height: 32px; gap: 8px; padding: 0 12px; font-size: 12px; }
@@ -78,7 +81,7 @@
 
 <template id="t-top"><div class="titlebar"><div class="logo"><i></i>Open Cake</div><div class="ds-pick">Chuỗi Hoa Mai ▾</div><div class="ds-pick">Cửa hàng Quận 1 ▾</div><div class="ds-search">🔍 Tìm màn, bản ghi, số chứng từ… <span class="kbd" style="margin-left:auto">Ctrl K</span></div><span class="ib">🔔<span class="n">3</span></span><span class="ib">?</span><div class="ds-av">L</div>Lan ▾</div></template>
 <template id="t-nav"><nav class="ds-nav"><a class="on">🏠 Tổng quan</a><h6>Bán hàng</h6><a>💬 Hộp thư <em style="margin-left:auto;font-style:normal;font-size:12px">12</em></a><a>👥 Khách hàng</a><a>🧾 Đơn bán hàng</a><h6>Kho</h6><a>📦 Mặt hàng</a><a>📥 Nhập kho</a><h6>Việc</h6><a>✅ Việc của tôi</a><h6>Hệ thống</h6><a>⚙️ Cài đặt hệ thống</a></nav></template>
-<template id="t-foot"><div class="statusbar"><span class="ds-silk"><span class="ds-dot"></span>Open Cake — chạy trên <b style="color:var(--foreground)">Open Silk</b></span><span class="live"></span>Đã kết nối<span class="sp"></span><span class="ds-ver">Phiên bản <b>2.3.1</b> <em>· Open Silk 0.7.0</em> ⓘ</span></div></template>
+<template id="t-foot"><footer class="ds-foot"><small>Open Silk phiên bản 0.7.0</small></footer></template>
 <template id="t-dash">
   <main class="ds-main">
     <div class="ds-crumb">Tổng quan</div>
@@ -114,25 +117,7 @@
   <div data-slot="t-top"></div>
   <div class="ds-body"><div data-slot="t-nav"></div><div data-slot="t-dash"></div></div>
   <div data-slot="t-foot"></div>
-  <span class="ds-cap">d1 · máy bàn · dashboard + chân trang phiên bản</span><span class="ds-demo">Dữ liệu minh hoạ</span>
-</section>
-
-<!-- D2 — bấm phiên bản ⇒ bảng thông tin (chép gửi hỗ trợ) -->
-<section class="ds-frame" id="d2">
-  <div data-slot="t-top"></div>
-  <div class="ds-body"><div data-slot="t-nav"></div><div data-slot="t-dash"></div></div>
-  <div data-slot="t-foot" data-on="1"></div>
-  <div class="ds-about">
-    <div class="hd">ⓘ Thông tin phiên bản <span>từ core.meta.about</span></div>
-    <table>
-      <tr><td>Ứng dụng</td><td><b>Open Cake</b> <span class="mono">2.3.1</span></td></tr>
-      <tr><td>Chạy trên</td><td><b>Open Silk</b> <span class="mono">0.7.0</span> — by BizCity</td></tr>
-      <tr><td>Chuẩn</td><td class="mono">Bizcity Standard 1.0</td></tr>
-      <tr><td>Bản dựng</td><td class="mono">commit 1abdadc2f4e0</td></tr>
-    </table>
-    <div class="ft"><span class="ds-btn pri">⧉ Chép thông tin phiên bản</span><span class="ds-btn">Có gì mới</span><span class="ds-btn">Tình trạng nền tảng</span></div>
-  </div>
-  <span class="ds-cap">d2 · bấm "Phiên bản" ⇒ bảng thông tin, nút chép để gửi hỗ trợ</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+  <span class="ds-cap">d1 · máy bàn · dashboard + chân trang "Open Silk phiên bản x" góc dưới phải</span><span class="ds-demo">Dữ liệu minh hoạ</span>
 </section>
 
 <!-- D3 — bốn trạng thái của một thẻ dashboard -->
@@ -147,7 +132,7 @@
         <div class="ds-card"><div class="ds-pad"><h3>③ Lỗi</h3></div><div class="state"><div class="ds-err"><b>Không tải được doanh thu</b><span>Máy chủ báo bận, dữ liệu khác trên trang vẫn dùng được.</span><span><b>Cách sửa:</b> bấm Thử lại; còn lỗi thì gửi mã tra cứu cho hỗ trợ.</span><code>code=NOT_READY · help=dashboard.the · req-3239a248</code></div><span class="ds-btn">⟳ Thử lại</span></div></div>
         <div class="ds-card"><div class="ds-pad"><h3>④ Không có quyền</h3></div><div class="state"><div class="ic">🔒</div><h4>Cần quyền xem báo cáo bán hàng</h4><p>Thẻ này chỉ hiện với vai có quyền <span class="mono">reports:read</span>. Nhờ quản trị cấp ở Cài đặt › Vai &amp; quyền.</p></div></div>
       </div>
-      <div class="note" style="font-size:14px">Mỗi thẻ tải riêng: một thẻ lỗi không làm trắng cả trang. Chân trang luôn hiện, kể cả khi mọi thẻ lỗi — để người dùng chép được phiên bản gửi hỗ trợ.</div>
+      <div class="note" style="font-size:14px">Mỗi thẻ tải riêng: một thẻ lỗi không làm trắng cả trang. Chân trang luôn hiện, kể cả khi mọi thẻ lỗi — người dùng đọc được phiên bản để báo hỗ trợ.</div>
     </main>
   </div>
   <div data-slot="t-foot"></div>
@@ -171,16 +156,15 @@
         </div>
         <div class="ds-card ds-pad"><h3>Việc của tôi <small>4</small></h3><div class="ds-list"><div><span class="ds-tag w">Chờ duyệt</span> DB-2026-0142</div><div><span class="ds-tag r">Quá hạn</span> Kiểm kho Q3</div></div></div>
       </main>
-      <div class="statusbar"><span class="ds-dot"></span>Open Silk<span class="sp"></span><span class="ds-ver"><b>v2.3.1</b> <em>· 0.7.0</em> ⓘ</span></div>
+      <footer class="ds-foot"><small>Open Silk phiên bản 0.7.0</small></footer>
     </div>
     <div class="ds-legend">
-      <h2>Luật chân trang (đề xuất R-UX-5)</h2>
+      <h2>Luật chân trang (R-UX-5, chủ chốt 2026-11-29)</h2>
       <ul>
-        <li>Mọi app dùng Open Silk có <b>một</b> chân trang của web-shell (token <span class="mono">.statusbar</span>, cao 36 px; điện thoại 32 px). App không tự vẽ.</li>
-        <li>Trái: chấm đỏ + "<i>Tên app</i> — chạy trên <b>Open Silk</b>". Phải: "Phiên bản <i>app</i> · Open Silk <i>lõi</i>".</li>
-        <li>Số lấy từ <span class="mono">GET /api/v1/meta/about</span> (<span class="mono">core.meta.about</span>), không app nào tự ghép chuỗi phiên bản.</li>
-        <li>Bấm phiên bản ⇒ bảng thông tin + nút "Chép thông tin phiên bản" (gửi hỗ trợ).</li>
-        <li>Hiện cả ở trang đăng nhập và khi trang lỗi. Bàn soi (khi <span class="mono">INSPECTOR=dev</span>) nằm ngay trên chân trang.</li>
+        <li>Chỉ <b>một dòng</b>: "Open Silk phiên bản <i>x</i>", chữ nhỏ (12 px; điện thoại 11 px), <b>dưới cùng bên phải</b>.</li>
+        <li>Không ghi tên app, không ghi phiên bản app, không chấm màu, không nút.</li>
+        <li>Số lấy từ <span class="mono">core.meta.about</span>; thành phần <span class="mono">OpenSilkFooter</span> của web-shell — app không tự vẽ.</li>
+        <li>Chưa có số ⇒ để trống, không báo lỗi ở chân trang.</li>
       </ul>
     </div>
   </div>
@@ -194,11 +178,11 @@
     <main class="ds-main">
       <div class="ds-head"><h1>Một khung, nhiều app</h1></div>
       <div class="ds-apps">
-        <div class="ds-mini" style="--primary:#1f6bf2"><div class="top"><i style="background:#1f6bf2"></i>Open Cake</div><div class="mid"></div><div class="statusbar"><span class="ds-silk"><span class="ds-dot"></span>Open Cake — chạy trên <b style="color:var(--foreground)">Open Silk</b></span><span class="sp"></span><span class="ds-ver">Phiên bản <b>2.3.1</b> <em>· Open Silk 0.7.0</em> ⓘ</span></div></div>
-        <div class="ds-mini"><div class="top"><i style="background:#0f8a6a"></i>Open Kế Toán</div><div class="mid"></div><div class="statusbar"><span class="ds-silk"><span class="ds-dot"></span>Open Kế Toán — chạy trên <b style="color:var(--foreground)">Open Silk</b></span><span class="sp"></span><span class="ds-ver">Phiên bản <b>1.4.0</b> <em>· Open Silk 0.7.0</em> ⓘ</span></div></div>
-        <div class="ds-mini"><div class="top"><i style="background:#8a4fd0"></i>App mới của bạn</div><div class="mid"></div><div class="statusbar"><span class="ds-silk"><span class="ds-dot"></span>App mới — chạy trên <b style="color:var(--foreground)">Open Silk</b></span><span class="sp"></span><span class="ds-ver">Phiên bản <b>0.1.0</b> <em>· Open Silk 0.7.0</em> ⓘ</span></div></div>
+        <div class="ds-mini" style="--primary:#1f6bf2"><div class="top"><i style="background:#1f6bf2"></i>Open Cake</div><div class="mid"></div><footer class="ds-foot" style="background:var(--card)"><small>Open Silk phiên bản 0.7.0</small></footer></div>
+        <div class="ds-mini"><div class="top"><i style="background:#0f8a6a"></i>Open Kế Toán</div><div class="mid"></div><footer class="ds-foot" style="background:var(--card)"><small>Open Silk phiên bản 0.7.0</small></footer></div>
+        <div class="ds-mini"><div class="top"><i style="background:#8a4fd0"></i>App mới của bạn</div><div class="mid"></div><footer class="ds-foot" style="background:var(--card)"><small>Open Silk phiên bản 0.7.0</small></footer></div>
       </div>
-      <div class="note" style="font-size:14px">Màu nhấn khác nhau theo app (<span class="mono">data-accent</span>, Q-UX-1); chân trang giống hệt. Chấm đỏ Open Silk <span class="mono">#E6040E</span> (BRAND.md §2) là điểm nhấn thương hiệu duy nhất ở chân trang.</div>
+      <div class="note" style="font-size:14px">Màu nhấn khác nhau theo app (<span class="mono">data-accent</span>, Q-UX-1); chân trang giống hệt: một dòng nhỏ góc dưới phải.</div>
     </main>
   </div>
   <div class="ds-inspect">🔍 <b>Bàn soi</b> POST ban-hang.don.duyet · 184 ms · 23 SQL · ⚠ 1 trùng · 0 lỗi<span class="dev">INSPECTOR=dev</span></div>
