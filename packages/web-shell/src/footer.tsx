@@ -1,0 +1,40 @@
+// [2026-11-29 08:56 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ chốt: chân trang chỉ ghi "Open Silk phiên bản x", dưới cùng bên phải, chữ nhỏ
+/**
+ * Chân trang chung cho mọi app dùng Open Silk. App gắn ở cuối khung:
+ *
+ *   import { OpenSilkFooter } from '@bizcity/web-shell/footer';
+ *   <OpenSilkFooter call={call} />
+ *
+ * Số phiên bản đọc từ action `core.meta.about` của lõi (app mount như `core.meta.menu`) — không app nào tự ghép chuỗi.
+ * Chưa tải xong hoặc lỗi ⇒ giữ chỗ trống, không báo lỗi ở chân trang (chân trang không phải nơi làm người dùng lo).
+ * className tiền tố `bz-` như các thành phần khác; kiểu mặc định nằm inline để app chưa có CSS vẫn đúng: nhỏ, góc dưới phải.
+ */
+import { useEffect, useState, type ReactElement } from 'react';
+import type { Call } from './components.js';
+
+/** Phần đọc được trong `core.meta.about` mà chân trang dùng. */
+export interface AboutLike { openSilk?: { version?: string } }
+
+/** Hàm thuần: "Open Silk phiên bản 0.7.0"; thiếu số ⇒ chuỗi rỗng (không hiện "phiên bản undefined"). */
+export function openSilkLabel(about: AboutLike | null | undefined): string {
+  const v = about?.openSilk?.version?.trim();
+  return v ? `Open Silk phiên bản ${v}` : '';
+}
+
+const STYLE = { display: 'flex', justifyContent: 'flex-end', padding: '4px 16px', fontSize: 12, lineHeight: '16px', color: 'var(--muted-foreground, #5c6b84)' } as const;
+
+export function OpenSilkFooter({ call, initial }: { call: Call; initial?: AboutLike }): ReactElement {
+  const [about, setAbout] = useState<AboutLike | null>(initial ?? null);
+  useEffect(() => {
+    if (initial) return;
+    let live = true;
+    call('core.meta.about', {}).then((r) => { if (live) setAbout((r?.data ?? r) as AboutLike); }).catch(() => { /* giữ chỗ trống */ });
+    return () => { live = false; };
+  }, [call, initial]);
+  const label = openSilkLabel(about);
+  return (
+    <footer className="bz-footer" style={STYLE}>
+      <small className="bz-version" title={label || undefined}>{label || ' '}</small>
+    </footer>
+  );
+}

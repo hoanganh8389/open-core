@@ -132,6 +132,9 @@
 ### Thêm (FOOTER-1 — thông tin phiên bản cho chân trang, lane I)
 - 2026-11-29 — <!-- [2026-11-29 08:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/platform/core/about`:** action công khai `core.meta.about` (`GET /api/v1/meta/about`, MCP) trả tên + phiên bản app (`bizcity.app.json`), phiên bản **Open Silk** thật đang chạy (gói lõi, không phải gốc app), phiên bản chuẩn, commit rút gọn — nguồn duy nhất cho chân trang mọi app. Mockup khung dashboard + chân trang `docs/ui/mockup-src/dashboard.html`, ảnh `d1…d5`, đề xuất R-UX-5 / R-UX-6.
 
+### Thêm (FOOTER-1 — chân trang gọn, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:58 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/web-shell/footer`:** `OpenSilkFooter` — một dòng "Open Silk phiên bản x", chữ nhỏ, góc dưới phải, số từ `core.meta.about`; chưa có số ⇒ để trống. Chủ chốt kiểu chân trang 2026-11-29; mockup bỏ bảng thông tin phiên bản (d2).
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
