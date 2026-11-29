@@ -8,6 +8,80 @@
 ### Đổi (S004-W1-7a — open-ketoan biên dịch trên lõi: 0 lỗi kiểu mới)
 - 2026-11-29 — <!-- [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a --> `pendingMigrations(q?, opts)`: không truyền kết nối ⇒ tự mở tới `DATABASE_URL` / `opts.connectionString` (chỗ gọi cũ `pendingMigrations()` chạy nguyên — E-1…E-4). Khu cách ly: `SYSTEM_ROLES` (danh sách vai tĩnh của kế toán, E-7); `installKetoanLegacy()` gọi luôn `ketoanAuthzPreset()` (R-1). Codemod đổi nguồn thêm luật E-5…E-7. Ma trận `--only ketoan --strict`: **ĐẠT, lỗi mới 0** (trước: 7).
 
+### Thêm (S005-F1-2 — mở rộng thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> `extendEntity(key, { app, fields, relations, validators })`, `registerField`, `registerRelation`, `registerValidator`, `runValidators`, `entityExtensions`; `entityMeta(def, app?)` có thêm `extensions` (trường + `storage` + quan hệ), lọc theo app.
+  - **SC-ENT-3:**
+    - app khác không đổi / trùng được trường của chủ;
+    - tên mở rộng phải là `<app>.<cột>`, đúng app đang khai;
+    - chủ không tự mở rộng chính mình.
+  - **SC-ENT-5:** `money` không đặt ở `meta`.
+  - **Validator:**
+    - validator của **chủ** chạy thật trong `<key>.create` / `.update` (trên giá trị sau khi gộp) / `.import` (lỗi theo dòng + trường);
+    - validator của app khác **không** chặn ghi của chủ.
+  - **Sửa:** câu báo sửa bản đã lưu trữ nêu đúng tên thực thể (trước in `undefined`).
+  - Test `entity-extend.test.mjs` 4 ca.
+  - **Chưa có:** lưu / đọc giá trị trường mở rộng (`entity_meta`, bảng `extension`) — S005-F1-3.
+
+### Thêm (tài liệu — ba lớp danh mục, ADR-0002, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 --> **PHASE-005 · 35** + **ADR-0002** (chủ chốt): phân biệt ba lớp.
+  - **Master Data Engine** — bắt buộc: định danh, phiên bản, chủ dữ liệu, kiểm, ánh xạ.
+  - **Common Catalog Modules** — tuỳ chọn, gói `@bizcity/catalog`: Item, UOM, Category, Organization, Warehouse, Location, Partner; mỗi module một nguồn migration, bật theo nhu cầu.
+  - **Domain Extensions** — của app.
+  - **Ba trách nhiệm:** Core giữ mã, instance giữ dữ liệu, `data_authority` quyết ai ghi.
+  - **Chạy độc lập:** Common Catalog là chủ cục bộ.
+  - **Nối open-ketoan:** Kế toán là nguồn sự thật (bảng, migration, luật danh mục); Core giữ hợp đồng, định danh, cổng, đồng bộ; Cake / Kiot giữ bản chiếu.
+  - Bổ sung ADR-0001 D2 (không sửa).
+  - Cập nhật: YC-P5-16, gói `catalog` ở PHASE-005 · 10, ghi chú ở · 20 / · 30, CHECKLIST S005-CC-1…5, CLAIMS (ADR-0002), LANES (một yêu cầu T → R).
+
+### Thêm (S005-F1 — Entity Registry bản đầu, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry bản đầu --> **`@bizcity/platform/entity/entity`**.
+  - **API:**
+    - `defineEntity({ key, label, class, storage: { table }, fields, permissions, lifecycle?, path? })` cùng `field.{text, code, number, money, bool, enum, date}`;
+    - `listEntities`, `getEntity`, `entityMeta`;
+    - action `core.meta.entities` (GET /api/v1/meta/entities, lọc theo quyền đọc).
+  - **Một khai báo sinh:**
+    - schema tạo / sửa (chữ hoa, mặc định, enum, ngày; số nhận chuỗi);
+    - `<key>.list` / `.export` (qua `defineListAction`: cột, tìm, sắp, phép lọc theo kiểu, ẩn lưu trữ);
+    - `<key>.get`.
+  - **Riêng lớp `config` / `record`**, sinh thêm:
+    - `<key>.create` / `.update` / `.archive`, có chống trùng `unique` (CONFLICT nêu trường) và sự kiện `<key>.changed`;
+    - `<key>.import`: ghép cột theo nhãn + `aliases`, chạy thử mặc định, lỗi theo dòng + trường, có lỗi thì không ghi dòng nào.
+  - **SC-ENT-1 chặn lúc nạp:** lớp `master` / `replica` / `document` / `ledger` không sinh ghi, và khai quyền ghi cho chúng là lỗi.
+  - **Module mẫu:** Nhóm khách viết lại bằng `defineEntity` — **112 ⇒ 13 dòng**, cùng test, cùng mã action. Golden 177 ⇒ **78 dòng**; điểm DX lõi 31 % ⇒ **48 %**.
+  - Test: `entity.test.mjs` 5 ca + golden 3 ca. `pnpm test` 98 / 98.
+  - **Chưa có:** `extendEntity` / `registerField`, `storage: 'meta'`, `field.ref`, JSON Schema, che `sensitive`, XLSX.
+
+### Thêm (S005-F0 — mốc đo Scoreboard DX, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:14 AM Johnny Chu - Chu Hoàng Anh] S005-F0 — số đo thật -->
+  - **`tools/scoreboard-dx.mjs`** + `docs/scoreboard/dx.json` → `DX.md`: 30 thao tác phổ thông × 3 app, mức D0–D3 có bằng chứng.
+    - Điểm hôm nay: **open-core 31 %**, open-cake 20 %, open-ketoan 27 %.
+    - Nợ viết tay đo thật: open-cake 17 route / 8 bảng tự vẽ; open-ketoan 211 / 108.
+  - **Module mẫu `golden`** (`packages/platform/test/golden/`): Nhóm khách + Phiếu yêu cầu, viết bằng API lõi hiện có, chạy thật trên Postgres (`golden.test.mjs` 3 / 3).
+    - **177 dòng viết tay** phần máy chủ (đo).
+    - Giao diện chưa đo được (lõi chưa có web-shell), ước ≈ 350 theo màn tương đương ở app.
+  - **`--check` vào `pnpm test`**, kiểu bánh cóc: số dòng golden và nợ viết tay (khi truyền `--app`) không được tăng.
+
+### Thêm (tài liệu — PHASE-005 khung ứng dụng khai báo, lane T)
+- 2026-11-29 — **PHASE-005** (<!-- [2026-11-29 12:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 -->): thiết kế năm lớp L1–L5 trên mã đang có.
+  - **10:** 14 gói ⇒ 10 gói phát hành + 4 đường con của `@bizcity/platform`, tiêu chí tách G-1…G-4, luật phụ thuộc.
+  - **20:** Entity Registry — `defineEntity` sinh zod / JSON Schema / `ListDef` / API đọc / metadata giao diện / import mapping; sáu lớp thực thể; ghi nhạy cảm qua Action + Conformance Gate SC-ENT-1…6.
+  - **30:** Item Master cùng `item_id`, mỗi app `extendEntity` (`meta` / `extension` / `column`).
+  - **40:** `defineScreen` khớp mockup f1–f4; lối thoát.
+  - **50:** Module Lifecycle (đặc tả cho lane R).
+  - **60:** Scoreboard DX — 24 thao tác phổ thông, mức D0–D3, tính năng vàng, nợ viết tay, bánh cóc, đích theo bản.
+  - **CHECKLIST** F0–F5; 8 câu hỏi Q-P5 chờ chủ chốt.
+  - **Bổ sung** <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 -->:
+    - **00:** sổ yêu cầu của chủ YC-P5-01…15.
+    - **05:** phương án đề xuất Q-P5-1…14 kèm lý do / giá / quay lui (`reporting` thành gói).
+    - **70:** Settings / Meta theo WordPress × Odoo, trường phụ thuộc tổ chức.
+    - **75:** Activity & Notification — năm vai, một API.
+    - **80:** Search / Import / Export — nhập qua action + dry-run.
+    - **85:** Reporting — Core không tính số nghiệp vụ.
+    - **90:** Upgrade & Conformance — dây chuyền 7 bước trên công cụ đang có.
+    - **95:** bánh xe đóng góp — "Lõi trước", dò ứng viên lõi, core-dev, điểm đóng góp.
+    - TP-25…30; CHECKLIST F6–F9, UC, BX.
+  - Chỉ tài liệu.
+
 ### Thêm (S004-W1-3b / 3c / 5a — diễn tập nâng cấp: bộ đo bản 2, dò API, chạy lại + quay lui)
 - 2026-11-29 — <!-- [2026-11-29 12:39 AM Johnny Chu - Chu Hoàng Anh] S004-W1-3b --> **`do-bat-bien.mjs` bản 2** (`bizcity_dien_tap_bat_bien@2`): nội dung từng dòng của sổ / chứng từ / danh mục (256 ô theo khoá, `--chi-tiet <mã> --o <ô>`, `--dong` + `--dong-truoc/--dong-sau` chỉ ra khoá dòng lệch); nhóm **M** Master Data (ADR-0001 MD-1…MD-4: ULID, mã chồng hiệu lực / cấp lại, ĐVT gốc + tỷ lệ, kho mồ côi, cây có vòng, loại kho); nhóm **R** báo cáo dựng lại (cân đối phát sinh, công nợ, nhập xuất kho, thuế GTGT); nhóm **S** vân lược đồ + sổ migration; **mục bắt buộc theo hồ sơ** (`--ho-so open-ketoan|core`) — thiếu bảng / cột ⇒ đo thoát 1 và so lệch; `--so --chat` đòi giống hệt. **`do-api.mjs`**: kịch bản báo cáo + ma trận quyền qua API (POST luôn `dryRun=1`), so bản A ↔ B. **`dien-tap.mjs`**: trên bản chép (không đụng nguồn) nâng cấp → chạy lại migration (giống hệt) → quay lui từ bản sao lưu (giống hệt trước) → nâng cấp lại (tái lập) → biên bản. Tự kiểm 16 ca.
 
