@@ -588,6 +588,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 10:19 PM · lane I · merge #96 + S006-I1-4 (mốc chi phí trên golden)
+- PR: #96 **đã merge**. PR mới: `feat/s006-i1-4-moc` (script đo + tài liệu, không đổi mã chạy).
+- Kết quả: nhiễu ≈ 2 ms giữa hai vòng cùng chế độ; `dev` +2,5–4 ms P50 / lượt; `off` / `sampled` (chưa cờ, cờ 20 %) trong nhiễu; bộ nhớ không tăng, trace đúng trần 50. Bảng ở CHECKLIST "Mốc chi phí — golden".
+- Đề xuất cho S006-I6-2 (chờ chủ): không đặt ngưỡng thời gian trong `pnpm test` (sẽ chập chờn); giữ phần chặn xác định đã có + chạy `do-moc.mjs` mỗi lần phát hành.
+- Tệp chung đã chạm: không. Script ở `packages/platform/test/inspect/do-moc.mjs` — không đuôi `.test.mjs` nên `pnpm test` không chạy.
+- Lane kia cần biết / cần làm: lane R — nếu đồng ý thì thêm một bước "chạy `do-moc.mjs`, dán bảng" vào quy trình phát hành.
+- Việc kế tiếp của lane I: đợt 3 — CSS `bz-*` + trang thử chụp so mockup.
+
 ### 2026-11-29 09:48 PM · lane I · merge #94 + đợt 1 gỡ rủi ro + tên `open-silk`
 - PR: #94 **đã merge**. Chủ: "Giữ tên open-silk", "đồng ý các đề xuất, chấp nhận tên mới, sửa brand". PR mới: `feat/dot1-rui-ro`.
 - Đã làm: `core.meta.about` chưa đăng nhập chỉ trả phiên bản Open Silk · TP-7 chỉ quét giá trị chữ · ADR-0006 §5.7 (không đặt cờ trên bản thật trước mốc I1-4; cờ theo từng tiến trình) · BRAND §1 tách "tên repo `open-silk`" với "mã máy `open-core`" + luật không tạo lại repo tên cũ · README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi link · PROGRESS cập nhật (dòng mới, rủi ro mới, PHASE-006 đếm lại).
