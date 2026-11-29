@@ -50,6 +50,10 @@ Mã việc của lane T dùng tiền tố theo trụ: **`S004-DM-*`** (Danh mụ
 | Đồng bộ | gửi / nhận chứng từ xuyên app | S002-4 | PHASE-002 |
 | Chuẩn | SPINE 1.3, MASTER-DATA 1.2, EVENT 1.4, DOCUMENT 1.6, ERRORS (lý do `AXIS_*`), **`bizcity_sync@1`** 0.1 + vector TS / PHP | NC8-STD-1…5 | bizcity-platform PHASE-001 |
 
+**PHASE-003 và PHASE-005** <!-- [2026-11-29 12:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 -->:
+- lane **T** làm khung khai báo: Entity Registry, API đọc sinh tự động, View Framework / web-shell / ui-kit / action-client, Scoreboard DX. Gồm S003-2, 3, 4, 6, 9, 10, 11, 12, 15 và S005-F0…F3, F5-1.
+- lane **R** làm Module Lifecycle (S005-ML-1…4) cùng với W3 (server, module-sdk, cli, testing), theo đặc tả [PHASE-005 · 50](PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/50-MODULE-LIFECYCLE.md).
+
 **Không phải việc của open-core (cả hai lane):** open-ketoan khai loại chứng từ phản chiếu (S004-W4-3), open-cake chuyển sang đường chung (S004-W5-5 = S002-7) — làm ở repo app, theo CLAIMS của repo đó. Lane T chỉ ghi **bàn giao** (§5) cho repo đó.
 
 ## 3. Chỗ giáp ranh — đã chốt
@@ -88,7 +92,7 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 
 **Khi nào:** cuối mỗi phiên, và mỗi khi merge một PR làm thay đổi một tệp chung ở §4.
 
-**Ở đâu:** thêm một khối vào §7 tệp này (mới nhất ở trên), trong cùng PR với việc đó hoặc một PR chỉ-tài-liệu.
+**Ở đâu:** thêm một khối vào §8 tệp này (mới nhất ở trên), trong cùng PR với việc đó hoặc một PR chỉ-tài-liệu.
 
 **Khuôn:**
 
@@ -111,8 +115,144 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | 2026-11-29 | T → R | ADR-0001 D1 "Khung sở hữu — Cơ chế": thêm `entity_links` + `data_authority` (bảng cơ chế, ADR-0002 của lane T) để ADR không ngầm hiểu "lõi không có bảng nào cho danh mục". Không chặn PR #30 — sửa sau cũng được. | **xong** (R, #30: D1 ghi hai bảng cơ chế; D5 ghi `MASTERDATA` ≠ `entity_links`) |
 | 2026-11-29 | T → R | Tên mã: ADR-0001 dùng **MD-1…MD-5** cho **bất biến**. Lane T đã đổi mã việc từ `S004-MD-*` sang **`S004-DM-*`**; mã nghiệm thu của NC-008 viết hai chữ số (**MD-01…07**) là **ca kiểm**. Đề nghị giữ ba nghĩa này, không dùng lại. | **xong** (R, #30: ghi ở đầu D3; bộ đo nhóm M dùng mã mục `M-n`, ghi bất biến `MD-n`) |
 | 2026-11-29 | T → R | Khi lane R mở 0.7.0: kèm migration 0007 và `core/master-data.ts` nếu PR #29 đã merge; ghi `0007` vào ghi chú phát hành và vào bộ đo bất biến nếu đo bảng mới. | **bộ đo xong** (R, #32: W-4 `entity_links` rỗng, W-5 `data_authority` rỗng sau nâng cấp) · ghi chú 0.7.0: khi phát hành |
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> PHASE-005 · 90 (Upgrade & Conformance: `bizcity release check` 7 bước, migration theo phiên bản module) và · 95 (`bizcity dev link-core`, `doctor --tim`) đề xuất giao lane R — S005-UC-1, UC-2, BX-2 (Q-P5-6). Lane R nhận hoặc ghi chỗ cần đổi. | mở |
+| 2026-11-29 | T → R | PHASE-005 · 50 (Module Lifecycle): đặc tả `defineModule` mở rộng (entities, screens, settings, permissions, lifecycle, requires) để lane R làm cùng S004-W3. Lane R duyệt đặc tả hoặc ghi chỗ cần đổi; S003-3 (`registerScreens`) đề xuất lõi làm mới theo `defineScreen`, không chờ claim NT-HT-003 (Q-P5-7). | mở |
 
-## 7. Nhật ký bàn giao
+### Yêu cầu bổ sung 2026-11-29 (ADR-0002)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | mở |
+
+## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
+
+<!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->
+
+**Ý chính:** open-ketoan **không đuổi theo `main`** của open-core. Nó chỉ nhận lõi qua **bản phát hành** (tgz ghim số) do lane R cắt. Lane T làm trên `main` nhưng phải giữ hai cam kết:
+- mọi thay đổi **chỉ thêm**;
+- mọi migration mới **không chạy trên CSDL kế toán** khi chưa được nhận.
+
+Nhờ vậy, mỗi lần lane R nâng open-ketoan chỉ phải xử lý **một khoảng chênh đã biết**, không phải một `main` đang chạy.
+
+### 7.1 Bốn cam kết của lane T (mỗi PR)
+
+| # | Cam kết | Cách kiểm (bắt buộc trước khi merge) |
+|---|---|---|
+| T-1 | **Chỉ thêm ở API công khai** | chạy `pnpm run ma-tran -- --ketoan <bản open-ketoan> --only ketoan` trên nhánh **và** trên worktree `origin/main`; lọc dòng `✗`, sắp, `diff`. Đạt khi: **khớp tên thiếu 0** và **danh sách ✗ giống hệt `origin/main`** (không thêm lỗi nào). Đo 2026-11-29 trên `main` @ `9fcd67d`: khớp tên 647 import · thiếu 0; khớp kiểu "MỚI 7" — 7 lỗi có sẵn của lane R (authz legacy, chữ ký `migrate`), **không do lane T**. Khi lane R đưa "MỚI" về 0 (PHASE-001 B2), cổng đổi thành `--strict` phải ĐẠT. |
+| | — mã mới vào đường con mới (`core/master-data`, `core/sync/*`…); | |
+| | — không đổi chữ ký / không xoá export mà open-ketoan hoặc open-cake đang import; | |
+| | — bắt buộc đổi ⇒ tệp chuyển tiếp một bản phát hành (R-CORE-2) + một dòng ở §6 gửi lane R. | |
+| T-2 | **Migration lõi mới = "chờ" trên CSDL kế toán**: thêm dòng `CORE_COVERED_BY_KETOAN` với giá trị "chờ open-ketoan lên lõi" | test `migrate.test.mjs` (đã có, chặn nếu thiếu quyết định). |
+| | — kế toán nhận bảng khi nào là việc của lane R / open-ketoan, qua R-FLOW; | |
+| | — lõi nâng phiên bản **không bao giờ** tự đổi CSDL kế toán. | |
+| T-3 | **Không chạm khu cách ly**: không import, không thêm, không sửa `packages/platform/src/ketoan-legacy/**` và các tệp trỏ `masterdata/*`. Đó là vùng lane R đang dời về Kernel kế toán. | `git diff --name-only origin/main` không có đường đó; `kiem-ranh-gioi --check` không tăng. |
+| T-4 | **Dây tương thích ngược với feed kế toán đang chạy** | vector SC-SPINE-5 của bizcity-platform vẫn ĐẠT với feed hiện tại của open-ketoan. |
+| | — `registerSyncFeed`, con trỏ, phong bì 1.4 phải đọc được feed `/api/v1/sync/:axis` hiện tại của open-ketoan (con trỏ cũ `<updated_at>\|<id>` nhận trong thời gian chuyển, NC-008 Q-NC8-4); | |
+| | — kế toán không phải đổi feed để lõi mới chạy. | |
+
+### 7.2 Nhịp phát hành và nâng cấp (lane R chủ trì)
+
+Mỗi bản phát hành lõi đi bốn bước:
+
+1. **Đóng gói.**
+   - Lane R gom `main` (gồm cả việc lane T đã merge), chạy `pnpm test` có CSDL, `ma-tran --chay-that`, rồi đóng tgz.
+   - Ghi chú phát hành có mục **"Nâng cấp open-ketoan"**:
+     - migration mới và quyết định `coveredBy`;
+     - API thêm / deprecated;
+     - codemod (`tools/doi-nguon/ketoan-<bản>.mjs`) nếu có đổi đường nhập.
+2. **Diễn tập.**
+   - Trên bản sao CSDL kế toán: `tools/dien-tap/do-bat-bien` đo trước → nâng → đo sau.
+   - Lệch ngoài danh sách trắng ⇒ không lên.
+   - Bảng cơ chế của lane T là "bảng mới rỗng" — đã nằm trong danh sách trắng.
+3. **Đổi số ghim ở open-ketoan** (một PR theo R-FLOW của open-ketoan): tgz mới + codemod + test của kế toán.
+4. **Ghi nhận:** một khối bàn giao ở §8, kèm số bản lõi mà open-ketoan đang ghim.
+
+Lane T **không** phát hành và không đổi số ghim của app.
+
+Lane T muốn một việc vào bản kế tiếp ⇒ merge trước khi lane R đóng gói và ghi ở §6.
+
+### 7.3 Cửa sổ đóng băng
+
+Lane R báo đóng băng ở §6 (ngày giờ bắt đầu, dự kiến kết thúc, tệp chung bị khoá) khi đang:
+- đổi nguồn gói open-ketoan sang lõi (PHASE-001 B3 / B4);
+- cắt bản phát hành;
+- xoá khu cách ly.
+
+Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. Lane T vẫn mở PR, vẫn làm trong tệp riêng của trụ.
+
+### 7.4 Nhịp gộp hằng ngày (cả hai lane)
+
+- **Trước khi mở PR:**
+  - `git merge origin/main` vào nhánh của mình;
+  - chạy `pnpm test` có `TEST_DATABASE_URL`, 0 bỏ qua;
+  - chạy `ma-tran` (T-1).
+- PR nhỏ, merge sớm; không để nhánh sống quá một ngày khi có chạm tệp chung.
+- Xung đột ở tệp chung ⇒ giữ cả hai phần (§4); chạy lại test sau khi gỡ.
+- **Mỗi lane chỉ làm trong thư mục làm việc của mình** (§1). Cần xem `main` thì dùng worktree riêng, không `checkout` trong thư mục của lane kia.
+
+### 7.5 Khi nào trụ cột vào open-ketoan
+
+- **Trước khi open-ketoan lên lõi** (claim B1 chưa trả):
+  - kế toán giữ `sync.service.ts` và ánh xạ riêng;
+  - lõi chỉ cam kết T-4 (dây tương thích);
+  - phần Cake / Kiot dùng **kế toán giả** đúng hợp đồng.
+- **Sau khi open-ketoan ghim bản lõi có trụ cột:** lane R (hoặc phiên của open-ketoan) mở việc ở open-ketoan theo NC-008 W5:
+  - feed qua `registerSyncFeed`;
+  - sửa ID trên dây (Q-NC8-7);
+  - đổi `coveredBy` của 0007 / bảng đồng bộ thành tên migration tương đương của kế toán.
+  - Lane T chỉ bàn giao (§5), không sửa open-ketoan.
+
+## 8. Nhật ký bàn giao
+
+### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
+- PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
+- Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).
+- Sửa lỗi của #40: câu báo "đã lưu trữ" ở `<key>.update` in `undefined` (tham số handler đè tên biến khai báo); có test bắt câu báo.
+- Lane kia cần biết:
+  - PR #39 (`docs/s005-bx3-loi-truoc`) nhận S005-BX-3, vốn giao lane T ở LANES / CLAIMS. Lane T **không** làm trùng; khi #39 merge, ghi lại CLAIMS cho đúng người làm.
+  - PR #36 (cổng `MASTERDATA`) và `entity_links` / `extendEntity` vẫn là hai thứ khác nhau (LANES §3).
+- Việc kế tiếp của lane T: S005-F1-3 — `entity_meta` ở lõi để lưu / đọc giá trị trường mở rộng.
+  - Cần migration (giữ số 0008 ở CLAIMS trước khi viết).
+  - Phải tương thích bảng `entity_meta` đã có ở open-cake 0103: bàn giao cho open-cake.
+
+### 2026-11-29 01:17 AM · lane T · S005-F1 Entity Registry bản đầu
+- PR: `feat/s005-f1-entity` (mở). #37 (F0) đã merge @ `30a1039`.
+- Tệp chung đã chạm: không. Đường con mới `packages/platform/src/entity/` (lane T); CHANGELOG khối riêng; CLAIMS; `docs/scoreboard/dx.json` / `DX.md` (của lane T).
+- Số đã giữ: không (không có migration).
+- Kiểm: `pnpm test` có CSDL **98 / 98 ĐẠT, 0 bỏ qua**; golden **177 ⇒ 78 dòng**, bánh cóc hạ mốc; điểm DX lõi **31 % ⇒ 48 %**.
+- Lane kia cần biết:
+  - `defineEntity` đặt `sideEffects: ['documents']` cho ghi sinh ra (chưa có giá trị `masterdata` riêng cho lớp config / record). Nếu lane R đổi danh sách `ActionSideEffect` thì báo.
+  - `standard-check` ở máy hiện thêm SC-STD-4 vì thư mục bizcity-platform đang ở nhánh `std/core-first` (PR #45 của bizcity-platform, chưa merge). Khi #45 merge, open-core chép khối "Lõi trước" vào AGENTS.md + mẫu PR. Đó là việc S005-BX-3 của lane T.
+- Việc kế tiếp của lane T: S005-F1-2 (`extendEntity` / `registerField` / `registerRelation` / `registerValidator` + SC-ENT-3) rồi F1-3 (`entity_meta` ở lõi — sẽ giữ số migration 0008 ở CLAIMS).
+
+### 2026-11-29 01:14 AM · lane T · S005-F0 mốc đo Scoreboard DX
+- PR: `feat/s005-f0-moc-do` (mở).
+- Tệp chung đã chạm: `package.json` — **chỉ thêm** bước `node tools/scoreboard-dx.mjs --check` vào script `test`, không đổi phiên bản / phụ thuộc. Lane R lưu ý khi gộp. CHANGELOG khối riêng; CLAIMS.
+- Không đụng `docs/scoreboard/scoreboard.json` / `SCOREBOARD.md` (của lane R): Scoreboard DX ở tệp riêng `dx.json` / `DX.md`.
+- Kiểm: `pnpm test` có CSDL (số ở PR); `golden.test.mjs` 3 / 3; bánh cóc thử đỏ đúng (178 > 177).
+- Lane kia cần biết: nợ viết tay của open-ketoan đo trên **bản làm việc `open-ketoan-main` @ af5305ec** — thư mục đó đang dở merge README, lane T chỉ đọc. Khi lane R chạy `--check --app open-ketoan=…` nên trỏ một bản sạch `origin/dev`; mốc 211 / 108 có thể lệch nhẹ.
+- Việc kế tiếp của lane T: S005-F1-1 (Entity Registry) — sẽ viết lại module golden bằng `defineEntity` để đo số dòng giảm.
+
+### 2026-11-29 12:53 AM · lane T · PHASE-005 (thiết kế)
+- PR: chỉ tài liệu (mở) — `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/`: README, 10 gói, 20 Entity Registry, 30 Item Master mở rộng, 40 View Framework, 50 Module Lifecycle, 60 Scoreboard DX, CHECKLIST.
+- Tệp chung đã chạm: `docs/phases/README.md` (một dòng), LANES (giao PHASE-003 / 005 + một yêu cầu §6), CLAIMS, CHANGELOG.
+- Số đã giữ: không (chưa có migration). Đề xuất đường con `@bizcity/platform/{entity, master-data, documents, sync}` — dời `core/master-data` làm cùng lane R lúc cắt 0.7.0.
+- Kiểm: chỉ tài liệu; `standard-check` + `kiem-khung` chạy lại trước PR.
+- Lane kia cần biết / cần làm: duyệt PHASE-005 · 50 (S005-ML-1…4 là của lane R).
+- Việc kế tiếp của lane T: chờ chủ chốt Q-P5-1…8, rồi S005-F0 (đo mốc thật).
+
+### 2026-11-29 12:38 AM · lane T · merge #29 #31 + phương án bắt kịp (§7)
+- PR: #31 (LANES) đã merge @ `fb0e3c8`; #29 (S004-DM-1…3) đã merge @ `9fcd67d`; bizcity-platform #44 (NC-008) đã merge.
+- **CI GitHub không chạy** ở cả ba PR và ở mọi lần merge `main` gần đây: *"The job was not started because your account is locked due to a billing issue"*.
+  - Bằng chứng là kiểm tại máy: `pnpm test` 82 / 82 ĐẠT, 0 bỏ qua; `standard-check` 0 chặn.
+- **Sự cố:** lane T đã lỡ `git checkout --detach origin/main` trong `D:/projects/open-core` (thư mục lane R) khoảng một phút.
+  - Đã trả lại `feat/s004-w1-3b-do-bat-bien-v2` @ `e352d30`. Thư mục không có thay đổi chưa commit, không mất gì.
+  - Nếu lane R thấy gì lạ trong khoảng 12:36–12:38 AM thì do việc này. Luật §7.4 dòng cuối viết ra từ sự cố này.
+- Lane kia cần biết / cần làm:
+  - đọc §7; xác nhận T-1…T-4 và quy trình 7.2;
+  - khi cắt 0.7.0, thêm mục "Nâng cấp open-ketoan" (0007 = chờ, `core/master-data` thêm mới);
+  - `ma-tran --only ketoan --strict` trên `main` @ `9fcd67d` đang **KHÔNG ĐẠT** vì 7 lỗi kiểu có sẵn (khớp tên 647 · thiếu 0). Đưa 7 lỗi này về 0 là việc của lane R (PHASE-001 B2); tới lúc đó T-1 dùng so danh sách với `origin/main`.
+- Việc kế tiếp của lane T: S004-DM-4 (`defineAxis`) — giữ số migration ở CLAIMS khi cần.
 
 ### 2026-11-29 01:09 AM · lane R · S004-W2-10 (B-15 phần SQL còn lại)
 - PR: (mở) nhánh `feat/s004-b15-sql-tho`, chồng S004-W2-9.

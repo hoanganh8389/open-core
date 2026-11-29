@@ -6,3 +6,4 @@ Quyết định kiến trúc của open-core: `ADR-NNNN-<mo-ta>.md`. Thêm phụ
 | ADR | Quyết định | Trạng thái |
 |---|---|---|
 | [ADR-0001](ADR-0001-ranh-gioi-master-data.md) <!-- [2026-11-29 12:26 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 --> | Ranh giới Master Data Framework: lõi giữ hợp đồng + bất biến + cổng `masterdata`; open-ketoan là chủ dữ liệu (bảng, luật SKU, cây đơn vị, kho); app khác giữ bản chiếu | Chấp nhận 2026-11-29 |
+| [ADR-0002](ADR-0002-ba-lop-danh-muc.md) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | Ba lớp danh mục: Master Data Engine (bắt buộc) · Common Catalog Modules (tuỳ chọn, gói `@bizcity/catalog`, migration riêng từng module) · Domain Extensions (app); Core giữ mã, instance giữ dữ liệu, `data_authority` quyết ai ghi; nối open-ketoan thì Kế toán là nguồn sự thật. Bổ sung ADR-0001 D2 | Chấp nhận 2026-11-29 |
