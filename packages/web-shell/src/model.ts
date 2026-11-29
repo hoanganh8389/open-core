@@ -7,10 +7,14 @@
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
 export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; default?: unknown; storage?: string }
 export interface ActionMeta { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: string }
+// [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: kind, list.fixed (lọc sẵn loại), detail.document (workflow, ghi chú, nhãn trạng thái)
 export interface ScreenMeta {
+  kind?: 'entity' | 'document';
   key: string; entity: string; class: string; label: string; views: ('list' | 'form' | 'detail')[];
   list: null | {
     action: string;
+    /** Bộ lọc cố định của màn (vd f.doc_type.eq) — luôn gửi kèm, không hiện chip. */
+    fixed?: Record<string, string>;
     columns: { name: string; label: string; type: string; sort?: boolean }[];
     search: string[];
     filters: { name: string; label: string; type: string; ops: string[]; values?: string[] }[];
@@ -18,7 +22,7 @@ export interface ScreenMeta {
     archived: boolean;
   };
   form: null | { fields: FieldMeta[]; extension?: { app: string; fields: FieldMeta[] } };
-  detail: null | { action: string; activities: boolean };
+  detail: null | { action: string; activities: boolean; document?: { transition: string; note: string; states: Record<string, { label: string; group: string }> } };
   actions: ActionMeta[];
   bulk: ActionMeta[];
   import: ActionMeta | null;
