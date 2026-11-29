@@ -36,7 +36,11 @@ test('TP-3: thuộc tính span ngoài danh sách cho phép bị bỏ', () => {
   assert.deepEqual(p.spans[0].attributes, { 'bizcity.action.id': 'ban-hang.don.duyet' });
 });
 
-test('mã lỗi trên span ⇒ mục lỗi kèm cách sửa theo danh mục', () => {
+test('mã lỗi trên span ⇒ mục lỗi kèm cách sửa theo danh mục', async () => {
+  // [2026-11-29 11:27 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — lõi riêng không còn phương án của sổ kế toán (gói kế toán đăng ký lúc nạp) ⇒ test đăng ký phương án
+  //   qua cơ chế chung, rồi kiểm gói trace lấy đúng phương án theo mã (cùng đường như khi app đăng ký).
+  const { registerErrorRemedies } = await import('@bizcity/contracts');
+  registerErrorRemedies({ remedies: { PERIOD_LOCKED: { steps: [{ text: 'Mở khoá kỳ hoặc lập ở kỳ đang mở' }], owner: 'owner', verify: {} } } });
   const p = buildTracePack(detail({ spans: [span('0000000000000001', undefined, { error: true, attributes: { 'bizcity.error.code': 'PERIOD_LOCKED' } })] }), META);
   assert.equal(p.errors[0].code, 'PERIOD_LOCKED');
   assert.ok(p.errors[0].remedy, 'có cách sửa');
