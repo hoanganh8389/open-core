@@ -15,7 +15,7 @@ Mỗi bộ đệm tự làm một kiểu: `Map` riêng, hạn riêng, khoá riê
 | bật bóng quyền | `core/authz/shadow.ts` | `siteScopedKey(tenantId)` | 15 s | `forgetShadowEnabled` | ✅ |
 | phân hệ tắt theo đơn vị | `core/module-registry.ts` | `siteScopedKey(tenantId)` | 30 s | `forgetTenantModules` | ✅ |
 | trạng thái phiên | `core/security/session-state.ts` | `siteScopedKey(userId)` | 15 s / `session_version` | `forgetSession` | ✅ |
-| **vai trò bổ sung** | `core/security/role-assignments.ts` | **`userId`** | 15 s, hoặc **cả ngày** khi cùng `authz_version` | `forgetRoles`, `forgetAllRoles` | ❌ **lỗi** (sửa ở PR #59) |
+| **vai trò bổ sung** | `core/security/role-assignments.ts` | **`userId`** | 15 s, hoặc **cả ngày** khi cùng `authz_version` | `forgetRoles`, `forgetAllRoles` | ❌ **lỗi** — đã sửa, PR #59 merge @ `06d5698` <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> |
 | site theo tên miền | `db/site-registry.ts` | tên máy | 30 s | `invalidateSiteCache` | không cần (bảng điều khiển chung) |
 | khai báo thư viện của module | `core/libraries/context.ts` | thư mục + mã module | cả tiến trình | `resetModuleLibraryDecls` | không cần (đọc tệp) |
 | workflow YAML | `core/workflow.ts` | URL tệp | cả tiến trình | không có | không cần (đọc tệp) |
@@ -76,7 +76,7 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-C-1 | Merge PR #59 (sửa khoá đệm vai trò) ngay, trước 0.7.0? | có — lỗi leo quyền ở `SITE_MODE=multi`; một tệp, có test hỏng-trước-đạt-sau |
+| Q-C-1 | Merge PR #59 (sửa khoá đệm vai trò) ngay, trước 0.7.0? | **chốt: có** — đã merge @ `06d5698` (2026-11-29 03:50 PM) |
 | Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | có |
 | Q-C-3 | Huỷ sau commit: dựng móc `afterCommit` nhỏ trong `runAction` (chạm `core/actions.ts` — tệp chung, xin lane R) hay đợi đường sự kiện của lane T? | móc `afterCommit` nhỏ, chỉ thêm, lane R duyệt |
 | Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | có |

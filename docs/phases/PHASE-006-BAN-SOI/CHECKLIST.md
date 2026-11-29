@@ -35,7 +35,7 @@
 | S006-I7-1 | Khối Cache trên Bàn soi: vùng tên, trúng / trượt, khoá đã băm, lý do huỷ, thời gian nạp | I | FND-11, FND-12 | ⛔ chờ S006-C1 (`defineCache`) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> |
 | **C** | **Lớp cache chung** (FND-11, [20](20-CACHE-CHUNG.md), ADR-0007) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | | | |
 | S006-C0-1 | Khảo sát bộ đệm của lõi + ADR-0007 + thiết kế | I | FND-11 | ◐ khảo sát 7 bộ đệm, tìm ra lỗi khoá thiếu site; ADR đề xuất, chờ Q-C-1…4 |
-| S006-C0-2 | Sửa lỗi khoá đệm vai trò thiếu site (`role-assignments.ts`) | I viết · **R / chủ duyệt** | — | ◐ PR #59 mở, test hỏng trước sửa / đạt sau sửa, `pnpm test` 168 / 168 — **không tự merge** |
+| S006-C0-2 | Sửa lỗi khoá đệm vai trò thiếu site (`role-assignments.ts`) | I viết · **R / chủ duyệt** | — | ☑ PR #59 đã merge @ `06d5698` (chủ duyệt); test hỏng trước sửa / đạt sau sửa, `pnpm test` 168 / 168 <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> |
 | S006-C1-1 | `@bizcity/platform/cache`: `defineCache` (phạm vi site / tenant / global, hạn, phiên bản, LRU, chống dồn nạp, số đo) + test cô lập site / đơn vị | I | ADR-0007 | ☐ chờ chủ chốt |
 | S006-C1-2 | Huỷ sau commit (`afterCommit` ở `runAction` hoặc đường sự kiện) | I viết · R duyệt `actions.ts` | Q-C-3 | ☐ |
 | S006-C2-1…4 | Dời bộ đệm cũ sang `defineCache`, mỗi bộ một PR, theo thứ tự 20 §4 | I viết · chủ tệp duyệt | — | ☐ |
