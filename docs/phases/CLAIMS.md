@@ -15,21 +15,27 @@
 | R | S004-W2-4c + S004-W2-6 `extendEnv` / BOOK_MODE, `registerAppScopes`, alias bậc cài đặt; kiểm ranh giới `--strict` + danh sách chuyển tiếp | `config/env.ts`, `core/apps.ts`, `core/settings.ts`, `system/diagnostics.ts`, `ketoan-legacy/*`, `tools/kiem-ranh-gioi.mjs`, `docs/scoreboard/ranh-gioi.json` | `feat/s004-w2-6-chan` (chồng W2-10) | mở PR | 2026-11-29 |
 | R | S004-W2-10 B-15 phần SQL còn lại (cài đặt, sao lưu) qua móc app | `core/settings.ts`, `db/site-backup.ts`, `ketoan-legacy/index.ts`, `tools/kiem-ranh-gioi.mjs` | `feat/s004-b15-sql-tho` (chồng W2-9) | mở PR | 2026-11-29 |
 | R | S004-W2-9 cổng `MASTERDATA` + phạm vi vai qua cổng | `core/ports.ts` (dùng), `core/authz/scope.ts`, `store.ts` | `feat/s004-w2-9-cong-masterdata` (chồng W1-7a) | mở PR | 2026-11-29 |
-| T | S004-DM-1…3 `newId`, `entity_links`, `data_authority` | `contracts/master-data-core.ts`, `core/master-data.ts`, migration 0007 | `feat/s004-md-danh-muc-loi` · #29 | mở PR | 2026-11-28 |
-| T | LANES + CLAIMS (tài liệu này) | `docs/phases/LANES.md`, `CLAIMS.md` | `docs/lanes-ba-tru-cot` | mở PR | 2026-11-29 |
-| T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ #29 | 2026-11-29 |
+| T | S004-DM-1…3 `newId`, `entity_links`, `data_authority` | `contracts/master-data-core.ts`, `core/master-data.ts`, migration 0007 | #29 | đã merge `9fcd67d` | 2026-11-28 |
+| T | LANES + CLAIMS (tài liệu này) | `docs/phases/LANES.md`, `CLAIMS.md` | #31 | đã merge `fb0e3c8`; §7 bắt kịp: `docs/lanes-bat-kip` | 2026-11-29 |
+| T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
+| T | S005-F1-2 mở rộng thực thể <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> | `packages/platform/src/entity/entity.ts`, `test/entity-extend.test.mjs` | `feat/s005-f1-2-extend` | mở PR | 2026-11-29 |
+| T | S005-F1 Entity Registry bản đầu (F1-1, một phần F1-4, F2-1…3) <!-- [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry bản đầu --> | `packages/platform/src/entity/*`, `test/entity.test.mjs`, golden | #40 | đã merge `80c0345` | 2026-11-29 |
+| T | S005-F0 mốc đo (`tools/scoreboard-dx.mjs`, `docs/scoreboard/dx.json`, module mẫu golden) <!-- [2026-11-29 01:14 AM Johnny Chu - Chu Hoàng Anh] S005-F0 — số đo thật --> | `tools/scoreboard-dx.mjs`, `docs/scoreboard/{dx.json,DX.md}`, `packages/platform/test/golden*`, một bước trong `package.json` `test` | #37 | đã merge `30a1039` | 2026-11-29 |
+| T | PHASE-005 thiết kế + S005-F0…F3, F5-1 | `docs/phases/PHASE-005-*`; sau này `platform/src/entity/*`, `packages/{web-shell, ui-kit, action-client}` | #35 | thiết kế đã chốt; kế tiếp S005-F0 | 2026-11-29 |
+| R | S005-UC-1…2 Upgrade & Conformance + S005-BX-2 core-dev / doctor (đặc tả PHASE-005 · 90, · 95) <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> | `tools/*`, `packages/cli` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
+| R | S005-ML-1…4 Module Lifecycle (theo đặc tả PHASE-005 · 50) | `packages/{server, module-sdk, cli, testing}` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
 
 ## Số đã giữ
 
 | Loại | Số | Lane | Việc | Trạng thái |
 |---|---|---|---|---|
 | migration lõi | 0006 | R | S004-W2-4a | đã merge (#26) |
-| migration lõi | 0007 | T | S004-DM-2/3 | PR #29 |
+| migration lõi | 0007 | T | S004-DM-2/3 | đã merge (#29) |
 | migration lõi | 0008 | — | — | **trống** — giữ ở đây trước khi viết |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
-| ADR | 0002 | T | ánh xạ + chủ dữ liệu theo trục | giữ, chưa viết |
+| ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
