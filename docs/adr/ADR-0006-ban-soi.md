@@ -42,3 +42,14 @@
 - `db/client.ts` gọi thêm một hàm mỗi câu SQL; chi phí khi tắt phải đo (S006-I1-4), không ước lượng.
 - Câu SQL chạy ngoài span cha không hiện ở Bàn soi (giới hạn của `traceDbQuery` hiện tại).
 - Tách gói và chế độ cho bản chạy thật là quyết định sau, cần ADR bổ sung hoặc sửa ADR này.
+
+## 5. Sửa đổi 1 — chế độ lấy mẫu cho bản chạy thật (S006-I6-1) <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 -->
+
+Chủ đồng ý hướng 2026-11-29 ("lấy mẫu theo tỷ lệ, không câu SQL, bật tắt có hạn giờ và ghi bằng chứng" — "merge và tiếp").
+
+1. **`INSPECTOR=sampled`** được phép ở `NODE_ENV=production`. Bật chế độ nhưng **không thu gì** cho tới khi có cờ.
+2. **Cờ theo tiến trình, có hạn giờ:** action ghi `core.inspect.sample` (`POST /api/v1/system/inspect/sample`) đặt `{ rate, minutes }` hoặc `{ off: true }`. Trần **≤ 20 %** yêu cầu, **1 … 60 phút**; hết hạn tự gỡ. Khởi động lại ⇒ mất cờ (không lưu).
+3. **Ai đặt được:** cờ tác động mọi đơn vị trong tiến trình ⇒ dùng lại cổng Vận hành của Bàn điều tra (Q019-2): `DEVTOOLS_OPS=true` + chủ đơn vị + bản cài **đúng một** đơn vị, cộng quyền `devtools:read`. Bản cài nhiều đơn vị: chưa mở (chờ vai trò vận hành liên đơn vị, Q018-6). Không mở qua MCP: agent không tự bật.
+4. **Bằng chứng:** là action ghi ⇒ mỗi lần bật / tắt một dòng `audit_logs` (ai, lúc nào, tỷ lệ, bao lâu) qua đường bằng chứng chung của `runAction`.
+5. **Thu gì khi có cờ:** quyết theo `traceId` (8 hex đầu / 2³² < tỷ lệ) ⇒ mọi span / câu của cùng một yêu cầu cùng được thu hoặc cùng bỏ. Câu SQL: chỉ dấu vân + loại + bảng + thời gian + lỗi; **không câu** (`text` rỗng), **không nơi gọi** (không lấy stack). Đọc ra vẫn theo đơn vị người gọi.
+6. **Chưa có:** chuyển trace lấy mẫu ra bộ giám sát (vẫn chỉ trong bộ nhớ tiến trình); ngưỡng chi phí chặn trong `pnpm test` (S006-I6-2, cần mốc S006-I1-4).
