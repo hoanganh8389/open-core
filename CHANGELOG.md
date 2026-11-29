@@ -155,6 +155,9 @@
 ### Thêm (S006-I6-1 — Bàn soi chế độ lấy mẫu, lane I)
 - 2026-11-29 — <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> **`@bizcity/platform` Bàn soi:** `INSPECTOR=sampled` (được phép ở bản thật) + action ghi `core.inspect.sample` (`POST /api/v1/system/inspect/sample`): đặt cờ lấy mẫu ≤ 20 % yêu cầu trong 1 … 60 phút, hết hạn tự gỡ; chỉ qua cổng Vận hành (`DEVTOOLS_OPS=true`, chủ đơn vị, bản cài một đơn vị); mỗi lần bật / tắt một dòng bằng chứng. Khi có cờ: quyết theo `traceId`, giữ dấu vân + bảng + thời gian, **không câu SQL, không nơi gọi**. ADR-0006 §5.
 
+### Đổi (đợt 1 gỡ rủi ro + tên repo `open-silk`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> **`core.meta.about`:** người chưa đăng nhập chỉ nhận `{ openSilk }`; phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập. **Gói truy vết TP-7:** chỉ quét giá trị chữ (số đo không còn bị chặn nhầm). **ADR-0006 §5.7:** không đặt cờ lấy mẫu trên bản thật trước khi có mốc chi phí; cờ theo từng tiến trình. **Tên repo:** `hoanganh8389/open-silk` (chủ chấp nhận); BRAND §1 tách tên repo với mã máy `open-core` (giữ), cấm tạo lại repo tên cũ; link trong README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi theo.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
