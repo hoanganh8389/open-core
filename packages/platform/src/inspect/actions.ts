@@ -14,9 +14,12 @@
 import { z } from 'zod';
 import { sql, type Transaction } from 'kysely';
 import type { Database } from '../db/types.js';
-import { defineAction, type AnyActionDef } from '../core/actions.js';
+import { defineAction, type ActionContext, type AnyActionDef } from '../core/actions.js';
 import { Errors } from '../core/errors.js';
 import { getInspectorTrace, inspectorEnabled, inspectorStats, listInspectorTraces } from './collector.js';
+// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — cờ lấy mẫu
+import { armSampling, disarmSampling, SAMPLE_MAX_MINUTES, SAMPLE_MAX_RATE } from './collector.js';
+import { env } from '../config/env.js';
 // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — số đếm lớp cache chung
 import { listCaches } from '../cache/cache.js';
 // [2026-11-29 08:04 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — gói truy vết
@@ -33,6 +36,9 @@ export const inspectTracesAction = defineAction({
   input: z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
   output: z.object({
     enabled: z.boolean(),
+    // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — báo chế độ và cờ lấy mẫu (màn hiện "đang lấy mẫu 5 % tới 22:10")
+    mode: z.enum(['dev', 'sampled']).optional(),
+    sampling: z.object({ rate: z.number(), until: z.number() }).nullable().optional(),
     sinkErrors: z.number(),
     traces: z.array(z.record(z.unknown())),
   }),
@@ -41,7 +47,7 @@ export const inspectTracesAction = defineAction({
     const stats = inspectorStats();
     if (!stats.enabled) return { enabled: false, sinkErrors: stats.sinkErrors, traces: [] };
     const traces = listInspectorTraces({ tenantId: ctx.tenant.id }).slice(0, limit);
-    return { enabled: true, sinkErrors: stats.sinkErrors, traces: traces as unknown as Record<string, unknown>[] };
+    return { enabled: true, mode: stats.mode, sampling: stats.sampling, sinkErrors: stats.sinkErrors, traces: traces as unknown as Record<string, unknown>[] };
   },
 });
 
@@ -145,4 +151,40 @@ export const inspectPackAction = defineAction({
   },
 });
 
-export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction, inspectLinksAction, inspectPackAction];
+// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — đặt / gỡ cờ lấy mẫu ở bản chạy thật (ADR-0006 sửa đổi 1)
+/**
+ * Cờ tác động CẢ TIẾN TRÌNH (mọi đơn vị) ⇒ chỉ qua cổng Vận hành như Bàn điều tra (Q019-2): DEVTOOLS_OPS=true + người gọi là chủ đơn vị
+ * + bản cài có đúng một đơn vị. Là action ghi ⇒ runAction tự ghi bằng chứng mỗi lần bật / tắt (ai, lúc nào, tỷ lệ, bao lâu).
+ * Dữ liệu thu được vẫn chỉ đọc được theo đơn vị người gọi (core.inspect.traces), không câu, không nơi gọi.
+ */
+async function opsGate(ctx: ActionContext): Promise<void> {
+  if (env.DEVTOOLS_OPS !== 'true') throw Errors.forbidden('Chế độ Vận hành chưa bật (DEVTOOLS_OPS=true) — chỉ người vận hành bản cài đặt được cờ lấy mẫu');
+  if (ctx.legacyAuth.role !== 'owner') throw Errors.forbidden('Chỉ chủ đơn vị đặt được cờ lấy mẫu');
+  const r = await sql<{ n: string }>`SELECT count(*)::text AS n FROM tenants`.execute(ctx.data.tx);
+  if (Number(r.rows[0]?.n ?? 0) !== 1) throw Errors.forbidden('Bản cài có nhiều đơn vị — cờ lấy mẫu chưa mở (chờ vai trò vận hành liên đơn vị, Q018-6)');
+}
+
+export const inspectSampleAction = defineAction({
+  id: 'core.inspect.sample', title: 'Bàn soi: đặt / gỡ cờ lấy mẫu', permission: 'devtools:read', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({
+    off: z.boolean().optional(),
+    rate: z.number().gt(0).max(SAMPLE_MAX_RATE).optional(),
+    minutes: z.number().int().min(1).max(SAMPLE_MAX_MINUTES).optional(),
+  }),
+  output: z.object({ mode: z.enum(['dev', 'sampled']), sampling: z.object({ rate: z.number(), until: z.number() }).nullable() }),
+  expose: { http: { method: 'POST', path: '/api/v1/system/inspect/sample' }, mcp: false },
+  async handler(ctx, input) {
+    const s = inspectorStats();
+    if (!s.enabled || s.mode !== 'sampled') throw Errors.notReady('Bàn soi không ở chế độ lấy mẫu. Đặt INSPECTOR=sampled rồi khởi động lại.');
+    await opsGate(ctx);
+    if (input.off) disarmSampling();
+    else {
+      if (input.rate === undefined || input.minutes === undefined) throw Errors.validation('Cần tỷ lệ (rate) và số phút (minutes), hoặc off: true');
+      armSampling({ rate: input.rate, minutes: input.minutes, by: ctx.actor.id });
+    }
+    const after = inspectorStats();
+    return { mode: after.mode, sampling: after.sampling };
+  },
+});
+
+export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction, inspectCachesAction, inspectLinksAction, inspectPackAction, inspectSampleAction];

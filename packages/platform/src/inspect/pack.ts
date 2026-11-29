@@ -113,11 +113,24 @@ const SCAN: { kind: string; re: RegExp }[] = [
   { kind: 'email', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/ },
   { kind: 'phone', re: /(?<![0-9a-f])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?![0-9a-f])/i },
   { kind: 'token', re: /\b(?:Bearer\s+[A-Za-z0-9._~+/-]{12,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{16,}|gh[pousr]_[A-Za-z0-9]{20,})/ },
-  { kind: 'abs-path', re: /(?:^|["\s(])(?:[A-Za-z]:\\|\/(?:home|Users|root|var|opt|srv)\/)/ },
+  { kind: 'abs-path', re: /(?:^|["\s(])(?:[A-Za-z]:\\|\/(?:home|Users|root|var|opt|srv)\/)/m },
 ];
 
-/** TP-7: quét chính gói. Trả các loại phát hiện (không trả đoạn khớp — tránh lặp lại dữ liệu). */
+// [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 — rủi ro chặn nhầm: chỉ quét GIÁ TRỊ CHỮ (số đo, số đếm là số ⇒ không bao giờ là SĐT / email)
+/** Mọi giá trị chữ trong gói (cả tên khoá của thuộc tính), mỗi giá trị một dòng. */
+function strings(v: unknown, out: string[] = []): string[] {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) for (const x of v) strings(x, out);
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { out.push(k); strings(x, out); }
+  return out;
+}
+
+/**
+ * TP-7: quét chính gói. Trả các loại phát hiện (không trả đoạn khớp — tránh lặp lại dữ liệu).
+ * Đây là LƯỚI THỨ HAI. Lớp chặn chính là cấu trúc: gói chỉ chứa trường của danh sách cho phép (TP-3) và câu SQL đã chuẩn hoá
+ * (giá trị ⇒ `?`), nên tên người, nội dung chứng từ không có đường vào. Regex không bắt được tên người — và không cần phải bắt.
+ */
 export function scanTracePack(pack: TracePack): string[] {
-  const text = JSON.stringify(pack);
+  const text = strings(pack).join('\n');
   return SCAN.filter((s) => s.re.test(text)).map((s) => s.kind);
 }
