@@ -30,6 +30,17 @@ test('phạm vi tenant: thiếu đơn vị ⇒ CacheScopeError; khác đơn vị
   assert.equal(await ctx('site-b', '1')(() => c.get('k', {}, async () => 'site b đv1')), 'site b đv1');
 });
 
+// [2026-11-29 04:15 PM Johnny Chu - Chu Hoàng Anh] S006-C1-2 — đơn vị tường minh cho scope tenant
+test('phạm vi tenant, đơn vị tường minh: chạy không cần ngữ cảnh; khác ngữ cảnh ⇒ ném; forget theo đơn vị', async () => {
+  const c = defineCache({ name: ten(), scope: 'tenant' });
+  assert.equal(await ctx('site-a')(() => c.get('k', { tenantId: '7' }, async () => 'đv7')), 'đv7');
+  assert.equal(ctx('site-a')(() => c.peek('k', { tenantId: '7' })), 'đv7');
+  assert.equal(ctx('site-a', '7')(() => c.peek('k')), 'đv7', 'cùng đơn vị qua ngữ cảnh ⇒ cùng mục');
+  assert.throws(() => ctx('site-a', '8')(() => c.peek('k', { tenantId: '7' })), /khác đơn vị/);
+  ctx('site-a')(() => c.forget('k', { tenantId: '7' }));
+  assert.equal(ctx('site-a')(() => c.peek('k', { tenantId: '7' })), undefined);
+});
+
 test('phạm vi global: dùng chung mọi site', async () => {
   const c = defineCache({ name: ten(), scope: 'global' });
   await ctx('site-a')(() => c.get('tep', {}, async () => 'nội dung'));

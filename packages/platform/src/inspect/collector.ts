@@ -15,11 +15,15 @@
 import { env } from '../config/env.js';
 import { addLocalSpanSink, currentSpanId, currentTraceId, localSpanSinkErrors, sqlTarget, type LocalSpan } from '../core/tracing.js';
 import { callerOf, fingerprintSql, isControlSql, normalizeSql } from './sql.js';
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — khối Cache: băm khoá (không giữ khoá thật)
+import { createHash } from 'node:crypto';
 
 export interface InspectorLimits {
   maxTraces: number;
   maxSpans: number;
   maxSql: number;
+  /** Lần đọc đệm tối đa mỗi trace (S006-I7-1). */
+  maxCache: number;
   maxAgeMs: number;
   slowMs: number;
   /** Cùng dấu vân trong cùng span action từ bấy nhiêu lần ⇒ "trùng". */
@@ -29,7 +33,7 @@ export interface InspectorLimits {
 }
 
 export const DEFAULT_INSPECTOR_LIMITS: Readonly<InspectorLimits> = Object.freeze({
-  maxTraces: 50, maxSpans: 500, maxSql: 300, maxAgeMs: 15 * 60_000, slowMs: 100, duplicateMin: 2, n1Min: 5,
+  maxTraces: 50, maxSpans: 500, maxSql: 300, maxCache: 300, maxAgeMs: 15 * 60_000, slowMs: 100, duplicateMin: 2, n1Min: 5,
 });
 
 export interface SqlEntry {
@@ -45,12 +49,36 @@ export interface SqlEntry {
   atMs: number;
 }
 
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — một lần đọc lớp cache chung trong yêu cầu
+export interface CacheEntry {
+  spanId?: string;
+  /** Vùng tên (defineCache name). */
+  cache: string;
+  result: 'hit' | 'miss' | 'stale' | 'error';
+  /** Thời gian nạp (trượt / cũ / lỗi); trúng ⇒ 0. */
+  loadMs: number;
+  /** 8 hex đầu của SHA-256 khoá đã ghép phạm vi — thấy được "cùng khoá", không thấy khoá. */
+  keyHash: string;
+}
+
+export interface CacheGroup {
+  cache: string;
+  hits: number;
+  misses: number;
+  stale: number;
+  errors: number;
+  loadMs: number;
+  /** Số khoá khác nhau (theo băm). */
+  keys: number;
+}
+
 interface TraceBuf {
   traceId: string;
   createdMs: number;
   spans: LocalSpan[];
   sql: SqlEntry[];
-  dropped: { spans: number; sql: number };
+  cache: CacheEntry[];
+  dropped: { spans: number; sql: number; cache: number };
   hidden: boolean;
 }
 
@@ -86,13 +114,18 @@ export interface TraceSummary {
   duplicateGroups: number;
   n1Groups: number;
   slowSql: number;
-  dropped: { spans: number; sql: number };
+  /** Lần đọc đệm và số lần trúng (S006-I7-1). */
+  cacheReads: number;
+  cacheHits: number;
+  dropped: { spans: number; sql: number; cache: number };
 }
 
 export interface TraceDetail extends TraceSummary {
   spans: LocalSpan[];
   sql: SqlEntry[];
   groups: SqlGroup[];
+  cache: CacheEntry[];
+  cacheGroups: CacheGroup[];
 }
 
 export interface TraceFilter {
@@ -136,7 +169,7 @@ function bufFor(traceId: string, now: number): TraceBuf {
     if (now - old.createdMs > limits.maxAgeMs) traces.delete(k);
     else break; // Map giữ thứ tự thêm ⇒ cũ nhất ở đầu
   }
-  b = { traceId, createdMs: now, spans: [], sql: [], dropped: { spans: 0, sql: 0 }, hidden: false };
+  b = { traceId, createdMs: now, spans: [], sql: [], cache: [], dropped: { spans: 0, sql: 0, cache: 0 }, hidden: false };
   traces.set(traceId, b);
   while (traces.size > limits.maxTraces) traces.delete(traces.keys().next().value!);
   return b;
@@ -179,7 +212,7 @@ const tenantOf = (b: TraceBuf): string | undefined => {
 };
 
 function visible(b: TraceBuf, f: TraceFilter): boolean {
-  if (b.hidden || (b.spans.length === 0 && b.sql.length === 0)) return false;
+  if (b.hidden || (b.spans.length === 0 && b.sql.length === 0 && b.cache.length === 0)) return false;
   return f.tenantId === undefined || tenantOf(b) === f.tenantId;
 }
 
@@ -238,8 +271,39 @@ function summarize(b: TraceBuf, groups: SqlGroup[]): TraceSummary {
     duplicateGroups: groups.filter((g) => g.flags.includes('duplicate')).length,
     n1Groups: groups.filter((g) => g.flags.includes('n1')).length,
     slowSql: b.sql.filter((q) => q.durationMs >= limits.slowMs).length,
+    cacheReads: b.cache.length,
+    cacheHits: b.cache.filter((c) => c.result === 'hit').length,
     dropped: { ...b.dropped },
   };
+}
+
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — gom lần đọc đệm theo vùng tên
+function cacheGroupsOf(b: TraceBuf): CacheGroup[] {
+  const m = new Map<string, CacheGroup & { keySet: Set<string> }>();
+  for (const c of b.cache) {
+    let g = m.get(c.cache);
+    if (!g) { g = { cache: c.cache, hits: 0, misses: 0, stale: 0, errors: 0, loadMs: 0, keys: 0, keySet: new Set() }; m.set(c.cache, g); }
+    if (c.result === 'hit') g.hits++; else if (c.result === 'miss') g.misses++; else if (c.result === 'stale') g.stale++; else g.errors++;
+    g.loadMs += c.loadMs;
+    g.keySet.add(c.keyHash);
+  }
+  return [...m.values()].map(({ keySet, ...g }) => ({ ...g, keys: keySet.size, loadMs: Math.round(g.loadMs * 1000) / 1000 }))
+    .sort((x, y) => y.misses + y.stale - (x.misses + x.stale));
+}
+
+/** Gọi từ lớp cache chung (cache/cache.ts) sau mỗi lần đọc. Tắt / ngoài span ⇒ không làm gì. Không bao giờ ném. Khoá chỉ giữ dạng băm. */
+export function inspectCacheRead(cache: string, result: CacheEntry['result'], loadMs: number, fullKey: string): void {
+  if (!unsubscribe) return;
+  try {
+    const traceId = currentTraceId();
+    if (!traceId) return;
+    const b = bufFor(traceId, Date.now());
+    if (b.cache.length >= limits.maxCache) { b.dropped.cache++; return; }
+    const spanId = currentSpanId();
+    b.cache.push({ ...(spanId ? { spanId } : {}), cache, result, loadMs, keyHash: createHash('sha256').update(fullKey).digest('hex').slice(0, 8) });
+  } catch {
+    // nuot-loi: hỏng Bàn soi không làm hỏng lần đọc đệm (ADR-0006 §2.7)
+  }
 }
 
 /** Trace gần nhất trước. */
@@ -253,7 +317,7 @@ export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): Tr
   const b = traces.get(traceId);
   if (!b || !visible(b, filter)) return undefined;
   const groups = groupsOf(b);
-  return { ...summarize(b, groups), spans: [...b.spans].sort((x, y) => x.startMs - y.startMs), sql: [...b.sql], groups };
+  return { ...summarize(b, groups), spans: [...b.spans].sort((x, y) => x.startMs - y.startMs), sql: [...b.sql], groups, cache: [...b.cache], cacheGroups: cacheGroupsOf(b) };
 }
 
 // Bật theo cấu hình (env.ts đã cấm 'dev' ở bản thật). Không cần app gọi gì thêm.

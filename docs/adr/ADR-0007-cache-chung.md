@@ -3,6 +3,7 @@
 <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] ADR-0007 — lane I, FND-11 (chủ chốt Q-FND-1): một helper defineCache thay bảy Map rời rạc; khoá luôn kèm site / đơn vị; không Redis, không phụ thuộc mới. ĐỀ XUẤT, chờ chủ chốt Q-C-1…4. -->
 
 **Trạng thái:** Đề xuất — chờ chủ chốt Q-C-1…4 ([PHASE-006 · 20 §6](../phases/PHASE-006-BAN-SOI/20-CACHE-CHUNG.md)).
+**Chuẩn phải khớp:** [`bizcity_cache@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CACHE-v1.md) — đã duyệt 2026-11-25, **trước** ADR này. <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> ADR này là cách hiện thực R-STD-CACHE-1 ở lõi, không thay chuẩn; chỗ lệch và việc sửa: PHASE-006 · 20 §7.
 **Liên quan:** [FOUNDATION](../FOUNDATION.md) §3 và FND-11 · [ADR-0006](ADR-0006-ban-soi.md) (Bàn soi đọc số đo cache) · PR #59 (lỗi khoá đệm vai trò thiếu site) · R-OBS-4 (nhãn số đo tập nhỏ) · R-PLAT-5 (phụ thuộc mới cần ADR).
 
 ## 1. Bối cảnh

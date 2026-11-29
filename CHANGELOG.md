@@ -28,6 +28,38 @@
   - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
   - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
   - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> Theo ADR-0008 Q-ID-1: mã phân loại giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì báo ở `case_twins`, không chặn. Gói lên 0.7.0 cùng lõi (R-CORE-1).
+### Đổi (ADR-0008 — định danh ổn định; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
+  - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
+  - **`@bizcity/contracts`:** `ULID_RE` là khuôn chung duy nhất, siết thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}# Changelog
+
+## [Chưa phát hành]
+
+ (trước nhận ký tự đầu 8–Z, tràn 48 bit); `ulidTime`, `ulidSchema` (spine), `itemId` của chứng từ dùng chung khuôn này.
+  - **Sửa lỗi (D5 truy nguồn gốc):** `entityLinks.resolveLocal` / `resolveRemote` không có `at` nay so bằng `now()` của CSDL thay vì đồng hồ tiến trình Node; trước đó đồng hồ Node chậm hơn Postgres vài ms làm tra "hiện tại" ra ánh xạ cũ (bắt được khi chạy cả bộ `pnpm test`).
+  - **Vector chung** `packages/contracts/vectors/ulid.vectors.json` (`bizcity_ulid_vectors@1`, phát hành cùng gói): 6 ca, 8 chuỗi sai, 3 đầu vào lỗi. Test `ulid-vectors.test.mjs` 3 ca.
+
+### Tài liệu (PHASE-005 · 36 — định danh ổn định qua nhiều nền tảng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng -->
+  - Đo năm bộ sinh ULID (open-core ×2, open-cake, open-kiot PHP, open-ketoan SQL), UUID v7 của sự kiện và `bigint` tự tăng; đối chiếu spine 1.2 và lược đồ kế toán.
+  - Kết luận: dữ liệu ULID đã cấp hợp lệ, không viết lại; cần một thuật toán + một bộ vector cho TS / PHP / SQL; trục khoá bằng mã lên dây bằng `{code, as_of}`, `uid` chỉ nội bộ.
+  - Liệt kê bảy chỗ lệch khuôn mã ở Common Catalog (C1…C7) để sửa trước khi merge #58 / #60 / #63; câu chờ chủ Q-ID-1…6.
+### Đổi (S006-C2-2 / C1-2 / I7-1 — đệm phiên dùng defineCache, đơn vị tường minh, khối Cache trên Bàn soi; lane I)
+- 2026-11-29 — <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> `core/security/session-state.ts`: bỏ `Map` tự viết, dùng `defineCache` `core.auth.session-state` (hạn 15 s); người dùng không tồn tại vẫn không đệm; `sessionStillValid` / `checkSession` / `bumpSession` / `forgetSession` giữ chữ ký. Test mới `session-state.test.mjs` 4 / 4.
+- `@bizcity/platform/cache`: `scope: 'tenant'` nhận `{ tenantId }` tường minh (action truyền `ctx.tenant.id`); khác đơn vị của ngữ cảnh ⇒ `CacheScopeError`.
+- Bàn soi: mỗi lần đọc `defineCache` trong yêu cầu vào trace (khoá chỉ ở dạng băm 8 hex); action mới `core.inspect.caches` (`GET /api/v1/system/inspect/caches`, `devtools:read`) trả số đếm theo vùng tên. Test `inspect-cache.test.mjs` 4 / 4.
+
+### Sửa (HOTFIX-TEST — CSDL thử tách theo worktree, hết lỗi "tệp hỏng lúc nạp" chập chờn)
+- 2026-11-29 — <!-- [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `packages/platform/test/_csdl.mjs`: tên CSDL thử có hậu tố 6 hex của đường dẫn gốc repo (`HAU_TO`, `tenCsdl(name)`; `TEST_DB_SUFFIX` ghi đè). Trước đây tên cố định (`oc_t_entity` …): hai lane chạy `pnpm test` cùng lúc trên một máy Postgres thử thì `DROP DATABASE … WITH (FORCE)` của lane này cắt kết nối của lane kia ⇒ một tệp test hỏng ở mức tệp, chạy lại thì đạt. `dien-tap-buoc.test.mjs` đổi theo (CSDL nguồn + nhãn diễn tập có hậu tố). Kiểm phân biệt: hai bản `entity.test.mjs` chạy song song cùng hậu tố ⇒ một bản hỏng 3 / 3 lần; khác hậu tố ⇒ cả hai đạt 3 / 3 lần.
+
+### Thêm (TAM-NHIN — README mới, lộ trình, tiến độ, phương án kỹ thuật của nhân, hệ sinh thái; lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> **README** viết lại phần đầu: "Business Application Kernel for the AI Era", sứ mệnh, điểm khác biệt (ba trụ cột dữ liệu chạy xuyên suốt, nói bằng ví dụ), ví dụ mã thật từ module mẫu, sơ đồ năm lớp + sợi chỉ, bảng hệ sinh thái, sáu thước đo; khối "Cài" theo 0.7.0.
+- **`docs/ROADMAP.md`**: sáu thước đo kèm số hôm nay (chưa đo thì ghi chưa đo), bảy cột mốc M1…M7 gắn vào phase / lane có sẵn (đề xuất thứ tự).
+- **`docs/PROGRESS.md`**: tiến độ theo lớp L1–L5 + sợi chỉ, theo phase, theo lane; mỗi dòng có tệp / test / PR; chỗ scoreboard ERP đang lệch.
+- **`docs/KERNEL.md`**: mười nguyên tắc của nhân gắn vào R-CORE / R-PLAT, bề mặt của nhân, mục lục 44 chuẩn, chính sách ổn định.
+- **`docs/ECOSYSTEM.md`**: repo nền, app chạy trên nhân kèm bản lõi đo được, app nối qua hợp đồng, app trong kế hoạch.
+- PHASE-006 · 20 §7 + ADR-0007: đối chiếu `defineCache` với chuẩn `bizcity_cache@1` (còn lệch — S006-C1-3).
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
