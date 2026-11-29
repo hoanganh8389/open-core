@@ -1,4 +1,4 @@
-# Tiến độ kỹ thuật Open-Core
+# Tiến độ kỹ thuật Open Silk
 
 <!-- [2026-11-29 04:41 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — bảng tiến độ kỹ thuật theo lớp L1–L5 + sợi chỉ xuyên suốt, theo phase, theo lane; mọi dòng có bằng chứng (tệp / test / PR) hoặc ghi "chưa đo". Viết tay, cập nhật mỗi khi lane bàn giao; số máy sinh nằm ở hai scoreboard. -->
 
@@ -37,7 +37,7 @@
 | Truy nguồn xuyên app (`core.trace.lookup`) | ☐ | — | T | S004-W4-4 |
 | Hợp đồng do bên giữ chuẩn phát, lõi phải qua bộ kiểm | ☑ | `standard-check` 0 chặn | R | — |
 
-### L1 — Open-Core Kernel
+### L1 — Open Silk Kernel
 
 | Hạng mục | Trạng thái | Bằng chứng | Lane | Còn thiếu |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@
 
 | Phase | Mục tiêu | ☑ | ◐ | ☐ | ⛔ |
 |---|---|---|---|---|---|
-| [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md) | open-ketoan chạy trên open-core | 5 | 0 | 3 | 1 |
+| [001](phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md) | open-ketoan chạy trên open-core | 5 | 0 | 3 | 1 |
 | [002](phases/PHASE-002-DONG-DU-LIEU-XUYEN-APP/README.md) | dòng dữ liệu xuyên app | 2 | 0 | 5 | 0 |
 | [003](phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/README.md) | khung quản trị chung | 0 | 8 | 11 | 1 |
 | [004](phases/PHASE-004-CORE-DOC-LAP/README.md) | lõi độc lập, ranh giới sạch | 21 | 7 | 21 | 1 |
@@ -141,7 +141,7 @@ Scoreboard do lane R sinh từ `scoreboard.json`; yêu cầu đo lại ghi ở L
 | Rủi ro | Vì sao đáng lo | Ai giữ |
 |---|---|---|
 | Tiền và số lượng dùng số thực JS trong `defineEntity` | sai số làm lệch chứng từ / sổ | T (Q-FND-2: `decimal` / `qty` trước `field.ref`) |
-| Sợi chỉ xuyên app chưa chạy thật | điểm khác biệt chính của Open-Core mới chứng minh được trong một app | T (PHASE-002) |
+| Sợi chỉ xuyên app chưa chạy thật | điểm khác biệt chính của Open Silk mới chứng minh được trong một app | T (PHASE-002) |
 | `defineCache` còn thiếu xoá sau commit (R-CACHE-5) | `forget` chạy ngay chỗ gọi, có thể trước khi giao dịch commit | I (S006-C1-4), R duyệt móc `afterCommit` <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> |
 | CI GitHub tắt | "đạt" đang dựa vào kiểm tại máy từng lane | chủ dự án |
 | open-ketoan chưa lên bản phát hành của lõi | app lớn nhất chưa chứng minh đường nâng cấp | R (PHASE-001) |
