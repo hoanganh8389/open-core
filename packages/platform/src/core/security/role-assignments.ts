@@ -12,8 +12,8 @@
 import { sql } from 'kysely';
 import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
-// [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
-import { siteScopedKey } from '../../db/site.js';
+// [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
+import { defineCache } from '../../cache/cache.js';
 
 const CACHE_MS = 15_000;
 
@@ -29,7 +29,11 @@ export interface ExtraAuthz {
 }
 
 // [2026-11-09 02:30 PM kiennt] PHASE-028 — S028-16: đệm theo tenants.authz_version — truyền version thì đệm còn đúng khi CÙNG version (không theo thời gian); đổi vai trò / luật / lần gán ở bản API nào cũng làm đệm mọi bản cũ ngay (trigger 0075)
-const cache = new Map<string, { value: ExtraAuthz; at: number; version?: number }>();
+// [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
+// Hai vùng tên: có authz_version ⇒ hợp lệ khi cùng version VÀ cùng ngày (version = "<authz>@<ngày>", không hạn giờ); không có ⇒ hạn CACHE_MS.
+// Đường không version không dùng lại mục của đường có version (tối đa thêm một lần đọc, không bao giờ cũ hơn).
+const byVersion = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles', scope: 'site', max: 10_000 });
+const byTime = defineCache<ExtraAuthz>({ name: 'core.authz.extra-roles-ttl', scope: 'site', ttlMs: CACHE_MS, max: 10_000 });
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 
@@ -38,13 +42,12 @@ const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
  * `authzVersion` (tenants.authz_version, đường yêu cầu): đệm dùng lại khi cùng version và cùng ngày (hiệu lực theo ngày); không truyền: đệm CACHE_MS như cũ.
  */
 export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: number): Promise<ExtraAuthz> {
-  // [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
-  const key = siteScopedKey(userId);
-  const hit = cache.get(key);
-  if (hit) {
-    const sameDay = new Date(hit.at).toDateString() === new Date().toDateString();
-    if (authzVersion !== undefined ? hit.version === authzVersion && sameDay : Date.now() - hit.at < CACHE_MS) return hit.value;
-  }
+  // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
+  if (authzVersion !== undefined) return byVersion.get(userId, { version: `${authzVersion}@${new Date().toDateString()}` }, () => loadExtraAuthz(userId, conn));
+  return byTime.get(userId, {}, () => loadExtraAuthz(userId, conn));
+}
+
+async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
   const { rows } = await sql<{ role: Role | null; tenant_role_id: string | null; base_role: Role | null }>`
     SELECT a.role, a.tenant_role_id::text, r.base_role
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
@@ -62,7 +65,6 @@ export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: n
     allow: [...new Set(rules.filter((r) => r.effect === 'allow').map((r) => r.permission))],
     deny: [...new Set(rules.filter((r) => r.effect === 'deny').map((r) => r.permission))],
   };
-  cache.set(key, { value, at: Date.now(), ...(authzVersion !== undefined ? { version: authzVersion } : {}) });
   return value;
 }
 
@@ -73,11 +75,13 @@ export async function extraRoles(userId: string, conn: Db = db): Promise<Role[]>
 
 /** Bỏ đệm của người dùng (vừa gán / thu hồi vai trò). */
 export function forgetRoles(userId: string): void {
-  // [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
-  cache.delete(siteScopedKey(userId));
+  // [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đệm vai trò bổ sung dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; giữ hai chế độ cũ (cùng authz_version + cùng ngày / 15 s)
+  byVersion.forget(userId);
+  byTime.forget(userId);
 }
 
 /** Bỏ đệm của mọi người dùng (vừa đổi vai trò / luật của đơn vị). */
 export function forgetAllRoles(): void {
-  cache.clear();
+  byVersion.forgetAll();
+  byTime.forgetAll();
 }
