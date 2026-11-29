@@ -41,13 +41,36 @@ export interface ScreenInput {
 
 interface ActionRef { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: Permission | 'public' }
 export interface ScreenDef {
+  kind?: 'entity';
   key: string; entity: EntityDef; label: string; views: readonly ScreenView[];
   search: string[]; filters: string[]; columns: string[]; actions: ActionRef[]; bulk: ActionRef[];
   import: ActionRef | null; export: { action: ActionRef; formats: ExportFormat[] } | null; activities: boolean; app?: string;
   menu?: { group: string; label: string; order: number };
 }
 
-const screens = new Map<string, ScreenDef>();
+// [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — sổ màn nhận cả màn chứng từ (document-screen.ts tự đăng ký bộ sinh metadata, tránh import vòng)
+export interface DocumentScreenDef {
+  kind: 'document'; key: string; label: string; docType: string; views: readonly ScreenView[]; columns: string[]; filters: string[]; activities: boolean;
+  create: AnyActionDef | null; permission: Permission; states: Record<string, { label: string; group: string }>;
+  menu?: { group: string; label: string; order: number };
+}
+export type AnyScreenDef = ScreenDef | DocumentScreenDef;
+const screens = new Map<string, AnyScreenDef>();
+let documentMeta: ((s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown) | null = null;
+/** Cho document-screen.ts: đăng ký màn chứng từ + bộ sinh metadata của nó. */
+export function registerScreenDef(def: Omit<DocumentScreenDef, 'kind'> & { kind: 'document' }): DocumentScreenDef {
+  if (!KEY_RE.test(def.key)) throw new Error(`màn ${def.key}: khoá phải dạng <module>.<màn>`);
+  if (screens.has(def.key)) throw new Error(`màn ${def.key}: đã khai`);
+  if (def.menu && !GROUP_RE.test(def.menu.group)) throw new Error(`màn ${def.key}: menu.group không hợp lệ`);
+  screens.set(def.key, def);
+  return def;
+}
+export function setDocumentScreenMeta(fn: (s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown): void { documentMeta = fn; }
+const readPermOf = (s: AnyScreenDef): Permission => (s.kind === 'document' ? s.permission : s.entity.permissions.read);
+/** Metadata của bất kỳ màn nào (thực thể hoặc chứng từ) theo bộ quyền. */
+export function anyScreenMeta(s: AnyScreenDef, can: (p: Permission) => boolean): unknown {
+  return s.kind === 'document' ? (documentMeta ? documentMeta(s, can) : null) : screenMeta(s, can);
+}
 const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
 const GROUP_RE = /^[a-z][a-z0-9-]{0,40}$/;
 
@@ -107,7 +130,7 @@ export function defineScreen(input: ScreenInput): ScreenDef {
 
 /** Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần. */
 export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { return list.map(defineScreen); }
-export const listScreens = (): ScreenDef[] => [...screens.values()];
+export const listScreens = (): AnyScreenDef[] => [...screens.values()];
 export const resetScreens = (): void => { screens.clear(); };
 
 const fieldUi = (name: string, f: FieldDef & { storage?: string }) => ({
@@ -137,7 +160,11 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
       fields: Object.entries(e.fields).map(([n, f]) => fieldUi(n, f)),
       ...(ext ? { extension: { app: ext.app, fields: Object.entries(ext.fields).map(([n, f]) => fieldUi(n, f)) } } : {}),
     } : null,
-    detail: s.views.includes('detail') ? { action: e.actions.get.id, activities: s.activities } : null,
+    // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động: action xem + ghi chú (ghi chú chỉ khi có quyền)
+    detail: s.views.includes('detail') ? {
+      action: e.actions.get.id, activities: s.activities,
+      ...(s.activities ? { activityList: e.actions.activities.id, note: ok(e.actions.note.permission) ? e.actions.note.id : null } : {}),
+    } : null,
     actions: s.actions.map(allow).filter(Boolean),
     bulk: s.bulk.map(allow).filter(Boolean),
     import: allow(s.import),
@@ -152,7 +179,7 @@ export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
   async handler(ctx, { key }) {
-    const list = listScreens().filter((s) => !key || s.key === key).map((s) => screenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    const list = listScreens().filter((s) => !key || s.key === key).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
     return { screens: list as Record<string, unknown>[] };
   },
 });
@@ -163,7 +190,7 @@ export const menuMetaAction = defineAction({
   input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),
   expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
   async handler(ctx) {
-    const items = listScreens().filter((s) => s.menu && ctx.can(s.entity.permissions.read)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s))).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
     const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
       group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
     }));

@@ -72,7 +72,7 @@ export interface EntityInput {
 export interface EntityDef extends EntityInput {
   schemas: { create: z.AnyZodObject; patch: z.AnyZodObject; output: z.AnyZodObject };
   listDef: ListDef;
-  actions: Record<'list' | 'export' | 'get', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import', AnyActionDef>>;
+  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import', AnyActionDef>>;
 }
 
 const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
@@ -108,6 +108,21 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
 }
 const colType = (f: FieldDef): ColType => (f.kind === 'code' ? 'text' : f.kind);
 const any = (tx: unknown) => tx as Kysely<any>; // bảng của app: tên khai lúc chạy, kiểu không biết trước
+
+// [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên bản ghi (entity_activities, lõi 0009): ghi sinh ra tự ghi; sửa ghi trường đổi (trước → sau)
+export type ActivityKind = 'create' | 'update' | 'archive' | 'restore' | 'note' | 'system';
+export async function logActivity(tx: unknown, tenantId: string, key: string, entityId: string, kind: ActivityKind, actor: string, extra: { body?: string; data?: Record<string, unknown> } = {}): Promise<void> {
+  await any(tx).insertInto('entity_activities').values({ tenant_id: tenantId, entity_type: key, entity_id: entityId, kind, body: extra.body ?? '', data: JSON.stringify(extra.data ?? {}), actor }).execute();
+}
+export async function listActivities(tx: unknown, tenantId: string, key: string, entityId: string) {
+  const rows = await any(tx).selectFrom('entity_activities').select(['kind', 'body', 'data', 'actor', 'created_at'])
+    .where('tenant_id', '=', tenantId).where('entity_type', '=', key).where('entity_id', '=', entityId).orderBy('id').execute();
+  return (rows as { kind: ActivityKind; body: string; data: Record<string, unknown>; actor: string; created_at: unknown }[])
+    .map((a) => ({ kind: a.kind, body: a.body, data: a.data, actor: a.actor, at: new Date(a.created_at as string).toISOString() }));
+}
+/** Trường đổi giữa hai bản (đã qua toOut): { trường: [trước, sau] }. */
+const diff = (before: Record<string, unknown>, after: Record<string, unknown>, names: string[]) =>
+  Object.fromEntries(names.filter((n) => JSON.stringify(before[n] ?? null) !== JSON.stringify(after[n] ?? null)).map((n) => [n, [before[n] ?? null, after[n] ?? null]]));
 
 /** Khai một thực thể. Lỗi khai báo ném ngay lúc nạp (Conformance Gate SC-ENT-1 cho phần sinh ghi). */
 export function defineEntity(input: EntityInput): EntityDef {
@@ -183,7 +198,20 @@ export function defineEntity(input: EntityInput): EntityDef {
     input: z.object({ id: z.string() }), output, expose: { http: { method: 'GET', path: `${path}/:id` }, mcp: true, ai: 'read' },
     async handler(ctx, { id }) { return toOut(await findById(ctx.data.tx, ctx.tenant.id, id)); },
   });
-  const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, get };
+  // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — <key>.activities (đọc) + <key>.note (ghi chú; chỉ thêm dòng hoạt động, không đổi dữ liệu thực thể ⇒ có cả ở lớp master)
+  const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.unknown()), actor: z.string(), at: z.string() });
+  const activities = defineAction({
+    id: `${input.key}.activities`, title: `Hoạt động của ${input.label.toLowerCase()}`, permission: input.permissions.read, effect: 'read', idempotency: 'natural',
+    input: z.object({ id: z.string() }), output: z.object({ activities: z.array(Activity) }), expose: { http: { method: 'GET', path: `${path}/:id/activities` }, mcp: true, ai: 'read' },
+    async handler(ctx, { id }) { await findById(ctx.data.tx, ctx.tenant.id, id); return { activities: await listActivities(ctx.data.tx, ctx.tenant.id, input.key, id) }; },
+  });
+  const note = defineAction({
+    id: `${input.key}.note`, title: `Ghi chú ${input.label.toLowerCase()}`, permission: input.permissions.write ?? input.permissions.read, effect: 'write', idempotency: 'required',
+    sideEffects: ['documents'], input: z.object({ id: z.string(), body: z.string().trim().min(1).max(2000) }), output: z.object({ ok: z.boolean() }),
+    expose: { http: { method: 'POST', path: `${path}/:id/notes` }, mcp: true },
+    async handler(ctx, { id, body }) { await findById(ctx.data.tx, ctx.tenant.id, id); await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'note', ctx.actor.id, { body }); return { ok: true }; },
+  });
+  const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, get, activities, note };
 
   if (WRITABLE.includes(input.class)) {
     const write = input.permissions.write!;
@@ -200,6 +228,7 @@ export function defineEntity(input: EntityInput): EntityDef {
         await runValidators(input.key, owner, v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
         const r = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
         await changed(ctx, String(r.id), 'create');
+        await logActivity(ctx.data.tx, ctx.tenant.id, input.key, String(r.id), 'create', ctx.actor.id);
         return toOut(r);
       },
     });
@@ -217,6 +246,8 @@ export function defineEntity(input: EntityInput): EntityDef {
         const r = await any(ctx.data.tx).updateTable(table).set({ ...v, updated_at: sql`now()` }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id)
           .returning(COLS).executeTakeFirstOrThrow();
         await changed(ctx, id, 'update');
+        const changedFields = diff(toOut(cur), toOut(r as Record<string, unknown>), names);
+        if (Object.keys(changedFields).length) await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'update', ctx.actor.id, { data: { changed: changedFields } });
         return toOut(r as Record<string, unknown>);
       },
     });
@@ -229,6 +260,7 @@ export function defineEntity(input: EntityInput): EntityDef {
           const r = await any(ctx.data.tx).updateTable(table).set({ archived_at: restore ? null : sql`now()`, updated_at: sql`now()` })
             .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returning(COLS).executeTakeFirstOrThrow();
           await changed(ctx, id, restore ? 'restore' : 'archive');
+          await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, restore ? 'restore' : 'archive', ctx.actor.id);
           return toOut(r as Record<string, unknown>);
         },
       });
@@ -267,7 +299,10 @@ export function defineEntity(input: EntityInput): EntityDef {
           }
         }
         if (dryRun || errors.length) return { ok: good.length, errors, written: false };
-        for (const v of good) await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
+        for (const v of good) {
+          const row = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
+          await logActivity(ctx.data.tx, ctx.tenant.id, input.key, String(row.id), 'create', ctx.actor.id, { data: { source: 'import' } });
+        }
         await ctx.events.emit(`${input.key}.imported`, { count: good.length }, { subject: `${input.key}:*` });
         return { ok: good.length, errors, written: true };
       },

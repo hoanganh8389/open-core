@@ -22,7 +22,7 @@
 | **F3** | **View Framework** | | | |
 | S005-F3-1 | `defineScreen` + `GET /api/v1/meta/screens` + bí danh `registerScreens` / menu <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | T | S003-3 (Q-P5-7) | ☑ phía máy chủ: `src/entity/screen.ts`, SC-ENT-4 lúc nạp, `core.meta.screens` / `core.meta.menu` lọc quyền; `screen.test.mjs` 5 / 5. Bộ vẽ ở F3-2 |
 | S005-F3-2 | `@bizcity/web-shell`: ScreenRenderer, ListScreen, FormSheet, DetailScreen, bốn trạng thái — khớp f1–f3 <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | T | S003-6, S003-12, S003-15 | ◐ gói + ADR-0005; model (URL ↔ danh sách, chip, kiểm form, lỗi ⇒ ô) + 4 thành phần; `web-shell.test.mjs` 7 / 7 vẽ từ metadata thật. Còn: CSS / token `bizcity_ux@1`, chọn cột, saved views, chưa có app nào dùng |
-| S005-F3-3 | khối Hoạt động + chuỗi chứng từ + nút workflow trên DetailScreen | T | S003-9, S004-W4-4 | ☐ |
+| S005-F3-3 | khối Hoạt động + chuỗi chứng từ + nút workflow trên DetailScreen <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow --> | T | S003-9, S004-W4-4 | ◐ chứng từ: `defineDocumentScreen` + `core.document.detail / .transition / .note` + web-shell `DocumentDetail` (`document-screen.test.mjs` 3 / 3, `web-shell.test.mjs` 8 / 8); hoạt động cho thực thể thường chờ F7-1; truy chuỗi xuyên app (`core.trace.lookup`) chưa |
 | S005-F3-4 | `@bizcity/action-client` (gọi action có kiểu) | T | — | ☐ |
 | **F4** | **Module Lifecycle + DX** ([50](50-MODULE-LIFECYCLE.md)) | | | |
 | S005-ML-1 | `defineModule` mở rộng (entities, screens, settings, permissions, migrations, lifecycle, requires) | **R** | S004-W3-2 | ☐ |
@@ -33,7 +33,7 @@
 | S005-F6-1 | `defineSetting` một tên + màn Cài đặt sinh từ registry | T | — | ☐ |
 | S005-F6-2 | bậc `workspace` / `org`; `entity_meta` có phạm vi (trường phụ thuộc tổ chức) — giữ số migration ở CLAIMS | T | S003-2 | ◐ trường phụ thuộc chi nhánh / tổ chức có ở `entity_field_values` (F1-3); bậc `workspace` cho cài đặt: chưa |
 | **F7** | **Activity & Notification** ([75](75-ACTIVITY-NOTIFICATION.md)) | | | |
-| S005-F7-1 | `entity_activities` + `ctx.activity.{note, task, log}` cho mọi `EntityRef` | T | S003-9 | ☐ |
+| S005-F7-1 | `entity_activities` + `ctx.activity.{note, task, log}` cho mọi `EntityRef` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | T | S003-9 | ◐ lõi 0009 `entity_activities` (chỉ thêm, RLS) + `logActivity` tự ghi trong mọi ghi sinh ra (sửa ⇒ trường đổi) + `<key>.activities` / `<key>.note` + web-shell `EntityActivities`; `entity-activities.test.mjs` 4 / 4. Còn: `task` (việc có hạn, TP-28), `ctx.activity` trong action viết tay, @nhắc + thông báo (F7-2) |
 | S005-F7-2 | `defineNotificationRule` + kênh `email` / `zalo` / `webhook` qua outbox; chuông; Việc của tôi | T | — | ☐ |
 | **F8** | **Search / Import / Export** ([80](80-SEARCH-IMPORT-EXPORT.md)) | | | |
 | S005-F8-1 | `/api/v1/search` đa thực thể theo quyền + palette Ctrl K | T | S003-20 | ☐ |

@@ -31,6 +31,8 @@
 | S006-I5-1 | Mockup HTML thanh + bảng Bàn soi (bốn trạng thái, máy bàn + điện thoại), chủ duyệt | I | INS-1 | ☐ |
 | S006-I5-2 | Khe gắn khối ở web-shell (bản #47 chưa có khe nào) | **T** (theo yêu cầu LANES §9.4) | S005-F3-2 | ⛔ chờ lane T nhận |
 | S006-I5-3 | Khối Bàn soi vẽ từ `core.inspect.*` | I | INS-1, INS-2 | ⛔ chờ I5-2 |
+| **I-7** | **Khối Cache** (tuyên ngôn §3, FND-11) <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | | | |
+| S006-I7-1 | Khối Cache trên Bàn soi: nơi gọi, khoá đã che, trúng / trượt, lý do huỷ, thời gian | I | FND-11, FND-12 | ⛔ chờ lớp cache chung của lõi (chưa lane nào giữ — Q-FND-1) |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
 | S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☐ |
 | S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☐ |
