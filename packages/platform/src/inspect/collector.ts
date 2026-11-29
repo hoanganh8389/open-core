@@ -126,6 +126,36 @@ export interface TraceDetail extends TraceSummary {
   groups: SqlGroup[];
   cache: CacheEntry[];
   cacheGroups: CacheGroup[];
+  // [2026-11-29 08:37 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 — khối action / quyền trên cây span
+  actions: ActionBlock[];
+}
+
+/**
+ * Một action trong trace (S006-I2-3): đọc từ thuộc tính span `action <id>` đã có (runAction gắn), không thêm thuộc tính.
+ * `authz` suy từ kết quả: UNAUTHORIZED ⇒ chưa đăng nhập; FORBIDDEN ⇒ bị từ chối; chạy tới cuối hoặc lỗi khác ⇒ đã qua cửa quyền.
+ * Quyền cụ thể action đòi (vd `documents:write`) chưa có trên span — yêu cầu lane R (LANES §9.4), không tự thêm vào actions.ts.
+ */
+export interface ActionBlock {
+  spanId: string;
+  /** Span action cha (action gọi action), không có ⇒ action gốc. */
+  parentAction?: string;
+  action: string;
+  module?: string;
+  effect?: string;
+  dryRun: boolean;
+  outcome: string;
+  code?: string;
+  authz: 'allowed' | 'denied' | 'unauthenticated';
+  /** Chống gửi trùng: 'new' = lần đầu, 'replayed' = trả lại kết quả cũ; không có ⇒ action đọc / không có khoá. */
+  idempotency?: string;
+  via?: string;
+  startMs: number;
+  durationMs: number;
+  /** SQL và đệm thuộc riêng action này (không tính action con). */
+  sql: { count: number; ms: number };
+  cache: { reads: number; hits: number };
+  /** Tên bước ctx.trace.step bên trong. */
+  steps: string[];
 }
 
 export interface TraceFilter {
@@ -252,6 +282,48 @@ function groupsOf(b: TraceBuf): SqlGroup[] {
   }).sort((x, y) => y.count - x.count || y.totalMs - x.totalMs);
 }
 
+// [2026-11-29 08:37 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 — mỗi span action ⇒ một khối; SQL / đệm / bước tính theo action gần nhất phía trên (như groupsOf)
+function actionsOf(b: TraceBuf): ActionBlock[] {
+  const byId = new Map(b.spans.map((s) => [s.spanId, s]));
+  const nearest = (spanId: string | undefined, skipSelf = false): LocalSpan | undefined => {
+    let cur = spanId ? byId.get(spanId) : undefined;
+    if (skipSelf && cur) cur = cur.parentSpanId ? byId.get(cur.parentSpanId) : undefined;
+    for (let i = 0; cur && i < 64; i++) {
+      if (cur.name.startsWith('action ')) return cur;
+      cur = cur.parentSpanId ? byId.get(cur.parentSpanId) : undefined;
+    }
+    return undefined;
+  };
+  const out = new Map<string, ActionBlock>();
+  for (const s of b.spans) {
+    if (!s.name.startsWith('action ')) continue;
+    const a = s.attributes;
+    const code = typeof a['bizcity.error.code'] === 'string' ? a['bizcity.error.code'] : undefined;
+    const parent = nearest(s.spanId, true);
+    out.set(s.spanId, {
+      spanId: s.spanId, ...(parent ? { parentAction: String(parent.attributes['bizcity.action.id'] ?? parent.name.slice(7)) } : {}),
+      action: String(a['bizcity.action.id'] ?? s.name.slice(7)),
+      ...(a['bizcity.module'] !== undefined ? { module: String(a['bizcity.module']) } : {}),
+      ...(a['bizcity.action.effect'] !== undefined ? { effect: String(a['bizcity.action.effect']) } : {}),
+      dryRun: a['bizcity.dry_run'] === true,
+      outcome: String(a['bizcity.outcome'] ?? (s.error ? 'error' : 'ok')),
+      ...(code ? { code } : {}),
+      authz: code === 'UNAUTHORIZED' ? 'unauthenticated' : code === 'FORBIDDEN' ? 'denied' : 'allowed',
+      ...(a['bizcity.idempotency'] !== undefined ? { idempotency: String(a['bizcity.idempotency']) } : {}),
+      ...(a['bizcity.mcp.via'] !== undefined ? { via: String(a['bizcity.mcp.via']) } : {}),
+      startMs: s.startMs, durationMs: s.durationMs, sql: { count: 0, ms: 0 }, cache: { reads: 0, hits: 0 }, steps: [],
+    });
+  }
+  for (const q of b.sql) { const blk = out.get(nearest(q.spanId)?.spanId ?? ''); if (blk) { blk.sql.count++; blk.sql.ms += q.durationMs; } }
+  for (const c of b.cache) { const blk = out.get(nearest(c.spanId)?.spanId ?? ''); if (blk) { blk.cache.reads++; if (c.result === 'hit') blk.cache.hits++; } }
+  for (const s of b.spans) {
+    if (typeof s.attributes['bizcity.step'] !== 'string') continue;
+    const blk = out.get(nearest(s.spanId)?.spanId ?? '');
+    if (blk) blk.steps.push(String(s.attributes['bizcity.step']));
+  }
+  return [...out.values()].sort((x, y) => x.startMs - y.startMs);
+}
+
 function summarize(b: TraceBuf, groups: SqlGroup[]): TraceSummary {
   const ids = new Set(b.spans.map((s) => s.spanId));
   const roots = b.spans.filter((s) => !s.parentSpanId || !ids.has(s.parentSpanId)).sort((x, y) => x.startMs - y.startMs);
@@ -317,7 +389,7 @@ export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): Tr
   const b = traces.get(traceId);
   if (!b || !visible(b, filter)) return undefined;
   const groups = groupsOf(b);
-  return { ...summarize(b, groups), spans: [...b.spans].sort((x, y) => x.startMs - y.startMs), sql: [...b.sql], groups, cache: [...b.cache], cacheGroups: cacheGroupsOf(b) };
+  return { ...summarize(b, groups), spans: [...b.spans].sort((x, y) => x.startMs - y.startMs), sql: [...b.sql], groups, cache: [...b.cache], cacheGroups: cacheGroupsOf(b), actions: actionsOf(b) };
 }
 
 // Bật theo cấu hình (env.ts đã cấm 'dev' ở bản thật). Không cần app gọi gì thêm.

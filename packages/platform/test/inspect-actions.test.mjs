@@ -139,3 +139,41 @@ test('core.inspect.pack: Bàn soi tắt ⇒ NOT_READY (TP-6)', { skip }, async (
   ins.disableInspector();
   await assert.rejects(goi(inspectPackAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
 });
+
+// [2026-11-29 08:37 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 — khối action / quyền trên cây span: qua cửa quyền, bị từ chối, gửi trùng, bước + SQL thuộc đúng action
+const BUOC = defineAction({
+  id: 'thu.soi6.buoc', title: 'Soi: có bước', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
+  async handler(ctx) {
+    await ctx.trace.step('doc-truoc', async () => { await sql`SELECT 1`.execute(ctx.data.tx); await sql`SELECT 2`.execute(ctx.data.tx); });
+    return { ok: true };
+  },
+});
+const traceCo = async (id) => (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => JSON.stringify(x).includes(id));
+
+test('khối action: qua cửa quyền, gửi trùng new → replayed, bước và SQL tính vào đúng action', { skip }, async () => {
+  const ghi = nguoi(t1, 1, 'documents:write');
+  await runAction(BUOC, {}, { auth: ghi, requestId: 'r-soi6-0001', idempotencyKey: 'khoa-soi6-001' });
+  const t = await traceCo('thu.soi6.buoc');
+  const a = (await goi(inspectTraceAction, { traceId: t.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(a.authz, 'allowed');
+  assert.equal(a.effect, 'write');
+  assert.equal(a.outcome, 'ok');
+  assert.equal(a.idempotency, 'new');
+  assert.deepEqual(a.steps, ['doc-truoc']);
+  assert.ok(a.sql.count >= 2, 'hai câu trong bước tính vào action');
+  ins.clearInspector();
+  await runAction(BUOC, {}, { auth: ghi, requestId: 'r-soi6-0002', idempotencyKey: 'khoa-soi6-001' });
+  const t2 = await traceCo('thu.soi6.buoc');
+  const b = (await goi(inspectTraceAction, { traceId: t2.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(b.idempotency, 'replayed', 'gửi lặp cùng khoá ⇒ trả lại kết quả cũ');
+});
+
+test('khối action: thiếu quyền ⇒ authz denied, mã FORBIDDEN, không đếm SQL nghiệp vụ', { skip }, async () => {
+  await assert.rejects(runAction(BUOC, {}, { auth: nguoi(t1, 2, 'documents:read'), requestId: 'r-soi6-0003', idempotencyKey: 'khoa-soi6-002' }));
+  const t = await traceCo('thu.soi6.buoc');
+  const a = (await goi(inspectTraceAction, { traceId: t.traceId }, devA())).data.actions.find((x) => x.action === 'thu.soi6.buoc');
+  assert.equal(a.authz, 'denied');
+  assert.equal(a.code, 'FORBIDDEN');
+  assert.deepEqual(a.steps, []);
+});

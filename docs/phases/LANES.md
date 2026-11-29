@@ -552,9 +552,16 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R, T | Tài liệu mới theo chỉ đạo của chủ: `docs/ROADMAP.md` (bảy cột mốc M1…M7 — **đề xuất thứ tự**, không đổi mã việc), `docs/PROGRESS.md` (bảng theo lớp / phase / lane), `docs/KERNEL.md`, `docs/ECOSYSTEM.md`; README viết lại phần đầu (dòng trạng thái của lane R giữ nguyên; ví dụ "Cài" đổi sang 0.7.0). Lane nào thấy dòng của mình ở PROGRESS / ROADMAP sai thì sửa thẳng dòng đó. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> (1) Thêm `CACHE=off` vào `pnpm test` hoặc CI (SC-CACHE-P2): `CACHE=off pnpm test` đang xanh (184 đạt + 15 bỏ qua có lý do). (2) `tools/ma-tran-app.mjs` dùng thư mục tạm cố định `%TEMP%/open-core-ma-tran`: lane I chạy ma trận lúc lane R đang chạy `--chay-that` ⇒ `EPERM` (17:04). Đề nghị mặc định `--work` theo worktree như CSDL thử (#69); lane I tạm dùng `--work` riêng. | mở |
 | 2026-11-29 | I → T | <!-- [2026-11-29 08:29 PM Johnny Chu - Chu Hoàng Anh] BRAND --> Logo Open Silk chủ gửi đã lưu ở `docs/brand/opensilk-logo.png`, màu đo từ ảnh ở `docs/brand/LOGO.md` (đỏ `#EB0710`, chữ `#14171A`). Nhờ lane T trỏ từ `BRAND.md` §5 (PR #81) và quyết việc đưa màu vào token ui-kit; lane I không sửa `BRAND.md` để tránh xung đột #81. | **đóng** <!-- [2026-11-29 08:35 PM Johnny Chu - Chu Hoàng Anh] BRAND --> — #81 đã có logo + màu ở `BRAND.md` §2; `docs/brand/LOGO.md` của lane I đã bỏ (xem §9.5) |
+| 2026-11-29 | I → R | <!-- [2026-11-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 --> Span `action <id>` chưa có quyền action đòi (vd `documents:write`): xin gắn thêm `bizcity.action.permission` (= `def.permission`) trong `runAction` và thêm khoá đó vào danh sách cho phép ở `core/tracing.ts`. Không phải dữ liệu khách; Bàn soi hiện khối "cần quyền gì / có không" thay vì chỉ "bị từ chối". | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 08:38 PM · lane I · merge #83 + S006-I2-3 (khối action / quyền)
+- PR: #83 **đã merge** (chủ: "merge và tiếp"). PR mới: `feat/s006-i2-3-khoi-action`. Đã nhắn hai phiên (`bizcity-twin-ai-7b`, `open-ketoan-main-f7`) xin khe web-shell (I5-2) và móc `afterCommit` (Q-C-3); chưa có trả lời.
+- Tệp chung đã chạm: không (`inspect/collector.ts` + test của lane I; chỉ đọc thuộc tính span đã có).
+- Lane kia cần biết / cần làm: `core.inspect.trace` có thêm trường `actions`. Yêu cầu mới cho lane R ở §9.4: gắn `bizcity.action.permission` lên span action.
+- Việc kế tiếp của lane I: S006-I6-1 (chế độ `sampled`) hoặc S006-I1-4 (đo mốc trên module `golden`).
 
 ### 2026-11-29 08:35 PM · lane I · merge #81 + #82, gộp màu thương hiệu về một nguồn
 - PR: #81 (lane T) và #82 (lane I) **đã merge** theo thứ tự đó (chủ: "merge và tiếp, đồng ý đề xuất"). PR mới: `docs/brand-mau-mot-nguon`.
