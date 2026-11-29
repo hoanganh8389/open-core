@@ -22,6 +22,8 @@
 import { Counter } from '../core/metrics.js';
 import { currentRequest } from '../core/request-context.js';
 import { currentSiteId } from '../db/site.js';
+// [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — Bàn soi thấy từng lần đọc đệm trong yêu cầu (tắt ⇒ trả về ngay)
+import { inspectCacheRead } from '../inspect/collector.js';
 
 export type CacheScope = 'site' | 'tenant' | 'global';
 export type CacheVersion = string | number;
@@ -39,6 +41,9 @@ export interface CacheOptions {
 }
 
 export interface CacheReadOptions {
+  // [2026-11-29 04:14 PM Johnny Chu - Chu Hoàng Anh] S006-C1-2 — scope tenant nhận đơn vị tường minh (ctx.tenant.id của action): runAction gọi thẳng (MCP / CLI) không có đơn vị trong ngữ cảnh yêu cầu
+  /** Đơn vị cho scope 'tenant' khi ngữ cảnh yêu cầu không có (action: truyền ctx.tenant.id). Có cả hai mà khác nhau ⇒ ném CacheScopeError. */
+  tenantId?: string;
   /** Mục chỉ hợp lệ khi cùng phiên bản (vd tenants.authz_version). Không truyền ⇒ không xét phiên bản. */
   version?: CacheVersion;
 }
@@ -59,8 +64,8 @@ export interface CacheStats {
 }
 
 export class CacheScopeError extends Error {
-  constructor(name: string) {
-    super(`defineCache(${name}): phạm vi 'tenant' cần đơn vị trong ngữ cảnh yêu cầu — không có đơn vị thì không đọc / ghi đệm`);
+  constructor(name: string, why = "phạm vi 'tenant' cần đơn vị (ngữ cảnh yêu cầu hoặc { tenantId }) — không có đơn vị thì không đọc / ghi đệm") {
+    super(`defineCache(${name}): ${why}`);
     this.name = 'CacheScopeError';
   }
 }
@@ -70,8 +75,8 @@ export interface Cache<T> {
   get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
   peek(key: string, opts?: CacheReadOptions): T | undefined;
   set(key: string, value: T, opts?: CacheReadOptions): void;
-  forget(key: string): void;
-  forgetScope(): void;
+  forget(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
+  forgetScope(opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   forgetAll(): void;
   stats(): CacheStats;
 }
@@ -103,11 +108,14 @@ class CacheImpl<T> implements Cache<T> {
   }
 
   /** Tiền tố phạm vi của ngữ cảnh đang chạy ('' cho global). */
-  private prefix(): string {
+  private prefix(explicitTenant?: string): string {
     if (this.scope === 'global') return '';
     const site = currentSiteId();
     if (this.scope === 'site') return `${site}${SEP}`;
-    const tenant = currentRequest()?.tenantId;
+    // [2026-11-29 04:14 PM Johnny Chu - Chu Hoàng Anh] S006-C1-2 — scope tenant nhận đơn vị tường minh (ctx.tenant.id của action): runAction gọi thẳng (MCP / CLI) không có đơn vị trong ngữ cảnh yêu cầu
+    const fromCtx = currentRequest()?.tenantId;
+    if (explicitTenant && fromCtx && explicitTenant !== fromCtx) throw new CacheScopeError(this.name, 'đơn vị truyền vào khác đơn vị của ngữ cảnh yêu cầu');
+    const tenant = explicitTenant ?? fromCtx;
     if (!tenant) throw new CacheScopeError(this.name);
     return `${site}${SEP}${tenant}${SEP}`;
   }
@@ -128,13 +136,14 @@ class CacheImpl<T> implements Cache<T> {
   }
 
   async get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T> {
-    const full = this.prefix() + key;
+    const full = this.prefix(opts.tenantId) + key;
     const e = this.entries.get(full);
     if (e && this.fresh(e, opts)) {
       this.c.hits++;
       requests.inc({ cache: this.name, result: 'hit' });
       this.entries.delete(full);
       this.entries.set(full, e); // LRU: vừa dùng ⇒ cuối hàng
+      inspectCacheRead(this.name, 'hit', 0, full);
       return e.value;
     }
     const result = e ? 'stale' : 'miss';
@@ -147,9 +156,11 @@ class CacheImpl<T> implements Cache<T> {
       try {
         const v = await load();
         this.store(full, v, opts.version);
+        inspectCacheRead(this.name, result, this.now() - started, full);
         return v;
       } catch (err) {
         this.c.loadErrors++;
+        inspectCacheRead(this.name, 'error', this.now() - started, full);
         throw err;
       } finally {
         this.c.loads++;
@@ -162,12 +173,12 @@ class CacheImpl<T> implements Cache<T> {
   }
 
   peek(key: string, opts?: CacheReadOptions): T | undefined {
-    const e = this.entries.get(this.prefix() + key);
+    const e = this.entries.get(this.prefix(opts?.tenantId) + key);
     return e && this.fresh(e, opts) ? e.value : undefined;
   }
 
   set(key: string, value: T, opts: CacheReadOptions = {}): void {
-    this.store(this.prefix() + key, value, opts.version);
+    this.store(this.prefix(opts.tenantId) + key, value, opts.version);
   }
 
   private drop(pred: (k: string) => boolean): void {
@@ -179,13 +190,13 @@ class CacheImpl<T> implements Cache<T> {
     }
   }
 
-  forget(key: string): void {
-    const full = this.prefix() + key;
+  forget(key: string, opts: Pick<CacheReadOptions, 'tenantId'> = {}): void {
+    const full = this.prefix(opts.tenantId) + key;
     this.drop((k) => k === full);
   }
 
-  forgetScope(): void {
-    const p = this.prefix();
+  forgetScope(opts: Pick<CacheReadOptions, 'tenantId'> = {}): void {
+    const p = this.prefix(opts.tenantId);
     this.drop((k) => k.startsWith(p));
   }
 

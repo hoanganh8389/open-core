@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S006-C2-2 / C1-2 / I7-1 — đệm phiên dùng defineCache, đơn vị tường minh, khối Cache trên Bàn soi; lane I)
+- 2026-11-29 — <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> `core/security/session-state.ts`: bỏ `Map` tự viết, dùng `defineCache` `core.auth.session-state` (hạn 15 s); người dùng không tồn tại vẫn không đệm; `sessionStillValid` / `checkSession` / `bumpSession` / `forgetSession` giữ chữ ký. Test mới `session-state.test.mjs` 4 / 4.
+- `@bizcity/platform/cache`: `scope: 'tenant'` nhận `{ tenantId }` tường minh (action truyền `ctx.tenant.id`); khác đơn vị của ngữ cảnh ⇒ `CacheScopeError`.
+- Bàn soi: mỗi lần đọc `defineCache` trong yêu cầu vào trace (khoá chỉ ở dạng băm 8 hex); action mới `core.inspect.caches` (`GET /api/v1/system/inspect/caches`, `devtools:read`) trả số đếm theo vùng tên. Test `inspect-cache.test.mjs` 4 / 4.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
