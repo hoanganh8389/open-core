@@ -55,6 +55,9 @@
 | S005-CC-3 | `catalog.organization` + `catalog.warehouse` + `catalog.partner` (MD-4, không gộp theo tên) | T | — | ☐ |
 | S005-CC-4 | chế độ B: module chuyển `replica` nhận feed kế toán; vector hợp đồng chung với feed kế toán (NC8-STD) | T | S004-DB-1…4 | ☐ |
 | S005-CC-5 | `catalog.location` (vị trí trong kho) — làm sau cùng | T | — | ☐ |
+| S005-ID-1 | vector ULID chung `ulid.vectors.json` (TS · PHP · SQL) <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng --> | T → chủ open-platform | — | ☐ đề xuất ở [36](36-DINH-DANH-ON-DINH.md) §4.2 G5 |
+| S005-ID-2 | khuôn mã Common Catalog khớp spine 1.2 + kế toán (C1…C7) trước khi merge #58 / #60 / #63 | T | Q-ID-1, Q-ID-2, Q-ID-4 | ☐ |
+| S005-ID-3 | một bộ sinh: `newSiteId` → `ulidFrom` (G1); PHP Kiot (G3), SQL kế toán `gen_random_bytes` (G4) chạy cùng vector | R | S005-ID-1 | ☐ |
 | **F5** | **Dùng thật** | | | |
 | S005-F5-1 | open-cake: một thực thể + một màn chuyển sang khai báo; đo Scoreboard DX trước / sau | T (bàn giao open-cake) | S003-7 | ☐ |
 | S005-F5-2 | open-ketoan: theo LANES §7 (sau B1) | R | S003-8 | ⛔ claim NT-HT-003 |

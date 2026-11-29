@@ -125,6 +125,14 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 |---|---|---|---|
 | 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | **một phần xong** (R [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b: ADR-0001 có khối "Bổ sung D2 — xem ADR-0002"; `kiem-ranh-gioi` cho `packages/catalog/src` giữ bảng danh mục trung lập, bảng kế toán vẫn chặn). **requires.modules xong** (R [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — `defineModule({ requires: { core, modules } })` + `planModules`, `dependentsOf`) |
 
+### Yêu cầu bổ sung 2026-11-29 (định danh — PHASE-005 · 36)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng --> G1: `db/site-provisioner.ts` `newSiteId` gọi `ulidFrom` của `@bizcity/contracts` (tệp của lane R). | chờ R |
+| 2026-11-29 | T → R | G4 + Q-ID-3 (bàn giao open-ketoan theo R-FLOW): `bizcity_ulid()` lấy byte từ `gen_random_bytes` thay `random()`; nếu chủ giữ MD-2 "không cấp lại mã", siết bất biến `item_codes` 0065 từ "không chồng khoảng" thành "một mã chỉ một mặt hàng trong cùng `kind`". | chờ chủ chốt Q-ID-3 |
+| 2026-11-29 | T → R | G3 (bàn giao open-kiot): `BizCity_Kiot_Ulid` ghép bit đúng đặc tả + hàm thuần `from($ms, $bytes)` chạy vector chung. | chờ S005-ID-1 |
+
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
 <!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->

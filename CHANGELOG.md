@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (PHASE-005 · 36 — định danh ổn định qua nhiều nền tảng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng -->
+  - Đo năm bộ sinh ULID (open-core ×2, open-cake, open-kiot PHP, open-ketoan SQL), UUID v7 của sự kiện và `bigint` tự tăng; đối chiếu spine 1.2 và lược đồ kế toán.
+  - Kết luận: dữ liệu ULID đã cấp hợp lệ, không viết lại; cần một thuật toán + một bộ vector cho TS / PHP / SQL; trục khoá bằng mã lên dây bằng `{code, as_of}`, `uid` chỉ nội bộ.
+  - Liệt kê bảy chỗ lệch khuôn mã ở Common Catalog (C1…C7) để sửa trước khi merge #58 / #60 / #63; câu chờ chủ Q-ID-1…6.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
