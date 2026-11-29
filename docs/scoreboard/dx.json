@@ -500,8 +500,8 @@
     },
     "TP-27": {
       "open-core": {
-        "level": 1,
-        "evidence": "core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)"
+        "level": 2,
+        "evidence": "packages/platform/src/core/notify-rules.ts — defineNotificationRule({ on, to: người | quyền | hàm, title, link, channels }) ⇒ một subscriber outbox mỗi kênh; in_app chống trùng; email / zalo / webhook qua sổ bộ gửi (chưa cấu hình ⇒ skipped, người tắt ⇒ skipped, khoá chống trùng); chuông core.notify.mine / read + tuỳ chọn; web-shell NotificationBell; migration 0011. Bộ gửi email / Zalo thật do app cấp"
       },
       "open-cake": {
         "level": 0,

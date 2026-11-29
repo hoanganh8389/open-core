@@ -33,6 +33,7 @@
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
 | T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | đã merge (#52) | 2026-11-29 |
+| T | S005-F7-3 quy tắc thông báo + kênh + chuông <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 --> | `src/core/notify-rules.ts` (mới), migration 0011, `module-sdk/src/index.ts` (thêm xuất), web-shell `NotificationBell` | `feat/s005-f7-3-quy-tac-thong-bao` | PR mở | 2026-11-29 |
 | T | S005-F7-2 việc có hạn + @nhắc + Việc của tôi <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | `src/entity/collab.ts`, `src/entity/mentions.ts`, migration 0010, web-shell `MyTasks` | `feat/s005-f7-2-viec-thong-bao` | đã merge (#54) | 2026-11-29 |
 | T | S005-F3-3 màn chứng từ <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow --> | `src/entity/document-screen.ts`, `src/entity/screen.ts`, web-shell `DocumentDetail`, golden `man-hinh.mjs` | `feat/s005-f3-3-man-chung-tu` | mở PR | 2026-11-29 |
 | T | S005-F3-2 `@bizcity/web-shell` (ADR-0005) <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | `packages/web-shell/*`, `docs/adr/ADR-0005-*`, golden `man-hinh.mjs`, `package.json` (build + test: chỉ thêm) | #47 | đã merge `408b5a0` | 2026-11-29 |
@@ -56,7 +57,8 @@
 | migration lõi | 0008 | T | S005-F1-3 `entity_field_values` <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | đã merge (#44) |
 | migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | đã merge (#52) |
 | migration lõi | 0010 | T | S005-F7-2 `entity_tasks` <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | đã merge (#54) |
-| migration lõi | 0011 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0011 | T | S005-F7-3 `notification_deliveries` + `notification_prefs` <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 --> | PR mở |
+| migration lõi | 0012 | — | — | **trống** — giữ ở đây trước khi viết |
 | migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units` · 0900 `cc_code_history` · 0931 `cc_org_units` · 0941 `cc_warehouses` · 0951 `cc_partners`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
