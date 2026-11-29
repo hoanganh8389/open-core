@@ -33,7 +33,7 @@
 | S005-F6-1 | `defineSetting` một tên + màn Cài đặt sinh từ registry | T | — | ☐ |
 | S005-F6-2 | bậc `workspace` / `org`; `entity_meta` có phạm vi (trường phụ thuộc tổ chức) — giữ số migration ở CLAIMS | T | S003-2 | ◐ trường phụ thuộc chi nhánh / tổ chức có ở `entity_field_values` (F1-3); bậc `workspace` cho cài đặt: chưa |
 | **F7** | **Activity & Notification** ([75](75-ACTIVITY-NOTIFICATION.md)) | | | |
-| S005-F7-1 | `entity_activities` + `ctx.activity.{note, task, log}` cho mọi `EntityRef` | T | S003-9 | ☐ |
+| S005-F7-1 | `entity_activities` + `ctx.activity.{note, task, log}` cho mọi `EntityRef` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | T | S003-9 | ◐ lõi 0009 `entity_activities` (chỉ thêm, RLS) + `logActivity` tự ghi trong mọi ghi sinh ra (sửa ⇒ trường đổi) + `<key>.activities` / `<key>.note` + web-shell `EntityActivities`; `entity-activities.test.mjs` 4 / 4. Còn: `task` (việc có hạn, TP-28), `ctx.activity` trong action viết tay, @nhắc + thông báo (F7-2) |
 | S005-F7-2 | `defineNotificationRule` + kênh `email` / `zalo` / `webhook` qua outbox; chuông; Việc của tôi | T | — | ☐ |
 | **F8** | **Search / Import / Export** ([80](80-SEARCH-IMPORT-EXPORT.md)) | | | |
 | S005-F8-1 | `/api/v1/search` đa thực thể theo quyền + palette Ctrl K | T | S003-20 | ☐ |

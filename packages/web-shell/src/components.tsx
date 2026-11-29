@@ -135,8 +135,8 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
   );
 }
 
-export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; onEdit?: () => void }
-export function DetailScreen({ meta, call, id, initial, onEdit }: DetailProps): ReactElement {
+export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown> | { error: Err }; initialActivities?: EntityActivity[]; onEdit?: () => void }
+export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit }: DetailProps): ReactElement {
   const [row, setRow] = useState<Record<string, unknown> | null>(initial && !('error' in initial) ? initial : null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? (initial.error as Err) : null);
   useEffect(() => {
@@ -156,7 +156,7 @@ export function DetailScreen({ meta, call, id, initial, onEdit }: DetailProps): 
         {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" onClick={() => call(a.id, { id }).then(setRow, setError)}>{a.label}</button>)}
       </header>
       <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{show(row![f.name], f.kind)}</dd></div>)}</dl>
-      {meta.detail?.activities && <aside className="bz-activities" aria-label="Hoạt động">Hoạt động</aside>}
+      {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>
   );
 }
@@ -253,5 +253,41 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
         </aside>
       )}
     </section>
+  );
+}
+
+// [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động cho mọi thực thể (entity_activities): tạo / sửa (trường đổi trước ⇒ sau) /
+// lưu trữ / khôi phục / ghi chú; ô ghi chú chỉ khi metadata có action note (máy chủ đã lọc quyền).
+export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; at: string }
+const ENT_ACT: Record<string, string> = { create: 'Tạo', update: 'Sửa', archive: 'Lưu trữ', restore: 'Khôi phục', note: 'Ghi chú', system: 'Hệ thống' };
+export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: EntityActivity[] }): ReactElement {
+  const [list, setList] = useState<EntityActivity[] | null>(initial ?? null);
+  const [error, setError] = useState<Err>(null);
+  const [note, setNote] = useState('');
+  const load = () => call(meta.detail!.activityList!, { id }).then((r) => setList(r?.activities ?? []), setError);
+  useEffect(() => { if (!initial) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const label = (f: string) => meta.form?.fields.find((x) => x.name === f)?.label ?? meta.list?.columns.find((c) => c.name === f)?.label ?? f;
+  const line = (a: EntityActivity) => {
+    if (a.kind === 'note') return `: ${a.body}`;
+    const ch = a.data.changed as Record<string, [unknown, unknown]> | undefined;
+    if (a.kind === 'update' && ch) return ': ' + Object.entries(ch).map(([f, [b, c]]) => `${label(f)} ${show(b)} ⇒ ${show(c)}`).join('; ');
+    return a.data.source === 'import' ? ' (nhập từ tệp)' : '';
+  };
+  return (
+    <aside className="bz-activities" aria-label="Hoạt động">
+      <h2>Hoạt động</h2>
+      {meta.detail!.note && (
+        <div className="bz-note">
+          <textarea aria-label="Viết ghi chú" placeholder="Viết ghi chú…" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          <button type="button" disabled={!note.trim()} onClick={() => void call(meta.detail!.note!, { id, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>Gửi</button>
+        </div>
+      )}
+      {error && <div className="bz-state bz-error" role="alert">{error.message}</div>}
+      {list === null ? <div className="bz-state bz-loading" role="status">Đang tải…</div>
+        : list.length === 0 ? <p className="bz-empty">Chưa có hoạt động</p>
+        : <ol>{[...list].reverse().map((a, i) => (
+          <li key={i} className={`bz-act bz-act-${a.kind}`}><strong>{ENT_ACT[a.kind] ?? a.kind}</strong>{line(a)}<span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span></li>
+        ))}</ol>}
+    </aside>
   );
 }

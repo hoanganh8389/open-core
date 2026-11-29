@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F3-3)",
+  "measuredAt": "2026-11-29 (F7-1)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -262,8 +262,8 @@
     },
     "TP-10": {
       "open-core": {
-        "level": 2,
-        "evidence": "packages/platform/src/entity/document-screen.ts core.document.detail / core.document.note + packages/web-shell/src/components.tsx DocumentDetail: khối Hoạt động (tạo / chuyển / ghi chú, ai, lúc nào) + ô ghi chú theo quyền — CHỈ chứng từ; thực thể khác chờ entity_activities (S005-F7-1)"
+        "level": 3,
+        "evidence": "packages/platform/src/entity/entity.ts <key>.activities / <key>.note sinh tự động + logActivity trong mọi ghi sinh ra (entity_activities, lõi 0009); web-shell EntityActivities + DocumentDetail — chỉ cần activities: true ở defineScreen / defineDocumentScreen"
       },
       "open-cake": {
         "level": 0,
@@ -276,8 +276,8 @@
     },
     "TP-11": {
       "open-core": {
-        "level": 1,
-        "evidence": "documents.saveVersion có nhưng spine chưa tự gọi (NC-008 AUDIT)"
+        "level": 2,
+        "evidence": "packages/platform/src/entity/entity.ts — <key>.update ghi data.changed { trường: [trước, sau] } vào entity_activities, màn hiện \"Sửa: Chiết khấu % 10 ⇒ 12\"; chứng từ có @phiên bản; CHƯA có ảnh chụp phiên bản đầy đủ cho thực thể thường"
       },
       "open-cake": {
         "level": 0,
