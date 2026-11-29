@@ -2,7 +2,7 @@
 
 <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 — chủ chốt Q-FND-1 (FND-11 ⇒ lane I): khảo sát bảy bộ đệm rời rạc, một lỗi khoá thiếu site (PR #59), thiết kế `defineCache` tự ghép site + đơn vị vào khoá. Chỉ tài liệu; tên hàm là đề xuất. -->
 
-> **Trạng thái:** ◐ thiết kế — [ADR-0007](../../adr/ADR-0007-cache-chung.md) **đề xuất**, chờ chủ chốt Q-C-1…4 (§6).
+> **Trạng thái:** ◐ `defineCache` có mã (S006-C1-1); Q-C-1, Q-C-2, Q-C-4 đã chốt; **Q-C-3 (huỷ sau commit, chạm `core/actions.ts`) chờ lane R** (§6). <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 -->
 > **Nguồn:** [FOUNDATION](../../FOUNDATION.md) §3 "Cache framework", FND-11; chủ chốt Q-FND-1 (2026-11-29): FND-11 ⇒ lane I, ADR trước khi code.
 > **Không làm ở đây:** L2 Redis (cần ADR riêng theo R-PLAT-5), cache số dư sổ cái, cache quyết định quyền ngoài những gì đang có.
 
@@ -58,12 +58,16 @@ afterCommit(tx, () => roles.forget(id)); // huỷ sau commit (giao dịch huỷ 
 
 | Thứ tự | Bộ đệm | Chủ tệp | Lý do thứ tự |
 |---|---|---|---|
-| 1 | vai trò bổ sung (`role-assignments.ts`) | lõi bảo mật (lane R duyệt) | vừa có lỗi; sau PR #59 chuyển sang `defineCache` để không tái phát |
-| 2 | trạng thái phiên (`session-state.ts`) | lõi bảo mật (R) | cùng khuôn với 1 |
+| 1 | vai trò bổ sung (`role-assignments.ts`) | lõi bảo mật (lane R duyệt) | vừa có lỗi; sau PR #59 chuyển sang `defineCache` để không tái phát — **làm ở S006-C2-1** <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 --> |
+| 2 | trạng thái phiên (`session-state.ts`) | lõi bảo mật (R) | cùng khuôn với 1 — **làm ở S006-C2-2** <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> |
 | 3 | bóng quyền, phân hệ tắt | lane R | đã có site trong khoá; được thêm số đo |
 | 4 | khai báo thư viện, workflow | lõi | `scope: 'global'`, chỉ thêm trần + số đo |
 
 Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đó duyệt và merge. Không dời nhiều bộ đệm trong một PR.
+
+**Ghi chú S006-C2-1** <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 -->: chế độ cũ "không version ⇒ dùng lại bất kỳ mục nào dưới 15 s" và "có version ⇒ cùng version + cùng ngày" tách thành hai vùng tên. Khác biệt duy nhất: đường không version không dùng lại mục do đường có version nạp (tối đa thêm một lần đọc, không bao giờ cũ hơn). Chống dồn nạp dùng chung một lần đọc cho các lời gọi đồng thời cùng người dùng, kể cả khi truyền kết nối khác — chỉ là đọc, kết quả như nhau.
+
+**Ghi chú S006-C1-2** <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 -->: action gọi qua `runAction` không đặt đơn vị vào ngữ cảnh yêu cầu (đơn vị nằm ở `ctx.tenant.id` và `set_config` của giao dịch). Vì không sửa `core/actions.ts` (tệp lane R), `scope: 'tenant'` nhận `{ tenantId }` tường minh; ngữ cảnh có đơn vị khác ⇒ ném. Đưa đơn vị của action vào ngữ cảnh bất đồng bộ là việc có thể làm cùng Q-C-3.
 
 ## 5. Không làm
 
@@ -77,6 +81,6 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
 | Q-C-1 | Merge PR #59 (sửa khoá đệm vai trò) ngay, trước 0.7.0? | **chốt: có** — đã merge @ `06d5698` (2026-11-29 03:50 PM) |
-| Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | có |
+| Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | **chốt: có** (chủ "tiếp", 2026-11-29 03:50 PM) <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> |
 | Q-C-3 | Huỷ sau commit: dựng móc `afterCommit` nhỏ trong `runAction` (chạm `core/actions.ts` — tệp chung, xin lane R) hay đợi đường sự kiện của lane T? | móc `afterCommit` nhỏ, chỉ thêm, lane R duyệt |
-| Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | có |
+| Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | **chốt: có** (chủ "tiếp") |

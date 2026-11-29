@@ -32,3 +32,17 @@ test('cùng user_id, cùng authz_version, khác site ⇒ không dùng chung đ�
   await site('site-a', t, () => forgetRoles('1'));
   assert.deepEqual((await site('site-a', t, () => extraAuthz('1', k, 0))).roles, []);
 });
+
+// [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 — đường không authz_version (hạn 15 s) sau khi dời sang defineCache: dùng lại trong hạn, tách site, forgetRoles đọc lại
+test('không authz_version: trong hạn dùng lại, khác site không dùng chung, forgetRoles đọc lại', { skip }, async () => {
+  forgetAllRoles();
+  const t = await themDonVi(url, 'role-ttl');
+  await sql`INSERT INTO users (id, tenant_id, email, full_name, password_hash, role) VALUES (2, ${t}, 'b@x.vn', 'B', 'x', 'viewer')`.execute(k);
+  await sql`INSERT INTO user_role_assignments (id, tenant_id, user_id, role, reason, granted_by) VALUES (2, ${t}, 2, 'owner', 'ca kiem han', 'test')`.execute(k);
+  assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, ['owner']);
+  await sql`UPDATE user_role_assignments SET revoked_at = now(), revoked_by = 'test', revoke_reason = 'thu hoi trong han' WHERE id = 2`.execute(k);
+  assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, ['owner'], 'trong hạn 15 s: dùng lại như cũ');
+  assert.deepEqual((await site('site-b', t, () => extraAuthz('2', k))).roles, [], 'khác site: không dùng chung');
+  await site('site-a', t, () => forgetRoles('2'));
+  assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, []);
+});

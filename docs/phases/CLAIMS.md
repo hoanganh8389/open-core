@@ -9,7 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
-| I | S006-C0…C2 lớp cache chung (FND-11, chủ chốt Q-FND-1) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | `packages/platform/src/cache/**` (mới), PHASE-006 · 20, ADR-0007; dời bộ đệm cũ mỗi bộ một PR | `docs/s006-c0-cache` | thiết kế, chờ Q-C-1…4 | 2026-11-29 |
+| I | S006-C0…C2 lớp cache chung (FND-11, chủ chốt Q-FND-1) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | `packages/platform/src/cache/**` (mới), PHASE-006 · 20, ADR-0007; dời bộ đệm cũ mỗi bộ một PR | #61 · `feat/s006-c1-define-cache` · `feat/s006-c2-1-role-cache` | C0 #61, C1 #64, C2-1 #65 đã merge; C2-2 + C1-2 + I7-1 mở PR (`feat/s006-c2-2-i7-1`) |  2026-11-29 |
 | I | S006-C0-2 HOTFIX khoá đệm vai trò kèm site | `core/security/role-assignments.ts`, `test/role-cache-site.test.mjs` | #59 | đã merge `06d5698` (chủ duyệt) <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> | 2026-11-29 |
 | I | FOUNDATION — tuyên ngôn của chủ vào repo + đối chiếu mã + giao FND-01…14 theo lane <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | `docs/FOUNDATION.md` (mới), đoạn định vị `README.md`, `docs/ARCHITECTURE.md` §6 | #49 | mở PR | 2026-11-29 |
 | I | S006-I0…I6 Bàn soi (Inspector) — PHASE-006, lane I (LANES §9) <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane I: Bàn soi --> | `packages/platform/src/inspect/**` (mới), `test/inspect*`, `docs/phases/PHASE-006-*`, ADR-0006; chỉ thêm ở `core/tracing.ts`, `db/client.ts`, `config/env.ts` | `docs/lane-i-inspector` · #49 · #53 `feat/s006-i1-bo-thu` · `feat/s006-i2-doc-ra` | thiết kế chốt (Q-P6-1…5); S006-I1 ở #53; S006-I2 mở PR (chồng #53) | 2026-11-29 |
@@ -41,7 +41,7 @@
 | R | S005-UC-1…2 Upgrade & Conformance + S005-BX-2 core-dev / doctor (đặc tả PHASE-005 · 90, · 95) <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> | `tools/*`, `packages/cli` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
 | R | S005-ML-1…4 Module Lifecycle (theo đặc tả PHASE-005 · 50) | `packages/{server, module-sdk, cli, testing}` | `feat/s005-ml-1-module-sdk` (ML-1) <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — lane R nhận --> | ML-1 mở PR; ML-2…4 giữ chỗ | 2026-11-29 |
 | R | S005-BX-3 R-CORE-10 "Lõi trước" + chuẩn `bizcity_core_first@1` / SC-STD-4 (bizcity-platform #45) + khối AGENTS / mẫu PR ở open-core, open-cake; bàn giao open-ketoan (R-FLOW) <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 — chủ giao trực tiếp cho lane R --> | `AGENTS.md`, `.github/pull_request_template.md` | `docs/s005-bx3-loi-truoc` | mở PR | 2026-11-29 |
-| R | S004-W1-8…11 xử lý khoảng trống đổi nguồn ([PHASE-004 · 40](PHASE-004-CORE-DOC-LAP/40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | `db/migrate.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/*`, `tools/ma-tran-app.mjs` | #62 (tài liệu) → nhánh mã | đang làm | 2026-11-29 |
+| R | S004-W1-8…11 xử lý khoảng trống đổi nguồn ([PHASE-004 · 40](PHASE-004-CORE-DOC-LAP/40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | `db/migrate.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/*`, `tools/ma-tran-app.mjs` | #62 (tài liệu) → W1-8/9 `feat/s004-w1-8-migration-mac-dinh` mở PR <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> | đang làm | 2026-11-29 |
 
 ## Số đã giữ
 

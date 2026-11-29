@@ -20,8 +20,8 @@
 | S004-W1-6 | diễn tập: bản sao CSDL dev → bản sao CSDL chạy thật; biên bản | open-ketoan | ☐ |
 | S004-W1-7 | B2–B4 của PHASE-001 (sửa E-1…E-7 + R-1, đổi nguồn gói, đóng băng, xoá nền riêng) | open-ketoan | ⛔ claim NT-HT-003 / NT-MH-011 / HT20 |
 | S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
-| S004-W1-8 | migration mặc định của app (`registerMigrationDefaults`) — G-1 ([40](40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | open-core | ☐ |
-| S004-W1-9 | codemod: tệp nạp ở 7 điểm vào + 19 `package.json` — G-2, G-7 | open-core | ☐ |
+| S004-W1-8 | migration mặc định của app (`registerMigrationDefaults`) — G-1 ([40](40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | open-core | ☑ <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> `registerMigrationDefaults` / `resetMigrationDefaults`; hook mới `deferred` (hoãn: không chạy, không ghi sổ); `installKetoanLegacy()` đăng ký nguồn lõi + app + `ketoanLegacyHooks`; mục "chờ" của `CORE_COVERED_BY_KETOAN` là hoãn. Test: CSDL kế toán cũ + lời gọi không tham số |
+| S004-W1-9 | codemod: tệp nạp ở 7 điểm vào + 19 `package.json` — G-2, G-7 | open-core | ☑ <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> `DIEM_VAO` (7 tệp), `--ban 0.7.0` sửa 16 `package.json` (3 còn lại là nền riêng sắp bỏ). Đo trên `origin/main`: 7 / 7 điểm vào có tệp nạp; test `doi-nguon.test.mjs` |
 | S004-W1-10 | ma trận mặc định `origin/main` + làn chạy thật open-ketoan — G-4, G-5 | open-core | ☐ |
 | S004-W1-11 | bản đồ tương thích: 77 tệp tham chiếu nền riêng + tài liệu quy trình — G-6, G-9 | open-core | ☐ |
 | S004-W2-9 | cổng `MASTERDATA` (`orgScopes`) + `authz/scope.ts` / `store.ts` qua cổng (B-15 phần phân quyền); thiếu nhà cấp ⇒ đóng; nhà cấp open-ketoan trong `installKetoanLegacy()` | open-core | ☑ 2 ca (so đúng câu SQL cũ); ma trận `--strict` hai app ĐẠT |

@@ -18,6 +18,13 @@
   - Đo năm bộ sinh ULID (open-core ×2, open-cake, open-kiot PHP, open-ketoan SQL), UUID v7 của sự kiện và `bigint` tự tăng; đối chiếu spine 1.2 và lược đồ kế toán.
   - Kết luận: dữ liệu ULID đã cấp hợp lệ, không viết lại; cần một thuật toán + một bộ vector cho TS / PHP / SQL; trục khoá bằng mã lên dây bằng `{code, as_of}`, `uid` chỉ nội bộ.
   - Liệt kê bảy chỗ lệch khuôn mã ở Common Catalog (C1…C7) để sửa trước khi merge #58 / #60 / #63; câu chờ chủ Q-ID-1…6.
+### Đổi (S006-C2-2 / C1-2 / I7-1 — đệm phiên dùng defineCache, đơn vị tường minh, khối Cache trên Bàn soi; lane I)
+- 2026-11-29 — <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> `core/security/session-state.ts`: bỏ `Map` tự viết, dùng `defineCache` `core.auth.session-state` (hạn 15 s); người dùng không tồn tại vẫn không đệm; `sessionStillValid` / `checkSession` / `bumpSession` / `forgetSession` giữ chữ ký. Test mới `session-state.test.mjs` 4 / 4.
+- `@bizcity/platform/cache`: `scope: 'tenant'` nhận `{ tenantId }` tường minh (action truyền `ctx.tenant.id`); khác đơn vị của ngữ cảnh ⇒ `CacheScopeError`.
+- Bàn soi: mỗi lần đọc `defineCache` trong yêu cầu vào trace (khoá chỉ ở dạng băm 8 hex); action mới `core.inspect.caches` (`GET /api/v1/system/inspect/caches`, `devtools:read`) trả số đếm theo vùng tên. Test `inspect-cache.test.mjs` 4 / 4.
+
+### Sửa (HOTFIX-TEST — CSDL thử tách theo worktree, hết lỗi "tệp hỏng lúc nạp" chập chờn)
+- 2026-11-29 — <!-- [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `packages/platform/test/_csdl.mjs`: tên CSDL thử có hậu tố 6 hex của đường dẫn gốc repo (`HAU_TO`, `tenCsdl(name)`; `TEST_DB_SUFFIX` ghi đè). Trước đây tên cố định (`oc_t_entity` …): hai lane chạy `pnpm test` cùng lúc trên một máy Postgres thử thì `DROP DATABASE … WITH (FORCE)` của lane này cắt kết nối của lane kia ⇒ một tệp test hỏng ở mức tệp, chạy lại thì đạt. `dien-tap-buoc.test.mjs` đổi theo (CSDL nguồn + nhãn diễn tập có hậu tố). Kiểm phân biệt: hai bản `entity.test.mjs` chạy song song cùng hậu tố ⇒ một bản hỏng 3 / 3 lần; khác hậu tố ⇒ cả hai đạt 3 / 3 lần.
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
@@ -30,6 +37,8 @@
 >   - `@bizcity/contracts` không còn khuôn chứng từ / hoá đơn / mẫu in / giá vốn / mã đầu vào / quy tắc VN / căn cứ pháp lý ⇒ `@bizcity/accounting-contracts`; `CATALOG_HINTS`, `FINDINGS_LIBRARY` rỗng (trừ thư viện `LIB-*`) tới khi gói nội dung đăng ký (`registerFindingsData`).
 >   - `BOOK_MODE` rời `env` (app dùng `extendEnv`); `APP_SCOPES` chỉ còn phạm vi chung (`registerAppScopes`); bậc cài đặt `accounting_unit` phải được app đăng ký (`registerSettingScopes`, có `alias`); khoá `okti_` không còn sẵn (`registerApiKeyResolver`); phạm vi vai theo chi nhánh / kho / nút cần nhà cấp cổng `MASTERDATA` (không có ⇒ không cấp phạm vi); kỳ khoá / bể chờ của cài đặt (`registerSettingImpactSource`); bảng bắt buộc của bản sao lưu (`registerBackupRequiredTables`).
 > - **open-ketoan đổi nguồn:** chạy `tools/doi-nguon/ketoan-0.7.mjs`, alias `@ketoan/contracts` → tgz `bizcity-accounting-contracts-0.7.0.tgz`, `installKetoanLegacy()` ở tệp nạp (codemod tự thêm) — đăng ký đủ các móc trên bằng đúng SQL / hành vi cũ. Chi tiết: PHASE-004 · 10.
+> - **Migration của app cũ gọi không tham số** <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — G-1 -->: `registerMigrationDefaults({ sources, hooks })` — `runMigrations()`, `pendingMigrations()`, `requiredSchemaVersion()` không tham số dùng cấu hình đăng ký (không đăng ký ⇒ như cũ); `installKetoanLegacy()` đăng ký nguồn lõi + app và `ketoanLegacyHooks`. Hook mới `deferred` (hoãn: không chạy, không ghi sổ) — mục "chờ" trên CSDL open-ketoan dùng hook này, nên khi bỏ hoãn tệp lõi vẫn chạy được.
+> - **Codemod đổi nguồn** <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — G-2, G-7 -->: tệp nạp ở đủ 7 điểm vào của `apps/api` (`main`, `test/setup`, `test/global-setup`, `db/setup`, `db/migrate`, `db/seed`, `cli/module`); `--ban 0.7.0` trỏ `package.json` sang URL tgz của Release.
 > - **Kiểm ranh giới chặn:** `pnpm test` chạy `kiem-ranh-gioi --strict` — mọi vi phạm phải thuộc danh sách chuyển tiếp (78 vi phạm, 9 mục, mốc xoá 0.8).
 
 ### Thêm (S005-F7-2 — việc có hạn, @nhắc ⇒ thông báo, Việc của tôi; lane T)
@@ -280,6 +289,12 @@
 
 ### Sửa (HOTFIX — đệm vai trò bổ sung tách theo site)
 - 2026-11-29 — <!-- [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX --> `core/security/role-assignments.ts`: khoá đệm `extraAuthz` / `forgetRoles` kèm site (`siteScopedKey`, như `session-state.ts`). Trước đây khoá chỉ là `userId`: ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A từ đệm (đường xác thực dùng lại đệm cả ngày khi cùng version). Một site (`SITE_MODE=single`) không bị. Test `role-cache-site.test.mjs` hỏng trước sửa, đạt sau sửa.
+
+### Đổi (S006-C2-1 — đệm vai trò bổ sung dùng `defineCache`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 --> `core/security/role-assignments.ts`: bỏ `Map` + `siteScopedKey` tự viết, dùng hai vùng tên `defineCache` (`core.authz.extra-roles` theo `authz_version` + ngày; `core.authz.extra-roles-ttl` hạn 15 s). `extraAuthz`, `extraRoles`, `forgetRoles`, `forgetAllRoles` giữ nguyên chữ ký. Thêm ca test đường không version.
+
+### Thêm (S006-C1-1 — lớp cache chung `defineCache`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> **`@bizcity/platform/cache`** (ADR-0007): `defineCache<T>({ name, scope, ttlMs, max })` — lõi tự ghép site (+ đơn vị) vào khoá từ ngữ cảnh yêu cầu (`scope: 'tenant'` thiếu đơn vị ⇒ `CacheScopeError`; `'global'` chỉ cho dữ liệu đọc từ tệp); hạn + phiên bản; LRU có trần; nhiều lời gọi cùng khoá ⇒ nạp một lần; lỗi nạp không vào đệm; `forget` / `forgetScope` / `forgetAll`; `listCaches()` và số đo `bizcity_cache_requests_total{cache,result}`, `bizcity_cache_evictions_total{cache,reason}` (không khoá, không đơn vị). Không phụ thuộc mới, không bảng. Test `cache.test.mjs` 10 / 10.
 
 ## [0.6.0] — 2026-11-28
 <!-- [2026-11-28 09:36 PM Johnny Chu - Chu Hoàng Anh] S004-W0 — phát hành 0.6.0: gom S003-20 (tìm chứng từ) + S003-4 (defineListAction). Số phiên bản: thêm API, không đổi API đã phát hành 0.5.0. -->
