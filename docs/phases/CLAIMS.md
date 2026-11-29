@@ -9,6 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| I | S006-I0…I6 Bàn soi (Inspector) — PHASE-006, lane I (LANES §9) <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane I: Bàn soi --> | `packages/platform/src/inspect/**` (mới), `test/inspect*`, `docs/phases/PHASE-006-*`, ADR-0006; chỉ thêm ở `core/tracing.ts`, `db/client.ts`, `config/env.ts` | `docs/lane-i-inspector` | lane mở (Q-P6-1 chốt); thiết kế chờ Q-P6-2…5; chưa có mã | 2026-11-29 |
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
 | R | ADR-0001 ranh giới Master Data + R-CORE-9 | `docs/adr/ADR-0001-*`, `AGENTS.md` | #30 | mở PR | 2026-11-29 |
 | R | S004-W1-7a E-1…E-7 + R-1 về 0 từ phía lõi (tương thích `pendingMigrations` + codemod đổi nguồn) | `db/migrate.ts`, `ketoan-legacy/*`, `tools/doi-nguon/*` | `feat/s004-w1-2b-loi-kieu-ketoan` | mở PR | 2026-11-29 |
@@ -47,3 +48,4 @@
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
 | R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |
 | R-CORE | 11 | — | — | **trống** |
+| ADR | 0006 | I | Bàn soi: nghe span tại chỗ, không đường ống chẩn đoán thứ hai <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 --> | viết, **đề xuất** — chờ chủ chốt Q-P6-2…5 |

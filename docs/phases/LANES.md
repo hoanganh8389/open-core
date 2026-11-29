@@ -337,3 +337,75 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Kiểm (PR #29): `pnpm test` 72 / 72 ĐẠT, 0 bỏ qua (Postgres 16 thật) · `standard-check` ĐẠT 0 chặn · `ma-tran`: open-cake 0 lỗi kiểu mới; open-ketoan 7 lỗi kiểu = y hệt `origin/main`.
 - Lane kia cần biết / cần làm: ba yêu cầu ở §6. PR #29 sửa `migrate-ketoan-legacy.ts` và `types.ts` — lane R đang có thay đổi lớn ở hai tệp này (W2-2) ⇒ ai merge sau thì gộp cả hai phần.
 - Việc kế tiếp của lane T: S004-DM-4 (`defineAxis`) sau khi #29 merge; song song NC8-STD (chuẩn `bizcity_sync@1`) ở bizcity-platform.
+
+## 9. Lane I — Bàn soi (Inspector)
+
+<!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
+> **Lane I đã mở** (Q-P6-1). Phần thiết kế còn chờ Q-P6-2…5 ([PHASE-006 §7](PHASE-006-BAN-SOI/README.md)).
+
+<!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane thứ ba: Bàn soi; viết ở cuối tệp để không trùng dòng với khối bàn giao lane R / lane T đang mở. ĐỀ XUẤT, chờ chủ chốt Q-P6-1. -->
+
+> Các mục §1–§8 viết cho hai lane vẫn giữ nguyên. Mục này thêm lane thứ ba; chỗ nào §1–§8 nói "lane kia" thì với lane I là **cả hai lane R và T**.
+> Lane I theo đủ luật §4 (tệp chung), §5 (bàn giao), §7.1 T-1…T-4, §7.3 (cửa sổ đóng băng), §7.4 (nhịp gộp).
+
+### 9.1 Lane I là gì
+
+| | **Lane I — Bàn soi** |
+|---|---|
+| Mục tiêu | soi một yêu cầu ngay trong tiến trình: action, bước, câu SQL theo nơi gọi, câu trùng / nghi N+1, lỗi, sự kiện — không cần bộ giám sát ngoài |
+| Tài liệu gốc | [PHASE-006](PHASE-006-BAN-SOI/README.md) · [ADR-0006](../adr/ADR-0006-ban-soi.md) |
+| Repo được đụng | open-core; bizcity-platform (chuẩn `bizcity_trace_pack@1`, lý do lỗi); **không** đụng open-ketoan, open-cake, open-kiot |
+| Thư mục làm việc | **chỉ** `D:/projects/oc-ins` (worktree); không checkout / đổi nhánh trong `D:/projects/open-core` (R) hay `D:/projects/oc-lane`, `D:/projects/oc-md` (T) |
+| Phát hành | không bump phiên bản; đi theo bản phát hành của lane R |
+| Mã việc | `S006-I<đợt>-<n>` |
+
+### 9.2 Tệp của lane I
+
+| Tệp | Quyền |
+|---|---|
+| `packages/platform/src/inspect/**` (mới) | lane I là chủ |
+| `packages/platform/test/inspect*.test.mjs`, `packages/platform/test/inspect/**` (mới) | lane I là chủ |
+| `docs/phases/PHASE-006-BAN-SOI/**`, `docs/adr/ADR-0006-*` | lane I là chủ |
+| `core/tracing.ts` | **chỉ thêm** `LocalSpan`, `addLocalSpanSink` và bộ xử lý rẽ nhánh trong `initTracing`; không đổi `TRACE_ATTRIBUTES`, không đổi hàm đã có |
+| `db/client.ts` | **chỉ thêm** một lời gọi trong `log` của Kysely |
+| `config/env.ts` | **chỉ thêm** khoá `INSPECTOR` |
+| `contracts/src/errors.ts` | chỉ thêm lý do (`INSPECTOR_OFF`), theo §4 |
+| `CHANGELOG.md` | khối riêng `### Thêm (S006-… , lane I)` đặt **cuối** phần `[Chưa phát hành]` |
+
+**Lane I không chạm:** `package.json`, `packages/*/package.json`, `pnpm-lock.yaml`, `dist-release/`, `contracts/src/index.ts`, `db/types.ts`, `migrations/`, `migrate-ketoan-legacy.ts`, `core/actions.ts`, `core/ports.ts`, `core/document-spine.ts`, `core/documents.ts`, `core/events.ts`, `ketoan-legacy/**`, `masterdata/**`, `src/entity/**`, `packages/web-shell/**`, `packages/accounting-contracts/**`, `tools/**`, `docs/scoreboard/**`, `AGENTS.md`, `docs/ARCHITECTURE.md`. Cần đổi một trong các tệp này ⇒ ghi yêu cầu ở §9.4, lane chủ làm.
+
+Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ: **0006**.
+
+### 9.3 Chỗ giáp ranh — đề xuất
+
+| Chỗ | Quyết | Vì sao |
+|---|---|---|
+| Bàn soi vs Bàn điều tra | hai thứ khác nhau: Bàn điều tra đọc lịch sử từ Tempo / Loki; Bàn soi đọc bộ đệm trong tiến trình. Hợp đồng `contracts/ban-dieu-tra.ts` lane I **không sửa** | PHASE-006 §3 |
+| Bàn soi vs `registerDiagnostics` | `registerDiagnostics` là sổ phép kiểm toàn vẹn; lane I không dùng làm đường ống, không sửa `system/diagnostics.ts` | PHASE-006 §2 |
+| Bàn soi vs `core.trace.lookup` (S004-W4-4, lane T) | tra chuỗi chứng từ xuyên app là của lane T; Bàn soi chỉ đặt link | PHASE-002 G-4 |
+| Sổ nhận, feed, đối soát | lane T dựng bảng và API; lane I chỉ **đọc** sau khi có, không viết bản tạm | S004-W5, S004-DB |
+| Khối giao diện trong web-shell | lane T là chủ `packages/web-shell`; lane I viết khối của mình sau khi lane T mở khe gắn | S005-F3-2 |
+| Span yêu cầu HTTP | máy chủ lõi là của lane R (S004-W3-1); lane I không dựng máy chủ thử riêng trong `src/` | PHASE-004 W3 |
+| `bizcity doctor`, `bizcity_app_build@1`, màn "Tình trạng nền tảng" | thuộc lane R (S005-UC, S005-BX-2, S005-ML-3); lane I không làm | bản thiết kế 2026-11-29 §8 |
+
+### 9.4 Yêu cầu của lane I gửi hai lane
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | I → R | Ghi chủ cho `core/tracing.ts`, `db/client.ts`, `config/env.ts` ở §4 (hiện chưa có dòng). Lane I xin quyền "chỉ thêm" như §9.2. | mở |
+| 2026-11-29 | I → R | Báo trước cửa sổ đóng băng 0.7.0: lane I giữ PR có mã (S006-I1) ngoài cửa sổ đó. `AGENTS.md` dòng "Lane" đang ghi hai lane — Q-P6-1 đã chốt, lane R (hoặc ai sửa AGENTS kế tiếp) thêm lane I vào dòng đó. | mở |
+| 2026-11-29 | I → R | Khi làm `@bizcity/server` (S004-W3-1): gọi `startServerSpan` / `endServerSpan` ở máy chủ lõi để Bàn soi có span gốc của yêu cầu HTTP (hiện app tự gọi). | mở |
+| 2026-11-29 | I → R | `contracts/ban-dieu-tra.ts` có màn `/dev/ghi-so` (nghĩa kế toán) nằm trong hợp đồng chung. Lane I chỉ báo; xử lý theo sổ nợ ranh giới là việc của lane R. | mở |
+| 2026-11-29 | I → T | S005-F3-2 đã merge (#47), bản đó chưa có khe: xin một **khe gắn khối** ở chân web-shell (khối nạp chậm, nhận `call`), để Bàn soi không sửa mã web-shell. Trước đó lane I chỉ làm phần máy chủ. | mở |
+| 2026-11-29 | I → T | Khi dựng `event_inbox`, `sync_changes`, `sync_cursors`: giữ cột `trace_parent` (hoặc `trace_id`) như `event_outbox` đang có, để Bàn soi nối được lần nhận với lần phát. | mở |
+
+### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 02:29 PM · lane I · S006-I0-1 (khảo sát + thiết kế + mở lane)
+- PR: nhánh `docs/lane-i-inspector` (mở). Chỉ tài liệu. Chủ chốt Q-P6-1 (mở lane I) lúc 02:40 PM.
+- Tệp chung đã chạm: `LANES.md` (thêm §9 ở cuối) · `CLAIMS.md` (một dòng việc ở đầu bảng, một dòng ADR-0006 ở cuối) · `docs/phases/README.md` (một dòng) · `CHANGELOG.md` (khối riêng ở cuối phần chưa phát hành) · `docs/adr/README.md` (một dòng ADR-0006 ở cuối, ghi "Đề xuất").
+- Số đã giữ: ADR-0006. Không migration, không R-CORE.
+- Kiểm: chỉ tài liệu — `kiem-khung` ĐẠT (0 chặn, 17 cảnh báo có sẵn); **chưa chạy** `pnpm test` có CSDL, `standard-check`, `ma-tran`.
+- Đã bắt kịp `main` @ `408b5a0` (#47 merge trong lúc viết). PR #45, #48 của lane R không chạm tệp nào của lane I; chúng đang xung đột với `main` ở đầu `CHANGELOG.md` (và #48 ở đầu LANES §8, `package.json`) do #47 — có từ trước lane I.
+- Lane kia cần biết / cần làm: sáu yêu cầu ở §9.4. Không có gì chặn việc đang làm của lane R (S004-W2-8, S005-ML-1) và lane T (S005-F3-3).
+- Việc kế tiếp của lane I: chờ chủ chốt Q-P6-2…5 ⇒ S006-I0-2, I0-3 ⇒ S006-I1 (mã, merge ngoài cửa sổ đóng băng 0.7.0).
