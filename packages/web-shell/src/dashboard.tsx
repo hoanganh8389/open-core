@@ -77,13 +77,14 @@ function Body({ card, data }: { card: DashboardCard; data: Data }): ReactElement
       </ul>
     );
   }
+  // [2026-11-29 10:26 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — ảnh chụp mã thật lộ lỗi: nhãn cột tràn đáy thẻ ⇒ cột nằm trong vùng riêng, nhãn ở dưới, trong thẻ
   const bars = card.bars(data);
   const max = Math.max(1, ...bars.map((b) => b.value));
   return (
     <div className="bz-bars" role="img" aria-label={`${card.title}: ${bars.map((b) => `${b.label} ${b.value}`).join(', ')}`}>
       {bars.map((b, i) => (
         <div key={i} className={`bz-bar${i === bars.length - 1 ? ' bz-current' : ''}`}>
-          <i style={{ height: `${Math.round((b.value / max) * 100)}%` }} />
+          <span className="bz-bar-fill"><i style={{ height: `${Math.round((b.value / max) * 100)}%` }} /></span>
           <small>{b.label}</small>
         </div>
       ))}

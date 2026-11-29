@@ -4,7 +4,7 @@
 
 <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
 
-> Repo `open-core` · gói `@bizcity/*` · **by BizCity**. Chuẩn tên gọi: [docs/BRAND.md](docs/BRAND.md).
+> Repo `open-silk` (trước 29/11/2026 là `open-core`; link cũ tự chuyển hướng) · gói `@bizcity/*` · **by BizCity**. Chuẩn tên gọi: [docs/BRAND.md](docs/BRAND.md).
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
 
@@ -129,7 +129,7 @@ Chi tiết từng lớp, luật của nhân và mục lục hợp đồng: [docs
 | open-hrm · open-mrp · open-wms · open-dashboard | nhân sự · sản xuất · kho · bảng điều hành | kế hoạch — chưa có repo |
 | **App của bạn** | — | [bắt đầu ở đây](#cài) |
 
-Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **Open Silk** (repo `open-core`, repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
+Ba repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · **Open Silk** (repo `open-silk`, repo này) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp và quản lý bản cài). Bảng đầy đủ kèm phiên bản: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
 ## Sứ mệnh và thước đo
 
@@ -172,7 +172,7 @@ Số đo hiện tại, cột mốc và lộ trình: [docs/ROADMAP.md](docs/ROADM
 | Vai | Repo | Giữ |
 |---|---|---|
 | open-platform (luật) | [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) | chuẩn `BIZCITY-*`, schema hợp đồng nền, bộ kiểm |
-| **Open Silk (lõi)** | **repo này** (`open-core`) | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
+| **Open Silk (lõi)** | **repo này** (`open-silk`) | mã lõi `@bizcity/*`, migration lõi, bản phát hành |
 | open-setup (cấp instance) | [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) | registry Workspace × app, ghi `core_version` |
 
 Luật cấp hệ: [canon open-hub §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md).
@@ -197,10 +197,10 @@ Luật cấp hệ: [canon open-hub §2.2](https://github.com/hoanganh8389/open-h
 
 <!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — ví dụ cài theo bản phát hành hiện tại 0.7.0 (năm gói có trong Release) -->
 ```json
-"@bizcity/contracts":  "https://github.com/hoanganh8389/open-core/releases/download/v0.7.0/bizcity-contracts-0.7.0.tgz",
-"@bizcity/platform":   "https://github.com/hoanganh8389/open-core/releases/download/v0.7.0/bizcity-platform-0.7.0.tgz",
-"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-core/releases/download/v0.7.0/bizcity-web-shell-0.7.0.tgz",
-"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-core/releases/download/v0.7.0/bizcity-module-sdk-0.7.0.tgz"
+"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-contracts-0.7.0.tgz",
+"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-platform-0.7.0.tgz",
+"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-web-shell-0.7.0.tgz",
+"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-module-sdk-0.7.0.tgz"
 ```
 
 Test (Postgres 16 thật, `bizcity-platform` cạnh repo cho `users-check`): dựng máy chủ thử `docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test` — mỗi tệp test tạo CSDL riêng, áp migration lõi, chạy action / chứng từ / sự kiện / RLS thật (`packages/platform/test/_csdl.mjs`); không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua. Đóng gói: `pnpm run build && node tools/dong-goi.mjs 0.6.0`.

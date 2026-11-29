@@ -1,4 +1,4 @@
-# Phase của Open Silk (repo `open-core`)
+# Phase của Open Silk (repo `open-silk`)
 
 <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] BRAND — Open Silk: sợi chỉ đỏ của dữ liệu doanh nghiệp (docs/BRAND.md) -->
 

@@ -58,9 +58,9 @@ d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn
 
 | Mục | Khung | Lớp cài đặt | Trạng thái |
 |---|---|---|---|
-| Chân trang "Open Silk phiên bản x", nhỏ, góc dưới phải | d1 | 1 | ☑ `OpenSilkFooter` |
-| Bốn trạng thái của thẻ dashboard; thẻ lỗi không kéo thẻ khác | d3 | 1 | ☑ `DashboardScreen` |
-| Chân trang điện thoại (11 px) | d4 | 1 | ☑ `OpenSilkFooter` (app đặt cỡ chữ theo token) |
+| Chân trang "Open Silk phiên bản x", nhỏ, góc dưới phải | d1 | 1 | ☑ `OpenSilkFooter` · ảnh mã thật `mockup-shots/that-d1-dashboard.png` <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> |
+| Bốn trạng thái của thẻ dashboard; thẻ lỗi không kéo thẻ khác | d3 | 1 | ☑ `DashboardScreen` · ảnh mã thật `that-d3-bon-trang-thai.png` |
+| Chân trang điện thoại (11 px) | d4 | 1 | ☑ `@media (max-width:640px)` trong `DASHBOARD_CSS` · ảnh `that-d4-dien-thoai.png` |
 | Liên kết ứng dụng: sợi chỉ, ma trận trục × app, sheet liên kết | d5 | 3 | ☐ chờ nguồn dữ liệu ở lõi (§5) |
 | Lần theo sợi chỉ theo `doc_ref` | d6 | 1 | ☐ cần `core.trace.lookup` của lane T (S004-W4-4) |
 
@@ -72,4 +72,6 @@ d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn
 | `core.meta.about` công khai, chỉ đọc, REST + MCP, đọc một lần mỗi tiến trình | ☑ |
 | Không trả đường dẫn máy / biến môi trường | ☑ test |
 | `OpenSilkFooter` gọi `core.meta.about`, nhãn thuần `openSilkLabel()`, chưa có số ⇒ để trống | ☑ `footer.test.mjs` 3 / 3 |
+| CSS dashboard + chân trang: `DASHBOARD_CSS` / `<DashboardStyles />` (`@bizcity/web-shell/dashboard-css`), chỉ token, không hex (test tự giữ SC-UX-1) <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> | ☑ `dashboard.test.mjs` 4 / 4 |
+| Trang thử vẽ mã thật + chụp so mockup: `packages/web-shell/test/chup/chup-dashboard.mjs` (render máy chủ, Edge headless) | ☑ 3 ảnh `that-*.png`; khung trên / menu của web-shell không vẽ (lane T) |
 | Mục kiểm trong `standard-check` | ☐ bizcity-platform |

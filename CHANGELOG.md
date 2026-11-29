@@ -17,6 +17,19 @@
   - **Kiểm:** `decimal.test.mjs` 4 / 4 (vector 25 + 6 ca; thêm / sửa / nhập / đọc trên Postgres thật); gỡ phần kiểm trong bản build ⇒ 3 / 4 hỏng.
   - **Còn:** tổng danh sách (`sum(…)::float8` ở `listEngine`); chọn number hay chuỗi trên dây ⇒ [ADR-0009](docs/adr/ADR-0009-so-thap-phan-tren-day.md), chờ chủ.
 
+### Tài liệu (BRAND — repo đổi tên open-core → open-silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo open-core → open-silk; giữ mã định danh app "open-core" và tên gói @bizcity/* -->
+  - Repo GitHub đổi tên `hoanganh8389/open-core` → **`hoanganh8389/open-silk`** (chủ duyệt). Tên cũ GitHub tự chuyển hướng: trang repo, `git clone`, và link tải bản phát hành (`…/open-core/releases/download/v0.7.0/…` ⇒ 301 tới tên mới, đã kiểm).
+  - **Bổ sung phần #96 (lane I) chưa đổi**; README / BRAND / ECOSYSTEM / FOUNDATION lấy theo #96. Sửa theo tên mới: link cài trong README, `repository.url` của sáu gói, `REPO` trong `tools/dong-goi.mjs` và `tools/doi-nguon/ketoan-0.7.mjs` (+ test), `repo` trong `bizcity.app.json`, tiêu đề bản phát hành trong `release.yml`, tài liệu cửa trước, BRAND §1.
+  - **Giữ nguyên:** mã định danh app `"id": "open-core"`, khoá `open-core` trong bảng điểm, `requires: { "open-core": … }`, tên gói `@bizcity/*`; link lịch sử trong LANES / CLAIMS / CHANGELOG cũ (đã tự chuyển hướng).
+  - **App đang cài lõi** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy nhờ chuyển hướng; đổi sang tên mới khi nâng bản lõi kế tiếp.
+
+### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
+  - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
+  - **Sửa:** hàm `csvCell` (xuất ở `core/list.ts`): ô **văn bản** mở đầu `=` `+` `-` `@` tab CR được thêm dấu `'` phía trước; số và boolean giữ nguyên (số âm vẫn là số). Cả nhãn cột cũng qua hàm này. JSON / NDJSON không đổi.
+  - **Kiểm:** `list-action.test.mjs` thêm ca chèn công thức (15 giá trị).
+
 ### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).
@@ -166,6 +179,15 @@
 
 ### Thêm (R-UX-14 — DashboardScreen, lane I)
 - 2026-11-29 — <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 --> **`@bizcity/web-shell/dashboard`:** `DashboardScreen` + `DashboardCardView` + `cardState()` theo mockup d1 / d3 chủ duyệt: app khai thẻ (`kpi` · `list` · `bars`), mỗi thẻ tự gọi action riêng, đủ bốn trạng thái (đang tải · rỗng · lỗi có "Cách sửa" + mã · không có quyền), một thẻ lỗi không làm hỏng thẻ khác, nút Nạp lại.
+
+### Thêm (S006-I6-1 — Bàn soi chế độ lấy mẫu, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> **`@bizcity/platform` Bàn soi:** `INSPECTOR=sampled` (được phép ở bản thật) + action ghi `core.inspect.sample` (`POST /api/v1/system/inspect/sample`): đặt cờ lấy mẫu ≤ 20 % yêu cầu trong 1 … 60 phút, hết hạn tự gỡ; chỉ qua cổng Vận hành (`DEVTOOLS_OPS=true`, chủ đơn vị, bản cài một đơn vị); mỗi lần bật / tắt một dòng bằng chứng. Khi có cờ: quyết theo `traceId`, giữ dấu vân + bảng + thời gian, **không câu SQL, không nơi gọi**. ADR-0006 §5.
+
+### Đổi (đợt 1 gỡ rủi ro + tên repo `open-silk`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> **`core.meta.about`:** người chưa đăng nhập chỉ nhận `{ openSilk }`; phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập. **Gói truy vết TP-7:** chỉ quét giá trị chữ (số đo không còn bị chặn nhầm). **ADR-0006 §5.7:** không đặt cờ lấy mẫu trên bản thật trước khi có mốc chi phí; cờ theo từng tiến trình. **Tên repo:** `hoanganh8389/open-silk` (chủ chấp nhận); BRAND §1 tách tên repo với mã máy `open-core` (giữ), cấm tạo lại repo tên cũ; link trong README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi theo.
+
+### Thêm (đợt 3 — CSS dashboard + chụp mã thật, lane I)
+- 2026-11-29 — <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> **`@bizcity/web-shell/dashboard-css`:** `DASHBOARD_CSS` và `<DashboardStyles />` — kiểu cho `DashboardScreen` và `OpenSilkFooter` theo mockup đã duyệt, chỉ dùng token `bizcity_ux@1` (không mã hex), có cỡ điện thoại. Biểu đồ cột: nhãn nằm trong thẻ, thẻ cột rộng hai cột lưới trên màn rộng. Trang thử `packages/web-shell/test/chup/chup-dashboard.mjs` vẽ mã thật và chụp `docs/ui/mockup-shots/that-*.png`. S006-I6-2 chốt: không ngưỡng thời gian trong `pnpm test`.
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->

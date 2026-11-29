@@ -32,12 +32,18 @@ const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-so
 
 test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
   // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — thêm core.inspect.caches
-  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links', 'core.inspect.pack']);
+  // [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — thêm core.inspect.sample: action GHI duy nhất (đặt cờ lấy mẫu), không mở qua MCP
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links', 'core.inspect.pack', 'core.inspect.sample']);
   for (const a of INSPECTOR_ACTIONS) {
     assert.equal(a.permission, 'devtools:read');
+    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/(traces|caches|sample)/);
+    if (a.id === 'core.inspect.sample') {
+      assert.equal(a.effect, 'write', 'bật / tắt phải là action ghi để có bằng chứng');
+      assert.equal(a.expose.mcp, false, 'agent không tự bật lấy mẫu');
+      continue;
+    }
     assert.equal(a.effect, 'read');
     assert.equal(a.expose.mcp, true);
-    assert.match(a.expose.http.path, /^\/api\/v1\/system\/inspect\/(traces|caches)/);
   }
 });
 

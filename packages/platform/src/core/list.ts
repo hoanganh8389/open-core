@@ -144,6 +144,18 @@ export function maskValue(v: unknown): unknown {
   return s.length <= 6 ? '***' : `${s.slice(0, 2)}…${s.slice(-3)}`;
 }
 
+// [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP): ô VĂN BẢN bắt đầu bằng = + - @ tab CR được thêm dấu ' để Excel / LibreOffice / Google Sheets không chạy như công thức.
+/**
+ * Một ô CSV (RFC 4180) đã chặn chèn công thức. Chỉ áp cho chuỗi: số / boolean giữ nguyên (số -5 vẫn là số âm).
+ * Chuỗi có dấu phẩy / nháy kép / xuống dòng được bọc nháy kép như trước.
+ */
+export function csvCell(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  let s = String(v);
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.split('"').join('""') + '"' : s;
+}
+
 export const listEngine = {
   async run(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope = {}, viewer?: Viewer, opts: { maxLimit?: number } = {}): Promise<ListPageResult> {
     const limit = Math.min(query.limit ?? 50, opts.maxLimit ?? 200);
@@ -249,7 +261,7 @@ export const listEngine = {
       content = [JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols }), ...rows.map((r) => JSON.stringify(r))].join('\n') + '\n';
       contentType = 'application/x-ndjson';
     } else {
-      const cell = (v: unknown) => { if (v === null || v === undefined) return ''; const s = String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      const cell = csvCell;
       content = '﻿' + [cols.map((c) => cell(c.label)).join(','), ...rows.map((r) => cols.map((c) => cell(r[c.field])).join(','))].join('\r\n') + '\r\n';
       contentType = 'text/csv; charset=utf-8';
     }

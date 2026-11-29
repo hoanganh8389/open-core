@@ -18,7 +18,7 @@ const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const LEGACY = path.join(CORE, 'packages/platform/src/ketoan-legacy/db-types.ts');
 const FROM = '@bizcity/platform/db/types';
 const TO = '@bizcity/platform/ketoan-legacy/db-types';
-const REPO = 'hoanganh8389/open-core'; // như tools/dong-goi.mjs
+const REPO = 'hoanganh8389/open-silk'; // như tools/dong-goi.mjs
 /** Gói lõi → tên tệp tgz trong Release (npm pack). @ketoan/contracts = gói kế toán của lõi (Q-P4-7). */
 const TGZ = { '@bizcity/contracts': 'bizcity-contracts', '@bizcity/platform': 'bizcity-platform', '@bizcity/module-sdk': 'bizcity-module-sdk', '@ketoan/contracts': 'bizcity-accounting-contracts' };
 export const tgzUrl = (dep, ver) => `https://github.com/${REPO}/releases/download/v${ver}/${TGZ[dep]}-${ver}.tgz`;
