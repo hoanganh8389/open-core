@@ -2,7 +2,7 @@
 
 <!-- [2026-11-29 08:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ 2026-11-29: "open-cake, open-ketoan, các repo khác trong tương lai khi sử dụng open-silk sẽ có thông tin phiên bản ở footer và có mockup shots chuẩn hoá dashboard view framework" -->
 
-> **Trạng thái:** chân trang **chủ đã chốt** (2026-11-29: "chỉ cần ghi Open Silk phiên bản x, dưới cùng bên phải, nhỏ"); `DashboardScreen` còn đề xuất. Mockup: [`mockup-src/dashboard.html`](mockup-src/dashboard.html) (#d1, #d3, #d4, #d5), ảnh [`mockup-shots/`](mockup-shots/). Đứng cạnh: `bizcity_ux@1` (bizcity-platform, bản nháp) §2 khung app — chuẩn đó **chưa có** chân trang và **chưa có** màn dashboard.
+> **Trạng thái:** chân trang **chủ đã chốt** (2026-11-29: "chỉ cần ghi Open Silk phiên bản x, dưới cùng bên phải, nhỏ"); `DashboardScreen` còn đề xuất. Mockup: [`mockup-src/dashboard.html`](mockup-src/dashboard.html) (#d1, #d3, #d4, #d5, #d6), ảnh [`mockup-shots/`](mockup-shots/). Đứng cạnh: `bizcity_ux@1` (bizcity-platform, bản nháp) §2 khung app — chuẩn đó **chưa có** chân trang và **chưa có** màn dashboard.
 
 ## 1. Vì sao
 
@@ -16,6 +16,7 @@ Khi người dùng gọi hỗ trợ, câu đầu tiên là "bản nào?". Hôm n
 | R-UX-5a | Vẽ bằng `OpenSilkFooter` (`@bizcity/web-shell/footer`); số **chỉ** lấy từ `core.meta.about`. App không tự vẽ, không tự ghép chuỗi. |
 | R-UX-5b | Chưa có số ⇒ để trống, không báo lỗi ở chân trang. Chân trang hiện cả khi mọi thẻ trên trang lỗi. Bàn soi (`INSPECTOR=dev`) nằm ngay trên chân trang. |
 | R-UX-6 | Màn `DashboardScreen`: hàng thẻ số (KPI) · biểu đồ · Việc của tôi · Hoạt động gần đây · Kết nối; mỗi thẻ tải riêng và có đủ bốn trạng thái (đang tải · rỗng · lỗi theo R-ERROR-UX · không có quyền); một thẻ lỗi không làm trắng cả trang. **Đề xuất, chờ duyệt.** |
+| R-UX-7 <!-- [2026-11-29 09:08 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — chủ: d5 = cấu hình liên kết app bằng API theo sợi chỉ đỏ --> | Màn **Cài đặt hệ thống › Liên kết ứng dụng** (khung đồng bộ theo `bizcity_spine@1`): (1) **sợi chỉ** — mỗi app một hạt trên một đường đỏ, kèm trạng thái nối / gửi sau / chưa liên kết; (2) **ma trận trục × app** — ô = Chủ · Bản sao · Gửi sau · —, kèm lần đồng bộ cuối và kết quả đối chiếu `RC-SPINE-<trục>`; (3) **sheet một liên kết** — địa chỉ API, khoá app (che), phạm vi quyền, sự kiện webhook ký HMAC, bốn mặt kiểm (changefeed · digest · tra mã · `Idempotency-Key`), nút Thử kết nối / Đối chiếu ngay; (4) **Lần theo sợi chỉ** — nhập một `doc_ref`, hiện các bước qua mọi app (từ `document_links` + `audit_logs` qua API). Lệch ⇒ chỉ ra, không ghi đè (R-SPINE-8). **Đề xuất, chờ duyệt.** |
 
 ## 3. Ai làm gì
 
@@ -41,7 +42,8 @@ Khi người dùng gọi hỗ trợ, câu đầu tiên là "bản nào?". Hôm n
 | Chân trang "Open Silk phiên bản x", nhỏ, góc dưới phải | d1 | 1 | ☑ `OpenSilkFooter` |
 | Bốn trạng thái của thẻ dashboard | d3 | 1 | ☐ (lane T) |
 | Chân trang điện thoại (11 px) | d4 | 1 | ☑ `OpenSilkFooter` (app đặt cỡ chữ theo token) |
-| Cùng chân trang ở mọi app; Bàn soi xếp trên chân trang | d5 | — | ☐ (lane T + I5-3) |
+| Liên kết ứng dụng: sợi chỉ, ma trận trục × app, sheet liên kết | d5 | 3 | ☐ (chờ duyệt; dữ liệu từ `bizcity_sync@1` của từng app) |
+| Lần theo sợi chỉ theo `doc_ref` | d6 | 1 | ☐ (chờ duyệt; cần `core.trace.lookup` của lane T, S004-W4-4) |
 
 ## Checklist B — mã
 
