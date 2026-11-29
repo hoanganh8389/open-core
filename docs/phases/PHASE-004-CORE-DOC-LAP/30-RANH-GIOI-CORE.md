@@ -38,6 +38,8 @@
 
 Sổ nợ `ranh-gioi.json` liệt kê số vi phạm còn mở theo tệp; mỗi PR chỉ được giảm, không được thêm (như `no-chuan` của open-platform). Phân bố nợ lần đầu: `db/types.ts` (R-BANG 42), `core/authz-ketoan-legacy.ts` (R-VAI 23), `contracts/intake-findings.ts` (R-VAI 21), `core/actions.ts` (R-SO 17), `masterdata/*` (R-BANG 16), `documents/signature.routes.ts` (R-VAI 8 + R-BANG 3).
 
+**Gói `@bizcity/catalog` (ADR-0002)** <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b -->: trong `packages/catalog/src`, R-BANG không tính bảng danh mục trung lập ngành (`items`, `item_codes`, `item_classes`, `item_classification`, `warehouses`, `warehouse_types`, `warehouse_type_ops`, `partners`, `partner_groups`, `branches`); bảng kế toán (sổ, thuế, kho vận, định khoản, kỳ…) và mọi luật khác (R-VAI, R-SO…) vẫn áp như lõi.
+
 **Danh sách chuyển tiếp (S004-W2-6)** <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 -->: khu cách ly `ketoan-legacy/*` + tệp trỏ đường cũ (0.8, W2-7) · `authz-ketoan-legacy.ts`, `migrate-ketoan-legacy.ts` (0.8, B-10) · bí danh `ctx.ledger` ở `actions.ts` (0.8) · `@bizcity/contracts/src/*` R-VAI / R-SO (S004-W2-8). Bỏ qua theo dòng có lý do: `// ranh-gioi: bỏ qua R-XXX — <lý do>` (dùng cho báo nhầm, vd `'items'` là khoá kiểu ở `libraries/index.ts`). Sổ: **88** vi phạm, **0 ngoài danh sách**.
 
 ## 3. Cổng (port) thay cho `ctx.ledger`
