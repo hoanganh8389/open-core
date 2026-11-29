@@ -23,12 +23,19 @@ const TABLES = ['ledger_entries', 'ledger_lines', 'ledger_links', 'ledger_balanc
   'voucher_templates', 'voucher_recurrences', 'voucher_recurrence_runs',
   // [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 — đo thêm bảng B-15 bộ kiểm chưa biết (kỳ kế toán, bể chờ nạp, nhật ký định khoản, cây đơn vị)
   'fiscal_periods', 'intake_inbox', 'posting_log', 'branches'];
-const tableRe = new RegExp(`(?:['"\`]|\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+|^\\s{2}|\\bselectFrom\\()(?:${TABLES.join('|')})(?:['"\`]|\\s*:\\s*\\w+Table\\b|\\s|$)`, 'gm');
+const reBang = (names) => new RegExp(`(?:['"\`]|\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+|^\\s{2}|\\bselectFrom\\()(?:${names.join('|')})(?:['"\`]|\\s*:\\s*\\w+Table\\b|\\s|$)`, 'gm');
+const tableRe = reBang(TABLES);
+// [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b (ADR-0002, PHASE-005 · 35) — gói TUỲ CHỌN @bizcity/catalog (Common Catalog Modules, lane T) được giữ
+//   bảng danh mục TRUNG LẬP NGÀNH (mặt hàng, mã, nhóm, kho, đối tác, cây đơn vị) ở nguồn migration riêng; bảng / luật kế toán (sổ, thuế, kho vận, định khoản, kỳ) vẫn chặn.
+const CATALOG_NEUTRAL = new Set(['items', 'item_codes', 'item_classes', 'item_classification', 'warehouses', 'warehouse_types', 'warehouse_type_ops', 'partners', 'partner_groups', 'branches']);
+const tableReCatalog = reBang(TABLES.filter((t) => !CATALOG_NEUTRAL.has(t)));
+const CATALOG_SRC = 'packages/catalog/src/';
 
 /** Luật → hàm đếm trên mã đã bỏ chú thích. id ổn định (ghi vào sổ nợ). */
 const RULES = {
   'R-BANG': { label: 'tên bảng kế toán trong mã lõi', count: (s) => (s.match(tableRe) ?? []).length },
-  'R-IMPORT': { label: 'import @ketoan/* hoặc đường dẫn của app', count: (s) => (s.match(/from\s+['"](?:@ketoan|@open-ketoan|@cake|@open-cake)\//g) ?? []).length },
+  // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — lõi không import gói nội dung kế toán @bizcity/accounting-contracts (chiều phụ thuộc: gói kế toán → contracts, không ngược lại)
+  'R-IMPORT': { label: 'import @ketoan/*, @bizcity/accounting-contracts hoặc đường dẫn của app', count: (s) => (s.match(/from\s+['"](?:@ketoan\/|@open-ketoan\/|@cake\/|@open-cake\/|@bizcity\/accounting-contracts\b)/g) ?? []).length },
   'R-SO': { label: 'cổng sổ cứng (ctx.ledger / registerLedger*)', count: (s) => (s.match(/\bctx\.ledger\b|\bregisterLedger[A-Z]\w*\b|\bLedgerQuery\b|\bIngestResult\b/g) ?? []).length },
   'R-VAI': { label: 'vai / vai ký / quyền kế toán cứng', count: (s) => (s.match(/\b(?:chief_accountant|cashier|ketoan_truong)\b|['"](?:ledger|catalog|payments|invoices|inventory):[a-z-]+['"]/g) ?? []).length },
   'R-THANG': { label: 'bậc cài đặt kế toán cứng (accounting_unit)', count: (s) => (s.match(/\baccounting_unit(?:_id)?\b/g) ?? []).length },
@@ -66,14 +73,16 @@ for (const pkg of readdirSync(pkgRoot)) {
     const code = stripComments(readFileSync(f, 'utf8'));
     // [2026-11-28 11:54 PM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — khu cách ly src/ketoan-legacy (mã + kiểu bảng chỉ open-ketoan dùng, xoá ở 0.8): mỗi tệp tính 1 R-CACH-LY, không đo luật khác;
     //   tệp lõi ngoài khu mà import vào khu (tệp trỏ ở đường cũ cũng vậy) ⇒ R-CACH-LY = số chỗ import. Sổ chỉ được giảm như mọi luật.
-    if (rel.startsWith('packages/platform/src/ketoan-legacy/')) { (measured[rel] ??= {})['R-CACH-LY'] = 1; continue; }
+    // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — gói nội dung kế toán (giao open-ketoan ở 0.8, Q-P4-7) tính như khu cách ly
+    if (rel.startsWith('packages/platform/src/ketoan-legacy/') || rel.startsWith('packages/accounting-contracts/src/')) { (measured[rel] ??= {})['R-CACH-LY'] = 1; continue; }
     const intoQuarantine = (code.match(/from\s+['"][^'"]*ketoan-legacy\/[^'"]*['"]/g) ?? []).length;
     if (intoQuarantine) (measured[rel] ??= {})['R-CACH-LY'] = intoQuarantine;
     // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — bỏ qua có lý do theo dòng: `// ranh-gioi: bỏ qua R-XXX — <lý do>` ở cuối dòng ⇒ luật đó không đếm dòng ấy (báo nhầm, vd 'items' là khoá kiểu)
     const raw = readFileSync(f, 'utf8').split(/\r?\n/);
     const skip = (id) => stripComments(raw.map((l) => (new RegExp(`ranh-gioi: bỏ qua [^—]*\\b${id}\\b`).test(l) && /—\s*\S/.test(l.split('ranh-gioi:')[1] ?? '') ? '' : l)).join('\n'));
     for (const [id, r] of Object.entries(RULES)) {
-      const k = r.count(raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code);
+      const src = raw.some((l) => l.includes('ranh-gioi: bỏ qua')) ? skip(id) : code;
+      const k = id === 'R-BANG' && rel.startsWith(CATALOG_SRC) ? (src.match(tableReCatalog) ?? []).length : r.count(src);
       if (k) (measured[rel] ??= {})[id] = k;
     }
     if (/-ketoan-/.test(path.basename(f))) (measured[rel] ??= {})['R-TEP'] = 1; // tệp chuyển tiếp *-ketoan-* (xoá sau B4, S004-W2-7)

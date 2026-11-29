@@ -12,6 +12,9 @@
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
 | R | ADR-0001 ranh giới Master Data + R-CORE-9 | `docs/adr/ADR-0001-*`, `AGENTS.md` | #30 | mở PR | 2026-11-29 |
 | R | S004-W1-7a E-1…E-7 + R-1 về 0 từ phía lõi (tương thích `pendingMigrations` + codemod đổi nguồn) | `db/migrate.ts`, `ketoan-legacy/*`, `tools/doi-nguon/*` | `feat/s004-w1-2b-loi-kieu-ketoan` | mở PR | 2026-11-29 |
+| R | S004-W2-8 phần 1: gói `@bizcity/accounting-contracts` + sổ đăng ký phát hiện / luật nhắc / căn cứ ở contracts (Q-P4-7, Q-P4-8 chốt) | `packages/accounting-contracts/**`, `contracts/src/{catalog-hint,findings,legal-basis,index}.ts`, `tools/{dong-goi,ma-tran-app,kiem-ranh-gioi}.mjs`, codemod | `feat/s004-w2-8-accounting-contracts` (chồng W2-6b) | mở PR | 2026-11-29 |
+| R | S004-W2-8 phần 1: gói `@bizcity/accounting-contracts` + sổ đăng ký phát hiện / luật nhắc / căn cứ ở contracts (Q-P4-7, Q-P4-8 chốt) | `packages/accounting-contracts/**`, `contracts/src/{catalog-hint,findings,legal-basis,index}.ts`, `tools/{dong-goi,ma-tran-app,kiem-ranh-gioi}.mjs`, codemod | `feat/s004-w2-8-accounting-contracts` (chồng W2-6b) | mở PR | 2026-11-29 |
+| R | S004-W2-6b ADR-0001 "xem ADR-0002" + kiểm ranh giới hiểu gói `@bizcity/catalog` (yêu cầu lane T) | `docs/adr/ADR-0001-*`, `tools/kiem-ranh-gioi.mjs` | `feat/s004-ranh-gioi-catalog` | mở PR | 2026-11-29 |
 | R | S004-W2-4c + S004-W2-6 `extendEnv` / BOOK_MODE, `registerAppScopes`, alias bậc cài đặt; kiểm ranh giới `--strict` + danh sách chuyển tiếp | `config/env.ts`, `core/apps.ts`, `core/settings.ts`, `system/diagnostics.ts`, `ketoan-legacy/*`, `tools/kiem-ranh-gioi.mjs`, `docs/scoreboard/ranh-gioi.json` | `feat/s004-w2-6-chan` (chồng W2-10) | mở PR | 2026-11-29 |
 | R | S004-W2-10 B-15 phần SQL còn lại (cài đặt, sao lưu) qua móc app | `core/settings.ts`, `db/site-backup.ts`, `ketoan-legacy/index.ts`, `tools/kiem-ranh-gioi.mjs` | `feat/s004-b15-sql-tho` (chồng W2-9) | mở PR | 2026-11-29 |
 | R | S004-W2-9 cổng `MASTERDATA` + phạm vi vai qua cổng | `core/ports.ts` (dùng), `core/authz/scope.ts`, `store.ts` | `feat/s004-w2-9-cong-masterdata` (chồng W1-7a) | mở PR | 2026-11-29 |
@@ -20,7 +23,9 @@
 | T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
-| T | S005-F3-2 `@bizcity/web-shell` (ADR-0005) <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | `packages/web-shell/*`, `docs/adr/ADR-0005-*`, golden `man-hinh.mjs`, `package.json` (build + test: chỉ thêm) | `feat/s005-f3-2-web-shell` | mở PR | 2026-11-29 |
+| T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | mở PR | 2026-11-29 |
+| T | S005-F3-3 màn chứng từ <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow --> | `src/entity/document-screen.ts`, `src/entity/screen.ts`, web-shell `DocumentDetail`, golden `man-hinh.mjs` | `feat/s005-f3-3-man-chung-tu` | mở PR | 2026-11-29 |
+| T | S005-F3-2 `@bizcity/web-shell` (ADR-0005) <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | `packages/web-shell/*`, `docs/adr/ADR-0005-*`, golden `man-hinh.mjs`, `package.json` (build + test: chỉ thêm) | #47 | đã merge `408b5a0` | 2026-11-29 |
 | T | S005-F3-1 `defineScreen` phía máy chủ <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | `src/entity/screen.ts`, `test/screen.test.mjs` | #46 | đã merge `2e49b2b` | 2026-11-29 |
 | T | S005-F1-3 giá trị trường mở rộng <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | `src/entity/entity.ts`, migration 0008, `test/entity-values.test.mjs` | #44 | đã merge `c808112` | 2026-11-29 |
 | T | S005-F1-2 mở rộng thực thể <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> | `packages/platform/src/entity/entity.ts`, `test/entity-extend.test.mjs` | #42 | đã merge `fa77f04` | 2026-11-29 |
@@ -38,7 +43,8 @@
 | migration lõi | 0006 | R | S004-W2-4a | đã merge (#26) |
 | migration lõi | 0007 | T | S004-DM-2/3 | đã merge (#29) |
 | migration lõi | 0008 | T | S005-F1-3 `entity_field_values` <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | đã merge (#44) |
-| migration lõi | 0009 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | PR mở |
+| migration lõi | 0010 | — | — | **trống** — giữ ở đây trước khi viết |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |

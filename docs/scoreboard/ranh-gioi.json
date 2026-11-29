@@ -2,7 +2,7 @@
   "$comment": "[2026-11-28 09:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-1 — sổ nợ ranh giới Core (R-CORE-8, PHASE-004 · 30): số vi phạm mỗi (tệp, luật) còn lại; CHỈ ĐƯỢC GIẢM. Sinh bằng node tools/kiem-ranh-gioi.mjs --ghi. S004-W2-6: sổ rỗng + chạy --strict.",
   "rules": {
     "R-BANG": "tên bảng kế toán trong mã lõi",
-    "R-IMPORT": "import @ketoan/* hoặc đường dẫn của app",
+    "R-IMPORT": "import @ketoan/*, @bizcity/accounting-contracts hoặc đường dẫn của app",
     "R-SO": "cổng sổ cứng (ctx.ledger / registerLedger*)",
     "R-VAI": "vai / vai ký / quyền kế toán cứng",
     "R-THANG": "bậc cài đặt kế toán cứng (accounting_unit)",
@@ -10,8 +10,47 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 88,
+  "total": 78,
   "files": {
+    "packages/accounting-contracts/src/can-cu-vn.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/costing-formula.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/dang-ky.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/goi-y-danh-muc.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/index.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/intake-findings.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/invoices.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/print-profile.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/print-templates.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/quy-tac/doi-tuong.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/quy-tac/nhom-hang.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/quy-tac/to-chuc-ngan-hang.ts": {
+      "R-CACH-LY": 1
+    },
+    "packages/accounting-contracts/src/vouchers.ts": {
+      "R-CACH-LY": 1
+    },
     "packages/contracts/src/documents.ts": {
       "R-SO": 1
     },
@@ -21,14 +60,8 @@
     "packages/contracts/src/errors.ts": {
       "R-VAI": 3
     },
-    "packages/contracts/src/intake-findings.ts": {
-      "R-VAI": 21
-    },
     "packages/contracts/src/ledger-query.ts": {
       "R-SO": 1
-    },
-    "packages/contracts/src/print-profile.ts": {
-      "R-VAI": 2
     },
     "packages/contracts/src/remedy.ts": {
       "R-VAI": 3
@@ -147,8 +180,16 @@
         "R-VAI",
         "R-SO"
       ],
-      "xoa_o": "S004-W2-8 (trước 0.8)",
-      "ly_do": "nội dung kế toán trong @bizcity/contracts (B-12) — tách @bizcity/accounting-contracts (Q-P4-6 chốt tách)"
+      "xoa_o": "0.8 (S004-W2-8 phần 2)",
+      "ly_do": "phần kế toán còn lại trong @bizcity/contracts (enums ROLES, errors, remedy RemedyRole, documents IngestResult, ledger-query) — lõi còn dùng qua bí danh ctx.ledger / authz-ketoan-legacy; dời cùng 0.8"
+    },
+    {
+      "path": "packages/accounting-contracts/src/*",
+      "rules": [
+        "R-CACH-LY"
+      ],
+      "xoa_o": "0.8 (giao open-ketoan, Q-P4-7)",
+      "ly_do": "gói nội dung kế toán @bizcity/accounting-contracts — S004-W2-8; open-core phát hành chuyển tiếp"
     }
   ]
 }

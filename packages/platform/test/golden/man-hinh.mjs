@@ -11,3 +11,10 @@ export const NhomKhachScreen = defineScreen({
 
 /** Phía app (trình duyệt): lấy metadata rồi vẽ — đây là toàn bộ mã giao diện app phải viết cho màn này. */
 export const appMount = (h, ScreenRenderer, meta, call, route, onRoute) => h(ScreenRenderer, { meta, call, route, onRoute });
+
+// [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — giao diện Phiếu yêu cầu (chứng từ): danh sách lọc sẵn loại, chi tiết có Hoạt động, Chuỗi chứng từ,
+// nút workflow theo quyền — trước đây phải viết tay (ước ≈ 175 dòng).
+import { defineDocumentScreen } from '../../dist/entity/document-screen.js';
+import { PhieuYeuCau, createPhieu } from './phieu-yeu-cau.mjs';
+
+export const PhieuYeuCauScreen = defineDocumentScreen({ type: PhieuYeuCau.type, create: createPhieu, menu: { group: 'ban-hang', order: 30 } });

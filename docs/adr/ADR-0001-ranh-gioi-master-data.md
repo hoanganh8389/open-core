@@ -61,6 +61,8 @@ Ngoài ra, open-cake có bảng `catalog_items` riêng, còn POS và HRM sẽ c�
 
 Trụ cột R-CANON-18 về danh mục được bảo đảm bằng **hợp đồng + bất biến + cổng**, không bằng bảng ở migration lõi. R-CORE-4 ("thiếu trụ thì thêm bảng ở lõi") **không áp dụng** cho dữ liệu danh mục: lược đồ thuộc về chủ dữ liệu, để lõi phát hành độc lập (R-CORE-8). Kiểu bảng danh mục chỉ có trong khu cách ly `ketoan-legacy` (đến 0.8), sau đó ở Kernel của kế toán.
 
+> **Bổ sung D2 — xem [ADR-0002](ADR-0002-ba-lop-danh-muc.md)** <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b — yêu cầu lane T, LANES §6 -->: D2 nói về **migration bắt buộc của Platform** — vẫn không có bảng danh mục. Ngoài ra open-core phát hành gói **tuỳ chọn** `@bizcity/catalog` (Common Catalog Modules: mặt hàng, ĐVT, nhóm, đơn vị, kho, vị trí, đối tác), bảng ở **nguồn migration riêng** từng module, chỉ chạy ở instance **đứng riêng** bật module. Nối open-ketoan ⇒ kế toán vẫn là chủ dữ liệu (D1), không cài các module này. Bộ kiểm ranh giới: trong `packages/catalog/src` bảng danh mục trung lập ngành không tính, bảng kế toán vẫn chặn.
+
 ### D3. Bất biến định danh — không thương lượng
 
 Mã **MD-1…MD-5** (một chữ số) là **bất biến** của ADR này. Ca nghiệm thu NC-008 viết **MD-01…MD-07** (hai chữ số); việc của lane T là **S004-DM-n**. Ba nghĩa không dùng lẫn.

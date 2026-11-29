@@ -37,14 +37,18 @@ function exportNames(file, seen = new Set()) {
   for (const m of s.matchAll(/export\s+(?:declare\s+)?(?:async\s+)?(?:const|let|function\*?|class|type|interface|enum|abstract class)\s+([A-Za-z0-9_$]+)/g)) names.add(m[1]);
   for (const m of s.matchAll(/export\s+(?:type\s+)?\{([^}]+)\}/g)) for (const x of m[1].split(',')) { const n = x.trim().split(/\s+as\s+/).pop().replace(/^type\s+/, '').trim(); if (n) names.add(n); }
   for (const m of s.matchAll(/export\s+\*\s+from\s+['"](\.[^'"]+)['"]/g)) { const t = resolveTs(path.resolve(path.dirname(file), m[1].replace(/\.js$/, ''))); if (t) for (const n of exportNames(t, seen)) names.add(n); }
+  // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — gói kế toán xuất lại toàn bộ gói chung: `export * from '@bizcity/contracts'`
+  if (/export\s+\*\s+from\s+['"]@bizcity\/contracts['"]/.test(s)) for (const n of exportNames(resolveTs(path.join(CORE, 'packages/contracts/src/index')), seen)) names.add(n);
   namesCache.set(file, names); return names;
 }
+/** Gói lõi mà một import trỏ tới: @ketoan/contracts = gói kế toán (alias lúc đổi nguồn, S004-W2-8 · Q-P4-7). */
+const corePkgOf = (spec) => (spec === '@bizcity/platform' ? 'platform' : spec === '@ketoan/contracts' ? 'accounting-contracts' : 'contracts');
 function nameCheck(root, dirs) {
   let n = 0; const miss = [];
   for (const d of dirs) for (const f of walk(path.join(root, d))) {
     for (const m of readFileSync(f, 'utf8').matchAll(/import\s+(?:type\s+)?(\{[^}]*\})?[^'"]*?from\s+['"](@bizcity\/platform|@bizcity\/contracts|@ketoan\/contracts)(\/[^'"]*)?['"]/g)) {
       n++;
-      const pkg = m[2] === '@bizcity/platform' ? 'platform' : 'contracts';
+      const pkg = corePkgOf(m[2]);
       const sub = (m[3] ?? '').replace(/^\//, '').replace(/\.js$/, '') || 'index';
       const file = resolveTs(path.join(CORE, 'packages', pkg, 'src', sub));
       if (!file) { miss.push(`${m[2]}/${sub} (không có tệp) ← ${path.relative(root, f)}`); continue; }
@@ -81,8 +85,15 @@ function ketoan() {
   rmSync(path.join(dir, 'node_modules/@bizcity/contracts'), { recursive: true, force: true });
   sh(build, dir, true); const base = tscErrors(sh('npx tsc -p apps/api --noEmit', dir, true));
   // lõi đang sửa
-  for (const p of ['platform', 'contracts']) { rmSync(path.join(dir, 'packages', p, 'src'), { recursive: true, force: true }); cpSync(path.join(CORE, 'packages', p, 'src'), path.join(dir, 'packages', p, 'src'), { recursive: true }); }
-  link(path.join(dir, 'packages/contracts'), path.join(dir, 'node_modules/@bizcity/contracts')); // lõi import @bizcity/contracts, app import @ketoan/contracts — cùng một gói
+  // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — như lúc ĐỔI NGUỒN thật: @ketoan/contracts (packages/contracts của app) = mã gói kế toán @bizcity/accounting-contracts;
+  //   @bizcity/contracts = gói chung đã build của lõi, đặt NGOÀI workspace của app (.ma-tran-core/contracts) để npm không coi là workspace. Lõi và gói kế toán cùng nạp một bản.
+  for (const [p, from] of [['platform', 'platform'], ['contracts', 'accounting-contracts']]) { rmSync(path.join(dir, 'packages', p, 'src'), { recursive: true, force: true }); cpSync(path.join(CORE, 'packages', from, 'src'), path.join(dir, 'packages', p, 'src'), { recursive: true }); }
+  const coreContracts = path.join(dir, '.ma-tran-core', 'contracts');
+  rmSync(coreContracts, { recursive: true, force: true }); mkdirSync(coreContracts, { recursive: true });
+  cpSync(path.join(CORE, 'packages/contracts/dist'), path.join(coreContracts, 'dist'), { recursive: true });
+  cpSync(path.join(CORE, 'packages/contracts/package.json'), path.join(coreContracts, 'package.json'));
+  link(path.join(CORE, 'packages/contracts/node_modules/zod'), path.join(coreContracts, 'node_modules/zod'));
+  link(coreContracts, path.join(dir, 'node_modules/@bizcity/contracts'));
   // [2026-11-29 12:10 AM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — đo như sau ĐỔI NGUỒN: chạy codemod tools/doi-nguon/ketoan-0.7.mjs trên bản tạm (bước bắt buộc khi kế toán sang lõi 0.7), đo xong trả tệp gốc
   const dn = doiNguon(dir);
   log(`  open-ketoan: codemod đổi nguồn 0.7 — sửa ${dn.changed.size} tệp · thêm ${dn.created.length} tệp (trả lại sau khi đo)`);

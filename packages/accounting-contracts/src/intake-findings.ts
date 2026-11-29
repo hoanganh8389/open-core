@@ -10,7 +10,7 @@
  *   R-INTAKE-4: mã `block` + `door` ⇔ cửa nạp từ chối cùng dữ liệu (test cặp `intake-preflight.test.ts`). Mã chỉ có ở trạm
  *   (không có luật Kernel tương ứng) thì bắt buộc warn / hint + advice. Đổi nghĩa một mã = cấp mã mới (R-INTAKE-11).
  */
-import { SCREENS, STOP_THE_LINE_STEP, type Remedy, type RemedyStep } from './remedy.js';
+import { SCREENS, STOP_THE_LINE_STEP, type Remedy, type RemedyStep } from '@bizcity/contracts';
 
 export type IntakeLayer ='L1' | 'L2' | 'L3' | 'L4' | 'L5';
 export type IntakeSeverity = 'block' | 'warn' | 'hint';

@@ -2,7 +2,7 @@
 // [2026-11-19 Nguyễn Văn Thủy] quy tắc khai báo Đối tượng (khách hàng DM12, nhà cung cấp DM13, nhân viên DM04, nhóm DM08) — docs/nghiep-vu/25 (đóng góp)
 // Mỗi mã: title (câu ngắn, có {biến}), why (vì sao), fix (cách sửa), okText (câu khi đã qua), field (ô trên form). Thêm mã mới: thêm một dòng
 // + FINDING_BASIS (legal-basis.ts) + CATALOG_HINT_EXAMPLES (catalog-hint.ts) rồi `node scripts/sinh-ma-loi.mjs --write`.
-import type { CatalogHintDef } from '../catalog-hint.js';
+import type { CatalogHintDef } from '@bizcity/contracts';
 
 export const QT_DOI_TUONG: Record<string, CatalogHintDef> = {
   'PART-BLOCK-001': {
