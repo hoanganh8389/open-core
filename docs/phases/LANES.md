@@ -540,6 +540,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 06:37 PM · lane I · S006-I5-1 mockup thanh Bàn soi
+- PR mới: `feat/s006-i5-1-mockup-ban-soi` (chỉ tài liệu + ảnh). #72 đã merge @ `4420980` (chủ: "merge và tiếp, đồng ý đề xuất"); Q-I5-1…4 chủ chấp nhận theo đề xuất.
+- Tệp chung đã chạm: không (tệp mới `docs/ui/mockup-src/ban-soi.html` dùng `tokens.css` chỉ đọc; lớp CSS riêng tiền tố `bs` để không đụng `.bar` / `.sheet` / `.app` của token).
+- Số đã giữ / nhả: không.
+- Kiểm: ảnh chụp bằng Edge headless, khung 1800 × 1100; dữ liệu có nhãn minh hoạ, không có PII.
+- Lane kia cần biết / cần làm: lane T — thanh cần khe gắn khối ở chân web-shell (S006-I5-2), cao 40 px máy bàn / 44 px điện thoại, bảng mở đè lên màn.
+- Việc kế tiếp của lane I: chờ chủ duyệt mockup + Q-I5-1…4; S006-C1-4 khi lane R trả lời Q-C-3.
+
 ### 2026-11-29 05:07 PM · lane I · merge #70 + S006-C1-3 (khớp chuẩn `bizcity_cache@1`)
 - PR: #70 @ `9c78368` **đã merge** (chủ: "đồng ý, merge và tiếp"). PR mới: `feat/s006-c1-3-chuan-cache`.
 - Tệp chung đã chạm: `config/env.ts` (thêm khoá `CACHE`) · `core/security/role-assignments.ts`, `session-state.ts` (khai `invalidatedBy`; vùng theo version của vai trò nay hết hạn sau 5 phút) · `cache/cache.ts` + test của lane I · tài liệu lane I · CHANGELOG khối riêng.

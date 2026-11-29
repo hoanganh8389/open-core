@@ -1,0 +1,293 @@
+<!doctype html>
+<!-- [2026-11-29 06:33 PM Johnny Chu - Chu Hoàng Anh] S006-I5-1 — mockup thanh + bảng Bàn soi (ADR-0006, PHASE-006 §10) chờ chủ duyệt. Khung 1800 × 1100; mở #i1…#i5 để chụp từng khung. Mọi số liệu, tên action, câu SQL là MINH HOẠ (có nhãn). Dữ liệu thật đến từ core.inspect.traces / core.inspect.trace / core.inspect.caches (quyền devtools:read). -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bàn soi — mockup S006-I5-1</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .frame { width: 1800px; height: 1100px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr; }
+  body.one .frame { margin: 0; } body.one .frame:not(:target) { display: none; }
+  .mono, code { font-family: "IBM Plex Mono", monospace; }
+  .top { display: flex; align-items: center; gap: 14px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; } .logo i { width: 28px; height: 28px; border-radius: 8px; background: #d0021b; }
+  .top .sp { flex: 1; } .av { width: 32px; height: 32px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 700; }
+  /* màn nền mờ — app đang dùng, Bàn soi nằm đè ở chân */
+  .bsapp { padding: 48px 28px 22px; display: grid; gap: 14px; align-content: start; opacity: .55; }
+  .bsapp h1 { margin: 0; font-size: 26px; } .ghost { height: 44px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+  /* thanh một dòng */
+  .bsbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: #0f1f3d; color: #e6ebf5; display: flex; align-items: center; gap: 4px; padding: 0 12px; font-size: 14px; z-index: 3; }
+  .bsbar .it { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; }
+  .bsbar .it:hover, .bsbar .it.on { background: rgba(255,255,255,.12); }
+  .bsbar .lbl { color: #9fb0cc; } .bsbar b { font-weight: 700; color: #fff; }
+  .bsbar .warn b { color: #ffd66b; } .bsbar .bad b { color: #ff8a8a; }
+  .bsbar .sp { flex: 1; } .bsbar .tid { font-family: "IBM Plex Mono", monospace; color: #cfe0ff; }
+  .bsbar .dev { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #ffd66b; color: #3a2a00; font-weight: 700; }
+  /* bảng mở từ thanh */
+  .panel { position: absolute; left: 0; right: 0; bottom: 40px; height: 560px; background: var(--card); border-top: 1px solid var(--border-strong); box-shadow: 0 -12px 32px rgba(15,31,61,.14); display: grid; grid-template-rows: 48px 1fr; z-index: 2; }
+  .tabs { display: flex; align-items: center; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+  .tabs span { padding: 7px 12px; border-radius: 6px; font-size: 14px; color: var(--muted-foreground); } .tabs span.on { background: var(--muted); color: var(--foreground); font-weight: 700; }
+  .tabs em { font-style: normal; font-size: 12px; margin-left: 4px; padding: 0 6px; border-radius: 8px; background: var(--muted); }
+  .tabs em.w { background: var(--warning-soft); color: var(--warning); } .tabs em.r { background: var(--destructive-soft); color: var(--destructive); }
+  .tabs .sp { flex: 1; } .tabs .x { font-size: 13px; color: var(--muted-foreground); }
+  .pb { padding: 14px 18px; overflow: hidden; display: grid; gap: 12px; align-content: start; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .chip { height: 30px; padding: 0 11px; border: 1px solid var(--border); border-radius: 15px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--card); }
+  .chip.on { background: var(--primary-soft); border-color: #c5dcfa; color: var(--primary); font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; } .kpi small { color: var(--muted-foreground); font-size: 13px; } .kpi div { font-size: 22px; font-weight: 800; margin-top: 2px; }
+  .kpi.w { border-color: #ecd9a3; background: var(--warning-soft); } .kpi.r { border-color: #f2c4c4; background: var(--destructive-soft); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted-foreground); font-weight: 600; background: var(--muted); } td.num, th.num { text-align: right; font-family: "IBM Plex Mono", monospace; }
+  td.sql { font-family: "IBM Plex Mono", monospace; font-size: 13px; white-space: normal; max-width: 760px; }
+  tr.dup td { background: var(--warning-soft); } tr.sel td { background: var(--primary-soft); }
+  .st { display: inline-flex; height: 22px; align-items: center; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); }
+  .st.ok { background: var(--success-soft); color: var(--success); } .st.w { background: var(--warning-soft); color: var(--warning); } .st.r { background: var(--destructive-soft); color: var(--destructive); }
+  .two { display: grid; grid-template-columns: 1fr 520px; gap: 16px; min-height: 0; }
+  .box { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; } .box h4 { margin: 0 0 8px; font-size: 14px; }
+  .wf { display: grid; grid-template-columns: 330px 1fr; gap: 5px 10px; font-size: 13px; align-items: center; }
+  .wf span { font-family: "IBM Plex Mono", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wf i { height: 12px; border-radius: 3px; background: #b9cdf5; display: block; } .wf i.db { background: #9bd3b1; } .wf i.ca { background: #d6c3f2; } .wf i.er { background: #f2a6a6; }
+  .note { font-size: 13px; color: var(--muted-foreground); }
+  .hint { font-size: 13px; color: var(--muted-foreground); border-left: 3px solid var(--primary); padding: 4px 10px; background: var(--primary-soft); border-radius: 0 6px 6px 0; }
+  .demo { position: absolute; right: 16px; top: 66px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 4; }
+  .cap { position: absolute; left: 20px; top: 66px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 4; }
+  /* bốn trạng thái */
+  .states { padding: 52px 28px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .stc { background: var(--card); border: 1px solid var(--border); border-radius: 12px; display: grid; grid-template-rows: 34px 44px 1fr 40px; overflow: hidden; height: 470px; }
+  .stc > h3 { margin: 0; font-size: 14px; padding: 8px 14px; background: var(--muted); border-bottom: 1px solid var(--border); }
+  .stc .tabs { padding: 0 10px; } .stc .bsbar { position: static; }
+  .center { display: grid; place-items: center; text-align: center; padding: 20px; gap: 10px; align-content: center; }
+  .center h4 { margin: 0; font-size: 17px; } .center p { margin: 0; color: var(--muted-foreground); font-size: 14px; max-width: 560px; }
+  .sk { height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--muted), var(--accent), var(--muted)); }
+  .btn { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+  .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .err { border: 1px solid #f2c4c4; background: var(--destructive-soft); border-radius: 10px; padding: 12px 14px; text-align: left; font-size: 14px; display: grid; gap: 4px; }
+  .err code { font-size: 12px; color: var(--destructive); }
+  /* điện thoại */
+  .phones { padding: 30px 60px; display: flex; gap: 60px; align-items: flex-start; }
+  .phone { width: 390px; height: 844px; border-radius: 40px; border: 10px solid #1c2433; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 52px 1fr; }
+  .phone .top { padding: 0 14px; } .phone .bsapp { padding: 14px; }
+  .phone .bsbar { height: 44px; font-size: 13px; gap: 2px; padding: 0 8px; }
+  .phone .bsbar .it { padding: 0 7px; }
+  .bssheet { position: absolute; left: 0; right: 0; bottom: 44px; height: 610px; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 32px rgba(15,31,61,.2); display: grid; grid-template-rows: 22px 46px 1fr; z-index: 2; }
+  .bssheet .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--border-strong); margin: 9px auto 0; }
+  .bssheet .tabs { overflow: hidden; gap: 2px; padding: 0 8px; } .bssheet .tabs span { padding: 6px 8px; font-size: 13px; }
+  .bssheet .pb { padding: 12px; min-width: 0; } .bssheet .pb > * { min-width: 0; overflow: hidden; }
+  .card2 { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13px; }
+  .card2.dup { background: var(--warning-soft); border-color: #ecd9a3; }
+  .card2 .mono { font-size: 12px; word-break: break-all; }
+  .legend { display: block; flex: 0 0 640px; width: 640px; font-size: 15px; line-height: 1.55; } .legend h2 { margin: 0 0 10px; font-size: 22px; } .legend li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<template id="top"><div class="top"><div class="logo"><i></i>Open Cake</div><span class="sp"></span><div class="av">L</div>Lan</div></template>
+<template id="app"><div class="bsapp"><h1>Đơn bán hàng</h1><div class="ghost"></div><div class="ghost" style="height:420px"></div></div></template>
+<template id="bar">
+  <div class="bsbar">
+    <span class="it on">🔍 <b>Bàn soi</b></span>
+    <span class="it"><span class="lbl">POST</span> <b class="mono">ban-hang.don.duyet</b> <span class="st ok" style="height:18px">200</span></span>
+    <span class="it"><span class="lbl">thời gian</span> <b>184 ms</b></span>
+    <span class="it"><span class="lbl">SQL</span> <b>23 câu · 61 ms</b></span>
+    <span class="it warn"><span class="lbl">trùng</span> <b>1 nhóm ×12</b></span>
+    <span class="it"><span class="lbl">đệm</span> <b>4 trúng / 1 trượt</b></span>
+    <span class="it"><span class="lbl">lỗi</span> <b>0</b></span>
+    <span class="sp"></span>
+    <span class="it"><span class="lbl">trace</span> <span class="tid">df9de1e0…</span> ⧉</span>
+    <span class="it">◀ ▶ <span class="lbl">8 lượt gần nhất</span></span>
+    <span class="dev">INSPECTOR=dev</span>
+    <span class="it">▾</span>
+  </div>
+</template>
+
+<!-- I1 — thanh + bảng, thẻ Tổng quan -->
+<section class="frame" id="i1">
+  <div data-slot="top"></div>
+  <div style="position:relative">
+    <div data-slot="app"></div>
+    <div class="panel">
+      <div class="tabs"><span class="on">Tổng quan</span><span>Lỗi <em>0</em></span><span>SQL <em class="w">23 · 1 trùng</em></span><span>Action <em>1</em></span><span>Sự kiện <em>2</em></span><span>Đệm <em>5</em></span><span class="sp"></span><span class="x">Esc đóng · Ctrl ` mở / đóng · chỉ đọc · không lưu ra đĩa</span></div>
+      <div class="pb">
+        <div class="kpis">
+          <div class="kpi"><small>Thời gian lượt</small><div>184 ms</div></div>
+          <div class="kpi"><small>SQL</small><div>23 câu · 61 ms</div></div>
+          <div class="kpi w"><small>Câu lặp (N+1)</small><div>1 nhóm ×12</div></div>
+          <div class="kpi"><small>Đệm</small><div>4 / 5 trúng</div></div>
+          <div class="kpi"><small>Sự kiện ra hộp thư đi</small><div>2</div></div>
+          <div class="kpi"><small>Lỗi</small><div>0</div></div>
+        </div>
+        <div class="two">
+          <div class="box"><h4>Cây span — trace df9de1e0…</h4>
+            <div class="wf">
+              <span>http POST /api/v1/actions/…duyet</span><i style="width:100%"></i>
+              <span>&nbsp;&nbsp;action ban-hang.don.duyet</span><i style="width:92%;margin-left:3%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;authz · đệm core.authz.extra-roles</span><i class="ca" style="width:2%;margin-left:4%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;db SELECT documents</span><i class="db" style="width:6%;margin-left:7%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;db SELECT document_lines ×12</span><i class="db" style="width:28%;margin-left:14%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;db UPDATE documents</span><i class="db" style="width:5%;margin-left:44%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;db INSERT event_outbox ×2</span><i class="db" style="width:4%;margin-left:50%"></i>
+              <span>&nbsp;&nbsp;&nbsp;&nbsp;db INSERT audit_logs</span><i class="db" style="width:3%;margin-left:55%"></i>
+            </div>
+          </div>
+          <div class="box"><h4>Môi trường</h4>
+            <table><tbody>
+              <tr><td>Lõi</td><td class="mono">@bizcity/platform 0.7.0</td></tr>
+              <tr><td>Module</td><td class="mono">ban-hang 0.3.1 · kho 0.2.0</td></tr>
+              <tr><td>Migration cuối</td><td class="mono">0009</td></tr>
+              <tr><td>Đơn vị</td><td>tenant <span class="mono">t-•••42</span> · site mặc định</td></tr>
+              <tr><td>Người gọi</td><td>quyền <span class="mono">devtools:read</span></td></tr>
+            </tbody></table>
+            <div class="hint" style="margin-top:10px">Câu lặp ×12 ở <span class="mono">modules/ban-hang/src/duyet.ts:48</span> — gom thành một câu <span class="mono">WHERE document_id = ANY(…)</span>. Mở thẻ SQL.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div data-slot="bar"></div>
+  </div>
+  <span class="cap">i1 · máy bàn · thẻ Tổng quan</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- I2 — thẻ SQL: theo câu / theo nơi gọi -->
+<section class="frame" id="i2">
+  <div data-slot="top"></div>
+  <div style="position:relative">
+    <div data-slot="app"></div>
+    <div class="panel">
+      <div class="tabs"><span>Tổng quan</span><span>Lỗi <em>0</em></span><span class="on">SQL <em class="w">23 · 1 trùng</em></span><span>Action <em>1</em></span><span>Sự kiện <em>2</em></span><span>Đệm <em>5</em></span><span class="sp"></span><span class="x">Esc đóng</span></div>
+      <div class="pb">
+        <div class="row"><span class="chip on">Theo câu</span><span class="chip">Theo nơi gọi</span><span class="chip">Theo bảng</span><span class="chip">Chỉ câu trùng</span><span class="chip">Bỏ câu điều khiển (BEGIN / SET)</span><span style="flex:1"></span><span class="note">Câu đã chuẩn hoá — không có tham số, không có giá trị</span></div>
+        <table>
+          <thead><tr><th>Dấu câu</th><th>Loại</th><th>Bảng</th><th>Câu đã chuẩn hoá</th><th class="num">Lần</th><th class="num">Tổng ms</th><th>Nơi gọi</th></tr></thead>
+          <tbody>
+            <tr class="dup"><td class="mono">a3f1…</td><td>SELECT</td><td class="mono">document_lines</td><td class="sql">select * from "document_lines" where "document_id" = ? and "tenant_id" = ?</td><td class="num">12</td><td class="num">31,4</td><td class="mono">modules/ban-hang/src/duyet.ts:48</td></tr>
+            <tr><td class="mono">7b02…</td><td>SELECT</td><td class="mono">documents</td><td class="sql">select * from "documents" where "id" = ? for update</td><td class="num">1</td><td class="num">6,2</td><td class="mono">core/document/repo.ts:112</td></tr>
+            <tr><td class="mono">c91e…</td><td>UPDATE</td><td class="mono">documents</td><td class="sql">update "documents" set "status" = ?, "version" = "version" + ? where "id" = ?</td><td class="num">1</td><td class="num">4,8</td><td class="mono">core/document/repo.ts:140</td></tr>
+            <tr><td class="mono">0d44…</td><td>INSERT</td><td class="mono">event_outbox</td><td class="sql">insert into "event_outbox" ("type", "payload", "trace_parent") values (?, ?, ?)</td><td class="num">2</td><td class="num">3,9</td><td class="mono">core/events/outbox.ts:61</td></tr>
+            <tr><td class="mono">5e7a…</td><td>INSERT</td><td class="mono">audit_logs</td><td class="sql">insert into "audit_logs" (…) values (?, ?, ?, ?, ?)</td><td class="num">1</td><td class="num">2,7</td><td class="mono">core/audit.ts:33</td></tr>
+            <tr><td class="mono">…</td><td colspan="6" class="note">6 câu khác · 11,9 ms — bấm để mở</td></tr>
+          </tbody>
+        </table>
+        <div class="hint">Dòng vàng = cùng một dấu câu chạy ≥ 3 lần trong một lượt (dấu hiệu N+1). Bấm dòng ⇒ xem các lần chạy, thời gian từng lần, span cha. Nơi gọi là đường dẫn tương đối trong repo, không có đường dẫn máy.</div>
+      </div>
+    </div>
+    <div data-slot="bar"></div>
+  </div>
+  <span class="cap">i2 · máy bàn · thẻ SQL (theo câu)</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- I3 — thẻ Lỗi + Action / Sự kiện / Đệm (gộp một khung để duyệt) -->
+<section class="frame" id="i3">
+  <div data-slot="top"></div>
+  <div style="position:relative">
+    <div data-slot="app"></div>
+    <div class="panel" style="height:900px">
+      <div class="tabs"><span>Tổng quan</span><span class="on">Lỗi <em class="r">1</em></span><span>SQL <em>6</em></span><span>Action <em>1</em></span><span>Sự kiện <em>0</em></span><span>Đệm <em>3</em></span><span class="sp"></span><span class="x">lượt <span class="mono">6860d54c…</span> · POST kho.xuat.ghi-so · 409</span></div>
+      <div class="pb">
+        <div class="err"><b>PERIOD_LOCKED — Kỳ 10/2026 đã khoá</b><span>Cách sửa (từ danh mục lỗi): chọn ngày trong kỳ đang mở, hoặc nhờ kế toán mở kỳ.</span><code>code=PERIOD_LOCKED · details.reason=closed_month · span db SELECT period_locks · core/period/guard.ts:27</code></div>
+        <div class="row" style="align-items:stretch">
+          <div class="box" style="flex:1"><h4>Action</h4>
+            <table><thead><tr><th>Action</th><th>Kết quả</th><th class="num">ms</th><th>Quyền đã kiểm</th><th>Bằng chứng</th></tr></thead>
+            <tbody><tr><td class="mono">kho.xuat.ghi-so</td><td><span class="st r">409</span></td><td class="num">12</td><td class="mono">kho:write ✔</td><td class="mono">audit_logs · trace 6860d54c…</td></tr></tbody></table>
+          </div>
+          <div class="box" style="flex:1"><h4>Sự kiện (hộp thư đi)</h4>
+            <div class="center" style="padding:12px"><p>Lượt này không đẩy sự kiện nào — action dừng trước khi ghi.</p></div>
+            <div class="note">Lượt có sự kiện sẽ hiện: loại · số lần giao · trạng thái · lỗi cuối (đọc <span class="mono">event_outbox</span> theo <span class="mono">trace_parent</span>). Tra xuyên app ⇒ link sang <span class="mono">core.trace.lookup</span> (lane T).</div>
+          </div>
+        </div>
+        <div class="box"><h4>Đệm (<span class="mono">core.inspect.caches</span>)</h4>
+          <table><thead><tr><th>Vùng tên</th><th>Phạm vi</th><th>Lượt này</th><th class="num">Mục</th><th class="num">Hạn</th><th class="num">Trúng / trượt (toàn tiến trình)</th><th>Cái gì làm đệm cũ</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">core.authz.extra-roles</td><td>site</td><td><span class="st ok">trúng</span></td><td class="num">41 / 5 000</td><td class="num">5 phút</td><td class="num">9 812 / 233</td><td>tenants.authz_version đổi · forgetRoles</td></tr>
+            <tr><td class="mono">core.auth.session-state</td><td>site</td><td><span class="st ok">trúng</span></td><td class="num">17 / 10 000</td><td class="num">15 s</td><td class="num">4 120 / 618</td><td>bumpSession · forgetSession</td></tr>
+            <tr><td class="mono">ban-hang.bang-gia</td><td>tenant</td><td><span class="st w">trượt</span></td><td class="num">3 / 500</td><td class="num">5 phút</td><td class="num">220 / 31</td><td>ban-hang.gia.cap-nhat</td></tr>
+          </tbody></table>
+          <div class="note" style="margin-top:6px">Chỉ số đếm — không hiện khoá, không hiện giá trị. <span class="mono">CACHE=off</span> ⇒ cột "Lượt này" ghi "bỏ qua".</div>
+        </div>
+      </div>
+    </div>
+    <div data-slot="bar" data-bad="1"></div>
+  </div>
+  <span class="cap">i3 · máy bàn · thẻ Lỗi + Action / Sự kiện / Đệm</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- I4 — bốn trạng thái -->
+<section class="frame" id="i4">
+  <div data-slot="top"></div>
+  <div class="states">
+    <div class="stc"><h3>① Đang tải</h3>
+      <div class="tabs"><span class="on">Tổng quan</span><span>Lỗi</span><span>SQL</span><span>Action</span><span>Sự kiện</span><span>Đệm</span></div>
+      <div class="pb"><div class="kpis"><div class="kpi"><div class="sk"></div></div><div class="kpi"><div class="sk"></div></div><div class="kpi"><div class="sk"></div></div><div class="kpi"><div class="sk"></div></div><div class="kpi"><div class="sk"></div></div><div class="kpi"><div class="sk"></div></div></div><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:70%"></div><div class="note">Đang đọc <span class="mono">core.inspect.trace</span>… (khối Bàn soi nạp chậm, chỉ khi mở)</div></div>
+      <div class="bsbar"><span class="it on">🔍 <b>Bàn soi</b></span><span class="it"><span class="lbl">đang đọc lượt gần nhất…</span></span></div>
+    </div>
+    <div class="stc"><h3>② Rỗng</h3>
+      <div class="tabs"><span class="on">Tổng quan</span><span>Lỗi</span><span>SQL</span><span>Action</span><span>Sự kiện</span><span>Đệm</span></div>
+      <div class="center"><h4>Chưa có lượt nào trong bộ đệm</h4><p>Bàn soi chỉ giữ lượt trong bộ nhớ tiến trình (tối đa 200 lượt, mất khi khởi động lại). Bấm một nút trong app rồi quay lại đây.</p><span class="btn">⟳ Đọc lại</span></div>
+      <div class="bsbar"><span class="it on">🔍 <b>Bàn soi</b></span><span class="it"><span class="lbl">chưa có lượt</span></span></div>
+    </div>
+    <div class="stc"><h3>③ Lỗi (R-ERROR-UX: mã · câu · cách sửa · mục trợ giúp)</h3>
+      <div class="tabs"><span class="on">Tổng quan</span><span>Lỗi</span><span>SQL</span><span>Action</span><span>Sự kiện</span><span>Đệm</span></div>
+      <div class="center"><div class="err" style="max-width:640px"><b>Không đọc được lượt này</b><span>Lượt <span class="mono">df9de1e0…</span> đã bị đẩy khỏi bộ đệm (giữ 200 lượt gần nhất).</span><span><b>Cách sửa:</b> chọn lượt mới hơn ở ◀ ▶, hoặc chạy lại thao tác.</span><code>code=INSPECTOR_TRACE_GONE · help=ban-soi.bo-dem</code></div><span class="btn pri">Mở lượt mới nhất</span></div>
+      <div class="bsbar"><span class="it on">🔍 <b>Bàn soi</b></span><span class="it bad"><span class="lbl">lỗi</span> <b>không đọc được</b></span></div>
+    </div>
+    <div class="stc"><h3>④ Không có quyền</h3>
+      <div class="tabs"><span class="on">Tổng quan</span></div>
+      <div class="center"><h4>Cần quyền <span class="mono">devtools:read</span></h4><p>Bàn soi cho thấy câu SQL và cây span của mọi người trong đơn vị, nên chỉ vai có quyền <span class="mono">devtools:read</span> mới mở được. Nhờ quản trị cấp quyền ở Cài đặt › Vai &amp; quyền.</p><code class="note">code=FORBIDDEN · help=quyen.devtools</code></div>
+      <div class="bsbar"><span class="it on">🔒 <b>Bàn soi</b></span><span class="it"><span class="lbl">không có quyền</span></span></div>
+    </div>
+  </div>
+  <span class="cap">i4 · bốn trạng thái · khi <span class="mono">INSPECTOR</span> tắt thì không có thanh, không có mã khối trong gói</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- I5 — điện thoại -->
+<section class="frame" id="i5">
+  <div data-slot="top"></div>
+  <div class="phones">
+    <div class="phone">
+      <div class="top"><div class="logo"><i></i>Open Cake</div><span class="sp"></span><div class="av">L</div></div>
+      <div class="bsapp"><h1 style="font-size:20px">Đơn bán hàng</h1><div class="ghost"></div><div class="ghost" style="height:520px"></div></div>
+      <div class="bsbar"><span class="it on">🔍</span><span class="it"><b>184 ms</b></span><span class="it"><b>23 SQL</b></span><span class="it warn"><b>⚠ 1</b></span><span class="it"><b>0 lỗi</b></span><span class="sp"></span><span class="it">▴</span></div>
+    </div>
+    <div class="phone">
+      <div class="top"><div class="logo"><i></i>Open Cake</div><span class="sp"></span><div class="av">L</div></div>
+      <div class="bsapp"><h1 style="font-size:20px">Đơn bán hàng</h1></div>
+      <div class="bssheet"><div class="grab"></div>
+        <div class="tabs"><span>Tổng quan</span><span class="on">SQL <em class="w">1</em></span><span>Lỗi</span><span>Action</span><span>…</span></div>
+        <div class="pb">
+          <div class="row"><span class="chip on">Theo câu</span><span class="chip">Nơi gọi</span><span class="chip">Trùng</span></div>
+          <div class="card2 dup"><b>SELECT document_lines · ×12 · 31,4 ms</b><span class="mono">select * from "document_lines" where "document_id" = ? and …</span><span class="mono">modules/ban-hang/src/duyet.ts:48</span></div>
+          <div class="card2"><b>SELECT documents · ×1 · 6,2 ms</b><span class="mono">core/document/repo.ts:112</span></div>
+          <div class="card2"><b>UPDATE documents · ×1 · 4,8 ms</b><span class="mono">core/document/repo.ts:140</span></div>
+          <div class="card2"><b>INSERT event_outbox · ×2 · 3,9 ms</b><span class="mono">core/events/outbox.ts:61</span></div>
+          <div class="note">Kéo xuống để đóng · trace <span class="mono">df9de1e0…</span> ⧉</div>
+        </div>
+      </div>
+      <div class="bsbar"><span class="it on">🔍</span><span class="it"><b>184 ms</b></span><span class="it"><b>23 SQL</b></span><span class="it warn"><b>⚠ 1</b></span><span class="it"><b>0 lỗi</b></span><span class="sp"></span><span class="it">▾</span></div>
+    </div>
+    <div class="legend">
+      <h2>Cần chủ duyệt</h2>
+      <ul>
+        <li><b>Q-I5-1</b> Thêm thẻ <b>Đệm</b> (thứ 6) — thiết kế §10 chỉ ghi năm thẻ; số đếm đã có ở <span class="mono">core.inspect.caches</span>. <i>Đề xuất: có.</i></li>
+        <li><b>Q-I5-2</b> Thanh luôn hiện khi <span class="mono">INSPECTOR=dev</span>, hay ẩn mặc định và mở bằng Ctrl&nbsp;`? <i>Đề xuất: hiện, thu gọn được, nhớ lựa chọn trong máy.</i></li>
+        <li><b>Q-I5-3</b> Ngưỡng tô vàng "câu trùng": ≥ 3 lần cùng dấu câu trong một lượt. <i>Đề xuất: 3, chỉnh được bằng biến môi trường.</i></li>
+        <li><b>Q-I5-4</b> Điện thoại: bảng mở thành sheet đáy, bảng biến thành thẻ. <i>Đề xuất: có.</i></li>
+      </ul>
+      <p class="note">Thanh nằm ở khe gắn khối của web-shell (S006-I5-2, lane T). Mã khối chỉ viết sau khi mockup này được duyệt và khe được chốt.</p>
+    </div>
+  </div>
+  <span class="cap">i5 · điện thoại 390 × 844 · thanh thu gọn và sheet SQL</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<script>
+  for (const [slot, id] of [['top', 'top'], ['app', 'app'], ['bar', 'bar']])
+    document.querySelectorAll(`[data-slot="${slot}"]`).forEach((el) => {
+      el.replaceWith(document.getElementById(id).content.cloneNode(true));
+    });
+  // i3: thanh của lượt lỗi
+  const f3 = document.querySelector('#i3 .bsbar');
+  if (f3) f3.innerHTML = f3.innerHTML.replace('ban-hang.don.duyet', 'kho.xuat.ghi-so').replace('st ok" style="height:18px">200', 'st r" style="height:18px">409').replace('184 ms', '12 ms').replace('23 câu · 61 ms', '6 câu · 4 ms').replace('4 trúng / 1 trượt', '2 trúng / 1 trượt').replace('<span class="it warn"><span class="lbl">trùng</span> <b>1 nhóm ×12</b></span>', '').replace('<span class="it"><span class="lbl">lỗi</span> <b>0</b></span>', '<span class="it bad"><span class="lbl">lỗi</span> <b>1</b></span>').replace('df9de1e0', '6860d54c');
+</script>
+</body>
+</html>
