@@ -91,7 +91,38 @@ Chưa chạy test của open-ketoan trên lõi; chưa diễn tập trên bản s
 - Sửa: hook mới **`deferred`** — lần này không chạy, **không ghi sổ**, không tính là chưa áp (API vẫn khởi động). Mục bắt đầu bằng "chờ" ⇒ `deferred`; mục khác (0001…0004 bản tương đương, 0006 "không chạy") ⇒ `coveredBy` như cũ.
 - Đo: 0005…0010 đều `IF NOT EXISTS` và không trùng tên bảng nào của open-ketoan ⇒ khi bỏ hoãn, chạy trên CSDL kế toán là an toàn (trừ 0005: `business_documents` của kế toán sinh ở 0156 — đúng lý do nó chờ 0187).
 
-## 4. Bài học (đưa vào cách làm)
+## 4. Kết quả làn chạy thật (S004-W1-10) <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 -->
+
+`KETOAN_TEST_DATABASE_URL=… node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` · open-ketoan `origin/main` 25149f9 · lõi `main` c99c03d (sau #67) · vitest `apps/api`, 396 tệp, CSDL test mới mỗi lần.
+
+| | Tệp qua / hỏng | Test qua / hỏng / bỏ qua |
+|---|---|---|
+| nền riêng (mốc) | 379 / 15 | 3122 / 21 / 12 |
+| lõi 0.7 sau codemod | 369 / 24 | 3110 / 33 / 12 |
+
+**9 tệp hỏng MỚI** — chạy riêng 9 tệp đó (`--vitest-loc`): **7 qua**, 2 hỏng ⇒ hai khoảng trống mới:
+
+### G-10 — trạng thái rò giữa các tệp test khi chạy trên lõi · vừa
+
+`conformance-engine`, `conformance-gate`, `phase022-checks`, `library-bindings`, `quy-tac-mat-hang`, `thu-vien-module`, `thu-vien-su-dung`: hỏng khi chạy cả bộ, **qua khi chạy riêng**. Dấu hiệu: số đếm gấp đôi / gấp ba (4 thay 2, 6 thay 2, một mã hai lần), lượt Kiểm chuẩn có sẵn ở đơn vị mới. Trên nền riêng không có. Nghi: một sổ đăng ký / bộ đếm trong bộ nhớ của lõi sống qua các tệp test (gói nạp từ `node_modules` không bị nạp lại giữa tệp, gói nạp từ mã nguồn thì có) — **chưa xác định**; có thể chỉ là cách ma trận nối gói (`@bizcity/contracts` từ `dist`, phần còn lại từ mã nguồn), cũng có thể là lỗi thật khi app đăng ký lại.
+
+### G-11 — quyền kế toán không còn trong `PERMISSIONS` tĩnh của lõi · vừa
+
+- `phan-quyen-tgs.test.ts`: đọc `PERMISSIONS` (`@bizcity/platform/core/auth`) để kiểm `ledger:read`… có thật — từ P2b-3, `catalog:*`, `ledger:read`, `payments:*`, `periods:lock` là quyền **module** của kế toán (đăng ký lúc chạy), không còn trong mảng tĩnh. Đúng ra đọc `isKnownPermission`.
+- `apps.test.ts`: vé iframe của app `pos-ngoai` thiếu `catalog:read` — phạm vi app kế toán không vào quyền của vé.
+- Kiểu vẫn khớp (mảng vẫn có, tên vẫn có) ⇒ ma trận kiểu không thấy; chỉ làn chạy thật thấy.
+
+### Sự cố bản tạm (ghi để không lặp)
+
+Lần chạy đầu, giữa bộ test **nền riêng**, `apps/api` của bản tạm bị xoá (trừ `node_modules`) ⇒ 225 tệp hỏng, lần đo trên lõi "No test files found". Lần sau không lặp; chưa tìm ra tệp test gây ra. Ma trận nay kiểm sau mỗi lần chạy và chép lại `apps/api` từ git; mốc dùng lại bản ghi cùng bản app (`open-ketoan-vitest-nen.log.rev`).
+
+### Việc kế tiếp
+
+| Mã việc | Khoảng trống | Làm gì | Bằng chứng xong |
+|---|---|---|---|
+| **S004-W1-12** | G-10, G-11 | G-10: tìm sổ / bộ đếm rò (chia đôi bộ test: tệp nào chạy trước làm hỏng); sửa ở lõi nếu là lỗi đăng ký lại, hoặc sửa cách nối gói của ma trận. G-11: lõi giữ tương thích (`PERMISSIONS` của bản tương thích gồm quyền module đã đăng ký, hoặc codemod đổi chỗ đọc sang `isKnownPermission`); vé iframe nhận phạm vi app đã đăng ký | làn chạy thật: tệp hỏng MỚI = 0 |
+
+## 5. Bài học (đưa vào cách làm)
 
 - **Lỗi kiểu là tín hiệu, không phải mục tiêu.** Bịt lỗi kiểu bằng cách nới API lõi (W1-7a) có thể giấu lỗi lúc chạy. Trước khi nới, đọc lời gọi để biết nó cần gì.
 - **"Biên dịch qua" không phải "tương thích".** Ma trận phải có làn chạy thật cho mọi app đổi nguồn, như open-cake đã có.

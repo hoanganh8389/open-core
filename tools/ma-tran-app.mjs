@@ -4,20 +4,22 @@
 //   Mỗi app: (1) KHỚP TÊN — mọi import tới @bizcity/platform/<đường>, @bizcity/contracts, @ketoan/contracts có đúng tệp + tên export ở open-core;
 //            (2) KHỚP KIỂU — tsc của app trên mã lõi đang sửa; báo lỗi MỚI so với mốc (cùng app trên bản lõi nó đang dùng).
 //   Không sửa repo app: chép bản git vào thư mục tạm (--work), cài phụ thuộc ở đó, nối gói lõi bằng junction / symlink.
-// Dùng: node tools/ma-tran-app.mjs [--ketoan ../open-ketoan] [--ketoan-ref origin/dev] [--cake ../open-cake] [--cake-ref HEAD] [--work <tạm>] [--only ketoan|cake] [--strict]
-//        [--chay-that]  (open-cake: cài lõi bằng tgz, chạy đủ test — cần CAKE_TEST_DATABASE_URL)
+// Dùng: node tools/ma-tran-app.mjs [--ketoan ../open-ketoan] [--ketoan-ref origin/main] [--cake ../open-cake] [--cake-ref HEAD] [--work <tạm>] [--only ketoan|cake] [--strict]
+//        [--chay-that]  (open-cake: cài lõi bằng tgz, chạy đủ test — cần CAKE_TEST_DATABASE_URL; open-ketoan: vitest apps/api trên nền riêng và trên lõi — cần KETOAN_TEST_DATABASE_URL)
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { doiNguon, traLai } from './doi-nguon/ketoan-0.7.mjs';
 
 const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const WORK = path.resolve(arg('work', path.join(tmpdir(), 'open-core-ma-tran')));
 const ONLY = arg('only', '');
+const RUN = process.argv.includes('--chay-that');
 const sh = (cmd, cwd, ok = false) => { try { return execSync(cmd, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 << 20 }); } catch (e) { if (ok) return `${e.stdout ?? ''}${e.stderr ?? ''}`; throw new Error(`${cmd}\n${e.stdout ?? ''}${e.stderr ?? ''}`.slice(0, 4000)); } };
 const log = (s) => console.log(s);
 const link = (target, at) => { rmSync(at, { recursive: true, force: true }); mkdirSync(path.dirname(at), { recursive: true }); symlinkSync(target, at, 'junction'); };
@@ -76,14 +78,19 @@ function prepare(name, repo, ref, install) {
   writeFileSync(stamp, rev); return dir;
 }
 
-function ketoan() {
+async function ketoan() {
   const repo = path.resolve(arg('ketoan', path.join(CORE, '..', 'open-ketoan')));
-  const dir = prepare('open-ketoan', repo, arg('ketoan-ref', 'origin/dev'), 'npm ci --ignore-scripts --no-audit --no-fund');
+  // [2026-11-29 04:25 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 (G-5) — mặc định origin/main (main của open-ketoan đi trước dev; đo nhánh cũ bỏ sót mã mới)
+  const dir = prepare('open-ketoan', repo, arg('ketoan-ref', 'origin/main'), 'npm ci --ignore-scripts --no-audit --no-fund');
   const build = 'npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel -w @bizcity/module-sdk';
+  restoreApi = () => { const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim(); const tar = path.join(WORK, 'open-ketoan-api.tar'); sh(`git -C "${repo}" archive -o "${tar}" ${rev} apps/api`); sh('tar -xf ../open-ketoan-api.tar', dir); rmSync(tar, { force: true }); };
+  if (!existsSync(path.join(dir, 'apps/api/package.json'))) restoreApi(); // bản tạm hỏng từ lần trước
   // mốc: bản lõi riêng của app
   for (const p of ['platform', 'contracts']) { const keep = path.join(dir, 'packages', p, 'src.app'); if (existsSync(keep)) { rmSync(path.join(dir, 'packages', p, 'src'), { recursive: true, force: true }); cpSync(keep, path.join(dir, 'packages', p, 'src'), { recursive: true }); } else cpSync(path.join(dir, 'packages', p, 'src'), keep, { recursive: true }); }
+  rmSync(path.join(dir, 'packages/platform/db'), { recursive: true, force: true }); // migration lõi chỉ có ở lần đo trên lõi
   rmSync(path.join(dir, 'node_modules/@bizcity/contracts'), { recursive: true, force: true });
   sh(build, dir, true); const base = tscErrors(sh('npx tsc -p apps/api --noEmit', dir, true));
+  const chay = RUN ? await ketoanRun(dir, 'nen') : null;
   // lõi đang sửa
   // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — như lúc ĐỔI NGUỒN thật: @ketoan/contracts (packages/contracts của app) = mã gói kế toán @bizcity/accounting-contracts;
   //   @bizcity/contracts = gói chung đã build của lõi, đặt NGOÀI workspace của app (.ma-tran-core/contracts) để npm không coi là workspace. Lõi và gói kế toán cùng nạp một bản.
@@ -94,6 +101,7 @@ function ketoan() {
   cpSync(path.join(CORE, 'packages/contracts/package.json'), path.join(coreContracts, 'package.json'));
   link(path.join(CORE, 'packages/contracts/node_modules/zod'), path.join(coreContracts, 'node_modules/zod'));
   link(coreContracts, path.join(dir, 'node_modules/@bizcity/contracts'));
+  cpSync(path.join(CORE, 'packages/platform/db'), path.join(dir, 'packages/platform/db'), { recursive: true }); // PLATFORM_MIGRATIONS_DIR (nguồn lõi, S004-W1-8)
   // [2026-11-29 12:10 AM Johnny Chu - Chu Hoàng Anh] S004-W2-2 — đo như sau ĐỔI NGUỒN: chạy codemod tools/doi-nguon/ketoan-0.7.mjs trên bản tạm (bước bắt buộc khi kế toán sang lõi 0.7), đo xong trả tệp gốc
   const dn = doiNguon(dir);
   log(`  open-ketoan: codemod đổi nguồn 0.7 — sửa ${dn.changed.size} tệp · thêm ${dn.created.length} tệp (trả lại sau khi đo)`);
@@ -101,8 +109,48 @@ function ketoan() {
     const names = nameCheck(dir, ['apps/api/src', 'packages/kernel/src', 'packages/module-sdk/src', 'modules']);
     const pkgBuild = sh(build, dir, true); const pkgErr = tscErrors(pkgBuild);
     const now = tscErrors(sh('npx tsc -p apps/api --noEmit', dir, true));
-    return { names, base, now, pkgErr };
+    const runtime = chay ? { ...(await ketoanRun(dir, 'loi')), base: chay } : null;
+    return { names, base, now, pkgErr, runtime };
   } finally { traLai(dn); }
+}
+
+// [2026-11-29 04:25 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 (G-4) — làn CHẠY THẬT open-ketoan (--chay-that, KETOAN_TEST_DATABASE_URL): vitest của apps/api
+//   chạy hai lần trên CSDL test MỚI — trên nền riêng của app (mốc) và trên lõi đang sửa sau codemod đổi nguồn — so tệp test hỏng MỚI.
+//   Gói workspace nạp thẳng mã nguồn (điều kiện 'development' của vitest.config) ⇒ không cần build. Tên CSDL phải chứa "test" (vitest.config của app chặn).
+let restoreApi = () => {};
+async function ketoanRun(dir, label) {
+  const url = process.env.KETOAN_TEST_DATABASE_URL;
+  if (!url) return { skipped: 'thiếu KETOAN_TEST_DATABASE_URL' };
+  const u = new URL(url); const name = `${decodeURIComponent(u.pathname.slice(1)) || 'ketoan_test'}_mt_${label}`;
+  if (!/test/i.test(name) || !/^[a-z0-9_]+$/i.test(name)) return { skipped: `tên CSDL ${name} phải có chữ "test"` };
+  const { default: pg } = await import(pathToFileURL(createRequire(path.join(CORE, 'packages/platform/package.json')).resolve('pg')).href);
+  const admin = new URL(u); admin.pathname = '/postgres';
+  const c = new pg.Client({ connectionString: admin.toString() }); await c.connect();
+  try { await c.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await c.query(`CREATE DATABASE "${name}"`); } finally { await c.end(); }
+  u.pathname = `/${name}`;
+  // [2026-11-29 06:10 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — mốc (nền riêng) không phụ thuộc lõi: dùng lại bản ghi cùng bản app (một lần ~35 phút); --chay-lai-moc để chạy lại
+  const logFile = path.join(WORK, `open-ketoan-vitest-${label}.log`), revFile = `${logFile}.rev`;
+  const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
+  if (label === 'nen' && !process.argv.includes('--chay-lai-moc') && existsSync(revFile) && readFileSync(revFile, 'utf8') === rev) { log(`  open-ketoan: mốc chạy thật dùng lại bản ghi @ ${rev.slice(0, 7)}`); return { ...parseVitest(readFileSync(logFile, 'utf8')), damaged: false, reused: true }; }
+  let out = '';
+  try { out = execSync(`npx vitest run${label === 'loi' && arg('vitest-loc', '') ? ` ${arg('vitest-loc', '')}` : ''}`, { cwd: path.join(dir, 'apps/api'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 512 << 20, env: { ...process.env, DATABASE_URL: u.toString() } }); }
+  catch (e) { out = `${e.stdout ?? ''}${e.stderr ?? ''}`; }
+  out = out.replace(/\x1b\[[0-9;]*m/g, '');
+  writeFileSync(logFile, out); // bản ghi đủ để xem lý do hỏng
+  // [2026-11-29 05:10 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — lần chạy đầu: sau bộ test của app, apps/api của bản tạm mất hết (trừ node_modules) ⇒ lần đo trên lõi
+  //   "No test files found". Kiểm sau mỗi lần chạy; mất ⇒ báo + chép lại apps/api từ git (bản tạm sạch cho lần sau).
+  const damaged = !existsSync(path.join(dir, 'apps/api/package.json'));
+  if (damaged) { restoreApi(); log(`  ✗ open-ketoan: sau bộ test (${label}) apps/api của bản tạm bị xoá — đã chép lại từ git; xem ${path.join(WORK, `open-ketoan-vitest-${label}.log`)}`); }
+  if (!damaged && /^\s*Tests\s+/m.test(out)) writeFileSync(revFile, rev);
+  return { ...parseVitest(out), damaged };
+}
+
+/** Số liệu từ đầu ra vitest (đã bỏ mã màu): dòng tổng + tệp hỏng (dòng "❯ tệp (… | n failed)" hoặc "FAIL tệp"). */
+function parseVitest(out) {
+  const files = /^\s*Test Files\s+(?:(\d+) failed \| )?(?:(\d+) passed)?/m.exec(out);
+  const t = /^\s*Tests\s+(?:(\d+) failed \| )?(?:(\d+) passed)?(?: \| (\d+) skipped)?/m.exec(out);
+  const failedFiles = [...new Set([...out.matchAll(/^\s*FAIL\s+(\S+\.test\.ts)/gm), ...out.matchAll(/^\s*❯\s+(\S+\.test\.ts)\s+\([^)]*\d+ failed/gm)].map((m) => m[1]))].sort();
+  return { failed: Number(t?.[1] ?? 0), passed: Number(t?.[2] ?? 0), skipped: Number(t?.[3] ?? 0), filesFailed: Number(files?.[1] ?? 0), filesPassed: Number(files?.[2] ?? 0), failedFiles, total: Boolean(t), tail: out.trim().split('\n').filter((l) => !/^Sourcemap for /.test(l)).slice(-8) };
 }
 
 function cake() {
@@ -157,16 +205,28 @@ for (const [name, fn] of [['open-ketoan', ketoan], ['open-cake', cake]]) {
   if (ONLY && !name.includes(ONLY)) continue;
   log(`\n── ${name}`);
   try {
-    const r = fn();
+    const r = await fn();
     const fresh = [...r.now].filter((e) => !r.base.has(e));
     const fixed = [...r.base].filter((e) => !r.now.has(e));
     log(`  khớp tên: ${r.n ?? r.names.n} import · thiếu ${r.names.miss.length}`); for (const m of r.names.miss.slice(0, 30)) log(`    ✗ ${m}`);
     if (r.pkgErr.size) { log(`  ✗ gói lõi không dựng được trong app (${r.pkgErr.size} lỗi)`); for (const e of [...r.pkgErr].slice(0, 10)) log(`    ${e}`); }
     log(`  khớp kiểu: mốc ${r.base.size} lỗi · trên lõi đang sửa ${r.now.size} · MỚI ${fresh.length} · hết ${fixed.length}`);
     for (const e of fresh.slice(0, 40)) log(`    ✗ ${e}`);
-    if (r.runtime?.skipped) log(`  chạy thật: bỏ qua (${r.runtime.skipped})`);
-    else if (r.runtime) { log(`  chạy thật (tgz): ${r.runtime.passed} test qua · ${r.runtime.failed} hỏng · ${r.runtime.skipped} bỏ qua`); if (r.runtime.failed !== 0) { fail++; for (const l of r.runtime.tail) log(`    ${l.trim()}`); } }
-    const res = { app: name, at: new Date().toISOString(), core: sh('git rev-parse HEAD', CORE).trim(), names: r.names.n, namesMissing: r.names.miss.length, base: r.base.size, now: r.now.size, fresh, fixed };
+    if (typeof r.runtime?.skipped === 'string') log(`  chạy thật: bỏ qua (${r.runtime.skipped})`);
+    else if (r.runtime?.base) {
+      // [2026-11-29 04:25 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — open-ketoan: so với mốc nền riêng; chặn khi có tệp test hỏng MỚI hoặc vitest dừng trước dòng tổng
+      const b = r.runtime.base, n = r.runtime;
+      const moi = n.failedFiles.filter((x) => !(b.failedFiles ?? []).includes(x)), het = (b.failedFiles ?? []).filter((x) => !n.failedFiles.includes(x));
+      if (b.skipped && typeof b.skipped === 'string') log(`  chạy thật: bỏ qua (${b.skipped})`);
+      else {
+        log(`  chạy thật: nền riêng ${b.passed} qua · ${b.failed} hỏng · ${b.skipped} bỏ qua (${b.filesFailed} tệp hỏng) | trên lõi ${n.passed} qua · ${n.failed} hỏng · ${n.skipped} bỏ qua (${n.filesFailed} tệp hỏng) · tệp hỏng MỚI ${moi.length} · hết ${het.length}`);
+        for (const x of moi.slice(0, 40)) log(`    ✗ ${x}`);
+        if (!n.total) { log('    vitest dừng trước dòng tổng:'); for (const l of n.tail) log(`    ${l.trim()}`); }
+        if (moi.length || !n.total) fail++;
+        r.runtimeRes = { base: b, now: n, moi, het };
+      }
+    } else if (r.runtime) { log(`  chạy thật (tgz): ${r.runtime.passed} test qua · ${r.runtime.failed} hỏng · ${r.runtime.skipped} bỏ qua`); if (r.runtime.failed !== 0) { fail++; for (const l of r.runtime.tail) log(`    ${l.trim()}`); } }
+    const res = { app: name, at: new Date().toISOString(), core: sh('git rev-parse HEAD', CORE).trim(), names: r.names.n, namesMissing: r.names.miss.length, base: r.base.size, now: r.now.size, fresh, fixed, runtime: r.runtimeRes ?? null };
     writeFileSync(path.join(WORK, `${name}.json`), JSON.stringify(res, null, 2));
     if (r.names.miss.length || r.pkgErr.size) fail++;
     if (fresh.length) fail += process.argv.includes('--strict') ? 1 : 0;
