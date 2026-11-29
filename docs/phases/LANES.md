@@ -205,6 +205,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 04:05 PM · lane R · S004-W1-8/9 (migration mặc định + codemod đủ điểm vào)
+- PR: (mở) nhánh `feat/s004-w1-8-migration-mac-dinh` <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — bàn giao -->.
+- Tệp chung đã chạm: `platform/src/db/migrate.ts` (thêm `registerMigrationDefaults`, `resetMigrationDefaults`, hook `deferred` — không đổi chữ ký cũ), `db/migrate-ketoan-legacy.ts`, `ketoan-legacy/index.ts`, `tools/doi-nguon/ketoan-0.7.mjs`.
+- Số đã giữ / nhả: không (không migration mới).
+- **Lane kia cần biết / cần làm:** migration lõi mới của lane T vẫn phải có mục trong `CORE_COVERED_BY_KETOAN` (test chặn). Viết "chờ …" ⇒ **hoãn** (không ghi sổ, chạy được sau); viết lý do khác ⇒ **ghi sổ vĩnh viễn, không chạy**. Mặc định nên là "chờ".
+- Việc kế tiếp của lane: gắn tag v0.7.0 + Release 5 tgz → sửa #57 (G-3) → W1-10.
+
 ### 2026-11-29 03:15 PM · lane R · phát hành 0.7.0
 - PR: (mở) nhánh `release/0.7.0` <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 -->.
 - Tệp chung đã chạm: `package.json` (gốc + 5 gói) **0.6.0 → 0.7.0**, `bizcity.app.json`, `docs/scoreboard/scoreboard.json` (+ SCOREBOARD.md sinh lại), README dòng trạng thái, CHANGELOG mục `[0.7.0]` + lưu ý nâng cấp.

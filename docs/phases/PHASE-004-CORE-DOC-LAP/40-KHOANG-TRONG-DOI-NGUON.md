@@ -85,6 +85,12 @@ Chưa chạy test của open-ketoan trên lõi; chưa diễn tập trên bản s
 
 **Thứ tự:** W1-8 → W1-9 (cùng PR) → gắn tag v0.7.0 → sửa #57 → W1-10 → W1-11.
 
+### Quyết định khi làm W1-8 — "chờ" là **hoãn**, không phải "đã có" <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 -->
+
+- Trước W1-8, mọi mục của `CORE_COVERED_BY_KETOAN` đi qua `coveredBy` ⇒ trình chạy **ghi sổ** tệp lõi là đã áp mà không chạy SQL. Với mục "chờ" (0005, 0007…0010) đó là lỗi: khi open-ketoan lên lõi và bỏ mục, tệp lõi **không bao giờ** chạy (đã có trong `schema_migrations`).
+- Sửa: hook mới **`deferred`** — lần này không chạy, **không ghi sổ**, không tính là chưa áp (API vẫn khởi động). Mục bắt đầu bằng "chờ" ⇒ `deferred`; mục khác (0001…0004 bản tương đương, 0006 "không chạy") ⇒ `coveredBy` như cũ.
+- Đo: 0005…0010 đều `IF NOT EXISTS` và không trùng tên bảng nào của open-ketoan ⇒ khi bỏ hoãn, chạy trên CSDL kế toán là an toàn (trừ 0005: `business_documents` của kế toán sinh ở 0156 — đúng lý do nó chờ 0187).
+
 ## 4. Bài học (đưa vào cách làm)
 
 - **Lỗi kiểu là tín hiệu, không phải mục tiêu.** Bịt lỗi kiểu bằng cách nới API lõi (W1-7a) có thể giấu lỗi lúc chạy. Trước khi nới, đọc lời gọi để biết nó cần gì.
