@@ -42,6 +42,7 @@ Developer chỉ viết **luật nghiệp vụ** (action ghi, quy tắc, workflow
 | [10 — Gói và lớp](10-GOI-VA-LOP.md) | 14 gói có nên tách hết không? Lean là gì? |
 | [20 — Entity Registry](20-ENTITY-REGISTRY.md) | Model Registry vai trò gì, có quan trọng không? Khai báo một lần ⇒ sinh schema, metadata giao diện, bộ lọc, import mapping, API đọc thế nào? Ghi nhạy cảm chặn ra sao? |
 | [30 — Item Master: cùng ID, mỗi app mở rộng](30-ITEM-MASTER-MO-RONG.md) | Cùng `item_id`, Cake / Kiot / Kế toán thêm thuộc tính riêng thế nào? |
+| [35 — Ba lớp danh mục](35-BA-LOP-DANH-MUC.md) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | Master Data Engine (bắt buộc) · Common Catalog Modules (tuỳ chọn) · Domain Extensions; chạy độc lập ⇒ Common Catalog là chủ cục bộ; nối open-ketoan ⇒ Kế toán là nguồn sự thật, Core giữ hợp đồng / định danh / cổng / đồng bộ |
 | [40 — View Framework](40-VIEW-FRAMEWORK.md) | `defineScreen` sinh gì; khớp ảnh mockup; vibe coding |
 | [50 — Module Lifecycle](50-MODULE-LIFECYCLE.md) | Vòng đời module và cơ chế quản lý |
 | [60 — Scoreboard DX](60-SCOREBOARD-DX.md) | Chấm điểm thế nào, bao giờ; thao tác nào developer đỡ phải viết |

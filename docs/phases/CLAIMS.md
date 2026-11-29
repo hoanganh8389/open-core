@@ -31,7 +31,7 @@
 | migration lõi | 0007 | T | S004-DM-2/3 | đã merge (#29) |
 | migration lõi | 0008 | — | — | **trống** — giữ ở đây trước khi viết |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
-| ADR | 0002 | T | ánh xạ + chủ dữ liệu theo trục | giữ, chưa viết |
+| ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |

@@ -2,6 +2,8 @@
 
 <!-- [2026-11-29 12:53 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — sơ đồ của chủ "Core — Item Master → Cake / Kiot / Kế toán": cùng ID, mỗi app thêm thuộc tính nghiệp vụ. -->
 
+> <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> **Đọc kèm [35](35-BA-LOP-DANH-MUC.md):** khi app **chạy độc lập**, bảng mặt hàng là của **module `catalog.item`** (Common Catalog, open-core phát hành, instance bật). Khi **nối open-ketoan**, bảng là của kế toán, và module `catalog.item` ở app thành bản chiếu. Bảy trường lõi và các ca ở §5–6 dưới đây đúng cho cả hai chế độ.
+
 ## 1. Đọc sơ đồ theo luật đã chốt
 
 Sơ đồ ghi "Core — Item Master: `item_id · code · name · category · uom · brand · status`". Theo ADR-0001 và R-CHAIN-0:
