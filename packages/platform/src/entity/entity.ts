@@ -298,7 +298,7 @@ export interface ValidatorCtx { tenantId: string; op: 'create' | 'update' | 'imp
 /** Trả câu lỗi (hoặc { field, message }) khi không đạt; không trả gì khi đạt. */
 export type ValidatorFn = (values: Record<string, unknown>, ctx: ValidatorCtx) => void | string | { field?: string; message: string } | Promise<void | string | { field?: string; message: string }>;
 export interface ValidatorDef { app: string; id: string; on?: readonly ValidatorCtx['op'][]; check: ValidatorFn }
-export interface Extension { app: string; fields: Record<string, ExtField>; relations: Record<string, Relation> }
+export interface Extension { app: string; fields: Record<string, ExtField>; relations: Record<string, Relation>; /** bảng 1-1 của app cho storage 'extension' (S005-F1-3) */ table?: string }
 
 const extensions = new Map<string, Map<string, Extension>>(); // entity key → app → phần mở rộng
 const validators = new Map<string, ValidatorDef[]>();
@@ -325,12 +325,16 @@ function extName(key: string, app: string, name: string, who: string): string {
 }
 
 /** Thêm trường / quan hệ / validator của app `app` vào thực thể `key` của chủ khác. Gói ba thao tác dưới đây. */
-export function extendEntity(key: string, x: { app: string; fields?: Record<string, ExtField>; relations?: Record<string, Relation>; validators?: Omit<ValidatorDef, 'app'>[] }): Extension {
+export function extendEntity(key: string, x: { app: string; table?: string; fields?: Record<string, ExtField>; relations?: Record<string, Relation>; validators?: Omit<ValidatorDef, 'app'>[] }): Extension {
   const e = mustEntity(key, 'extendEntity');
   const owner = key.split('.')[0]!;
   if (!APP_RE.test(x.app)) throw new Error(`extendEntity ${key}: app "${x.app}" không hợp lệ`);
   if (x.app === owner) throw new Error(`extendEntity ${key}: ${owner} là chủ — khai trường trong defineEntity, không mở rộng chính mình`);
   for (const n of [...Object.keys(x.fields ?? {}), ...Object.keys(x.relations ?? {})]) extName(key, x.app, n, 'extendEntity');
+  if (x.table !== undefined) {
+    if (!COL_RE.test(x.table)) throw new Error(`extendEntity ${key}: bảng "${x.table}" không phải định danh SQL`);
+    extOf(key, x.app).table = x.table;
+  }
   for (const [n, f] of Object.entries(x.fields ?? {})) registerField(key, n, f);
   for (const [n, r] of Object.entries(x.relations ?? {})) registerRelation(key, n, r);
   for (const v of x.validators ?? []) registerValidator(key, { ...v, app: x.app });
@@ -345,6 +349,7 @@ export function registerField(key: string, name: string, f: ExtField): void {
   extName(key, app, name, 'registerField');
   if (name in e.fields) throw new Error(`registerField ${key}: SC-ENT-3 — "${name}" trùng trường của chủ`);
   if (f.storage !== 'meta' && f.storage !== 'extension') throw new Error(`registerField ${key}.${name}: storage phải là 'meta' hoặc 'extension'`);
+  if (f.storage === 'extension' && !extOf(key, app).table) throw new Error(`registerField ${key}.${name}: storage 'extension' cần bảng của app — khai extendEntity(${key}, { app: '${app}', table })`);
   if (f.storage === 'meta' && NO_META_KINDS.includes(f.kind)) throw new Error(`registerField ${key}.${name}: SC-ENT-5 — kiểu ${f.kind} không đặt ở meta; dùng storage 'extension' (bảng 1-1 của app)`);
   if (f.kind === 'enum' && !f.values?.length) throw new Error(`registerField ${key}.${name}: enum cần values`);
   const x = extOf(key, app);
@@ -383,6 +388,121 @@ export async function runValidators(key: string, app: string, values: Record<str
 }
 
 export const entityExtensions = (key: string): Extension[] => [...(extensions.get(key)?.values() ?? [])];
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — lưu / đọc GIÁ TRỊ trường mở rộng của một app trên một bản ghi:
+//   storage 'meta'      ⇒ entity_field_values (lõi 0008), có phạm vi tenant / org / branch (trường phụ thuộc tổ chức, PHASE-005 · 70 §3);
+//   storage 'extension' ⇒ bảng 1-1 của app (tenant_id, entity_id, <cột>…, updated_at), chỉ phạm vi tenant.
+//   Ghi: kiểm kiểu theo khai báo trường, bản ghi chủ phải tồn tại, validator CỦA APP ĐÓ chạy (op 'update'), không đụng trường của chủ.
+//   Đọc theo phạm vi: chi nhánh > nút tổ chức > tenant (hẹp thắng, như getSetting); trả kèm nguồn của từng giá trị.
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export type ValueScope = { type: 'tenant' } | { type: 'org' | 'branch'; id: string };
+export interface ValueRead { value: unknown; source: 'tenant' | 'org' | 'branch' | 'extension' | null }
+
+function extFor(key: string, app: string, who: string): { e: EntityDef; x: Extension } {
+  const e = mustEntity(key, who);
+  const x = extensions.get(key)?.get(app);
+  if (!x || !Object.keys(x.fields).length) throw Errors.validation(`${app} chưa mở rộng ${key} — khai extendEntity trước`);
+  return { e, x };
+}
+async function assertRecord(tx: unknown, tenantId: string, e: EntityDef, entityId: string): Promise<void> {
+  const r = await any(tx).selectFrom(e.storage.table).select('id').where('tenant_id', '=', tenantId).where('id', '=', entityId).executeTakeFirst();
+  if (!r) throw Errors.notFound(`${e.label.toLowerCase()} ${entityId}`);
+}
+
+export const entityValues = {
+  /** Giá trị mọi trường mở rộng của `app` trên bản ghi; `at` = { orgId?, branchId? } để giải trường phụ thuộc tổ chức. */
+  async get(tx: unknown, tenantId: string, key: string, app: string, entityId: string, at: { orgId?: string; branchId?: string } = {}): Promise<Record<string, ValueRead>> {
+    const { e, x } = extFor(key, app, 'entityValues.get');
+    await assertRecord(tx, tenantId, e, entityId); // bản ghi không có / của đơn vị khác ⇒ NOT_FOUND, không trả giá trị rỗng
+    const out: Record<string, ValueRead> = Object.fromEntries(Object.keys(x.fields).map((n) => [n, { value: x.fields[n]!.default ?? null, source: null }]));
+    const metaFields = Object.keys(x.fields).filter((n) => x.fields[n]!.storage === 'meta');
+    if (metaFields.length) {
+      const rows = await any(tx).selectFrom('entity_field_values').select(['field', 'scope_type', 'scope_id', 'value'])
+        .where('tenant_id', '=', tenantId).where('entity_type', '=', key).where('entity_id', '=', entityId).where('field', 'in', metaFields).execute();
+      const rank = (r: { scope_type: string; scope_id: string }) =>
+        (r.scope_type === 'branch' && r.scope_id === at.branchId ? 3 : r.scope_type === 'org' && r.scope_id === at.orgId ? 2 : r.scope_type === 'tenant' ? 1 : 0);
+      for (const n of metaFields) {
+        const best = rows.filter((r) => r.field === n && rank(r) > 0).sort((a, b) => rank(b) - rank(a))[0];
+        if (best) out[n] = { value: best.value, source: best.scope_type as ValueRead['source'] };
+      }
+    }
+    const extFields = Object.keys(x.fields).filter((n) => x.fields[n]!.storage === 'extension');
+    if (extFields.length) {
+      const cols = extFields.map((n) => n.split('.')[1]!);
+      const r = await any(tx).selectFrom(x.table!).select(cols).where('tenant_id', '=', tenantId).where('entity_id', '=', entityId).executeTakeFirst() as Record<string, unknown> | undefined;
+      if (r) for (const n of extFields) out[n] = { value: ['number', 'money'].includes(x.fields[n]!.kind) && r[n.split('.')[1]!] != null ? Number(r[n.split('.')[1]!]) : r[n.split('.')[1]!], source: 'extension' };
+    }
+    return out;
+  },
+
+  /** Ghi một phần giá trị mở rộng của `app`. `null` ở trường meta = xoá giá trị ở phạm vi đó (rơi về phạm vi rộng hơn). */
+  async set(tx: unknown, tenantId: string, key: string, app: string, entityId: string, values: Record<string, unknown>, actor: string, scope: ValueScope = { type: 'tenant' }): Promise<void> {
+    const { e, x } = extFor(key, app, 'entityValues.set');
+    const unknownField = Object.keys(values).find((n) => !(n in x.fields));
+    if (unknownField) throw Errors.validation(`${unknownField} không phải trường mở rộng của ${app} trên ${key}`, { field: unknownField });
+    if (scope.type !== 'tenant' && Object.keys(values).some((n) => x.fields[n]!.storage === 'extension')) {
+      throw Errors.validation(`Trường lưu ở bảng của ${app} chỉ có phạm vi tenant — trường theo chi nhánh / tổ chức dùng storage 'meta'`);
+    }
+    const clean: Record<string, unknown> = {};
+    for (const [n, v] of Object.entries(values)) {
+      if (v === null) { clean[n] = null; continue; }
+      const p = zodOf({ ...x.fields[n]!, default: undefined, optional: false }, true).safeParse(v);
+      if (!p.success) throw Errors.validation(`${x.fields[n]!.label}: ${p.error.issues[0]?.message ?? 'không hợp lệ'}`, { field: n });
+      clean[n] = p.data;
+    }
+    await assertRecord(tx, tenantId, e, entityId);
+    const cur = await entityValues.get(tx, tenantId, key, app, entityId);
+    await runValidators(key, app, { ...Object.fromEntries(Object.entries(cur).map(([n, r]) => [n, r.value])), ...clean }, { tenantId, op: 'update', tx });
+    const scopeId = scope.type === 'tenant' ? '' : scope.id;
+    for (const [n, v] of Object.entries(clean).filter(([n]) => x.fields[n]!.storage === 'meta')) {
+      const where = (q: any) => q.where('tenant_id', '=', tenantId).where('entity_type', '=', key).where('entity_id', '=', entityId).where('field', '=', n)
+        .where('scope_type', '=', scope.type).where('scope_id', '=', scopeId);
+      if (v === null) { await where(any(tx).deleteFrom('entity_field_values')).execute(); continue; }
+      await any(tx).insertInto('entity_field_values')
+        .values({ tenant_id: tenantId, entity_type: key, entity_id: entityId, field: n, scope_type: scope.type, scope_id: scopeId, value: JSON.stringify(v), updated_by: actor })
+        .onConflict((oc: any) => oc.columns(['tenant_id', 'entity_type', 'entity_id', 'field', 'scope_type', 'scope_id']).doUpdateSet({ value: JSON.stringify(v), updated_by: actor, updated_at: sql`now()` }))
+        .execute();
+    }
+    const ext = Object.entries(clean).filter(([n]) => x.fields[n]!.storage === 'extension');
+    if (ext.length) {
+      const row = Object.fromEntries(ext.map(([n, v]) => [n.split('.')[1]!, v]));
+      await any(tx).insertInto(x.table!).values({ tenant_id: tenantId, entity_id: entityId, ...row })
+        .onConflict((oc: any) => oc.columns(['tenant_id', 'entity_id']).doUpdateSet({ ...row, updated_at: sql`now()` })).execute();
+    }
+  },
+};
+
+/**
+ * Hai action đọc / ghi phần mở rộng của `app` trên thực thể `key` (vd Cake: `cake.item-ext.get` / `.set`, GET / PUT /api/v1/cake/item/:id/ext).
+ * Quyền do app khai; ghi đi qua defineAction (idempotency, quyền, audit) + sự kiện `<app>.<thực-thể>-ext.changed`.
+ */
+export function extensionActions(key: string, app: string, permissions: { read: Permission; write: Permission }): { get: AnyActionDef; set: AnyActionDef } {
+  extFor(key, app, 'extensionActions');
+  const ent = key.split('.')[1]!;
+  const base = `${app}.${ent}-ext`;
+  const path = `/api/v1/${app}/${ent}/:id/ext`;
+  const Scope = z.object({ orgId: z.string().optional(), branchId: z.string().optional() });
+  const get = defineAction({
+    id: `${base}.get`, title: `Xem phần ${app} của ${key}`, permission: permissions.read, effect: 'read', idempotency: 'natural',
+    input: z.object({ id: z.string() }).merge(Scope), output: z.object({ values: z.record(z.object({ value: z.unknown(), source: z.string().nullable() })) }),
+    expose: { http: { method: 'GET', path }, mcp: true, ai: 'read' },
+    async handler(ctx, { id, ...at }) { return { values: await entityValues.get(ctx.data.tx, ctx.tenant.id, key, app, id, at) }; },
+  });
+  const set = defineAction({
+    id: `${base}.set`, title: `Sửa phần ${app} của ${key}`, permission: permissions.write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
+    input: z.object({ id: z.string(), values: z.record(z.unknown()), scope: z.object({ type: z.enum(['tenant', 'org', 'branch']), id: z.string().optional() }).default({ type: 'tenant' }) }),
+    output: z.object({ ok: z.boolean() }), expose: { http: { method: 'PUT', path }, mcp: true },
+    async handler(ctx, { id, values, scope }) {
+      if (scope.type !== 'tenant' && !scope.id) throw Errors.validation('Phạm vi org / branch cần id', { field: 'scope.id' });
+      const s: ValueScope = scope.type === 'tenant' ? { type: 'tenant' } : { type: scope.type, id: scope.id! };
+      await entityValues.set(ctx.data.tx, ctx.tenant.id, key, app, id, values, ctx.actor.id, s);
+      await ctx.events.emit(`${base}.changed`, { id, fields: Object.keys(values), scope: s.type }, { subject: `${key}:${id}` });
+      return { ok: true };
+    },
+  });
+  return { get, set };
+}
 
 /** Metadata một thực thể cho web-shell / MCP / agent (không có SQL, không có bảng). `app` ⇒ chỉ phần mở rộng của app đó. */
 export function entityMeta(def: EntityDef, app?: string) {

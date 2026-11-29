@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | Options | Config Parameters | **Settings Registry** | `defineSetting` / `registerModuleSettings`, `setting_values`, có phiên bản theo `valid_from`, căn cứ pháp lý (`basis`), phân tích ảnh hưởng (`settingImpact`), lịch sử (`settingHistory`) | `defineSetting` một tên; màn Cài đặt sinh từ registry |
 | User Meta | User Fields | **User Meta** | `user_meta` ở open-cake 0103 (S003-2 chờ lõi hoá) | lõi hoá + `ctx.userMeta` + registry khoá |
-| Post Meta | Model Fields | **Entity Meta** | `entity_meta` ở open-cake 0103 | lõi hoá, gắn Entity Registry (`storage: 'meta'`, [20](20-ENTITY-REGISTRY.md)) |
+| Post Meta | Model Fields | **Entity Meta** | `entity_meta` ở open-cake 0103; **lõi: `entity_field_values` (0008)** <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | Cake dời dữ liệu sang bảng lõi ([20](20-ENTITY-REGISTRY.md) §6b) |
 | Network Settings | Company Settings | **Workspace Settings** | bậc `install` / `site` | bậc `workspace` (một workspace nhiều instance — chờ `bizcity_workspace@1`, NC-008 Q-NC8-10) |
 | Site Options | Company-dependent Fields | **Instance / Org Settings** | bậc `tenant`, `branch` + bậc app (`registerSettingScopes`, 0006) | bậc `org` (nút cây tổ chức, NC-007 `org_unit_code`) + **trường phụ thuộc tổ chức** |
 

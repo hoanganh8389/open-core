@@ -205,6 +205,41 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:12 PM · lane T · S005-F3-2 @bizcity/web-shell
+- PR: `feat/s005-f3-2-web-shell` (mở). #46 (F3-1) đã merge @ `2e49b2b`.
+- **Tệp chung đã chạm — lane R cần biết:**
+  - `package.json` gốc: `build` thêm `pnpm --filter @bizcity/web-shell run build`; `test` thêm glob `packages/web-shell/test/*.test.mjs`. Không đổi phiên bản.
+  - **Gói mới `packages/web-shell` phiên bản 0.6.0** (R-CORE-1) — lane R đưa vào `dong-goi` / bản phát hành kế tiếp.
+  - `pnpm-lock.yaml` thêm react / react-dom / @types (dev, cài offline từ kho có sẵn).
+  - Phụ thuộc mới có **ADR-0005** (R-PLAT-5).
+- Số đã giữ: ADR-0005.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Việc kế tiếp của lane T: S005-F3-3 (khối Hoạt động + chuỗi chứng từ + nút workflow) hoặc màn cho thực thể lớp `document`.
+
+### 2026-11-29 02:01 PM · lane T · S005-F3-1 defineScreen phía máy chủ
+- PR: `feat/s005-f3-1-define-screen` (mở). #44 (F1-3, migration 0008) đã merge @ `c808112`.
+- Tệp chung đã chạm: không (`src/entity/screen.ts` mới, test, tài liệu lane T, CHANGELOG khối riêng).
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết: `registerScreens` của lõi giờ là bí danh của `defineScreen` (Q-P5-7). Khi claim NT-HT-003 trả, open-ketoan chuyển màn sang khai báo này thay vì dời `registerScreens` cũ lên lõi.
+- Việc kế tiếp của lane T: S005-F3-2 — `@bizcity/web-shell` vẽ từ metadata. Gói mới: cần thống nhất với lane R về `package.json` / phiên bản (R-CORE-1) trước khi tạo.
+
+### 2026-11-29 10:14 AM · lane T · S005-F1-3 giá trị trường mở rộng
+- PR: `feat/s005-f1-3-gia-tri-mo-rong` (mở). #41 (ADR-0002) và #42 (F1-2) đã merge.
+- Tệp chung đã chạm:
+  - migration **0008** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0008` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0008 + `entity_field_values`;
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0008. Số trống kế tiếp: 0009.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- **Repo nhận: open-cake · việc đề xuất:**
+  - dời `entity_meta` (0103) sang `entity_field_values` của lõi theo expand → backfill → so khớp → chuyển → bỏ (NC-008 ADR-P7);
+  - khoá `cake.item.*` / `cake.contact.*` thành trường đăng ký bằng `extendEntity`;
+  - **không** đổi `0103_flex.sql` đã phát hành.
+  - Cần chủ mở claim ở open-cake.
+- Lane kia cần biết: không có gì chặn. Khi cắt 0.7.0, ghi chú nâng cấp có thêm 0008 = bảng mới rỗng (bộ đo bất biến coi là danh sách trắng).
+- Việc kế tiếp của lane T: S005-F3 (`defineScreen` + metadata màn) hoặc S005-CC (Common Catalog) — chờ chủ chọn thứ tự.
+
 ### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
 - PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
 - Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).

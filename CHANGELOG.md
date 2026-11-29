@@ -5,6 +5,54 @@
 ### Đổi (S004-W2-6b — kiểm ranh giới hiểu gói tuỳ chọn @bizcity/catalog)
 - 2026-11-29 — <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b --> `kiem-ranh-gioi`: trong `packages/catalog/src` (Common Catalog Modules, ADR-0002) R-BANG không tính 10 bảng danh mục trung lập ngành; bảng kế toán vẫn chặn (đã thử: `selectFrom('items')` không tính, `selectFrom('ledger_entries')` ⇒ KHÔNG ĐẠT). ADR-0001 có khối "Bổ sung D2 — xem ADR-0002".
 
+### Thêm (S005-F3-2 — @bizcity/web-shell, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> **Gói mới `@bizcity/web-shell` 0.6.0** (ADR-0005: React 18.3.1 peer, không bundler, không import platform).
+  - **`model`** (thuần):
+    - `parseListUrl` / `listUrl` / `listInput` (URL ↔ trạng thái `bizcity_list@1`, chỉ nhận trường / phép / cột sắp trong metadata);
+    - `filterChips`;
+    - `validateForm` (cùng luật máy chủ, câu báo có "Cách sửa");
+    - `serverErrors` (lỗi máy chủ ⇒ ô);
+    - `viewState` (bốn trạng thái).
+  - **`components`:**
+    - `ListScreen`: tìm, chip ✕, sắp, hàng loạt, xuất, tải thêm;
+    - `FormSheet`: tấm form, Esc, lỗi dưới ô;
+    - `DetailScreen`;
+    - `ScreenRenderer`: tuyến view + id + lọc.
+  - Gọi action qua props `call`.
+  - **Test** `packages/web-shell/test/web-shell.test.mjs` 7 ca: vẽ HTML bằng `react-dom/server` từ metadata **thật** của `defineEntity` + `defineScreen`.
+  - **Module mẫu:** giao diện Nhóm khách = 8 dòng (`golden/man-hinh.mjs`) thay ≈ 108–118 dòng React. Mốc golden 78 ⇒ 86 vì phạm vi đo thêm giao diện.
+  - **Scoreboard DX:** TP-07 / 08 / 09 D1 ⇒ D2, TP-15 / 24 ⇒ D3.
+  - `package.json` gốc: build + test thêm web-shell.
+
+### Thêm (S005-F3-1 — defineScreen phía máy chủ, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> **`@bizcity/platform/entity/screen`**: `defineScreen({ entity, views, searchable, filters, columns, actions, bulk, import, export, activities, app, menu })` (đúng mẫu của chủ), `registerScreens` (bí danh S003-3), `screenMeta`, action `core.meta.screens` (GET /api/v1/meta/screens) và `core.meta.menu` (GET /api/v1/meta/menu).
+  - **Metadata màn:**
+    - danh sách: cột, tìm, bộ lọc + phép + giá trị enum, sắp, ẩn lưu trữ;
+    - form: ô theo kiểu, bắt buộc, giới hạn, mặc định, phần mở rộng của app;
+    - chi tiết: action + hoạt động;
+    - nút, hàng loạt, nhập, xuất, menu.
+  - **Quyền lọc trước khi tới trình duyệt:** không có quyền thì không có nút; không đọc được thực thể thì không có màn.
+  - **SC-ENT-4 chặn lúc nạp:**
+    - nút không có action (lớp `master` / `document` không có ghi sinh sẵn — truyền action của chủ);
+    - trường lạ ở cột / tìm / lọc;
+    - tìm trên trường chưa khai `search`;
+    - xlsx chưa có.
+  - Test `screen.test.mjs` 5 ca.
+  - **Scoreboard DX:** TP-07 / 08 / 09 / 18 lõi D0 ⇒ D1 (có metadata, chưa có bộ vẽ web-shell — F3-2).
+
+### Thêm (S005-F1-3 — giá trị trường mở rộng, lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 -->
+  - **Migration lõi 0008 `entity_field_values`:** giá trị trường mở rộng `storage: 'meta'` theo phạm vi `tenant` / `org` / `branch` (trường phụ thuộc tổ chức); RLS.
+    - Tên khác `entity_meta` của open-cake **có chủ ý** để Cake không vỡ khi nâng lõi.
+    - Kế toán: "chờ" (T-2).
+  - **`entityValues.get / set`:**
+    - đọc giải chi nhánh > tổ chức > tenant, kèm nguồn; `null` xoá giá trị ở phạm vi đó;
+    - `storage: 'extension'` đọc / ghi bảng 1-1 của app (`extendEntity({ app, table })`, bắt buộc khai bảng);
+    - ghi kiểm kiểu, bản ghi phải tồn tại (đọc cũng vậy ⇒ `NOT_FOUND`), validator của app.
+  - **`extensionActions(key, app, quyền)`** ⇒ `<app>.<thực-thể>-ext.get / .set` (REST + MCP, sự kiện `.changed`).
+  - Test `entity-values.test.mjs` 4 ca.
+  - Scoreboard DX: TP-26 lõi D1 ⇒ D2.
+
 ### Thêm (S005-BX-3 — Lõi trước, bánh xe đóng góp)
 - 2026-11-29 — <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> **R-CORE-10** trong AGENTS.md + khối chung "Lõi trước" (`bizcity:loi-truoc@1`, `bizcity_core_first@1` của bizcity-platform) + `.github/pull_request_template.md` có ô "Lõi hay app?". `standard-check --repo` SC-STD-4 đạt.
 
