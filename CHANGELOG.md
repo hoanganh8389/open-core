@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F4-1 — che trường nhạy cảm; lane T)
+- 2026-11-29 — <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
+  - **`field.<kiểu>(…, { sensitive })`:** `true` ⇒ chỉ người có quyền GHI của thực thể thấy nguyên giá trị; hoặc nêu tên quyền xem (vd `'reports:read'`). Khai sai (thực thể chỉ đọc mà `true`, quyền chưa đăng ký) bị chặn lúc nạp.
+  - **Che ở mọi đường ra:** danh sách và xuất (cơ chế cột có sẵn, kèm `meta.masked`), `<key>.get`, kết quả `create` / `update`. Giá trị che dạng `09…567`; trường trống cũng che (`***`) để không lộ có / không.
+  - **Nhật ký sửa:** ai đọc được hoạt động cũng thấy, nên chỉ ghi "trường này đã đổi" (`•••`), không ghi trước / sau.
+  - **Ghi:** không thêm / sửa / nhập được trường mình không thấy ⇒ `FORBIDDEN` (tránh gửi lại giá trị đã che đè mất dữ liệu thật).
+  - **Metadata:** `core.meta.entities` đánh dấu `sensitive` để giao diện biết.
+  - **Kiểm:** `entity-sensitive.test.mjs` 4 / 4; gỡ che ở `get` ⇒ test hỏng. Bảng điểm DX TP-17: D1 ⇒ D2.
+  - **Chưa có:** che ở trường phần mở rộng (`meta` / `extension`), và ở chứng từ.
+
 ### Thêm (S005-F7-3 — quy tắc thông báo, kênh ngoài, chuông; lane T)
 - 2026-11-29 — <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
   - **`defineNotificationRule`** (`@bizcity/platform/core/notify-rules`, xuất ở `@bizcity/module-sdk`): module khai `on` · `to` · `title` · `link` · `channels`, không viết mã gửi. Một quy tắc ⇒ một subscriber outbox mỗi kênh (`<quy tắc>.<kênh>`), nên mỗi kênh thử lại / dead riêng. Khai báo sai bị chặn lúc nạp.
