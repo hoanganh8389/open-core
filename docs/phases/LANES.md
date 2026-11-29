@@ -425,6 +425,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 03:21 PM · lane I · S006-I2 (đọc ra qua action)
+- PR: nhánh `feat/s006-i2-doc-ra` (mở, chồng #53 ← #49).
+- Tệp chung đã chạm: không có tệp mã chung mới (chỉ `src/inspect/actions.ts`, test mới, tài liệu lane I, CHANGELOG khối riêng). **Không** chạm `errors.ts` (bỏ mã `INSPECTOR_OFF`, dùng `NOT_READY`).
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL lần 2 **155 / 155**; lần 1 hỏng ở mức tệp `dien-tap-buoc.test.mjs`, chạy riêng 5 / 5 — **chập chờn, lane R xem giúp** · `standard-check` 0 chặn · `ma-tran --strict` MỚI 0 cả hai app.
+- Lane kia cần biết / cần làm: app muốn có đường Bàn soi thì `mountActions(app, [...INSPECTOR_ACTIONS])`; khi lane R dựng `@bizcity/server` (W3-1) có thể gắn sẵn khi `INSPECTOR=dev`.
+- Việc kế tiếp của lane I: S006-I3 (gói truy vết `bizcity_trace_pack@1` — chuẩn ở bizcity-platform trước) và S006-I5-1 (mockup HTML thanh Bàn soi để chủ duyệt).
+
 ### 2026-11-29 03:11 PM · lane I · FOUNDATION (tuyên ngôn vào repo)
 - PR: #49 (thêm commit). Chủ giao: "thêm tài liệu này vào quá trình phân tích, lộ trình và tiếp".
 - Tệp chung đã chạm: `README.md` — **chỉ** đoạn định vị (dòng "open-core là WordPress core…"), không đụng dòng trạng thái / phiên bản · `docs/ARCHITECTURE.md` — thêm §6 cuối tệp · `docs/FOUNDATION.md` mới · CLAIMS một dòng · CHANGELOG khối riêng.
