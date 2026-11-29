@@ -10,7 +10,7 @@
 | Repo | Vai | Giữ gì |
 |---|---|---|
 | [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) | **luật** (open-platform) | 44 chuẩn `BIZCITY-*`, schema, vector, bộ kiểm `standard-check` |
-| [Open Silk](https://github.com/hoanganh8389/open-core) (repo `open-core`) | **nhân** — sợi chỉ | mã `@bizcity/*`, migration của nhân, bản phát hành |
+| [Open Silk](https://github.com/hoanganh8389/open-silk) (repo `open-silk`) | **nhân** — sợi chỉ | mã `@bizcity/*`, migration của nhân, bản phát hành |
 | [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) | **cấp bản cài** | tạo và quản lý site: mỗi site một CSDL PostgreSQL |
 
 Luật cấp hệ nằm ở canon của open-hub.

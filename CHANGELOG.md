@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (BRAND — repo đổi tên open-core → open-silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo open-core → open-silk; giữ mã định danh app "open-core" và tên gói @bizcity/* -->
+  - Repo GitHub đổi tên `hoanganh8389/open-core` → **`hoanganh8389/open-silk`** (chủ duyệt). Tên cũ GitHub tự chuyển hướng: trang repo, `git clone`, và link tải bản phát hành (`…/open-core/releases/download/v0.7.0/…` ⇒ 301 tới tên mới, đã kiểm).
+  - Sửa theo tên mới: link cài trong README, `repository.url` của sáu gói, `REPO` trong `tools/dong-goi.mjs` và `tools/doi-nguon/ketoan-0.7.mjs` (+ test), `repo` trong `bizcity.app.json`, tiêu đề bản phát hành trong `release.yml`, tài liệu cửa trước, BRAND §1.
+  - **Giữ nguyên:** mã định danh app `"id": "open-core"`, khoá `open-core` trong bảng điểm, `requires: { "open-core": … }`, tên gói `@bizcity/*`; link lịch sử trong LANES / CLAIMS / CHANGELOG cũ (đã tự chuyển hướng).
+  - **App đang cài lõi** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy nhờ chuyển hướng; đổi sang tên mới khi nâng bản lõi kế tiếp.
+
 ### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).
