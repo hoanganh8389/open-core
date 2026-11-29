@@ -62,7 +62,7 @@ export const LEDGER = definePort<{ query(q: LedgerQuery): Promise<LedgerQueryRow
 - App khác (POS, cake) muốn ghi sổ: **không** gọi cổng trực tiếp xuyên tiến trình — gửi chứng từ qua cửa nạp của kế toán (`bizcity_ledger_intake@1`, W5). Cổng chỉ dùng trong cùng tiến trình với Accounting Kernel.
 - Chuyển tiếp: `ctx.ledger` giữ ở 0.7 dưới dạng bí danh của `ctx.port(LEDGER)` (deprecated, **không đụng 25 tệp**); codemod `ctx.ledger.` → `ctx.port(LEDGER).` (49 chỗ); xoá bí danh ở 0.8. Kiểu `LedgerQuery` / `IngestResult` xuất lại từ `@bizcity/ledger-port` trước, dời hẳn ở bước cuối W2.
 
-## 3b. S004-W2-8 — tách `@bizcity/accounting-contracts`: thiết kế (chờ chốt Q-P4-7, Q-P4-8)
+## 3b. S004-W2-8 — tách `@bizcity/accounting-contracts`: thiết kế (chốt 2026-11-29: Q-P4-7 ở open-core → open-ketoan ở 0.8; Q-P4-8 tự đăng ký khi nạp)
 
 <!-- [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — đo trước khi làm (chủ: "làm cẩn thận") -->
 
