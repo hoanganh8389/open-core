@@ -8,6 +8,7 @@
   - **Module con `organization`** (`catalog.org-unit`, bảng `cc_org_units`): pháp nhân là gốc; chi nhánh, phòng ban cần cha không "nhỏ" hơn mình; cây không vòng; không lưu trữ khi còn đơn vị con hoặc kho đang dùng.
   - **Module con `warehouse`** (`cc_warehouses`), cần `organization`: kho thuộc một chi nhánh có thật (MD-4); kho con một tầng, cùng chi nhánh với kho cha; tối đa một kho mặc định mỗi chi nhánh.
   - **Module con `partner`** (`cc_partners`): khách / nhà cung cấp / cả hai; mã duy nhất; mã số thuế trùng được phép, `catalog.partner.same-tax` chỉ báo — không tự gộp (ADR-P2 §8).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã giữ nguyên chữ (spine `partner_code`); chi nhánh và kho theo `branch_code` (chữ HOA, ≤ 20); lịch sử mã theo ngày; `uid` ULID ký tự đầu 0–7, chỉ nội bộ; mã chỉ khác hoa / thường thì báo `case_twins`; `<key>.resolve({code, as_of})` cho đơn vị, kho, đối tác trả đúng một bản ghi (kể cả mã đã đổi) + `ref: {code, as_of}` không mang `uid` + chủ dữ liệu (D5).
   - Test `don-vi-kho-doi-tac.test.mjs` 5 ca chạy thật.
 
 ### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)

@@ -40,6 +40,8 @@ test('cây đơn vị: pháp nhân là gốc, thứ bậc, không vòng, mã có
   const pn = await data(C.createOrgUnit, { kind: 'legal_entity', code: 'cty-a', name: 'Công ty A' });
   assert.match(pn.id, /^[0-9A-HJKMNP-TV-Z]{26}$/, 'khoá là uid, không phải số tự tăng');
   assert.equal(await ma(goi(C.createOrgUnit, { kind: 'legal_entity', code: 'CTY-B', name: 'B', parent_id: pn.id }, chu())), 'VALIDATION_ERROR', 'pháp nhân không có cha');
+  assert.equal(await ma(goi(C.createOrgUnit, { kind: 'branch', code: 'cn-hn', name: 'x', parent_id: pn.id }, chu())), 'VALIDATION_ERROR', 'mã chi nhánh theo branch_code (chữ HOA)');
+  assert.equal(pn.code, 'cty-a', 'pháp nhân giữ nguyên chữ');
   const cn = await data(C.createOrgUnit, { kind: 'branch', code: 'CN-HN', name: 'Chi nhánh Hà Nội', parent_id: pn.id });
   const pb = await data(C.createOrgUnit, { kind: 'department', code: 'PB-KD', name: 'Phòng kinh doanh', parent_id: cn.id });
   const pb2 = await data(C.createOrgUnit, { kind: 'department', code: 'PB-KD-1', name: 'Nhóm 1', parent_id: pb.id });
@@ -61,6 +63,8 @@ test('kho: thuộc chi nhánh có thật (MD-4), kho con một tầng cùng chi 
   const cn = await data(C.createOrgUnit, { kind: 'branch', code: 'CN-K1', name: 'Chi nhánh K1', parent_id: pn.id });
   const cn2 = await data(C.createOrgUnit, { kind: 'branch', code: 'CN-K2', name: 'Chi nhánh K2', parent_id: pn.id });
   assert.equal(await ma(goi(C.createWarehouse, { code: 'K-X', name: 'x', org_unit_id: pn.id }, chu())), 'VALIDATION_ERROR', 'kho không thuộc pháp nhân');
+  assert.equal(await ma(goi(C.createWarehouse, { code: 'kho-thuong', name: 'x', org_unit_id: cn.id }, chu())), 'ZOD', 'mã kho theo branch_code');
+  assert.equal((await data(C.resolveWarehouse, { code: 'KHO-KHONG-CO' }, xem())).status, 'not_found');
   const k1 = await data(C.createWarehouse, { code: 'KHO-1', name: 'Kho chính', org_unit_id: cn.id, is_default: true });
   const k1a = await data(C.createWarehouse, { code: 'KHO-1A', name: 'Kho lạnh', org_unit_id: cn.id, parent_id: k1.id });
   assert.equal(await ma(goi(C.createWarehouse, { code: 'KHO-1AA', name: 'x', org_unit_id: cn.id, parent_id: k1a.id }, chu())), 'VALIDATION_ERROR', 'kho con một tầng');
@@ -80,8 +84,10 @@ test('kho: thuộc chi nhánh có thật (MD-4), kho con một tầng cùng chi 
 
 test('đối tác: mã duy nhất + có phiên bản, mã số thuế trùng được (chỉ báo, không gộp — ADR-P2 §8)', { skip }, async () => {
   const a = await data(C.createPartner, { code: 'kh-001', name: 'Cửa hàng Hoa Mai', kind: 'customer', tax_code: '0101234567' });
-  assert.equal(a.code, 'KH-001');
-  assert.equal(await ma(goi(C.createPartner, { code: 'KH-001', name: 'Trùng mã', kind: 'customer' }, chu())), 'CONFLICT');
+  assert.equal(a.code, 'kh-001', 'giữ nguyên chữ (ADR-0008 Q-ID-1)');
+  assert.equal(await ma(goi(C.createPartner, { code: 'kh-001', name: 'Trùng mã', kind: 'customer' }, chu())), 'CONFLICT');
+  const tw = await data(C.createPartner, { code: 'KH-001', name: 'Khác chữ hoa', kind: 'customer' });
+  assert.deepEqual(tw.case_twins, ['kh-001'], 'khác hoa thường ⇒ báo, không chặn');
   const b = await data(C.createPartner, { code: 'NCC-001', name: 'Công ty Hoa Mai', kind: 'supplier', tax_code: '0101234567' });
   assert.notEqual(a.id, b.id, 'không gộp theo mã số thuế');
   assert.deepEqual((await data(C.sameTaxPartners, { tax_code: '0101234567', except: a.id }, xem())).partners.map((p) => p.code), ['NCC-001']);
@@ -89,7 +95,16 @@ test('đối tác: mã duy nhất + có phiên bản, mã số thuế trùng đ�
   const u = await data(C.updatePartner, { id: a.id, kind: 'both', phone: '0901234567' });
   assert.equal(u.version, 2);
   await goi(C.recodePartner, { id: a.id, code: 'KH-HOAMAI' }, chu());
-  assert.equal((await loi(goi(C.createPartner, { code: 'KH-001', name: 'Lấy lại mã cũ', kind: 'customer' }, chu())))?.details?.reason, 'CODE_TAKEN');
+  assert.equal((await loi(goi(C.createPartner, { code: 'kh-001', name: 'Lấy lại mã cũ', kind: 'customer' }, chu())))?.details?.reason, 'CODE_TAKEN');
+  // [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 D5 — tra theo {code, as_of}: mã cũ vẫn ra đúng đối tác; ref không mang uid
+  const old = (await data(C.resolvePartner, { code: 'kh-001' }, xem()));
+  assert.equal(old.status, 'superseded'); assert.equal(old.record.id, a.id);
+  assert.deepEqual(Object.keys(old.ref).sort(), ['as_of', 'code'], 'ref chỉ {code, as_of} — không uid (D2/D3)');
+  assert.equal(old.ref.code, 'KH-HOAMAI');
+  assert.equal(old.owner.instance, 'hrm-thu');
+  assert.equal((await data(C.resolvePartner, { code: 'KH-HOAMAI' }, xem())).status, 'current');
+  assert.equal((await data(C.resolvePartner, { code: 'kh-hoamai' }, xem())).status, 'not_found', 'khớp chính xác');
+  assert.match((await data(C.partnerCodes, { id: a.id }, xem())).codes[0].validFrom, /^\d{4}-\d{2}-\d{2}$/, 'hiệu lực theo ngày');
   const acts = (await data(C.Partner.actions.activities, { id: a.id }, xem())).activities.map((x) => x.kind);
   assert.deepEqual(acts, ['create', 'update', 'update']);
 });

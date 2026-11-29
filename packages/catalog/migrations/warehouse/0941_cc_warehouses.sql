@@ -1,10 +1,11 @@
 -- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — Common Catalog, module con catalog-warehouse (MD-4): kho thuộc MỘT chi nhánh có thật; phân kho = kho con
+-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — khuôn mã theo spine 1.2 (giữ nguyên chữ; chi nhánh / kho branch_code ≤ 20), uid ULID ký tự đầu 0–7, hiệu lực mã theo ngày (S005-ID-2).
 -- (ADR-P2 §5), một tầng, cùng chi nhánh với kho cha. Nguồn `catalog-warehouse` (dải 0940–0949), cần catalog-organization. Khoá = uid, mã có phiên bản.
 -- Khuôn gần warehouses của kế toán (code, branch, name, address, is_active, is_default). Không có tài khoản kho / tồn (trung lập ngành).
 CREATE TABLE IF NOT EXISTS cc_warehouses (
-  id          text PRIMARY KEY CHECK (id ~ '^[0-9A-HJKMNP-TV-Z]{26}$'),
+  id          text PRIMARY KEY CHECK (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
   tenant_id   bigint NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-  code        text NOT NULL CHECK (code ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$'),
+  code        text NOT NULL CHECK (code ~ '^[A-Z0-9_.-]{1,20}$'), -- ADR-0008: khuôn branch_code của spine 1.2
   name        text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 200),
   org_unit_id text NOT NULL,
   parent_id   text,

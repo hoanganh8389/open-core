@@ -1,11 +1,12 @@
 -- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — Common Catalog, module con catalog-partner (PHASE-005 · 35 §4): đối tác (khách / nhà cung cấp) theo
+-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — khuôn mã theo spine 1.2 (giữ nguyên chữ; chi nhánh / kho branch_code ≤ 20), uid ULID ký tự đầu 0–7, hiệu lực mã theo ngày (S005-ID-2).
 -- `code` + uid (ADR-P2 §1). Nguồn `catalog-partner` (dải 0950–0959). Không tự gộp theo tên / mã số thuế (ADR-P2 §8): mã số thuế trùng được phép, chỉ mã là duy nhất.
 -- Khuôn gần partners của kế toán (code, name, kind, tax_code, address, email, phone, is_active). Không có hạn mức nợ / điều khoản thanh toán (của kế toán).
 -- Khách đa kênh vẫn là contact của open-cake, không phải ở đây.
 CREATE TABLE IF NOT EXISTS cc_partners (
-  id          text PRIMARY KEY CHECK (id ~ '^[0-9A-HJKMNP-TV-Z]{26}$'),
+  id          text PRIMARY KEY CHECK (id ~ '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'),
   tenant_id   bigint NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-  code        text NOT NULL CHECK (code ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$'),
+  code        text NOT NULL CHECK (code ~ '^[A-Za-z0-9_.-]{1,40}$'), -- ADR-0008: giữ nguyên chữ (spine partner_code)
   name        text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 300),
   kind        text NOT NULL CHECK (kind IN ('customer', 'supplier', 'both')),
   tax_code    text NOT NULL DEFAULT '' CHECK (tax_code ~ '^([0-9]{10}(-[0-9]{3})?)?$'),

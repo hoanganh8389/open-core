@@ -10,7 +10,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
 import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart } from './khung.js';
-import { assertCodeFree, codeHistoryAction, codeInput, moveCode, newUid, openCode, uidInput } from './ma.js';
+import { assertCodeFree, caseTwins, codeHistoryAction, codeInput, codeResolveAction, moveCode, newUid, openCode, uidInput } from './ma.js';
 
 const PART = 'partner';
 const AXIS = 'partner';
@@ -23,7 +23,7 @@ const TAX_RE = /^([0-9]{10}(-[0-9]{3})?)?$/;
 export const Partner = defineEntity({
   key: KEY, label: 'Đối tác', class: 'master', storage: { table: TABLE }, lifecycle: 'archive', permissions: { read: CATALOG_READ }, path: PATH,
   fields: {
-    code: field.code('Mã', { upper: true, max: 40 }),
+    code: field.code('Mã', { max: 40 }),
     name: field.text('Tên', { max: 300, search: true }),
     kind: field.enum('Loại', [...PARTNER_KINDS]),
     tax_code: field.text('Mã số thuế', { max: 14, default: '', search: true }),
@@ -37,7 +37,7 @@ export const Partner = defineEntity({
 const any = (tx: unknown) => tx as Kysely<any>;
 const COLS = ['id', 'code', 'name', 'kind', 'tax_code', 'phone', 'email', 'address', 'version', 'archived_at'] as const;
 type Row = Record<(typeof COLS)[number], unknown>;
-const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), kind: z.string(), tax_code: z.string(), phone: z.string(), email: z.string(), address: z.string(), version: z.number(), archived: z.boolean() });
+const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), kind: z.string(), tax_code: z.string(), phone: z.string(), email: z.string(), address: z.string(), version: z.number(), archived: z.boolean(), case_twins: z.array(z.string()).optional() });
 const toOut = (r: Row) => ({ id: String(r.id), code: String(r.code), name: String(r.name), kind: String(r.kind), tax_code: String(r.tax_code), phone: String(r.phone), email: String(r.email), address: String(r.address), version: Number(r.version), archived: r.archived_at != null });
 const fields = {
   name: z.string().trim().min(1).max(300), kind: z.enum(PARTNER_KINDS), tax_code: z.string().trim().regex(TAX_RE, 'Mã số thuế 10 số, hoặc 10 số - 3 số'),
@@ -72,7 +72,8 @@ export const createPartner = defineAction({
     const r = await any(ctx.data.tx).insertInto(TABLE).values({ id, tenant_id: ctx.tenant.id, ...v, created_by: ctx.actor.id }).returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await openCode(ctx.data.tx, ctx.tenant.id, AXIS, id, v.code, ctx.actor.id);
     await after(ctx, id, 'create', 1, 'create');
-    return toOut(r);
+    const twins = await caseTwins(ctx.data.tx, ctx.tenant.id, AXIS, v.code, id);
+    return { ...toOut(r), ...(twins.length ? { case_twins: twins } : {}) };
   },
 });
 
@@ -138,6 +139,8 @@ export const sameTaxPartners = defineAction({
 });
 
 export const partnerCodes = codeHistoryAction(KEY, 'đối tác', PART, AXIS, TABLE, PATH);
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 D5 — tra đối tác theo {code, as_of} (PartnerRef)
+export const resolvePartner = codeResolveAction(KEY, 'đối tác', PART, AXIS, TABLE, PATH);
 
 export const PartnerScreen = defineScreen({
   entity: KEY, views: ['list', 'form', 'detail'], searchable: ['name', 'tax_code'], filters: ['kind'], columns: ['code', 'name', 'kind', 'tax_code'],
@@ -146,5 +149,5 @@ export const PartnerScreen = defineScreen({
 
 export const partnerPart: CatalogPart = {
   part: PART, axis: AXIS, migrations: partMigrations('partner'), entities: [Partner], screens: [PartnerScreen],
-  actions: [createPartner, updatePartner, recodePartner, archivePartner, sameTaxPartners, partnerCodes, ...Object.values(Partner.actions)],
+  actions: [createPartner, updatePartner, recodePartner, archivePartner, sameTaxPartners, partnerCodes, resolvePartner, ...Object.values(Partner.actions)],
 };

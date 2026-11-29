@@ -10,7 +10,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
 import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart } from './khung.js';
-import { assertCodeFree, codeHistoryAction, codeInput, moveCode, newUid, openCode, uidInput } from './ma.js';
+import { assertCodeFree, caseTwins, codeHistoryAction, codeInput, codeResolveAction, moveCode, newUid, openCode, uidInput, BRANCH_CODE_RE } from './ma.js';
 
 const PART = 'organization';
 const AXIS = 'org_unit';
@@ -26,7 +26,7 @@ export const OrgUnit = defineEntity({
   key: KEY, label: 'Đơn vị', class: 'master', storage: { table: TABLE }, lifecycle: 'archive', permissions: { read: CATALOG_READ }, path: PATH,
   fields: {
     kind: field.enum('Loại', [...ORG_KINDS]),
-    code: field.code('Mã', { upper: true, max: 40 }),
+    code: field.code('Mã', { max: 40 }),
     name: field.text('Tên', { max: 200, search: true }),
     parent_id: field.text('Thuộc', { optional: true, list: false }),
     version: field.number('Phiên bản', { optional: true, list: false }),
@@ -36,7 +36,7 @@ export const OrgUnit = defineEntity({
 const any = (tx: unknown) => tx as Kysely<any>;
 const COLS = ['id', 'kind', 'code', 'name', 'parent_id', 'version', 'archived_at'] as const;
 type Row = Record<(typeof COLS)[number], unknown>;
-const Out = z.object({ id: z.string(), kind: z.string(), code: z.string(), name: z.string(), parent_id: z.string().nullable(), version: z.number(), archived: z.boolean() });
+const Out = z.object({ id: z.string(), kind: z.string(), code: z.string(), name: z.string(), parent_id: z.string().nullable(), version: z.number(), archived: z.boolean(), case_twins: z.array(z.string()).optional() });
 const toOut = (r: Row) => ({ id: String(r.id), kind: String(r.kind), code: String(r.code), name: String(r.name), parent_id: r.parent_id == null ? null : String(r.parent_id), version: Number(r.version), archived: r.archived_at != null });
 
 export async function loadOrgUnit(tx: unknown, tenantId: string, id: string, lock = false): Promise<Row> {
@@ -62,6 +62,10 @@ async function assertParent(tx: unknown, tenantId: string, kind: string, parentI
   }
   if (cur) throw Errors.validation(`Cây đơn vị sâu quá ${MAX_DEPTH} tầng`, { field: 'parent_id' });
 }
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — mã chi nhánh theo spine branch_code
+function assertBranchCode(kind: string, code: string) {
+  if (kind === 'branch' && !BRANCH_CODE_RE.test(code)) throw Errors.validation('Mã chi nhánh 1–20 ký tự: chữ HOA, số, . _ - (spine branch_code)', { field: 'code' });
+}
 type Ctx = { events: { emit: (t: string, d: Record<string, unknown>, o: { subject: string }) => Promise<unknown> }; data: { tx: unknown }; tenant: { id: string }; actor: { id: string } };
 async function after(ctx: Ctx, id: string, op: string, version: number, kind: 'create' | 'update' | 'archive' | 'restore', data?: Record<string, unknown>) {
   await ctx.events.emit(`${KEY}.changed`, { id, op, version }, { subject: `${KEY}:${id}` });
@@ -77,6 +81,8 @@ export const createOrgUnit = defineAction({
   async handler(ctx, v) {
     await gate(ctx);
     await assertCodeFree(ctx.data.tx, ctx.tenant.id, AXIS, v.code);
+    // [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chi nhánh lên dây bằng branch_code của spine (chữ HOA, ≤ 20)
+    assertBranchCode(v.kind, v.code);
     await assertParent(ctx.data.tx, ctx.tenant.id, v.kind, v.parent_id);
     await runValidators(KEY, 'catalog', v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
     const id = newUid();
@@ -84,7 +90,8 @@ export const createOrgUnit = defineAction({
       .returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await openCode(ctx.data.tx, ctx.tenant.id, AXIS, id, v.code, ctx.actor.id);
     await after(ctx, id, 'create', 1, 'create');
-    return toOut(r);
+    const twins = await caseTwins(ctx.data.tx, ctx.tenant.id, AXIS, v.code, id);
+    return { ...toOut(r), ...(twins.length ? { case_twins: twins } : {}) };
   },
 });
 
@@ -115,6 +122,7 @@ export const recodeOrgUnit = defineAction({
     await gate(ctx);
     const cur = await loadOrgUnit(ctx.data.tx, ctx.tenant.id, id, true);
     if (code === cur.code) return toOut(cur);
+    assertBranchCode(String(cur.kind), code);
     await moveCode(ctx.data.tx, ctx.tenant.id, AXIS, id, code, ctx.actor.id);
     const r = await any(ctx.data.tx).updateTable(TABLE).set({ code, ...bump }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await after(ctx, id, 'recode', Number(r.version), 'update', { changed: { code: [String(cur.code), code] } });
@@ -142,6 +150,8 @@ export const archiveOrgUnit = defineAction({
 });
 
 export const orgUnitCodes = codeHistoryAction(KEY, 'đơn vị', PART, AXIS, TABLE, PATH);
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 D5 — tra đơn vị theo {code, as_of}
+export const resolveOrgUnit = codeResolveAction(KEY, 'đơn vị', PART, AXIS, TABLE, PATH);
 
 export const OrgUnitScreen = defineScreen({
   entity: KEY, views: ['list', 'form', 'detail'], searchable: ['name'], filters: ['kind'], columns: ['kind', 'code', 'name'],
@@ -150,5 +160,5 @@ export const OrgUnitScreen = defineScreen({
 
 export const organizationPart: CatalogPart = {
   part: PART, axis: AXIS, migrations: partMigrations('organization'), entities: [OrgUnit], screens: [OrgUnitScreen],
-  actions: [createOrgUnit, updateOrgUnit, recodeOrgUnit, archiveOrgUnit, orgUnitCodes, ...Object.values(OrgUnit.actions)],
+  actions: [createOrgUnit, updateOrgUnit, recodeOrgUnit, archiveOrgUnit, orgUnitCodes, resolveOrgUnit, ...Object.values(OrgUnit.actions)],
 };

@@ -10,7 +10,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
 import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart } from './khung.js';
-import { assertCodeFree, codeHistoryAction, codeInput, moveCode, newUid, openCode, uidInput } from './ma.js';
+import { assertCodeFree, caseTwins, codeHistoryAction, codeInput, codeResolveAction, moveCode, newUid, openCode, uidInput, branchCodeInput } from './ma.js';
 
 const PART = 'warehouse';
 const AXIS = 'warehouse';
@@ -21,7 +21,7 @@ const PATH = '/api/v1/catalog/warehouse';
 export const Warehouse = defineEntity({
   key: KEY, label: 'Kho', class: 'master', storage: { table: TABLE }, lifecycle: 'archive', permissions: { read: CATALOG_READ }, path: PATH,
   fields: {
-    code: field.code('Mã', { upper: true, max: 40 }),
+    code: field.code('Mã', { max: 20 }),
     name: field.text('Tên', { max: 200, search: true }),
     org_unit_id: field.text('Chi nhánh'),
     parent_id: field.text('Kho cha', { optional: true, list: false }),
@@ -34,7 +34,7 @@ export const Warehouse = defineEntity({
 const any = (tx: unknown) => tx as Kysely<any>;
 const COLS = ['id', 'code', 'name', 'org_unit_id', 'parent_id', 'address', 'is_default', 'version', 'archived_at'] as const;
 type Row = Record<(typeof COLS)[number], unknown>;
-const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), org_unit_id: z.string(), parent_id: z.string().nullable(), address: z.string(), is_default: z.boolean(), version: z.number(), archived: z.boolean() });
+const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), org_unit_id: z.string(), parent_id: z.string().nullable(), address: z.string(), is_default: z.boolean(), version: z.number(), archived: z.boolean(), case_twins: z.array(z.string()).optional() });
 const toOut = (r: Row) => ({ id: String(r.id), code: String(r.code), name: String(r.name), org_unit_id: String(r.org_unit_id), parent_id: r.parent_id == null ? null : String(r.parent_id), address: String(r.address), is_default: !!r.is_default, version: Number(r.version), archived: r.archived_at != null });
 
 async function load(tx: unknown, tenantId: string, id: string, lock = false): Promise<Row> {
@@ -72,7 +72,7 @@ const bump = { version: sql`version + 1`, updated_at: sql`now()` };
 
 export const createWarehouse = defineAction({
   id: `${KEY}.create`, title: 'Thêm kho', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ code: codeInput, name: z.string().trim().min(1).max(200), org_unit_id: uidInput, parent_id: uidInput.optional(), address: z.string().trim().max(500).default(''), is_default: z.boolean().default(false) }),
+  input: z.object({ code: branchCodeInput, name: z.string().trim().min(1).max(200), org_unit_id: uidInput, parent_id: uidInput.optional(), address: z.string().trim().max(500).default(''), is_default: z.boolean().default(false) }),
   output: Out, expose: { http: { method: 'POST', path: PATH }, mcp: true },
   async handler(ctx, v) {
     await gate(ctx);
@@ -87,7 +87,8 @@ export const createWarehouse = defineAction({
     }).returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await openCode(ctx.data.tx, ctx.tenant.id, AXIS, id, v.code, ctx.actor.id);
     await after(ctx, id, 'create', 1, 'create');
-    return toOut(r);
+    const twins = await caseTwins(ctx.data.tx, ctx.tenant.id, AXIS, v.code, id);
+    return { ...toOut(r), ...(twins.length ? { case_twins: twins } : {}) };
   },
 });
 
@@ -124,7 +125,7 @@ export const updateWarehouse = defineAction({
 
 export const recodeWarehouse = defineAction({
   id: `${KEY}.recode`, title: 'Đổi mã kho', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ id: uidInput, code: codeInput }), output: Out, expose: { http: { method: 'POST', path: `${PATH}/:id/recode` }, mcp: true },
+  input: z.object({ id: uidInput, code: branchCodeInput }), output: Out, expose: { http: { method: 'POST', path: `${PATH}/:id/recode` }, mcp: true },
   async handler(ctx, { id, code }) {
     await gate(ctx);
     const cur = await load(ctx.data.tx, ctx.tenant.id, id, true);
@@ -158,6 +159,8 @@ export const archiveWarehouse = defineAction({
 });
 
 export const warehouseCodes = codeHistoryAction(KEY, 'kho', PART, AXIS, TABLE, PATH);
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 D5 — tra kho theo {code, as_of}
+export const resolveWarehouse = codeResolveAction(KEY, 'kho', PART, AXIS, TABLE, PATH);
 
 // MD-5: chi nhánh đang có kho (chưa lưu trữ) thì không lưu trữ
 registerCatalogReference('org_unit', PART, async (tx, tenantId, id) => {
@@ -172,5 +175,5 @@ export const WarehouseScreen = defineScreen({
 
 export const warehousePart: CatalogPart = {
   part: PART, axis: AXIS, migrations: partMigrations('warehouse'), entities: [Warehouse], screens: [WarehouseScreen],
-  actions: [createWarehouse, updateWarehouse, recodeWarehouse, archiveWarehouse, warehouseCodes, ...Object.values(Warehouse.actions)],
+  actions: [createWarehouse, updateWarehouse, recodeWarehouse, archiveWarehouse, warehouseCodes, resolveWarehouse, ...Object.values(Warehouse.actions)],
 };
