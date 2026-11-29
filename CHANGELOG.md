@@ -12,21 +12,7 @@
     - MD-3: ĐVT gốc tỷ lệ 1 ở mặt hàng; ĐVT quy đổi tỷ lệ > 0 và ≠ 1, khác tên ĐVT gốc; đổi tỷ lệ = phiên bản mới + sự kiện; tối đa một mặc định; ngừng không xoá; không đổi ĐVT gốc khi đã có quy đổi;
     - `catalog.uom.of` trả dòng gốc tỷ lệ 1 trước rồi ĐVT quy đổi — cùng khuôn feed kế toán.
   - **MD-5 trong gói:** `registerCatalogReference` — phân loại đang được mặt hàng (chưa ngừng) dùng thì không lưu trữ.
-  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã mặt hàng giữ nguyên chữ, khuôn spine `^[A-Za-z0-9_./-]{1,64}# Changelog
-
-## [Chưa phát hành]
-
-### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)
-- 2026-11-29 — <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->
-  - **Module con `item`** (`cc_items`, `cc_item_codes` lịch sử mã), bảy trường lõi `item_id · code · name · category · uom · brand · status`:
-    - MD-1: `item_id` = `newId('item')` (ULID), không xoá; `draft → active → retired`, ngừng là cuối; biến thể là `item_id` riêng, một tầng; không ngừng mặt hàng gốc khi còn biến thể đang dùng;
-    - MD-2: `catalog.item.recode` đóng khoảng hiệu lực mã cũ, mở mã mới; mã từng thuộc mặt hàng khác không cấp lại; `catalog.item.codes` xem lịch sử;
-    - phân loại / thương hiệu đúng loại (thương hiệu = phân loại `brand`).
-  - **Module con `uom`** (`cc_item_units`, khuôn `product_units` của kế toán), cần `item`:
-    - MD-3: ĐVT gốc tỷ lệ 1 ở mặt hàng; ĐVT quy đổi tỷ lệ > 0 và ≠ 1, khác tên ĐVT gốc; đổi tỷ lệ = phiên bản mới + sự kiện; tối đa một mặc định; ngừng không xoá; không đổi ĐVT gốc khi đã có quy đổi;
-    - `catalog.uom.of` trả dòng gốc tỷ lệ 1 trước rồi ĐVT quy đổi — cùng khuôn feed kế toán.
-  - **MD-5 trong gói:** `registerCatalogReference` — phân loại đang được mặt hàng (chưa ngừng) dùng thì không lưu trữ.
-; lịch sử mã có `kind` (sku · barcode · alias · external:*) và hiệu lực theo ngày như `item_codes` của kế toán; `catalog.item.code-add` / `code-close` cho mã phụ; (kind, mã) không cấp lại cho mặt hàng khác kể cả khi đã thôi dùng (D4); `catalog.item.resolve` tra (kind, mã, ngày) ra đúng một mặt hàng, trạng thái `current · superseded · not_yet · not_found`, `ref` dạng ItemRef và chủ dữ liệu (D5); ĐVT theo spine (không khoảng trắng, ≤ 20); ULID ký tự đầu 0–7.
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> **Theo ADR-0008:** mã mặt hàng giữ nguyên chữ, khuôn spine `^[A-Za-z0-9_./-]{1,64}$`; lịch sử mã có `kind` (sku · barcode · alias · external:*) và hiệu lực theo ngày như `item_codes` của kế toán; `catalog.item.code-add` / `code-close` cho mã phụ; (kind, mã) không cấp lại cho mặt hàng khác kể cả khi đã thôi dùng (D4); `catalog.item.resolve` tra (kind, mã, ngày) ra đúng một mặt hàng, trạng thái `current · superseded · not_yet · not_found`, `ref` dạng ItemRef và chủ dữ liệu (D5); ĐVT theo spine (không khoảng trắng, ≤ 20); ULID ký tự đầu 0–7.
   - Test `item-uom.test.mjs` 6 ca chạy thật.
 
 ### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
