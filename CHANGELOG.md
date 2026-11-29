@@ -7,7 +7,8 @@
   - **Tên sản phẩm:** Open Silk — sợi chỉ đỏ của dữ liệu doanh nghiệp, by BizCity. Chuẩn tên gọi và câu chuyện ở [docs/BRAND.md](docs/BRAND.md).
   - **Đổi:** README (tiêu đề, mục "Vì sao tên là Open Silk"), AGENTS, ARCHITECTURE, ECOSYSTEM, FOUNDATION, KERNEL, PROGRESS, ROADMAP, mục lục phase; mô tả `package.json` của các gói; `name` hiển thị trong `bizcity.app.json`.
   - **Giữ, có chủ ý:** tên repo `open-core`, tên gói `@bizcity/*`, khoá `open-core` trong bảng điểm và công cụ, `id` trong `bizcity.app.json`, dấu thời gian trong chú thích, nhật ký và tài liệu phase đã ghi. BizCity là tên công ty.
-  - **Chưa làm (chủ quyết):** nhãn hiệu Open Silk trong `TRADEMARK.md`, logo / màu, đổi tên repo / gói, mockup + ảnh chụp.
+  - **Logo** <!-- [2026-11-29 08:27 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt logo opensilk (chữ đen, chấm đỏ trên chữ i, sợi chỉ đỏ đi qua chữ o); màu đo từ ảnh gốc -->: `docs/brand/opensilk-logo.png` (chủ duyệt), hiện ở đầu README. Màu đo từ ảnh: đỏ sợi chỉ `#E6040E`, mực `#13171A`, nền trắng; luật dùng ở BRAND §2.
+  - **Chưa làm (chủ quyết):** nhãn hiệu Open Silk trong `TRADEMARK.md`, logo SVG + nền tối, màu vào token `bizcity_ux@1`, đổi tên repo / gói, mockup + ảnh chụp.
 
 ### Thêm (S005-F4-1 — che trường nhạy cảm; lane T)
 - 2026-11-29 — <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
