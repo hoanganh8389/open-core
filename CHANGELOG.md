@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S004-W2-8 phần 2a — vai kế toán rời @bizcity/contracts)
+- 2026-11-29 — <!-- [2026-11-29 10:44 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a --> **Phá vỡ với app import `ROLES` / `Role` / `ROLE_LABELS` từ `@bizcity/contracts`:** danh sách vai tĩnh (`chief_accountant`, `accountant`…) là của open-ketoan ⇒ nay ở **`@bizcity/accounting-contracts`** (nội dung giữ nguyên). open-ketoan import từ `@ketoan/contracts` (= gói kế toán) — **không đổi dòng nào**; open-cake không dùng. Lõi dùng vai theo sổ đăng ký (`core/roles.ts`). Ranh giới **78 → 75**.
+
 ### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
   - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
