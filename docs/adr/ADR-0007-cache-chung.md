@@ -4,6 +4,7 @@
 
 **Trạng thái:** Đề xuất — chờ chủ chốt Q-C-1…4 ([PHASE-006 · 20 §6](../phases/PHASE-006-BAN-SOI/20-CACHE-CHUNG.md)).
 **Chuẩn phải khớp:** [`bizcity_cache@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CACHE-v1.md) — đã duyệt 2026-11-25, **trước** ADR này. <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> ADR này là cách hiện thực R-STD-CACHE-1 ở lõi, không thay chuẩn; chỗ lệch và việc sửa: PHASE-006 · 20 §7.
+**Cập nhật S006-C1-3** <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 -->: đã khớp R-CACHE-3 (trần 5 phút), R-STD-CACHE-1 (tên `get / set / del / wrap`), R-STD-CACHE-4 (`invalidatedBy` bắt buộc), SC-CACHE-P2 (`CACHE=off`). Quyết định 2.3 "độ tươi khai một lần" nay có trần 5 phút; không có mục "không hết hạn".
 **Liên quan:** [FOUNDATION](../FOUNDATION.md) §3 và FND-11 · [ADR-0006](ADR-0006-ban-soi.md) (Bàn soi đọc số đo cache) · PR #59 (lỗi khoá đệm vai trò thiếu site) · R-OBS-4 (nhãn số đo tập nhỏ) · R-PLAT-5 (phụ thuộc mới cần ADR).
 
 ## 1. Bối cảnh

@@ -13,6 +13,7 @@ const { listCaches } = await import('../dist/cache/cache.js');
 
 let t, admin;
 const chay = (q, v) => admin.query(q, v);
+const DEM = process.env.CACHE !== 'off';
 const trong = (fn) => withRequestContext({ requestId: 'r-sess-00001', correlationId: 'c-sess-00001', tenantId: t }, fn);
 before(async () => {
   if (!url) return;
@@ -26,13 +27,14 @@ after(async () => { await admin?.end(); await db.destroy(); });
 test('đệm 15 s: đổi session_version ở CSDL chưa thấy ngay; forgetSession thì đọc lại', { skip }, async () => {
   assert.equal(await trong(() => sessionStillValid('1', 0)), true);
   await chay('UPDATE users SET session_version = 1 WHERE id = 1');
-  assert.equal(await trong(() => sessionStillValid('1', 0)), true, 'trong hạn: dùng đệm như cũ');
+  // [2026-11-29 04:57 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — SC-CACHE-P2 (bizcity_cache@1): bộ test phải xanh khi CACHE=off: bật ⇒ dùng đệm (vé cũ còn hợp lệ trong hạn); tắt ⇒ đọc thẳng CSDL (vé cũ hết hợp lệ ngay)
+  assert.equal(await trong(() => sessionStillValid('1', 0)), DEM, DEM ? 'trong hạn: dùng đệm như cũ' : 'CACHE=off: đọc thẳng CSDL');
   trong(() => forgetSession('1'));
   assert.equal(await trong(() => sessionStillValid('1', 0)), false);
   assert.equal(await trong(() => sessionStillValid('1', 1)), true);
   const s = listCaches().find((x) => x.name === 'core.auth.session-state');
   assert.equal(s.ttlMs, 15_000);
-  assert.ok(s.hits >= 2);
+  assert.ok(DEM ? s.hits >= 2 : s.bypass >= 2);
 });
 
 test('bumpSession: tăng số, xoá đệm — vé cũ hết hiệu lực ngay trong tiến trình này', { skip }, async () => {

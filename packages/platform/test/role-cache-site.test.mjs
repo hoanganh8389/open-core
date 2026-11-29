@@ -14,6 +14,7 @@ const { db } = await import('../dist/db/client.js');
 const k = url ? new Kysely({ dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString: url }) }) }) : null;
 after(async () => { await k?.destroy(); await db.destroy(); });
 
+const DEM = process.env.CACHE !== 'off';
 const site = (id, t, fn) => withRequestContext({ requestId: `r-${id}-00001`, correlationId: `c-${id}-00001`, siteId: id, tenantId: t }, fn);
 
 test('cùng user_id, cùng authz_version, khác site ⇒ không dùng chung đệm', { skip }, async () => {
@@ -28,7 +29,8 @@ test('cùng user_id, cùng authz_version, khác site ⇒ không dùng chung đ�
   const b = await site('site-b', t, () => extraAuthz('1', k, 0));
   assert.deepEqual(b.roles, [], 'site B nhận vai trò của site A từ đệm');
   // trong cùng site A: hành vi cũ — cùng version thì đệm còn dùng; xoá đệm của người đó thì đọc lại
-  assert.deepEqual((await site('site-a', t, () => extraAuthz('1', k, 0))).roles, ['owner']);
+  // [2026-11-29 04:57 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — SC-CACHE-P2 (bizcity_cache@1): bộ test phải xanh khi CACHE=off: bật ⇒ dùng lại đệm (owner); tắt ⇒ đọc thẳng CSDL (đã thu hồi ⇒ rỗng)
+  assert.deepEqual((await site('site-a', t, () => extraAuthz('1', k, 0))).roles, DEM ? ['owner'] : []);
   await site('site-a', t, () => forgetRoles('1'));
   assert.deepEqual((await site('site-a', t, () => extraAuthz('1', k, 0))).roles, []);
 });
@@ -41,7 +43,7 @@ test('không authz_version: trong hạn dùng lại, khác site không dùng chu
   await sql`INSERT INTO user_role_assignments (id, tenant_id, user_id, role, reason, granted_by) VALUES (2, ${t}, 2, 'owner', 'ca kiem han', 'test')`.execute(k);
   assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, ['owner']);
   await sql`UPDATE user_role_assignments SET revoked_at = now(), revoked_by = 'test', revoke_reason = 'thu hoi trong han' WHERE id = 2`.execute(k);
-  assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, ['owner'], 'trong hạn 15 s: dùng lại như cũ');
+  assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, DEM ? ['owner'] : [], DEM ? 'trong hạn 15 s: dùng lại như cũ' : 'CACHE=off: đọc thẳng CSDL');
   assert.deepEqual((await site('site-b', t, () => extraAuthz('2', k))).roles, [], 'khác site: không dùng chung');
   await site('site-a', t, () => forgetRoles('2'));
   assert.deepEqual((await site('site-a', t, () => extraAuthz('2', k))).roles, []);
