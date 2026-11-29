@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F4-2 — che trường nhạy cảm của phần mở rộng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) -->
+  - Trường mở rộng (`extendEntity` / `registerField`, `storage: 'meta' | 'extension'`) nhận `sensitive` như trường của chủ. `true` ⇒ quyền ghi của phần mở rộng (`permissions.write` truyền cho `extensionActions`); hoặc nêu tên quyền xem. Quyền chưa đăng ký bị chặn lúc nạp.
+  - `<app>.<thực-thể>-ext.get` che giá trị cho người thiếu quyền (giữ `source`); `.set` ghi trường mình không thấy ⇒ `FORBIDDEN`. Metadata phần mở rộng đánh dấu `sensitive`.
+  - **Chứng từ:** đầu phiếu ở lõi chỉ có cột cố định (số, ngày, tiêu đề, mã đối tác, trạng thái, tổng tiền), không có trường tự do ⇒ không có chỗ gắn `sensitive` ở lõi. Trường nhạy cảm của dòng chứng từ nằm ở bảng của app, app che bằng `sensitive` khi khai thực thể của mình.
+  - **Kiểm:** `entity-ext-sensitive.test.mjs` 2 / 2; gỡ che ở `.get` ⇒ test hỏng.
+
 ### Thêm (S005-F4-1 — che trường nhạy cảm; lane T)
 - 2026-11-29 — <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
   - **`field.<kiểu>(…, { sensitive })`:** `true` ⇒ chỉ người có quyền GHI của thực thể thấy nguyên giá trị; hoặc nêu tên quyền xem (vd `'reports:read'`). Khai sai (thực thể chỉ đọc mà `true`, quyền chưa đăng ký) bị chặn lúc nạp.

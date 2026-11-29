@@ -245,6 +245,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 08:01 PM · lane T · S005-F4-2 che trường nhạy cảm của phần mở rộng <!-- [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) -->
+- PR: `feat/s005-f4-2-che-mo-rong` (mở), tạo từ `origin/main` sau #75. Tệp chung: `entity.ts`, CHANGELOG. Không có migration.
+- Lane kia cần biết: trường mở rộng có `sensitive` thì `<app>.<thực-thể>-ext.get` trả giá trị che cho người thiếu quyền; `.set` trường đó ⇒ `FORBIDDEN`.
+- Việc kế tiếp của lane T: CC-4 (cần mẫu feed kế toán từ lane R), F8 / F9.
+
 ### 2026-11-29 06:54 PM · lane T · S005-F4-1 che trường nhạy cảm <!-- [2026-11-29 06:54 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17) -->
 - PR: `feat/s005-f4-che-nhay-cam` (mở), tạo từ `origin/main` sau #74.
 - Tệp chung đã chạm: `entity.ts` (thêm `FieldDef.sensitive`); `docs/scoreboard/dx.json` TP-17 D1 ⇒ D2; CHANGELOG khối riêng. Không có migration.
