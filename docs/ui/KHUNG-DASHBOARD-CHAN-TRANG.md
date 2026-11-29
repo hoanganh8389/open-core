@@ -35,16 +35,22 @@ Khi người dùng gọi hỗ trợ, câu đầu tiên là "bản nào?". Hôm n
 2. **Khung có sẵn:** `<OpenSilkFooter call={call} />` từ `@bizcity/web-shell/footer` (R-UX-1: app không tự vẽ khung) — gắn một dòng ở cuối khung là có chân trang.
 3. **Kiểm:** đề xuất thêm một mục vào `standard-check` của bizcity-platform: app khai `bizcity_ux@1` thì phải gắn `core.meta.about` (đọc từ đăng ký action). Làm sau khi luật vào chuẩn.
 
-## 5. Liên kết ứng dụng (d5, d6) — kế hoạch bốn bước <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — chủ duyệt mockup dashboard 2026-11-29 ("Duyệt mockup dashboard") -->
+## 5. Liên kết ứng dụng (d5, d6) — đọc từ khung đồng bộ của lane T <!-- [2026-11-29 09:21 PM Johnny Chu - Chu Hoàng Anh] R-UX-15 — bỏ ý core.links.* của lane I: trùng core/sync/* lane T đã giữ chỗ (CLAIMS, LANES §9 "lane I chỉ đọc sau khi có, không viết bản tạm") -->
 
-Giao diện d5 không vẽ trước khi có dữ liệu thật (vẽ màn rỗng là nợ). Lõi hôm nay có `app_installations` (app ngoài nối **vào** lõi, ADR-0011), chưa có sổ "app Open Silk khác mà đơn vị này nối **tới**" cùng trạng thái đồng bộ theo trục.
+Giao diện d5 không vẽ trước khi có dữ liệu thật. **Lõi chỉ có một khung đồng bộ**, do lane T dựng (S004-W5-1…4, S004-DB-1…4: `core/sync/*`, `sync_changes`, `sync_cursors`, `event_inbox`, `defineReconciler`), và đang chờ chuẩn `bizcity_sync@1` 0.1. Lane I **không** dựng sổ liên kết riêng (sẽ thành nguồn trạng thái thứ hai).
 
-| Bước | Việc | Chủ |
+Màn d5 cần đọc đúng những trường này — gửi lane T để API đọc của khung đồng bộ có sẵn từ đầu (LANES §9.4):
+
+| Phần màn | Trường cần đọc | Nguồn dự kiến (lane T) |
 |---|---|---|
-| 1 · Hợp đồng | `core.links.list` / `core.links.status`: mỗi liên kết (app, địa chỉ API, phạm vi), mỗi trục (vai: chủ · bản sao · gửi sau; con trỏ changefeed, lần đồng bộ cuối, số chờ gửi sau, kết quả đối chiếu `RC-SPINE-*` mới nhất). Lưu theo R-DATA: cấu hình liên kết = cài đặt; trạng thái = đọc từ outbox + bản ghi đối chiếu sẵn có | I đề xuất, R duyệt (`bizcity_sync@1` ở bizcity-platform) |
-| 2 · Mã | action đọc + một action ghi "Thử kết nối" (gọi `/resolve`, `/digest` của app kia qua khoá app; không lưu khoá thô) | I |
-| 3 · Màn | `LinkedAppsScreen` trong web-shell vẽ từ hai action trên (tệp mới như `dashboard.tsx`) | I |
-| 4 · Ghi | ảnh chụp màn thật so mockup d5 | I |
+| Sợi chỉ (hạt) | mỗi app nối tới: `app` (id), tên hiển thị, `baseUrl` (không khoá), trạng thái nối (`ok` · `lỗi` + mã · `chưa liên kết`), lần liên lạc cuối | cấu hình liên kết + lần kéo changefeed cuối |
+| Ma trận trục × app | mỗi (app, trục): vai `owner` · `replica` · `outbox` · `none`; `lastSyncedAt`; số chờ gửi sau | manifest `bizcity.app.json` (`axes.owns` / `uses`) + `sync_cursors` + `event_outbox` |
+| Cột đối chiếu | mỗi (app, trục): kết quả lần đối chiếu cuối (`match` · số lệch), mã `RC-SPINE-<trục>`, thời điểm | `defineReconciler` |
+| Sheet liên kết | phạm vi đã cấp, sự kiện nhận, bốn mặt kiểm (changefeed · digest · tra mã · `Idempotency-Key`) đạt / không | cấu hình liên kết + "Thử kết nối" |
+| Thử kết nối / Đối chiếu ngay | hai action ghi có quyền riêng, trả lỗi theo R-ERROR-UX | lane T |
+
+Khi lane T có API đọc: lane I dựng `LinkedAppsScreen` (tệp mới trong web-shell, như `dashboard.tsx`) và chụp so mockup d5.
+
 
 d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn soi đã có `core.inspect.links` cho phần trong một app.
 
