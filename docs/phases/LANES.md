@@ -205,6 +205,15 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:43 PM · lane T · S005-F3-3 màn chứng từ
+- PR: `feat/s005-f3-3-man-chung-tu` (mở). #47 (web-shell) đã merge @ `408b5a0`.
+- Tệp chung đã chạm: không. Ba action mới `core.document.detail` / `.transition` / `.note` ở `src/entity/document-screen.ts`. App tự đưa vào `mountActions`; lõi không tự gắn route.
+- **Lane kia cần biết:**
+  - `core.document.transition` chuyển trạng thái **mọi** loại quản lý qua `workflow.plan` (quyền từng bước + tách nhiệm + lý do), không giới hạn theo module như `ctx.documents.transition`.
+  - Quyền vẫn do workflow quyết; RLS giữ đơn vị.
+  - Nếu lane R muốn giới hạn theo module, báo ở §6.
+- Việc kế tiếp của lane T: S005-F7-1 (hoạt động cho mọi thực thể) hoặc S005-CC (Common Catalog).
+
 ### 2026-11-29 02:14 PM · lane R · S004-W2-8 phần 1 (@bizcity/accounting-contracts)
 - PR: (mở) nhánh `feat/s004-w2-8-accounting-contracts`, chồng S004-W2-6b (#45).
 - **Tệp chung đã chạm (contracts — lane T cần biết):** `catalog-hint.ts` — `CATALOG_HINTS` / `CATALOG_HINT_EXAMPLES` **rỗng khi chỉ có lõi**, đầy khi gói kế toán được nạp (cùng đối tượng); `legal-basis.ts` — còn kiểu `LegalBasis` + sổ, `basisOf` trả `key: string`; `LEGAL_BASES` / `FINDING_BASIS` / `BasisKey` chỉ còn ở gói kế toán; `findings.ts` — `FINDINGS_LIBRARY` dựng lại khi `registerFindingsData(...)`; `index.ts` — bỏ `export *` 6 tệp đã dời. Gói mới `packages/accounting-contracts`; `package.json` build thêm gói này.

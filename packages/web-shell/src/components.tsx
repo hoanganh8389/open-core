@@ -35,7 +35,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
     setRows(null); setError(null);
-    call(meta.list!.action, listInput(st)).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
+    call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st) }).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!meta.list) return <StateBox state="error" error={{ message: 'Màn này không có danh sách' }} />;
@@ -50,7 +50,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
             defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
         )}
         {meta.export && meta.export.formats.map((f) => (
-          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>Xuất {f.toUpperCase()}</button>
+          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>Xuất {f.toUpperCase()}</button>
         ))}
         {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
       </header>
@@ -168,7 +168,90 @@ export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMet
   if (route.view === 'form' && meta.form) {
     return <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={(r) => onRoute({ view: 'detail', id: String(r.id), search: route.search })} />;
   }
+  if (route.view === 'detail' && meta.detail?.document && route.id) return <DocumentDetail meta={meta} call={call} docRef={route.id} />;
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;
   return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s })}
     onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} />;
+}
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — chi tiết chứng từ (ảnh "DB-2026-0142"): số + nhãn trạng thái + phiên bản @n, nút workflow
+// NGƯỜI GỌI được phép (máy chủ tính bằng workflow.allowed), lý do nhập ngay trên màn (không window.prompt), Thông tin, Chuỗi chứng từ, Hoạt động + ghi chú.
+// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export interface DocumentDetailData {
+  header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; archived: boolean };
+  statusLabel: string;
+  transitions: { verb: string; title: string; requiresReason: boolean }[];
+  activities: { kind: string; from: string | null; to: string | null; reason: string; body: string; actor: string; at: string }[];
+  chain: { from: string; to: string; role: string }[];
+  canNote: boolean;
+}
+const ACT_TEXT: Record<string, string> = { create: 'Lập phiếu', transition: 'Chuyển trạng thái', note: 'Ghi chú', meta: 'Sửa thông tin', archive: 'Lưu trữ', restore: 'Khôi phục', system: 'Hệ thống' };
+export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMeta; call: Call; docRef: string; initial?: DocumentDetailData | { error: Err } }): ReactElement {
+  const [d, setD] = useState<DocumentDetailData | null>(initial && !('error' in initial) ? initial : null);
+  const [error, setError] = useState<Err>(initial && 'error' in initial ? initial.error : null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const doc = meta.detail!.document!;
+  const label = (s: string | null) => (s ? doc.states[s]?.label ?? s : '');
+  const load = () => call(meta.detail!.action, { docRef }).then((r) => { setD(r); setError(null); }, setError);
+  useEffect(() => { if (!initial) void load(); }, [docRef]); // eslint-disable-line react-hooks/exhaustive-deps
+  const state = viewState({ rows: d ? [d] : null, error: d ? null : error });
+  if (state !== 'ready') return <StateBox state={state} error={error} />;
+  const h = d!.header;
+  const go = (verb: string, why?: string) => call(doc.transition, { docRef, verb, ...(why ? { reason: why } : {}) }).then(() => { setAsking(null); setReason(''); return load(); }, setError);
+  return (
+    <section className="bz-detail bz-document" aria-label={`${meta.label} ${h.docNo}`}>
+      <header>
+        <h1>{h.docNo}</h1>
+        <span className={`bz-status bz-status-${doc.states[h.status]?.group ?? 'other'}`}>{d!.statusLabel}</span>
+        <span className="bz-version">Phiên bản @{h.version}</span>
+        {h.archived ? <span className="bz-badge">Đã lưu trữ</span> : null}
+        <span className="bz-actions">{d!.transitions.map((t) => (
+          <button key={t.verb} type="button" className={t.verb === d!.transitions[d!.transitions.length - 1]!.verb ? 'bz-primary' : undefined}
+            onClick={() => (t.requiresReason ? setAsking(t.verb) : void go(t.verb))}>{t.title}</button>
+        ))}</span>
+      </header>
+      {error && <div className="bz-state bz-error" role="alert">{error.message}</div>}
+      {asking && (
+        <div className="bz-reason" role="dialog" aria-label="Lý do">
+          <label htmlFor="bz-reason">Lý do (bắt buộc)</label>
+          <textarea id="bz-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+          <button type="button" onClick={() => { setAsking(null); setReason(''); }}>Huỷ</button>
+          <button type="button" className="bz-primary" disabled={!reason.trim()} onClick={() => void go(asking, reason.trim())}>{d!.transitions.find((t) => t.verb === asking)?.title}</button>
+        </div>
+      )}
+      <dl className="bz-info">
+        <div><dt>Ngày</dt><dd>{h.date ?? ''}</dd></div>
+        <div><dt>Tiêu đề</dt><dd>{h.title}</dd></div>
+        <div><dt>Đối tượng</dt><dd>{h.partnerRef}</dd></div>
+        <div><dt>Tổng</dt><dd>{show(h.total, 'money')} {h.currency}</dd></div>
+        <div><dt>Người lập</dt><dd>{h.createdBy}</dd></div>
+      </dl>
+      <section className="bz-chain" aria-label="Chuỗi chứng từ">
+        <h2>Chuỗi chứng từ</h2>
+        {d!.chain.length === 0 ? <p className="bz-empty">Chưa có chứng từ liên quan</p>
+          : <ol>{d!.chain.map((l, i) => <li key={i}><span className={l.from === docRef ? 'bz-current' : undefined}>{l.from}</span> <span className="bz-role">{l.role} →</span> <span className={l.to === docRef ? 'bz-current' : undefined}>{l.to}</span></li>)}</ol>}
+      </section>
+      {meta.detail!.activities && (
+        <aside className="bz-activities" aria-label="Hoạt động">
+          <h2>Hoạt động</h2>
+          {d!.canNote && (
+            <div className="bz-note">
+              <textarea aria-label="Viết ghi chú" placeholder="Viết ghi chú…" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+              <button type="button" disabled={!note.trim()} onClick={() => void call(doc.note, { docRef, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>Gửi</button>
+            </div>
+          )}
+          <ol>{[...d!.activities].reverse().map((a, i) => (
+            <li key={i} className={`bz-act bz-act-${a.kind}`}>
+              <strong>{ACT_TEXT[a.kind] ?? a.kind}</strong>
+              {a.kind === 'transition' ? ` ${label(a.from)} ⇒ ${label(a.to)}` : ''}{a.body ? `: ${a.body}` : ''}{a.reason ? ` — Lý do: ${a.reason}` : ''}
+              <span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span>
+            </li>
+          ))}</ol>
+        </aside>
+      )}
+    </section>
+  );
 }

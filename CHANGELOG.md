@@ -5,6 +5,23 @@
 ### Đổi (S004-W2-8 phần 1 — gói @bizcity/accounting-contracts; contracts giữ cơ chế)
 - 2026-11-29 — <!-- [2026-11-29 02:14 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Gói mới `@bizcity/accounting-contracts`** (Q-P4-6 / 7 / 8 chốt): `vouchers`, `invoices`, `costing-formula`, `intake-findings`, `print-profile`, `print-templates`, `quy-tac/*`, nội dung luật nhắc danh mục (`BASE_HINTS`, `CATALOG_HINT_EXAMPLES_VN`), căn cứ VN (`LEGAL_BASES`, `FINDING_BASIS`, `BasisKey`) — **xuất lại toàn bộ `@bizcity/contracts`**, tự đăng ký nội dung khi được nạp. **`@bizcity/contracts`**: `CATALOG_HINTS`, `CATALOG_HINT_EXAMPLES`, `FINDINGS_LIBRARY` là sổ (cùng đối tượng) điền bằng **`registerFindingsData({ hints, hintExamples, intake, bases, basis })`**; `basisOf` giữ chữ ký (khoá kiểu `string`); chỉ lõi ⇒ còn thư viện `LIB-*` + căn cứ NOI-BO. **Phá vỡ với app import trực tiếp từ `@bizcity/contracts`:** `INTAKE_CATALOG`, `LEGAL_BASES`, `FINDING_BASIS`, `BasisKey`, `QT_*`, khuôn chứng từ / hoá đơn / mẫu in ⇒ import từ `@bizcity/accounting-contracts` (open-cake: 0 chỗ; open-ketoan: alias `@ketoan/contracts`). `dong-goi.mjs` đóng thêm tgz gói kế toán. Mốc trước tách trùng đúng (`test/accounting-contracts.test.mjs`). Sổ ranh giới 88 → 78.
 
+### Thêm (S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow; lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow -->
+  - **`defineDocumentScreen({ type, columns?, filters?, create?, activities?, menu? })`** (`@bizcity/platform/entity/document-screen`) cho loại chứng từ quản lý.
+    - Loại phản chiếu, cột lạ, `create` không phải action ghi ⇒ chặn lúc nạp.
+    - Metadata: danh sách qua `core.document.list` **lọc sẵn loại** (`list.fixed`); trạng thái + nhãn từ workflow.
+  - **Ba action chung:**
+    - `core.document.detail`: đầu phiếu + nhãn + phiên bản + hoạt động + chuỗi chứng từ + **nút workflow đúng người gọi**, tách nhiệm (người lập không thấy "Duyệt");
+    - `core.document.transition`: qua `workflow.plan`, lý do bắt buộc khi khai;
+    - `core.document.note`.
+  - **Sổ màn:** `screen.ts` nhận cả màn chứng từ (`registerScreenDef`, `anyScreenMeta`); `core.meta.screens` / `core.meta.menu` gộp hai loại màn.
+  - **web-shell:**
+    - `DocumentDetail`: số, nhãn trạng thái, @phiên bản, nút workflow, ô lý do trên màn (không `window.prompt`), Thông tin, Chuỗi chứng từ, Hoạt động + ô ghi chú theo quyền;
+    - `ListScreen` gửi kèm `list.fixed`; `ScreenRenderer` chọn chi tiết chứng từ.
+  - **Module mẫu:** giao diện Phiếu yêu cầu = 3 dòng (trước ước ≈ 175). Golden **89 dòng, đo thật toàn bộ**.
+  - **Scoreboard DX:** TP-10 / TP-14 ⇒ D2, TP-13 ⇒ D3.
+  - Test `document-screen.test.mjs` 3 ca, `web-shell.test.mjs` thêm 1 ca.
+
 ### Đổi (S004-W2-6b — kiểm ranh giới hiểu gói tuỳ chọn @bizcity/catalog)
 - 2026-11-29 — <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b --> `kiem-ranh-gioi`: trong `packages/catalog/src` (Common Catalog Modules, ADR-0002) R-BANG không tính 10 bảng danh mục trung lập ngành; bảng kế toán vẫn chặn (đã thử: `selectFrom('items')` không tính, `selectFrom('ledger_entries')` ⇒ KHÔNG ĐẠT). ADR-0001 có khối "Bổ sung D2 — xem ADR-0002".
 

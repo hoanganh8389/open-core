@@ -92,3 +92,33 @@ test('module mẫu golden: một defineScreen + appMount vẽ đủ màn Nhóm k
   const form = html(g.appMount(h, W.ScreenRenderer, meta, call, { view: 'form' }, () => {}));
   for (const s of ['Thêm nhóm khách', 'Mã nhóm *', 'Tên nhóm *', 'Chiết khấu %', 'Ghi chú']) assert.ok(form.includes(s), s);
 });
+
+// [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — chi tiết chứng từ vẽ từ metadata thật (documentScreenMeta) + dữ liệu đúng khuôn core.document.detail.
+test('DocumentDetail: số, nhãn trạng thái, phiên bản, nút workflow, Thông tin, Chuỗi chứng từ, Hoạt động + ô ghi chú theo quyền', async () => {
+  const g = await import('../../platform/test/golden/man-hinh.mjs');
+  const { documentScreenMeta } = await import('../../platform/dist/entity/document-screen.js');
+  const meta = documentScreenMeta(g.PhieuYeuCauScreen, () => true);
+  assert.deepEqual(meta.list.fixed, { 'f.doc_type.eq': 'golden.phieu-yeu-cau' });
+  const data = {
+    header: { docRef: 'golden.phieu-yeu-cau:YC-2026-0142', docNo: 'YC-2026-0142', date: '2026-11-28', title: 'Chị Thu đặt hàng', partnerRef: '0909•••567', status: 'pending', version: 2, total: 1250000, currency: 'VND', createdBy: 'user:1', archived: false },
+    statusLabel: 'Chờ duyệt',
+    transitions: [{ verb: 'reject', title: 'Trả lại người lập', requiresReason: true }, { verb: 'approve', title: 'Duyệt', requiresReason: false }],
+    activities: [
+      { kind: 'create', from: null, to: 'draft', reason: '', body: '', actor: 'Hệ thống', at: '2026-11-28T09:30:00Z' },
+      { kind: 'transition', from: 'draft', to: 'pending', reason: '', body: '', actor: 'Lan', at: '2026-11-28T09:41:00Z' },
+      { kind: 'note', from: null, to: null, reason: '', body: 'Khách hẹn nhận chiều mai, xuất kho trước 12h.', actor: 'Lan', at: '2026-11-28T09:58:00Z' },
+    ],
+    chain: [{ from: 'cake.order_request:01JD', to: 'golden.phieu-yeu-cau:YC-2026-0142', role: 'source' }],
+    canNote: true,
+  };
+  const out = html(h(W.DocumentDetail, { meta, call, docRef: data.header.docRef, initial: data }));
+  const txt = out.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '');
+  for (const s of ['Chuyển trạng thái Nháp ⇒ Chờ duyệt', 'Ghi chú: Khách hẹn nhận chiều mai', 'Lập phiếu', 'Phiên bản @2', '1.250.000 VND']) assert.ok(txt.includes(s), s);
+  for (const s of ['<h1>YC-2026-0142</h1>', 'Chờ duyệt', 'Trả lại người lập', '>Duyệt</button>', 'Chuỗi chứng từ', 'cake.order_request:01JD', 'source →',
+    'Hoạt động', 'Viết ghi chú']) assert.ok(out.includes(s), s);
+  assert.equal(out.includes('Lý do (bắt buộc)'), false, 'ô lý do chỉ mở khi bấm nút cần lý do');
+  const ro = html(h(W.DocumentDetail, { meta, call, docRef: data.header.docRef, initial: { ...data, transitions: [], canNote: false } }));
+  assert.equal(ro.includes('Viết ghi chú'), false);
+  assert.equal(ro.includes('Duyệt</button>'), false, 'không quyền ⇒ không nút');
+  assert.match(html(h(W.ScreenRenderer, { meta, call, route: { view: 'detail', id: data.header.docRef }, onRoute() {} })), /Đang tải/);
+});
