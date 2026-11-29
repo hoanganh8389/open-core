@@ -58,12 +58,14 @@ afterCommit(tx, () => roles.forget(id)); // huỷ sau commit (giao dịch huỷ 
 
 | Thứ tự | Bộ đệm | Chủ tệp | Lý do thứ tự |
 |---|---|---|---|
-| 1 | vai trò bổ sung (`role-assignments.ts`) | lõi bảo mật (lane R duyệt) | vừa có lỗi; sau PR #59 chuyển sang `defineCache` để không tái phát |
+| 1 | vai trò bổ sung (`role-assignments.ts`) | lõi bảo mật (lane R duyệt) | vừa có lỗi; sau PR #59 chuyển sang `defineCache` để không tái phát — **làm ở S006-C2-1** <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 --> |
 | 2 | trạng thái phiên (`session-state.ts`) | lõi bảo mật (R) | cùng khuôn với 1 |
 | 3 | bóng quyền, phân hệ tắt | lane R | đã có site trong khoá; được thêm số đo |
 | 4 | khai báo thư viện, workflow | lõi | `scope: 'global'`, chỉ thêm trần + số đo |
 
 Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đó duyệt và merge. Không dời nhiều bộ đệm trong một PR.
+
+**Ghi chú S006-C2-1** <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 -->: chế độ cũ "không version ⇒ dùng lại bất kỳ mục nào dưới 15 s" và "có version ⇒ cùng version + cùng ngày" tách thành hai vùng tên. Khác biệt duy nhất: đường không version không dùng lại mục do đường có version nạp (tối đa thêm một lần đọc, không bao giờ cũ hơn). Chống dồn nạp dùng chung một lần đọc cho các lời gọi đồng thời cùng người dùng, kể cả khi truyền kết nối khác — chỉ là đọc, kết quả như nhau.
 
 ## 5. Không làm
 
