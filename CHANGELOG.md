@@ -90,6 +90,9 @@
   - **R-STD-CACHE-1:** thêm `wrap`, `del`; `get` không hàm nạp = chỉ đọc đệm.
   - **SC-CACHE-P2:** biến môi trường `CACHE=off` ⇒ mọi lần đọc đi thẳng nguồn, không đọc / ghi đệm, số đo ghi `bypass`. `CACHE=off pnpm test`: 184 đạt + 15 bỏ qua (ca kiểm chính cơ chế đệm), 0 hỏng.
 
+### Thêm (S006-I4-1 — `core.inspect.links`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 06:57 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 --> **`@bizcity/platform` Bàn soi:** action `core.inspect.links` (`GET /api/v1/system/inspect/traces/:traceId/links`, MCP, `devtools:read`): từ một trace ra các sự kiện đã đẩy (loại, subject, từng người nhận: trạng thái, số lần, lỗi cuối cắt 200 ký tự) và bằng chứng (`audit_logs`: action, đối tượng, kết quả). Chỉ đọc, lọc theo đơn vị người gọi, không trả nội dung sự kiện / trước-sau; Bàn soi tắt ⇒ `NOT_READY`. `INSPECTOR_ACTIONS` có bốn action.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 

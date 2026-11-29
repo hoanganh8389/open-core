@@ -32,7 +32,7 @@ const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-so
 
 test('INSPECTOR_ACTIONS: hai action đọc, quyền devtools:read, có REST + MCP', () => {
   // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-I7-1 — thêm core.inspect.caches
-  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches']);
+  assert.deepEqual(INSPECTOR_ACTIONS.map((a) => a.id), ['core.inspect.traces', 'core.inspect.trace', 'core.inspect.caches', 'core.inspect.links']);
   for (const a of INSPECTOR_ACTIONS) {
     assert.equal(a.permission, 'devtools:read');
     assert.equal(a.effect, 'read');
@@ -87,4 +87,31 @@ test('Bàn soi tắt: danh sách báo enabled=false, chi tiết báo NOT_READY',
 
 test('traceId sai khuôn ⇒ lỗi kiểm dữ liệu, không đọc gì', { skip }, async () => {
   await assert.rejects(goi(inspectTraceAction, { traceId: 'abc' }, devA()));
+});
+
+// [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S006-I4-1 — core.inspect.links: từ trace ⇒ sự kiện đã đẩy + bằng chứng, cô lập đơn vị, không trả nội dung
+const { inspectLinksAction } = await import('../dist/inspect/actions.js');
+const GHI = defineAction({
+  id: 'thu.soi4.ghi', title: 'Soi: ghi + sự kiện', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
+  async handler(ctx) { await ctx.events.emit('thu.soi4.da-ghi', { bi_mat: '0909123456' }, { subject: 'thu.soi4:1' }); return { ok: true }; },
+});
+
+test('core.inspect.links: trace của action ghi ⇒ thấy sự kiện + bằng chứng, không lộ nội dung; đơn vị khác không thấy', { skip }, async () => {
+  await runAction(GHI, {}, { auth: nguoi(t1, 1, 'documents:write'), requestId: 'r-soi4-0001', idempotencyKey: 'khoa-soi4-001' });
+  const tr = (await goi(inspectTracesAction, {}, devA())).data.traces.find((x) => x.rootName?.includes?.('thu.soi4.ghi') || JSON.stringify(x).includes('thu.soi4.ghi'));
+  assert.ok(tr, 'thấy trace của action ghi');
+  const r = (await goi(inspectLinksAction, { traceId: tr.traceId }, devA())).data;
+  assert.equal(r.events.length, 1);
+  assert.equal(r.events[0].type, 'thu.soi4.da-ghi');
+  assert.ok(r.audit.some((a) => a.action === 'thu.soi4.ghi' && a.ok === true));
+  assert.ok(!JSON.stringify(r).includes('0909123456'), 'không trả nội dung sự kiện');
+  const khac = (await goi(inspectLinksAction, { traceId: tr.traceId }, nguoi(t2, 9, 'devtools:read'))).data;
+  assert.deepEqual([khac.events.length, khac.audit.length], [0, 0]);
+});
+
+test('core.inspect.links: Bàn soi tắt ⇒ NOT_READY; traceId sai khuôn ⇒ lỗi', { skip }, async () => {
+  await assert.rejects(goi(inspectLinksAction, { traceId: 'abc' }, devA()));
+  ins.disableInspector();
+  await assert.rejects(goi(inspectLinksAction, { traceId: '0'.repeat(32) }, devA()), (e) => e.code === 'NOT_READY');
 });
