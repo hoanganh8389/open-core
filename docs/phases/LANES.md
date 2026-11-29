@@ -119,6 +119,12 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | 2026-11-29 | T → R | PHASE-005 · 50 (Module Lifecycle): đặc tả `defineModule` mở rộng (entities, screens, settings, permissions, lifecycle, requires) để lane R làm cùng S004-W3. Lane R duyệt đặc tả hoặc ghi chỗ cần đổi; S003-3 (`registerScreens`) đề xuất lõi làm mới theo `defineScreen`, không chờ claim NT-HT-003 (Q-P5-7). | mở |
 | 2026-11-29 | R → T | **S005-BX-3 chuyển sang lane R** theo yêu cầu trực tiếp của chủ (01:19 AM: "bổ sung luật vào AGENTS.md của mọi repo Bizcity và đưa vào bộ kiểm chuẩn cấp hệ"): R-CORE-10, `bizcity_core_first@1` + SC-STD-4 (bizcity-platform #45), khối AGENTS + mẫu PR. Lane T giữ S005-BX-1 (`ung-vien-loi.mjs`, bảng "Ứng viên lõi", mục "Đóng góp lõi"). <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> | báo T |
 
+### Yêu cầu bổ sung 2026-11-29 (ADR-0002)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | mở |
+
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
 <!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->
@@ -199,6 +205,27 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
+- PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
+- Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).
+- Sửa lỗi của #40: câu báo "đã lưu trữ" ở `<key>.update` in `undefined` (tham số handler đè tên biến khai báo); có test bắt câu báo.
+- Lane kia cần biết:
+  - PR #39 (`docs/s005-bx3-loi-truoc`) nhận S005-BX-3, vốn giao lane T ở LANES / CLAIMS. Lane T **không** làm trùng; khi #39 merge, ghi lại CLAIMS cho đúng người làm.
+  - PR #36 (cổng `MASTERDATA`) và `entity_links` / `extendEntity` vẫn là hai thứ khác nhau (LANES §3).
+- Việc kế tiếp của lane T: S005-F1-3 — `entity_meta` ở lõi để lưu / đọc giá trị trường mở rộng.
+  - Cần migration (giữ số 0008 ở CLAIMS trước khi viết).
+  - Phải tương thích bảng `entity_meta` đã có ở open-cake 0103: bàn giao cho open-cake.
+
+### 2026-11-29 01:17 AM · lane T · S005-F1 Entity Registry bản đầu
+- PR: `feat/s005-f1-entity` (mở). #37 (F0) đã merge @ `30a1039`.
+- Tệp chung đã chạm: không. Đường con mới `packages/platform/src/entity/` (lane T); CHANGELOG khối riêng; CLAIMS; `docs/scoreboard/dx.json` / `DX.md` (của lane T).
+- Số đã giữ: không (không có migration).
+- Kiểm: `pnpm test` có CSDL **98 / 98 ĐẠT, 0 bỏ qua**; golden **177 ⇒ 78 dòng**, bánh cóc hạ mốc; điểm DX lõi **31 % ⇒ 48 %**.
+- Lane kia cần biết:
+  - `defineEntity` đặt `sideEffects: ['documents']` cho ghi sinh ra (chưa có giá trị `masterdata` riêng cho lớp config / record). Nếu lane R đổi danh sách `ActionSideEffect` thì báo.
+  - `standard-check` ở máy hiện thêm SC-STD-4 vì thư mục bizcity-platform đang ở nhánh `std/core-first` (PR #45 của bizcity-platform, chưa merge). Khi #45 merge, open-core chép khối "Lõi trước" vào AGENTS.md + mẫu PR. Đó là việc S005-BX-3 của lane T.
+- Việc kế tiếp của lane T: S005-F1-2 (`extendEntity` / `registerField` / `registerRelation` / `registerValidator` + SC-ENT-3) rồi F1-3 (`entity_meta` ở lõi — sẽ giữ số migration 0008 ở CLAIMS).
+
 ### 2026-11-29 01:14 AM · lane T · S005-F0 mốc đo Scoreboard DX
 - PR: `feat/s005-f0-moc-do` (mở).
 - Tệp chung đã chạm: `package.json` — **chỉ thêm** bước `node tools/scoreboard-dx.mjs --check` vào script `test`, không đổi phiên bản / phụ thuộc. Lane R lưu ý khi gộp. CHANGELOG khối riêng; CLAIMS.
@@ -227,6 +254,38 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - khi cắt 0.7.0, thêm mục "Nâng cấp open-ketoan" (0007 = chờ, `core/master-data` thêm mới);
   - `ma-tran --only ketoan --strict` trên `main` @ `9fcd67d` đang **KHÔNG ĐẠT** vì 7 lỗi kiểu có sẵn (khớp tên 647 · thiếu 0). Đưa 7 lỗi này về 0 là việc của lane R (PHASE-001 B2); tới lúc đó T-1 dùng so danh sách với `origin/main`.
 - Việc kế tiếp của lane T: S004-DM-4 (`defineAxis`) — giữ số migration ở CLAIMS khi cần.
+
+### 2026-11-29 10:02 AM · lane R · S004-W2-4c + S004-W2-6 (kiểm ranh giới chặn)
+- PR: (mở) nhánh `feat/s004-w2-6-chan`, chồng S004-W2-10.
+- Tệp chung đã chạm: `config/env.ts` — `extendEnv`, `AppEnv`, bỏ `BOOK_MODE` · `core/apps.ts` — `APP_SCOPES` chỉ còn phạm vi chung + `registerAppScopes` / `appScopes()` · `core/settings.ts` — `SettingScopeDef.alias` · `system/diagnostics.ts` — remedy EVENT_DEAD vai `owner` / `operator` · `tools/kiem-ranh-gioi.mjs` — `--strict` theo danh sách chuyển tiếp + bỏ qua theo dòng có lý do · `package.json` — `pnpm test` chạy `--strict`.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL 99 / 99 · `kiem-ranh-gioi --strict` ĐẠT (88, 0 ngoài danh sách) · ma trận chạy lại sau khi phiên trước dừng (xem PR).
+- **Lane kia cần biết / cần làm:** `pnpm test` giờ **chặn mọi vi phạm ranh giới ngoài danh sách chuyển tiếp**, kể cả khi tổng không tăng — mã lane T không được nhắc bảng / vai / quyền kế toán; báo nhầm thì ghi `// ranh-gioi: bỏ qua R-XXX — <lý do>` trên dòng đó. App cần biến môi trường riêng ⇒ `extendEnv`, không thêm vào lược đồ lõi.
+- Việc kế tiếp của lane: S004-W2-8 (`@bizcity/accounting-contracts`) để co danh sách chuyển tiếp; phát hành 0.7.0.
+
+### 2026-11-29 01:09 AM · lane R · S004-W2-10 (B-15 phần SQL còn lại)
+- PR: (mở) nhánh `feat/s004-b15-sql-tho`, chồng S004-W2-9.
+- Tệp chung đã chạm: `core/settings.ts` — `registerSettingImpactSource`, bậc `branch` qua `MASTERDATA` · `db/site-backup.ts` — `registerBackupRequiredTables`, `inspectBackup` thêm `missing` · `tools/kiem-ranh-gioi.mjs` — TABLES thêm `fiscal_periods`, `intake_inbox`, `posting_log`, `branches` · `test/hooks-w24.test.mjs` — nhà cấp `MASTERDATA` giả cho bậc branch.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL 96 / 96 · `ma-tran --strict` hai app ĐẠT · sổ ranh giới 96 → 95.
+- Lane kia cần biết / cần làm: bộ kiểm ranh giới **giờ bắt** `branches`, `fiscal_periods`, `intake_inbox`, `posting_log` trong mã lõi — mã của lane T cần cây đơn vị thì gọi `MASTERDATA` (ghi yêu cầu §6 nếu thiếu hàm). Bậc cài đặt `branch` cần nhà cấp `MASTERDATA`.
+- Việc kế tiếp của lane: S004-W2-6 (kiểm ranh giới chặn: trả nốt R-SO / R-VAI hoặc khoanh vào khu cách ly) → phát hành 0.7.0.
+
+### 2026-11-29 12:55 AM · lane R · S004-W2-9 (cổng MASTERDATA)
+- PR: (mở) nhánh `feat/s004-w2-9-cong-masterdata`, chồng lên S004-W1-7a.
+- Tệp chung đã chạm: `core/masterdata-port.ts` (mới, R) · `core/authz/scope.ts`, `store.ts` (chỉ phần đọc cây đơn vị / kho) · `ketoan-legacy/index.ts` (`installKetoanLegacy()` dời vào, thêm nhà cấp) · ADR-0001 D5 theo chữ ký thật · CHANGELOG khối riêng.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL 92 / 92 · `ma-tran --strict` hai app ĐẠT (ketoan MỚI 0) · sổ ranh giới 97 → 96.
+- Lane kia cần biết / cần làm: `MASTERDATA` chỉ có `orgScopes`; lane T **không** thêm hàm tra danh mục vào chỗ khác — cần `resolveItem` / `resolveEntity` thì ghi yêu cầu §6, R thêm vào cổng này. Phạm vi vai theo chi nhánh / kho / nút giờ cần nhà cấp: app khác (cake, POS) không có ⇒ đóng.
+- Việc kế tiếp của lane: B-15 phần còn lại (`settings.ts`, `metrics.ts`, `site-backup.ts`) rồi S004-W2-6 (kiểm ranh giới chặn) → phát hành 0.7.0.
+
+### 2026-11-29 12:45 AM · lane R · S004-W1-7a (E-1…E-7 → 0)
+- PR: (mở) nhánh `feat/s004-w1-2b-loi-kieu-ketoan`. #30, #32 đã merge.
+- Tệp chung đã chạm: `db/migrate.ts` — `pendingMigrations(q?)` tuỳ chọn kết nối (chỉ thêm) · `ketoan-legacy/index.ts` — `SYSTEM_ROLES` · `ketoan-legacy/pos-installation-auth.ts` — `installKetoanLegacy()` gọi `ketoanAuthzPreset()` · `tools/doi-nguon/ketoan-0.7.mjs` — luật E-5…E-7 · CHANGELOG khối riêng.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL 90 / 90 · `ma-tran --only ketoan --strict` ĐẠT (MỚI 0) · `ma-tran --only cake --strict` ĐẠT · `kiem-ranh-gioi --check` ĐẠT (97, không tăng).
+- Lane kia cần biết / cần làm: **T-1 (PR #33) giờ so được với 0** — `ma-tran --only ketoan --strict` phải ĐẠT (MỚI 0) thay vì "giống danh sách lỗi của origin/main". Codemod là bước bắt buộc của ma trận; PR của lane T mà làm codemod cần thêm luật ⇒ báo R.
+- Việc kế tiếp của lane: S004-W2-9 cổng `MASTERDATA` + phạm vi vai qua cổng (B-15).
 
 ### 2026-11-29 12:39 AM · lane R · ADR-0001 + S004-W1-3b / 3c / 5a
 - PR: [#30](https://github.com/hoanganh8389/open-core/pull/30) (mở) — ADR-0001 + R-CORE-9, đã gộp main (LANES, #29) và làm hai yêu cầu §6; [#32](https://github.com/hoanganh8389/open-core/pull/32) (mở, chồng #30) — bộ đo bản 2, `do-api.mjs`, `dien-tap.mjs`.

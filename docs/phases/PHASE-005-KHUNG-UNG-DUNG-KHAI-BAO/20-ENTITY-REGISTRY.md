@@ -96,7 +96,7 @@ Các kiểu trường: `text`, `code`, `number`, `money` (R-MONEY), `qty` (đơn
 |---|---|---|---|
 | `config` | danh mục nhỏ của chính app, không ai khác tham chiếu xuyên app | kênh bán, lý do trả hàng | app, **CRUD sinh được** |
 | `record` | bản ghi mềm (lớp `records` của open-cake 0103, lõi hoá S003-2) | ghi chú chăm sóc, mẫu tin | app, **CRUD sinh được** |
-| `master` | danh mục mà app **là chủ** | `masterdata.item` ở kế toán | **chỉ action của chủ** (luật SKU, nhóm, thuế…); không sinh ghi |
+| `master` | danh mục mà app **là chủ** | `masterdata.item` ở kế toán; `catalog.item` (Common Catalog) ở app đứng riêng <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | **chỉ action của chủ** (kế toán: luật SKU, nhóm, thuế; Common Catalog: service trung lập ngành viết một lần ở open-core — [35](35-BA-LOP-DANH-MUC.md)); không sinh CRUD |
 | `replica` | bản chiếu danh mục của chủ ở app khác | `masterdata.item` ở Cake sau khi nối kế toán | **không ai ghi tay**; chỉ feed. Sửa = chứng từ `catalog.proposal` |
 | `document` | loại chứng từ (`defineDocumentType`) | `ban-hang.don` | chỉ `documentSpine.create / update (nháp) / transition` |
 | `ledger` | sổ cái, bút toán | `ledger_entries` | chỉ cổng sổ của kế toán (`ctx.port(LEDGER)`) |

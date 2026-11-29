@@ -4,4 +4,75 @@
 //   Mã lõi ngoài thư mục này KHÔNG import vào đây (kiem-ranh-gioi R-CACH-LY) — trừ tệp trỏ ở đường cũ. 0.8: open-ketoan mang cả thư mục về Kernel kế toán, lõi xoá (S004-W2-7).
 import './db-types.js';
 export type { KetoanLegacyTables } from './db-types.js';
-export { installKetoanLegacy, resolveInstallation } from './pos-installation-auth.js';
+export { resolveInstallation } from './pos-installation-auth.js';
+import { sql } from 'kysely';
+import { z } from 'zod';
+import { extendEnv } from '../config/env.js';
+import { registerAppScopes } from '../core/apps.js';
+import { INSTALLATION_KEY_PREFIX, registerApiKeyResolver } from '../core/auth.js';
+import { ketoanAuthzPreset } from '../core/authz-ketoan-legacy.js';
+import { providePort } from '../core/ports.js';
+import { MASTERDATA, type MasterdataPort, type OrgScopeInfo } from '../core/masterdata-port.js';
+import { registerSettingImpactSource, registerSettingScopes } from '../core/settings.js';
+import { registerBackupRequiredTables } from '../db/site-backup.js';
+import { resolveInstallation } from './pos-installation-auth.js';
+
+/**
+ * [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (ADR-0001 D5, B-15) — nhà cấp cổng MASTERDATA của open-ketoan: ĐÚNG câu SQL lõi dùng trước đây (branches.unit_path 0174, kho → chi nhánh).
+ *   0.8: về Kernel kế toán (đọc qua repository của Kernel).
+ */
+export const ketoanMasterdata = (tx: import('../db/client.js').Db, tenantId: string): MasterdataPort => ({
+  async orgScopes(ids) {
+    const out: OrgScopeInfo = { branch: {}, warehouse: {}, orgUnit: {} };
+    if (ids.branch.length) for (const r of (await sql<{ id: string; code: string }>`SELECT id::text, code FROM branches WHERE tenant_id = ${tenantId} AND id = ANY(${[...ids.branch]}::bigint[])`.execute(tx)).rows) out.branch[r.id] = { code: r.code };
+    if (ids.warehouse.length) for (const r of (await sql<{ id: string; branch_id: string; code: string }>`
+      SELECT w.id::text, b.id::text AS branch_id, b.code FROM warehouses w JOIN branches b ON b.tenant_id = w.tenant_id AND b.id = w.branch_id
+       WHERE w.tenant_id = ${tenantId} AND w.id = ANY(${[...ids.warehouse]}::bigint[])`.execute(tx)).rows) out.warehouse[r.id] = { branchId: r.branch_id, branchCode: r.code };
+    if (ids.orgUnit.length) for (const r of (await sql<{ id: string; code: string; path: string; ids: string[]; codes: string[] }>`
+      SELECT n.id::text, n.code, replace(n.unit_path, '/', chr(92)) AS path,
+             coalesce(array_agg(b.id::text ORDER BY b.code) FILTER (WHERE b.id IS NOT NULL), '{}') AS ids, coalesce(array_agg(b.code ORDER BY b.code) FILTER (WHERE b.id IS NOT NULL), '{}') AS codes
+        FROM branches n LEFT JOIN branches b ON b.tenant_id = n.tenant_id AND (b.unit_path = n.unit_path OR left(b.unit_path, length(n.unit_path) + 1) = n.unit_path || '/')
+       WHERE n.tenant_id = ${tenantId} AND n.id = ANY(${[...ids.orgUnit]}::bigint[]) GROUP BY n.id, n.code, n.unit_path`.execute(tx)).rows) out.orgUnit[r.id] = { code: r.code, path: r.path, branchIds: r.ids, branchCodes: r.codes };
+    return out;
+  },
+});
+
+/** [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 (B-15) — kỳ khoá + bể chờ nạp của open-ketoan cho xem trước / chặn đổi cài đặt: ĐÚNG câu SQL lõi dùng trước đây. */
+export const ketoanSettingImpact = {
+  async lockedPeriodAt(trx: import('../db/client.js').Db, tenantId: string, date: string, branchId: string | null) {
+    const r = await sql<{ year: number; month: number }>`
+      SELECT p.year::int AS year, p.month::int AS month FROM fiscal_periods p
+      JOIN period_locks l ON l.period_id = p.id AND l.tenant_id = p.tenant_id AND l.doc_type = '*'
+      WHERE p.tenant_id = ${tenantId} AND ${date}::date BETWEEN p.start_date AND p.end_date
+        AND (l.branch_id IS NULL OR l.branch_id = ${branchId}::bigint) LIMIT 1`.execute(trx);
+    return r.rows[0] ?? null;
+  },
+  async pendingIntake(trx: import('../db/client.js').Db, tenantId: string) {
+    return (await sql<{ n: number }>`SELECT count(*)::int AS n FROM intake_inbox WHERE tenant_id = ${tenantId} AND status IN ('open', 'trial')`.execute(trx)).rows[0]?.n ?? 0;
+  },
+};
+
+let installed = false;
+/**
+ * open-ketoan gọi một lần lúc khởi động, TRƯỚC buildApp (sau khi đổi nguồn sang lõi 0.7): đăng ký mọi móc của phần chuyển tiếp —
+ * vai / quyền (ketoanAuthzPreset, R-1), khoá cài đặt open-pos `okti_` (B-13), cổng MASTERDATA, kỳ khoá + bể chờ cho cài đặt, bảng bắt buộc của bản sao lưu (B-15).
+ */
+export function installKetoanLegacy(): void {
+  if (installed) return;
+  installed = true;
+  ketoanAuthzPreset();
+  registerApiKeyResolver({ prefix: INSTALLATION_KEY_PREFIX, resolve: resolveInstallation });
+  providePort(MASTERDATA, (c) => ketoanMasterdata(c.tx, c.tenantId));
+  registerSettingImpactSource(ketoanSettingImpact);
+  registerBackupRequiredTables([{ table: 'ledger_entries', label: 'sổ cái' }]);
+  // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — BOOK_MODE (B-9) + quyền đọc khoá app của kế toán
+  extendEnv({ BOOK_MODE: z.enum(['internal', 'tax']).default('internal') });
+  registerAppScopes(['catalog:read', 'ledger:read']);
+  // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (B-8, Q-P4-4) — bậc cài đặt đơn vị hạch toán của kế toán (giữa tenant và branch), trường tương thích accountingUnitId; tồn tại = bảng accounting_units như trước 0.7
+  registerSettingScopes([{ key: 'accounting_unit', between: { wider: 'tenant', narrower: 'branch' }, alias: 'accountingUnitId',
+    exists: async (trx, tenantId, id) => ((await sql<{ n: number }>`SELECT count(*)::int AS n FROM accounting_units WHERE tenant_id = ${tenantId} AND id = ${id}::bigint`.execute(trx)).rows[0]?.n ?? 0) > 0 }]);
+}
+// [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
+//   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.
+import { ROLES, type Role } from '@bizcity/contracts';
+export const SYSTEM_ROLES = Object.values(ROLES) as Role[];

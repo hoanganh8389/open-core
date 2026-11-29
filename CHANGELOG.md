@@ -5,6 +5,61 @@
 ### Thêm (S005-BX-3 — Lõi trước, bánh xe đóng góp)
 - 2026-11-29 — <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> **R-CORE-10** trong AGENTS.md + khối chung "Lõi trước" (`bizcity:loi-truoc@1`, `bizcity_core_first@1` của bizcity-platform) + `.github/pull_request_template.md` có ô "Lõi hay app?". `standard-check --repo` SC-STD-4 đạt.
 
+### Đổi (S004-W2-4c + S004-W2-6 — biến môi trường app, phạm vi khoá app mở, kiểm ranh giới chặn)
+- 2026-11-29 — <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> **`extendEnv(shape)`** + kiểu **`AppEnv`**: app thêm biến môi trường (kiểm zod, trùng biến lõi bị chặn); **`BOOK_MODE` rời lược đồ lõi** (open-ketoan: khu cách ly). **`APP_SCOPES`** chỉ còn `documents:read`, `documents:write`, `reports:read`; app khai thêm quyền đọc bằng `registerAppScopes` (`appScopes()`). **`registerSettingScopes`** nhận `alias` (trường tương thích, vd `accountingUnitId`) — lõi không còn nhắc `accounting_unit`. Remedy EVENT_DEAD dùng vai chung. `installKetoanLegacy()` đăng ký cả bốn (BOOK_MODE, `catalog:read` / `ledger:read`, bậc `accounting_unit`). **`kiem-ranh-gioi --strict`** trong `pnpm test`: mọi vi phạm phải thuộc danh sách chuyển tiếp (8 mục, mốc xoá + lý do) — 88 / 0 ngoài danh sách.
+
+### Đổi (S004-W2-10 — cài đặt và sao lưu không đọc bảng kế toán)
+- 2026-11-29 — <!-- [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 --> `registerSettingImpactSource({ lockedPeriodAt, pendingIntake })`: kỳ khoá (chặn đổi khoá loại A) và bể chờ nạp do app cấp — chưa đăng ký ⇒ không kỳ khoá, bể chờ 0. Bậc cài đặt `branch` xác nhận chi nhánh qua cổng `MASTERDATA` (thiếu nhà cấp ⇒ `NOT_FOUND`). `registerBackupRequiredTables([{ table, label }])`: bảng bắt buộc của bản sao lưu site; `inspectBackup` trả thêm `missing` (`ledger` cũ = đủ bảng bắt buộc). open-ketoan: `installKetoanLegacy()` đăng ký bản đúng SQL cũ + `ledger_entries`. Bộ kiểm ranh giới đo thêm 4 bảng.
+
+### Thêm (S004-W2-9 — cổng MASTERDATA, phạm vi vai không đọc bảng kế toán)
+- 2026-11-29 — <!-- [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 --> `core/masterdata-port.ts`: `MASTERDATA` (`orgScopes({ branch, warehouse, orgUnit })`) — lõi hỏi chủ danh mục về cây đơn vị / kho (ADR-0001 D5). `authz/scope.ts` (`lanGanTheoChiNhanh`) và `authz/store.ts` (nút `org_unit`) chỉ đọc bảng của lõi rồi gọi cổng. **Thiếu nhà cấp ⇒ đóng:** lần gán theo chi nhánh / kho / nút không cấp phạm vi; nút không tra được ⇒ lần gán `org_unit` không có scope (trước: path rỗng lọt vào `orgPaths`). Nhà cấp của open-ketoan (đúng SQL cũ) ở khu cách ly, đăng ký trong `installKetoanLegacy()`. Tự kiểm so đúng câu SQL cũ.
+
+### Đổi (S004-W1-7a — open-ketoan biên dịch trên lõi: 0 lỗi kiểu mới)
+- 2026-11-29 — <!-- [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a --> `pendingMigrations(q?, opts)`: không truyền kết nối ⇒ tự mở tới `DATABASE_URL` / `opts.connectionString` (chỗ gọi cũ `pendingMigrations()` chạy nguyên — E-1…E-4). Khu cách ly: `SYSTEM_ROLES` (danh sách vai tĩnh của kế toán, E-7); `installKetoanLegacy()` gọi luôn `ketoanAuthzPreset()` (R-1). Codemod đổi nguồn thêm luật E-5…E-7. Ma trận `--only ketoan --strict`: **ĐẠT, lỗi mới 0** (trước: 7).
+
+### Thêm (S005-F1-2 — mở rộng thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> `extendEntity(key, { app, fields, relations, validators })`, `registerField`, `registerRelation`, `registerValidator`, `runValidators`, `entityExtensions`; `entityMeta(def, app?)` có thêm `extensions` (trường + `storage` + quan hệ), lọc theo app.
+  - **SC-ENT-3:**
+    - app khác không đổi / trùng được trường của chủ;
+    - tên mở rộng phải là `<app>.<cột>`, đúng app đang khai;
+    - chủ không tự mở rộng chính mình.
+  - **SC-ENT-5:** `money` không đặt ở `meta`.
+  - **Validator:**
+    - validator của **chủ** chạy thật trong `<key>.create` / `.update` (trên giá trị sau khi gộp) / `.import` (lỗi theo dòng + trường);
+    - validator của app khác **không** chặn ghi của chủ.
+  - **Sửa:** câu báo sửa bản đã lưu trữ nêu đúng tên thực thể (trước in `undefined`).
+  - Test `entity-extend.test.mjs` 4 ca.
+  - **Chưa có:** lưu / đọc giá trị trường mở rộng (`entity_meta`, bảng `extension`) — S005-F1-3.
+
+### Thêm (tài liệu — ba lớp danh mục, ADR-0002, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 --> **PHASE-005 · 35** + **ADR-0002** (chủ chốt): phân biệt ba lớp.
+  - **Master Data Engine** — bắt buộc: định danh, phiên bản, chủ dữ liệu, kiểm, ánh xạ.
+  - **Common Catalog Modules** — tuỳ chọn, gói `@bizcity/catalog`: Item, UOM, Category, Organization, Warehouse, Location, Partner; mỗi module một nguồn migration, bật theo nhu cầu.
+  - **Domain Extensions** — của app.
+  - **Ba trách nhiệm:** Core giữ mã, instance giữ dữ liệu, `data_authority` quyết ai ghi.
+  - **Chạy độc lập:** Common Catalog là chủ cục bộ.
+  - **Nối open-ketoan:** Kế toán là nguồn sự thật (bảng, migration, luật danh mục); Core giữ hợp đồng, định danh, cổng, đồng bộ; Cake / Kiot giữ bản chiếu.
+  - Bổ sung ADR-0001 D2 (không sửa).
+  - Cập nhật: YC-P5-16, gói `catalog` ở PHASE-005 · 10, ghi chú ở · 20 / · 30, CHECKLIST S005-CC-1…5, CLAIMS (ADR-0002), LANES (một yêu cầu T → R).
+
+### Thêm (S005-F1 — Entity Registry bản đầu, lane T)
+- 2026-11-29 — <!-- [2026-11-29 01:17 AM Johnny Chu - Chu Hoàng Anh] S005-F1 — Entity Registry bản đầu --> **`@bizcity/platform/entity/entity`**.
+  - **API:**
+    - `defineEntity({ key, label, class, storage: { table }, fields, permissions, lifecycle?, path? })` cùng `field.{text, code, number, money, bool, enum, date}`;
+    - `listEntities`, `getEntity`, `entityMeta`;
+    - action `core.meta.entities` (GET /api/v1/meta/entities, lọc theo quyền đọc).
+  - **Một khai báo sinh:**
+    - schema tạo / sửa (chữ hoa, mặc định, enum, ngày; số nhận chuỗi);
+    - `<key>.list` / `.export` (qua `defineListAction`: cột, tìm, sắp, phép lọc theo kiểu, ẩn lưu trữ);
+    - `<key>.get`.
+  - **Riêng lớp `config` / `record`**, sinh thêm:
+    - `<key>.create` / `.update` / `.archive`, có chống trùng `unique` (CONFLICT nêu trường) và sự kiện `<key>.changed`;
+    - `<key>.import`: ghép cột theo nhãn + `aliases`, chạy thử mặc định, lỗi theo dòng + trường, có lỗi thì không ghi dòng nào.
+  - **SC-ENT-1 chặn lúc nạp:** lớp `master` / `replica` / `document` / `ledger` không sinh ghi, và khai quyền ghi cho chúng là lỗi.
+  - **Module mẫu:** Nhóm khách viết lại bằng `defineEntity` — **112 ⇒ 13 dòng**, cùng test, cùng mã action. Golden 177 ⇒ **78 dòng**; điểm DX lõi 31 % ⇒ **48 %**.
+  - Test: `entity.test.mjs` 5 ca + golden 3 ca. `pnpm test` 98 / 98.
+  - **Chưa có:** `extendEntity` / `registerField`, `storage: 'meta'`, `field.ref`, JSON Schema, che `sensitive`, XLSX.
+
 ### Thêm (S005-F0 — mốc đo Scoreboard DX, lane T)
 - 2026-11-29 — <!-- [2026-11-29 01:14 AM Johnny Chu - Chu Hoàng Anh] S005-F0 — số đo thật -->
   - **`tools/scoreboard-dx.mjs`** + `docs/scoreboard/dx.json` → `DX.md`: 30 thao tác phổ thông × 3 app, mức D0–D3 có bằng chứng.
