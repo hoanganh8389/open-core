@@ -123,7 +123,7 @@ Chi tiết từng lớp, luật của nhân và mục lục hợp đồng: [docs
 | Repo | Là gì | Tình trạng với Open Silk |
 |---|---|---|
 | [open-cake](https://github.com/hoanganh8389/open-cake) | Open Customer Framework — CRM / chăm sóc khách đa kênh | đang chạy trên **Open Silk 0.7.0** |
-| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân này sinh ra | đang chuyển sang dùng bản phát hành của Open Silk ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN SILK/README.md)) |
+| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi nhân này sinh ra | đang chuyển sang dùng bản phát hành của Open Silk ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md)) |
 | open-kiot | Lõi giao dịch bán lẻ (hiện là plugin WordPress / PHP) | **chưa khởi tạo trên Open Silk**; nối qua hợp đồng chung, bản TypeScript để sau |
 | open-pos · [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | POS WordPress + cầu nối sang kế toán | nối qua hợp đồng, không dùng mã lõi |
 | open-hrm · open-mrp · open-wms · open-dashboard | nhân sự · sản xuất · kho · bảng điều hành | kế hoạch — chưa có repo |
