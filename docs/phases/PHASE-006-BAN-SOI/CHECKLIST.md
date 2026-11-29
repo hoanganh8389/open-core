@@ -8,8 +8,8 @@
 | Mã | Việc | Lane | Gốc | Trạng thái |
 |---|---|---|---|---|
 | **I-0** | **Hợp đồng** | | | |
-| S006-I0-1 | Khảo sát mã lõi + thiết kế + lane I ở LANES §9 + giữ chỗ CLAIMS | I | INS-0 | ◐ tài liệu viết xong, lane mở (Q-P6-1 chốt 2026-11-29); chờ Q-P6-2…5 |
-| S006-I0-2 | ADR-0006 chuyển "Đề xuất" ⇒ "Chấp nhận" (dòng ở `docs/adr/README.md` đã có, ghi "Đề xuất") | I | INS-0 | ☐ chờ chủ chốt |
+| S006-I0-1 | Khảo sát mã lõi + thiết kế + lane I ở LANES §9 + giữ chỗ CLAIMS | I | INS-0 | ☑ tài liệu + lane mở + chủ chốt Q-P6-1…5 (2026-11-29); PR #49 |
+| S006-I0-2 | ADR-0006 chuyển "Đề xuất" ⇒ "Chấp nhận" (dòng ở `docs/adr/README.md` đã có, ghi "Đề xuất") | I | INS-0 | ☑ chấp nhận 2026-11-29 |
 | S006-I0-3 | Vector che dữ liệu: bộ câu SQL có số điện thoại / email / token ⇒ câu chuẩn hoá mong đợi (tệp JSON trong `packages/platform/test/inspect/`) | I | INS-0 | ☐ |
 | **I-1** | **Bộ thu + SQL** | | | |
 | S006-I1-1 | `addLocalSpanSink` ở `core/tracing.ts` + khoá `INSPECTOR` ở `config/env.ts`; từ chối `dev` khi `NODE_ENV=production` | I | INS-1 | ☐ |

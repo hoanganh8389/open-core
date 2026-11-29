@@ -341,7 +341,7 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 ## 9. Lane I — Bàn soi (Inspector)
 
 <!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
-> **Lane I đã mở** (Q-P6-1). Phần thiết kế còn chờ Q-P6-2…5 ([PHASE-006 §7](PHASE-006-BAN-SOI/README.md)).
+> **Lane I đã mở** (Q-P6-1); thiết kế đã chốt Q-P6-2…5 ([PHASE-006 §7](PHASE-006-BAN-SOI/README.md)).
 
 <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane thứ ba: Bàn soi; viết ở cuối tệp để không trùng dòng với khối bàn giao lane R / lane T đang mở. ĐỀ XUẤT, chờ chủ chốt Q-P6-1. -->
 
@@ -408,4 +408,4 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 - Kiểm: chỉ tài liệu — `kiem-khung` ĐẠT (0 chặn, 17 cảnh báo có sẵn); **chưa chạy** `pnpm test` có CSDL, `standard-check`, `ma-tran`.
 - Đã bắt kịp `main` @ `408b5a0` (#47 merge trong lúc viết). PR #45, #48 của lane R không chạm tệp nào của lane I; chúng đang xung đột với `main` ở đầu `CHANGELOG.md` (và #48 ở đầu LANES §8, `package.json`) do #47 — có từ trước lane I.
 - Lane kia cần biết / cần làm: sáu yêu cầu ở §9.4. Không có gì chặn việc đang làm của lane R (S004-W2-8, S005-ML-1) và lane T (S005-F3-3).
-- Việc kế tiếp của lane I: chờ chủ chốt Q-P6-2…5 ⇒ S006-I0-2, I0-3 ⇒ S006-I1 (mã, merge ngoài cửa sổ đóng băng 0.7.0).
+- Việc kế tiếp của lane I: (chủ chốt Q-P6-2…5 lúc 02:47 PM) ⇒ S006-I0-2, I0-3 ⇒ S006-I1 (mã, merge ngoài cửa sổ đóng băng 0.7.0).

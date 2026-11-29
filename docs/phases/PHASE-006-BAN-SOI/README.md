@@ -2,7 +2,7 @@
 
 <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — lane I: Bàn soi; khảo sát mã lõi @ 2e49b2b, thiết kế, checklist. Chỉ tài liệu. -->
 
-> **Trạng thái:** ◐ thiết kế — lane I **đã mở** (Q-P6-1 chốt 2026-11-29); **Q-P6-2…5 chờ chủ chốt** (§7). Chưa có dòng mã nào. <!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
+> **Trạng thái:** ◐ thiết kế **đã chốt** (Q-P6-1…5, 2026-11-29); đang làm S006-I0-3 / I1. <!-- [2026-11-29 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-2…5 (2026-11-29 02:47 PM): "chốt và tiếp" — nhận cả bốn đề xuất --> <!-- [2026-11-29 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-1 (2026-11-29 02:40 PM): "commit và mở lane 3" -->
 > **Lane:** I (mới, [LANES §9](../LANES.md)). **Giữ chỗ:** [CLAIMS](../CLAIMS.md) · ADR-0006 (đề xuất).
 > **Tài liệu:** [10 · Thiết kế](10-THIET-KE.md) · [CHECKLIST](CHECKLIST.md) · [ADR-0006](../../adr/ADR-0006-ban-soi.md).
 > **Nguồn yêu cầu:** bản thiết kế "Open-Core — Business Application Framework" (2026-11-29) §7 và Wave 4 (INS-0…INS-4).
@@ -106,10 +106,10 @@ Việc chi tiết và điều kiện nghiệm thu: [CHECKLIST](CHECKLIST.md).
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
 | Q-P6-1 | Mở lane thứ ba (I) cho Bàn soi, làm ở `D:/projects/oc-ins`? | **chốt: có** (chủ 2026-11-29 02:40 PM) |
-| Q-P6-2 | Nghe span có sẵn thay vì dựng `DiagnosticEvent` riêng như bản thiết kế 2026-11-29? | nghe span (một đường ống) |
-| Q-P6-3 | I-0…I-4 nằm trong `@bizcity/platform/inspect/*`, chưa tách gói `@bizcity/inspector`? | chưa tách; xét lại ở I-5 cùng lane R |
-| Q-P6-4 | Bản chạy thật: mặc định tắt hẳn; bật cần cờ theo instance + quyền + hạn giờ (I-6)? | có |
-| Q-P6-5 | Giữ câu SQL đã chuẩn hoá (không có giá trị) trong bộ nhớ ở chế độ `dev`? Ở chế độ lấy mẫu chỉ giữ dấu vân + loại câu + bảng. | có |
+| Q-P6-2 | Nghe span có sẵn thay vì dựng `DiagnosticEvent` riêng như bản thiết kế 2026-11-29? | **chốt: nghe span** (một đường ống) |
+| Q-P6-3 | I-0…I-4 nằm trong `@bizcity/platform/inspect/*`, chưa tách gói `@bizcity/inspector`? | **chốt: chưa tách**; xét lại ở I-5 cùng lane R |
+| Q-P6-4 | Bản chạy thật: mặc định tắt hẳn; bật cần cờ theo instance + quyền + hạn giờ (I-6)? | **chốt: có** |
+| Q-P6-5 | Giữ câu SQL đã chuẩn hoá (không có giá trị) trong bộ nhớ ở chế độ `dev`? Ở chế độ lấy mẫu chỉ giữ dấu vân + loại câu + bảng. | **chốt: có** |
 
 ## 8. Nghiệm thu cả phase
 

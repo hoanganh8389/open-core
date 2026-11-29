@@ -2,7 +2,7 @@
 
 <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] ADR-0006 — lane I, PHASE-006: Bàn soi nghe span OpenTelemetry có sẵn + kênh chi tiết SQL trong bộ nhớ; không phụ thuộc mới, không bảng mới. ĐỀ XUẤT, chờ chủ chốt. -->
 
-**Trạng thái:** Đề xuất — lane I đã mở (Q-P6-1); quyết định §2 chờ chủ chốt Q-P6-2…5 ([PHASE-006 §7](../phases/PHASE-006-BAN-SOI/README.md)).
+**Trạng thái:** Chấp nhận — chủ chốt Q-P6-1…5 ngày 2026-11-29. <!-- [2026-11-29 02:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — chủ chốt Q-P6-2…5 (2026-11-29 02:47 PM): "chốt và tiếp" — nhận cả bốn đề xuất --> ([PHASE-006 §7](../phases/PHASE-006-BAN-SOI/README.md)).
 **Liên quan:**
 - [PHASE-006 · 10](../phases/PHASE-006-BAN-SOI/10-THIET-KE.md);
 - ADR-0010 của open-ketoan (OpenTelemetry từ lõi; R-OBS-7, R-OBS-8), đã theo mã sang `core/tracing.ts`;
