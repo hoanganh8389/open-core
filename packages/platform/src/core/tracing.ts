@@ -91,6 +91,65 @@ export class AllowlistExporter implements SpanExporter {
 
 let provider: TracerProvider | null = null;
 
+// [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi (ADR-0006): chỗ nghe span tại chỗ; span đã lọc như bộ xuất, kiểu SDK không lộ ra ngoài tệp
+/** Span đã kết thúc, bản chép đã lọc (thuộc tính qua TRACE_ATTRIBUTES) — cho Bàn soi đọc trong tiến trình, không gửi đi đâu. */
+export interface LocalSpan {
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string;
+  name: string;
+  kind: 'internal' | 'server' | 'client' | 'producer' | 'consumer';
+  startMs: number;
+  durationMs: number;
+  error: boolean;
+  attributes: Record<string, string | number | boolean>;
+}
+
+const KIND_NAMES: LocalSpan['kind'][] = ['internal', 'server', 'client', 'producer', 'consumer'];
+const hrMs = (t: [number, number]) => t[0] * 1_000 + t[1] / 1e6;
+const localSinks = new Set<(span: LocalSpan) => void>();
+let localSinkErrors = 0;
+
+/** Nghe mọi span vừa kết thúc trong tiến trình này. Trả hàm gỡ. Chỗ nghe lỗi không bao giờ làm hỏng span / action (đếm ở localSpanSinkErrors). */
+export function addLocalSpanSink(sink: (span: LocalSpan) => void): () => void {
+  localSinks.add(sink);
+  return () => { localSinks.delete(sink); };
+}
+
+/** Số lần một chỗ nghe ném lỗi (Bàn soi báo trên màn; không nhãn, không dữ liệu). */
+export function localSpanSinkErrors(): number {
+  return localSinkErrors;
+}
+
+function toLocalSpan(s: ReadableSpan): LocalSpan {
+  const attrs: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(allowedAttributes(s.attributes))) {
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') attrs[k] = v;
+  }
+  const sc = s.spanContext();
+  const parent = s.parentSpanContext && trace.isSpanContextValid(s.parentSpanContext) ? s.parentSpanContext.spanId : undefined;
+  return {
+    traceId: sc.traceId, spanId: sc.spanId, ...(parent ? { parentSpanId: parent } : {}),
+    name: s.name, kind: KIND_NAMES[s.kind] ?? 'internal',
+    startMs: hrMs(s.startTime), durationMs: hrMs(s.duration), error: s.status.code === SpanStatusCode.ERROR, attributes: attrs,
+  };
+}
+
+/** Bộ xử lý rẽ nhánh: không có chỗ nghe ⇒ trả về ngay. Chạy đồng bộ ở onEnd, không giữ span. */
+const localSpanProcessor: SpanProcessor = {
+  onStart() { /* không cần */ },
+  onEnd(s: ReadableSpan) {
+    if (localSinks.size === 0) return;
+    let span: LocalSpan;
+    try { span = toLocalSpan(s); } catch { localSinkErrors++; return; }
+    for (const sink of localSinks) {
+      try { sink(span); } catch { localSinkErrors++; } // nuot-loi: hỏng Bàn soi không làm hỏng action (ADR-0006 §2.7)
+    }
+  },
+  forceFlush: () => Promise.resolve(),
+  shutdown: () => Promise.resolve(),
+};
+
 export interface TracingOptions {
   /** Test: bộ xuất (vd InMemorySpanExporter) — xuất ngay từng span, vẫn qua bộ lọc. Không có thì theo OTEL_EXPORTER_OTLP_ENDPOINT. */
   exporter?: SpanExporter;
@@ -99,7 +158,8 @@ export interface TracingOptions {
 /** Bật truy vết một lần cho tiến trình. Trả provider (null khi OTEL_SDK_DISABLED=true). */
 export function initTracing(opts: TracingOptions = {}): TracerProvider | null {
   if (provider || env.OTEL_SDK_DISABLED === 'true') return provider;
-  const processors: SpanProcessor[] = [];
+  // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi: bộ xử lý rẽ nhánh luôn gắn (rỗng khi không ai nghe)
+  const processors: SpanProcessor[] = [localSpanProcessor];
   if (opts.exporter) {
     processors.push(new SimpleSpanProcessor({ exporter: new AllowlistExporter(opts.exporter) }));
   } else if (env.OTEL_EXPORTER_OTLP_ENDPOINT) {
@@ -301,6 +361,15 @@ export function traceDbQuery(sqlText: string, durationMs: number, failed: boolea
 export function currentTraceId(): string | undefined {
   const sc = trace.getSpan(context.active())?.spanContext();
   return sc && trace.isSpanContextValid(sc) ? sc.traceId : undefined;
+}
+
+// [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-2 — Bàn soi: mã span đang chạy, để câu SQL gắn đúng span action / bước
+/** spanId (16 hex) của span đang chạy và đang ghi, không có thì undefined. */
+export function currentSpanId(): string | undefined {
+  const span = trace.getSpan(context.active());
+  if (!span?.isRecording()) return undefined;
+  const sc = span.spanContext();
+  return trace.isSpanContextValid(sc) ? sc.spanId : undefined;
 }
 
 /** W3C traceparent của span đang chạy (lưu vào outbox), không có thì null. */

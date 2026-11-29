@@ -73,6 +73,12 @@ const envSchema = z.object({
   /** 'true' = tắt hẳn SDK (API no-op): không traceId, không span. */
   OTEL_SDK_DISABLED: z.enum(['true', 'false', '']).default(''),
   OTEL_SERVICE_NAME: z.string().default('bizcity-core-api'),
+  // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi (ADR-0006): mặc định tắt; 'dev' bị cấm ở bản thật
+  /**
+   * Bàn soi (PHASE-006): soi yêu cầu trong tiến trình — cây span + câu SQL theo nơi gọi. Trống / 'off' = tắt (mặc định).
+   * 'dev' = thu mọi yêu cầu, giữ câu SQL đã chuẩn hoá (không giá trị) + nơi gọi, chỉ trong bộ nhớ. Cấm khi NODE_ENV=production.
+   */
+  INSPECTOR: z.enum(['', 'off', 'dev']).default(''),
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: nguồn của Bàn điều tra (API trung gian chỉ đọc) + chế độ Vận hành + trang báo lỗi
   /**
    * Bàn điều tra cho nhà phát triển (PHASE-019, modules/system/devtools/). Địa chỉ NỘI BỘ mà API gọi tới — trình duyệt không bao giờ
@@ -203,6 +209,10 @@ function loadEnv(): Env {
   }
   if (parsed.data.SITE_MODE === 'multi' && !parsed.data.CONTROL_DATABASE_URL) {
     throw new EnvError('Cấu hình môi trường không hợp lệ: SITE_MODE=multi cần CONTROL_DATABASE_URL (database điều khiển giữ Site Registry).', { CONTROL_DATABASE_URL: ['bắt buộc khi SITE_MODE=multi'] });
+  }
+  // [2026-11-29 02:49 PM Johnny Chu - Chu Hoàng Anh] S006-I1-1 — Bàn soi: chế độ dev giữ câu SQL + nơi gọi ⇒ không bao giờ chạy ở bản thật (Q-P6-4)
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.INSPECTOR === 'dev') {
+    throw new EnvError('Cấu hình môi trường không hợp lệ: INSPECTOR=dev bị cấm ở bản thật (giữ câu SQL và nơi gọi trong bộ nhớ). Bỏ biến này, hoặc chờ chế độ lấy mẫu (PHASE-006 I-6).');
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.BIZCITY_DEV_MODULES) {
     throw new EnvError('Cấu hình môi trường không hợp lệ: BIZCITY_DEV_MODULES=true bị cấm ở bản thật: API phải chỉ nạp module đúng hash trong registry (ADR-0011 D2).');
