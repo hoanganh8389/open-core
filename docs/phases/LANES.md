@@ -278,6 +278,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Repo app** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy; đổi sang `open-silk` khi nâng bản lõi kế tiếp. Repo nhận: open-cake, open-ketoan · việc đề xuất: đổi URL cài lõi.
 - Mã định danh app `open-core` (bảng điểm, `requires`) **không đổi** — là hợp đồng.
 
+### 2026-11-29 10:50 PM · lane T · R-MONEY-11 bất biến tiền truy được <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng -->
+- PR: `feat/r-money-11-bat-bien-chung-tu` (mở). Không migration.
+- Tệp chung đã chạm: `document-spine.ts` (thêm tuỳ chọn `lines`, không đổi hành vi khi không truyền), `module-sdk/src/index.ts` (thêm xuất), `contracts/src/decimal.ts` (đếm số lẻ như người gõ), CHANGELOG khối riêng.
+- **Mọi lane / app cần biết:** action ghi chứng từ có dòng tiền nên truyền `lines` cho `ctx.documents.create / update` (hoặc gọi `assertLinesTotal` / `assertBalanced` từ module-sdk) để lỗi lệch tổng chặn ngay và chỉ đúng chứng từ + dòng. Đầu vào `"1.000"` / `"12.500"` cho tiền nay bị từ chối có gợi ý.
+- Repo nhận: open-ketoan · việc: dùng `assertBalanced` cho kiểm Nợ = Có ở cửa ghi sổ khi lên lõi (R-FLOW).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.

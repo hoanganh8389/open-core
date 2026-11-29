@@ -9,7 +9,8 @@
  * Mọi hàm nhận giao dịch của người gọi (trong action: ctx.data.tx — ctx.documents.* gói sẵn).
  */
 import { z } from 'zod';
-import { BASE_CURRENCY, CURRENCY_RE, roundCurrency, toBaseAmount, type DocRef } from '@bizcity/contracts';
+import { BASE_CURRENCY, CURRENCY_RE, currencyDigits, roundCurrency, toBaseAmount, type DocRef } from '@bizcity/contracts';
+import { assertLinesTotal, type MoneyLine } from './money-invariants.js';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
 import { documents } from './documents.js';
@@ -74,6 +75,9 @@ export interface DocumentHeaderInput extends MoneyInput {
   partnerRef?: string;
   orgUnitCode?: string;
   meta?: Record<string, unknown>;
+  // [2026-11-29 10:47 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — dòng tiền của chứng từ (không lưu ở trục; bảng dòng là của app): có ⇒ lõi kiểm Σ dòng = tổng trước khi ghi
+  /** Thành tiền từng dòng, theo tiền của chứng từ (ngoại tệ ⇒ so với `totalFc`). Truyền vào thì Σ dòng ≠ tổng ⇒ chặn ghi, lỗi chỉ đúng chứng từ + dòng. */
+  lines?: MoneyLine[];
 }
 /** Đầu phiếu phản chiếu từ bảng nguồn của app. */
 export interface MirrorInput extends DocumentHeaderInput {
@@ -144,6 +148,8 @@ export const documentSpine = {
     const meta = checkMeta(t, input.meta ?? {});
     const docNo = await documents.nextNumber(tx, tenantId, type.split('.')[0]!, t.series, input.date ? { date: input.date } : {});
     const docRef = `${type}:${docNo}`;
+    // [2026-11-29 10:47 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — Σ dòng = tổng, kiểm trước khi ghi; lỗi nêu số chứng từ + dòng (số vừa cấp bị huỷ cùng giao dịch)
+    if (input.lines) assertLinesTotal({ docRef, docNo, label: t.label }, money.totalFc ?? money.total, input.lines, { scale: currencyDigits(money.currency), field: money.totalFc == null ? 'total' : 'totalFc' });
     const first = t.workflow.statesIn('draft')[0]!;
     const row = await tx.insertInto('business_documents').values({
       tenant_id: tenantId, doc_ref: docRef, module: type.split('.')[0]!, doc_type: type, doc_no: docNo, doc_date: input.date ?? null,
@@ -166,6 +172,11 @@ export const documentSpine = {
     const moneyTouched = ['total', 'currency', 'fxRate', 'totalFc'].some((k) => k in patch);
     const money = moneyTouched ? resolveMoney({ currency: cur.currency, ...(cur.totalFc == null ? { total: cur.total } : { fxRate: cur.fxRate, totalFc: cur.totalFc }), ...patch }, opts.baseCurrency) : null;
     const meta = patch.meta ? checkMeta(t, { ...cur.meta, ...patch.meta }) : undefined;
+    // [2026-11-29 10:47 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — sửa có kèm dòng ⇒ kiểm Σ dòng = tổng sau khi sửa
+    if (patch.lines) {
+      const m = money ?? { total: cur.total, currency: cur.currency, totalFc: cur.totalFc };
+      assertLinesTotal({ docRef, docNo: cur.docNo, label: t.label }, m.totalFc ?? m.total, patch.lines, { scale: currencyDigits(m.currency), field: m.totalFc == null ? 'total' : 'totalFc' });
+    }
     const row = await tx.updateTable('business_documents').set({
       ...(patch.date !== undefined ? { doc_date: patch.date } : {}), ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.partnerRef !== undefined ? { partner_ref: patch.partnerRef } : {}), ...(patch.orgUnitCode !== undefined ? { org_unit_code: patch.orgUnitCode } : {}),

@@ -55,6 +55,10 @@ export { sql } from 'kysely';
 export { toCents, fromCents, sumMoney, roundDong, moneyEquals } from '@bizcity/contracts';
 // [2026-11-06 06:02 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-19: làm tròn nửa xa số 0, chia dư lớn nhất, lịch đều kỳ cuối nhận dư (R-MONEY, PHASE-030 · 18).
 export { roundMoney, allocate, schedule } from '@bizcity/contracts';
+// [2026-11-29 10:47 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 / 11 — kiểm số thập phân + bất biến tiền truy được tới chứng từ / dòng (docs/R-MONEY.md §3b)
+export { checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
+export { assertLinesTotal, assertBalanced, assertAllocation, docLink } from '@bizcity/platform/core/money-invariants';
+export type { DocTarget, MoneyLine, LedgerLine, MoneyRule } from '@bizcity/platform/core/money-invariants';
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 (R-CORE-8) — bỏ IngestResult / LedgerQuery / LedgerQueryRow khỏi mặt tiền chung: kiểu SỔ của kế toán
 //   (gói cổng sổ / @bizcity/accounting-contracts). Đo open-ketoan @ 0237a4d: không module nào lấy ba kiểu này từ @bizcity/module-sdk (Kernel lấy từ @ketoan/contracts).
 export type { DocRef } from '@bizcity/contracts';

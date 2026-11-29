@@ -2,38 +2,181 @@
   "$comment": "[2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — vector số thập phân dùng chung TS / PHP / SQL. check: đầu vào (scale = số chữ số lẻ tối đa, null = không giới hạn); fromDb: chuỗi numeric từ CSDL. Kết quả: value (number) khi đạt, reason khi từ chối.",
   "maxDigits": 15,
   "check": [
-    { "input": "12", "scale": 2, "value": 12 },
-    { "input": "  12.5 ", "scale": 2, "value": 12.5 },
-    { "input": "-0.00", "scale": 2, "value": 0 },
-    { "input": "007.50", "scale": 2, "value": 7.5 },
-    { "input": 1234.56, "scale": 2, "value": 1234.56 },
-    { "input": "1234567890123.45", "scale": 2, "value": 1234567890123.45 },
-    { "input": "999999999999999", "scale": 0, "value": 999999999999999 },
-    { "input": "12.345", "scale": 2, "reason": "scale" },
-    { "input": "12.5", "scale": 0, "reason": "scale" },
-    { "input": 0.30000000000000004, "scale": 2, "reason": "scale" },
-    { "input": "12.345", "scale": null, "value": 12.345 },
-    { "input": "99999999999999.99", "scale": 2, "reason": "precision" },
-    { "input": "1000000000000000", "scale": 0, "reason": "precision" },
-    { "input": 1e21, "scale": null, "reason": "precision" },
-    { "input": "", "scale": 2, "reason": "empty" },
-    { "input": "   ", "scale": 2, "reason": "empty" },
-    { "input": null, "scale": 2, "reason": "empty" },
-    { "input": true, "scale": 2, "reason": "format" },
-    { "input": "0x10", "scale": 2, "reason": "format" },
-    { "input": "1e3", "scale": 2, "reason": "format" },
-    { "input": "Infinity", "scale": 2, "reason": "format" },
-    { "input": "1.000.000", "scale": 2, "reason": "format" },
-    { "input": "1,5", "scale": 2, "reason": "format" },
-    { "input": "+5", "scale": 2, "reason": "format" },
-    { "input": ".5", "scale": 2, "reason": "format" }
+    {
+      "input": "12",
+      "scale": 2,
+      "value": 12
+    },
+    {
+      "input": "  12.5 ",
+      "scale": 2,
+      "value": 12.5
+    },
+    {
+      "input": "-0.00",
+      "scale": 2,
+      "value": 0
+    },
+    {
+      "input": "007.50",
+      "scale": 2,
+      "value": 7.5
+    },
+    {
+      "input": 1234.56,
+      "scale": 2,
+      "value": 1234.56
+    },
+    {
+      "input": "1234567890123.45",
+      "scale": 2,
+      "value": 1234567890123.45
+    },
+    {
+      "input": "999999999999999",
+      "scale": 0,
+      "value": 999999999999999
+    },
+    {
+      "input": "12.345",
+      "scale": 2,
+      "reason": "scale"
+    },
+    {
+      "input": "12.5",
+      "scale": 0,
+      "reason": "scale"
+    },
+    {
+      "input": 0.30000000000000004,
+      "scale": 2,
+      "reason": "scale"
+    },
+    {
+      "input": "12.345",
+      "scale": null,
+      "value": 12.345
+    },
+    {
+      "input": "99999999999999.99",
+      "scale": 2,
+      "reason": "precision"
+    },
+    {
+      "input": "1000000000000000",
+      "scale": 0,
+      "reason": "precision"
+    },
+    {
+      "input": 1e+21,
+      "scale": null,
+      "reason": "precision"
+    },
+    {
+      "input": "",
+      "scale": 2,
+      "reason": "empty"
+    },
+    {
+      "input": "   ",
+      "scale": 2,
+      "reason": "empty"
+    },
+    {
+      "input": null,
+      "scale": 2,
+      "reason": "empty"
+    },
+    {
+      "input": true,
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "0x10",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "1e3",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "Infinity",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "1.000.000",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "1,5",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "+5",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": ".5",
+      "scale": 2,
+      "reason": "format"
+    },
+    {
+      "input": "1.000",
+      "scale": 0,
+      "reason": "scale"
+    },
+    {
+      "input": "1.000",
+      "scale": 2,
+      "reason": "scale"
+    },
+    {
+      "input": "12.500",
+      "scale": 2,
+      "reason": "scale"
+    },
+    {
+      "input": "1.000",
+      "scale": 3,
+      "value": 1
+    },
+    {
+      "input": "12.50",
+      "scale": 2,
+      "value": 12.5
+    }
   ],
   "fromDb": [
-    { "input": "1234.50", "value": 1234.5 },
-    { "input": "-0.00", "value": 0 },
-    { "input": "99999999999999.98", "value": 99999999999999.98 },
-    { "input": "99999999999999.99", "error": true },
-    { "input": "9007199254740993", "error": true },
-    { "input": null, "value": null }
+    {
+      "input": "1234.50",
+      "value": 1234.5
+    },
+    {
+      "input": "-0.00",
+      "value": 0
+    },
+    {
+      "input": "99999999999999.98",
+      "value": 99999999999999.98
+    },
+    {
+      "input": "99999999999999.99",
+      "error": true
+    },
+    {
+      "input": "9007199254740993",
+      "error": true
+    },
+    {
+      "input": null,
+      "value": null
+    }
   ]
 }
