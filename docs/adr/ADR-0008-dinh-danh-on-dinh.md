@@ -45,7 +45,7 @@
 ### D3 — `uid`: khoá nội bộ của một bản cài
 
 - Bảng của trục khoá bằng mã có `uid` (định dạng ULID, sinh bằng thuật toán D1) để bảng con nối vào, không vỡ khi đổi mã.
-- `uid` **chỉ dùng trong một bản cài** (Q-ID-2): API trong app nhận được, nhưng feed, xuất, đồng bộ, tham chiếu sang app khác thì không bao giờ mang.
+- `uid` **chỉ dùng trong một bản cài** (Q-ID-2). Trong bản cài thì được: API, màn, tệp xuất cho người dùng của chính bản cài đó. **Ra khỏi bản cài** (feed, đồng bộ, sự kiện gửi app khác, tham chiếu trong chứng từ của app khác) thì không bao giờ mang — chỉ `{code, as_of}`.
 - Kế toán giữ `bigint` cho vai trò này. Hai bên không cần cùng định dạng.
 
 ### D4 — Mã không cấp lại (giữ MD-2)
