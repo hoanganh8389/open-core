@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
+  - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
+  - **Sửa:** hàm `csvCell` (xuất ở `core/list.ts`): ô **văn bản** mở đầu `=` `+` `-` `@` tab CR được thêm dấu `'` phía trước; số và boolean giữ nguyên (số âm vẫn là số). Cả nhãn cột cũng qua hàm này. JSON / NDJSON không đổi.
+  - **Kiểm:** `list-action.test.mjs` thêm ca chèn công thức (15 giá trị).
+
 ### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:05 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
   - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
