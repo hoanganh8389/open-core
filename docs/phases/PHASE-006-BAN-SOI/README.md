@@ -113,4 +113,4 @@ Việc chi tiết và điều kiện nghiệm thu: [CHECKLIST](CHECKLIST.md).
 
 ## 8. Nghiệm thu cả phase
 
-Trên module mẫu `golden`: cố ý viết một vòng lặp gọi bốn câu giống nhau và một lỗi kiểm dữ liệu. Người làm (hoặc agent) chỉ dùng Bàn soi phải chỉ ra được: tên action, tệp và dòng gọi, số lần lặp = 4, mã lỗi. Gói truy vết xuất ra không có số điện thoại, email, token, tham số SQL. Tắt Bàn soi ⇒ kết quả mọi action giống hệt, `pnpm test` không đổi số ca đạt.
+Trên module mẫu `golden`: cố ý viết một vòng lặp gọi năm câu giống nhau và một lỗi kiểm dữ liệu. Người làm (hoặc agent) chỉ dùng Bàn soi phải chỉ ra được: tên action, tệp và dòng gọi, số lần lặp = 5 (nhãn "trùng" + "nghi N+1"), mã lỗi. <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 — 5 lần cho khớp ngưỡng nghi N+1 mặc định; I1 đã chứng minh trên action thử, chưa trên golden --> Gói truy vết xuất ra không có số điện thoại, email, token, tham số SQL. Tắt Bàn soi ⇒ kết quả mọi action giống hệt, `pnpm test` không đổi số ca đạt.

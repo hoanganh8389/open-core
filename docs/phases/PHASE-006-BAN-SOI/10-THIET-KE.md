@@ -120,10 +120,10 @@ Không có đường nào để một yêu cầu HTTP tự bật Bàn soi cho ch
 
 | Tệp | Chủ theo LANES §4 | Thay đổi | Lý do không tránh được |
 |---|---|---|---|
-| `packages/platform/src/core/tracing.ts` | chưa ghi chủ | thêm `LocalSpan`, `addLocalSpanSink`, bộ xử lý rẽ nhánh trong `initTracing` | tệp duy nhất được import SDK (R-OBS-7) |
+| `packages/platform/src/core/tracing.ts` | chưa ghi chủ | thêm `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, `currentSpanId`, bộ xử lý rẽ nhánh trong `initTracing` <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 — thêm currentSpanId khi làm I1-2 --> | tệp duy nhất được import SDK (R-OBS-7) |
 | `packages/platform/src/db/client.ts` | chưa ghi chủ | thêm một dòng trong `log` | chỗ duy nhất thấy mọi câu SQL |
 | `packages/platform/src/config/env.ts` | lane R vừa sửa (W2-4c, đã merge) | thêm khoá `INSPECTOR` | cần đọc trước khi nạp module |
-| `packages/contracts/src/errors.ts` | chung, chỉ thêm | thêm lý do `INSPECTOR_OFF` | mã lỗi mới phải có trong danh mục; cần lên BIZCITY-ERRORS ở chuẩn |
+| `packages/contracts/src/errors.ts` | chung, chỉ thêm | thêm lý do `INSPECTOR_OFF` (**ở S006-I2**, chưa làm ở I1) | mã lỗi mới phải có trong danh mục; cần lên BIZCITY-ERRORS ở chuẩn |
 | `CHANGELOG.md` | chung | khối riêng `### Thêm (S006-… , lane I)` | R-PLAT-4 |
 
 **Không chạm:** `package.json` (test `packages/platform/test/*.test.mjs` tự nhận tệp mới), `packages/*/package.json`, `pnpm-lock.yaml`, `contracts/src/index.ts`, `db/types.ts`, `migrations/`, `core/actions.ts`, `core/ports.ts`, `ketoan-legacy/**`, `packages/web-shell/**`, `tools/kiem-ranh-gioi.mjs`, `docs/scoreboard/*`.

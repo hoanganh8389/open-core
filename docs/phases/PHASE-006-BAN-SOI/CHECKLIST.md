@@ -10,12 +10,12 @@
 | **I-0** | **Hợp đồng** | | | |
 | S006-I0-1 | Khảo sát mã lõi + thiết kế + lane I ở LANES §9 + giữ chỗ CLAIMS | I | INS-0 | ☑ tài liệu + lane mở + chủ chốt Q-P6-1…5 (2026-11-29); PR #49 |
 | S006-I0-2 | ADR-0006 chuyển "Đề xuất" ⇒ "Chấp nhận" (dòng ở `docs/adr/README.md` đã có, ghi "Đề xuất") | I | INS-0 | ☑ chấp nhận 2026-11-29 |
-| S006-I0-3 | Vector che dữ liệu: bộ câu SQL có số điện thoại / email / token ⇒ câu chuẩn hoá mong đợi (tệp JSON trong `packages/platform/test/inspect/`) | I | INS-0 | ☐ |
+| S006-I0-3 | Vector che dữ liệu: bộ câu SQL có số điện thoại / email / token ⇒ câu chuẩn hoá mong đợi (tệp JSON trong `packages/platform/test/inspect/`) <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 --> | I | INS-0 | ☑ `test/inspect/sql-vectors.json` 9 ca + 9 chuỗi cấm + 2 cặp cùng dấu vân; `inspect-sql.test.mjs` 6 / 6. Đưa lên bizcity-platform làm vector chung: cùng S006-I3-1 |
 | **I-1** | **Bộ thu + SQL** | | | |
-| S006-I1-1 | `addLocalSpanSink` ở `core/tracing.ts` + khoá `INSPECTOR` ở `config/env.ts`; từ chối `dev` khi `NODE_ENV=production` | I | INS-1 | ☐ |
-| S006-I1-2 | `inspect/sql.ts`: chuẩn hoá, `fingerprint`, nơi gọi; một dòng ở `db/client.ts` | I | INS-1 | ☐ |
-| S006-I1-3 | `inspect/collector.ts`: bộ đệm vòng có trần, gom trùng / nghi N+1 / chậm, đếm bỏ | I | INS-1 | ☐ |
-| S006-I1-4 | Test trên module `golden` (4 câu trùng + 1 lỗi kiểm dữ liệu) + đo mốc chi phí ba chế độ | I | INS-1 | ☐ |
+| S006-I1-1 | `addLocalSpanSink` ở `core/tracing.ts` + khoá `INSPECTOR` ở `config/env.ts`; từ chối `dev` khi `NODE_ENV=production` | I | INS-1 | ☑ `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, bộ xử lý rẽ nhánh luôn gắn; `INSPECTOR` (`''` / `off` / `dev`); ca kiểm khởi động bản thật dừng với `INSPECTOR=dev` |
+| S006-I1-2 | `inspect/sql.ts`: chuẩn hoá, `fingerprint`, nơi gọi; một dòng ở `db/client.ts` | I | INS-1 | ☑ `normalizeSql`, `fingerprintSql`, `callerOf`, `isControlSql`; `db/client.ts` gọi `inspectDbQuery`; thêm `currentSpanId` ở `tracing.ts` (gắn câu vào đúng span action) |
+| S006-I1-3 | `inspect/collector.ts`: bộ đệm vòng có trần, gom trùng / nghi N+1 / chậm, đếm bỏ | I | INS-1 | ☑ `enableInspector` / `disableInspector` / `listInspectorTraces` / `getInspectorTrace` / `inspectorStats`; tự bật khi `INSPECTOR=dev`; lọc theo đơn vị; ẩn trace `core.inspect.*` |
+| S006-I1-4 | Test trên Postgres thật (action lặp 5 câu + 1 lỗi kiểm dữ liệu) + đo mốc chi phí | I | INS-1 | ◐ `inspect.test.mjs` 6 / 6 (trên action thử, chưa trên module `golden`); mốc chi phí đo hai chế độ (bảng dưới) — chế độ "không nạp mã Bàn soi" chưa đo |
 | **I-2** | **Đọc ra** | | | |
 | S006-I2-1 | `core.inspect.traces`, `core.inspect.trace`; quyền `devtools:read`; lý do lỗi `INSPECTOR_OFF` | I | INS-2 | ☐ |
 | S006-I2-2 | Test cô lập: đơn vị A không đọc được trace của đơn vị B; không quyền ⇒ từ chối; lời gọi `core.inspect.*` không bị thu | I | INS-2 | ☐ |
@@ -53,4 +53,21 @@ Thêm cho lane I: test `inspect-tat.test.mjs` — `INSPECTOR` tắt ⇒ kết qu
 | Việc | Ngày | Lệnh | Kết quả |
 |---|---|---|---|
 | S006-I0-1 | 2026-11-29 | đọc `origin/main` @ `2e49b2b`, bắt kịp `408b5a0`; `git diff --name-only origin/main...origin/<nhánh>` của #45, #48; `git merge-tree origin/main origin/<nhánh>` | bảng ở README §2, §5; #45, #48 không chạm tệp lane I; xung đột của chúng với `main` có từ trước lane I |
+| S006-I1 | 2026-11-29 03:06 PM | `TEST_DATABASE_URL=… pnpm test` (Postgres 16, `oc-test-pg`) | ĐẠT — 139 / 139, 0 bỏ qua; gồm `kiem-khung`, `kiem-ranh-gioi --check` + `--strict`, `scoreboard`, `scoreboard-dx`, ba `tsc` |
+| S006-I1 | 2026-11-29 03:06 PM | `node --test inspect-sql.test.mjs inspect.test.mjs` | ĐẠT — 12 / 12, 0 bỏ qua |
+| S006-I1 | 2026-11-29 03:06 PM | `node ../bizcity-platform/tools/standard-check.mjs --repo .` | ĐẠT — 0 chặn, 1 cảnh báo có sẵn (SC-STD-3 chưa có selfcheck) |
+| S006-I1 | 2026-11-29 03:06 PM | `pnpm run ma-tran -- --ketoan ../open-ketoan-main --cake ../open-cake --strict` | ĐẠT — open-ketoan khớp tên 647 · thiếu 0 · kiểu MỚI 0; open-cake 67 · 0 · MỚI 0 |
 | S006-I0-1 | 2026-11-29 | `node tools/kiem-khung.mjs` | ĐẠT — 0 chặn, 17 cảnh báo (có sẵn). **Chưa chạy** `pnpm test` có CSDL, `standard-check`, `ma-tran` (chỉ tài liệu) |
+
+## Mốc chi phí (S006-I1-4) <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 -->
+
+Node 24.15.0, Windows, Postgres 16 trong Docker trên cùng máy. Một action đọc chạy 5 câu SQL; 1 000 lượt mỗi chế độ sau 100 lượt khởi động; hai vòng. Truy vết bật (không bộ xuất).
+
+| Chế độ | P50 | P95 |
+|---|---|---|
+| `INSPECTOR` tắt (bộ xử lý rẽ nhánh rỗng) | 5,03–5,25 ms | 6,11–6,59 ms |
+| `INSPECTOR=dev` | 6,19–6,35 ms | 7,80–7,93 ms |
+
+- Bật `dev` thêm khoảng 1,1 ms P50 cho 5 câu (≈ 0,2 ms một câu), phần lớn là lấy stack để tìm nơi gọi.
+- Bộ nhớ heap đo quá nhiễu (13–54 MB tăng giữa các vòng, cả khi tắt) — **chưa dùng được**; đo lại bằng cách khác ở S006-I6-2.
+- **Chưa đo:** chế độ "không nạp mã Bàn soi" (so với "tắt"). Ngưỡng chặn đặt ở S006-I6-2, không đặt từ một lần đo trên máy dev.

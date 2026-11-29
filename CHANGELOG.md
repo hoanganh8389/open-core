@@ -175,6 +175,15 @@
 ### Thêm (S006-I0-1 — PHASE-006 Bàn soi, lane I — chỉ tài liệu)
 - 2026-11-29 — <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 --> **PHASE-006 Bàn soi (Inspector)**: khảo sát mã lõi, thiết kế, checklist, ADR-0006 (đề xuất); lane I ở LANES §9. Bàn soi nghe span OpenTelemetry có sẵn (`addLocalSpanSink`) + kênh chi tiết SQL trong bộ nhớ (dấu vân, nơi gọi); không bảng, không phụ thuộc mới, không gói mới. Chưa có mã.
 
+### Thêm (S006-I1 — Bàn soi: bộ thu + câu SQL theo nơi gọi, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 --> **`@bizcity/platform/inspect/collector`**, **`@bizcity/platform/inspect/sql`** (ADR-0006): Bàn soi nghe span đã kết thúc trong tiến trình và gắn từng câu SQL vào span action của nó.
+  - `core/tracing.ts` (chỉ thêm): `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, `currentSpanId`; bộ xử lý rẽ nhánh luôn gắn, rỗng khi không ai nghe. `TRACE_ATTRIBUTES` không đổi.
+  - `db/client.ts`: thêm một lời gọi `inspectDbQuery` trong `log` của Kysely; tắt ⇒ trả về ngay.
+  - `config/env.ts`: `INSPECTOR` (`''` / `off` / `dev`, mặc định tắt); `dev` + `NODE_ENV=production` ⇒ dừng khởi động.
+  - Câu SQL chuẩn hoá bỏ mọi giá trị (chuỗi, chuỗi `$`, số, chú thích); gộp `IN (…)` / `VALUES (…), (…)`; dấu vân 12 hex; nơi gọi `tệp:dòng` tương đối. Không bao giờ giữ tham số.
+  - Bộ đệm vòng có trần (50 trace · 500 span · 300 câu · 15 phút), nhãn "trùng" / "nghi N+1" / "chậm", lọc theo đơn vị, ẩn trace `core.inspect.*`.
+  - Không bảng, không migration, không phụ thuộc mới. Test: `inspect-sql.test.mjs` 6 / 6, `inspect.test.mjs` 6 / 6 trên Postgres; vector che dữ liệu `test/inspect/sql-vectors.json`.
+
 ## [0.6.0] — 2026-11-28
 <!-- [2026-11-28 09:36 PM Johnny Chu - Chu Hoàng Anh] S004-W0 — phát hành 0.6.0: gom S003-20 (tìm chứng từ) + S003-4 (defineListAction). Số phiên bản: thêm API, không đổi API đã phát hành 0.5.0. -->
 

@@ -401,6 +401,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 03:06 PM · lane I · S006-I0-3 + S006-I1 (bộ thu + câu SQL)
+- PR: nhánh `feat/s006-i1-bo-thu` (mở, chồng #49). Chủ chốt Q-P6-2…5 lúc 02:47 PM ("chốt và tiếp").
+- **Tệp chung đã chạm — lane R cần biết:** `core/tracing.ts` (chỉ thêm `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, `currentSpanId`, một bộ xử lý trong `initTracing`) · `db/client.ts` (một import + một dòng trong `log`) · `config/env.ts` (khoá `INSPECTOR` + một kiểm ở `loadEnv`) · CHANGELOG khối riêng. **Không** chạm `package.json`, lock, `errors.ts`, `types.ts`, migration.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL **139 / 139, 0 bỏ qua** (gồm `kiem-ranh-gioi --strict`) · `standard-check` 0 chặn · `ma-tran --strict` open-ketoan MỚI 0, open-cake MỚI 0.
+- Lane kia cần biết / cần làm: đường con mới `@bizcity/platform/inspect/*` — lane R đưa vào ghi chú phát hành 0.7.0 ("thêm mới, mặc định tắt"). Mọi bản dựng chạy `initTracing` nay có thêm một bộ xử lý span rỗng (đo ở CHECKLIST PHASE-006).
+- Việc kế tiếp của lane I: S006-I2 — `core.inspect.traces` / `core.inspect.trace` (REST + MCP, quyền `devtools:read`), lý do lỗi `INSPECTOR_OFF`.
+
 ### 2026-11-29 02:29 PM · lane I · S006-I0-1 (khảo sát + thiết kế + mở lane)
 - PR: nhánh `docs/lane-i-inspector` (mở). Chỉ tài liệu. Chủ chốt Q-P6-1 (mở lane I) lúc 02:40 PM.
 - Tệp chung đã chạm: `LANES.md` (thêm §9 ở cuối) · `CLAIMS.md` (một dòng việc ở đầu bảng, một dòng ADR-0006 ở cuối) · `docs/phases/README.md` (một dòng) · `CHANGELOG.md` (khối riêng ở cuối phần chưa phát hành) · `docs/adr/README.md` (một dòng ADR-0006 ở cuối, ghi "Đề xuất").
