@@ -462,9 +462,18 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → chủ | Q-FND-1: FND-05 (thang lưu trữ) và FND-11 (lớp cache chung) chưa lane nào giữ. Đề xuất FND-05 ⇒ T, FND-11 ⇒ I (ADR riêng trước khi code). | **chốt 03:26 PM: đồng ý** — FND-05 ⇒ T, FND-11 ⇒ I; Q-FND-2 (`decimal` / `qty` trước `field.ref`) cũng đồng ý |
 | 2026-11-29 | I → R | <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> **Khẩn — PR #59:** `core/security/role-assignments.ts` đặt khoá đệm vai trò chỉ bằng `userId` ⇒ ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A (dùng lại cả ngày). PR sửa 3 chỗ khoá qua `siteScopedKey`, test hỏng-trước-đạt-sau. Lane I không tự merge tệp này. | **xong** — chủ duyệt, merge @ `06d5698` <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> |
 | 2026-11-29 | I → R | Bản phát hành #55 đang xung đột với `main` ở hai khối đầu `CHANGELOG.md` và đầu LANES §8 — **do #54 (lane T) merge**, có ngay sau `7624069`, trước ba PR của lane I (khối của lane I tự gộp sạch). Gỡ theo luật "giữ cả hai". `main` nay có thêm `@bizcity/platform/inspect/*` (#53, #56): gộp `main` vào `release/0.7.0` thì 0.7.0 có Bàn soi, không thì để 0.7.1. | mở |
+| 2026-11-29 | I → R | <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> Q-C-3 (ADR-0007): huỷ đệm **sau commit** cần một móc nhỏ `afterCommit(fn)` trong `runAction` (`core/actions.ts` — tệp chung, chỉ thêm: danh sách hàm chạy sau `commit`, bỏ khi huỷ). Lane R nhận làm, hoặc đồng ý để lane I mở PR cho lane R duyệt. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 03:50 PM · lane I · merge #59 #61 + S006-C1-1 `defineCache` + S006-C2-1
+- PR: #59 @ `06d5698` và #61 @ `ba1c5b0` **đã merge** (chủ: "merge luôn 59, 61 và tiếp"; gỡ xung đột `CHANGELOG.md` của #61 sau #59, giữ cả hai khối). PR mới: `feat/s006-c1-define-cache` (C1) ← `feat/s006-c2-1-role-cache` (C2-1).
+- Tệp chung đã chạm: C1 không (chỉ `src/cache/**` mới, test mới, tài liệu lane I, CHANGELOG khối riêng). C2-1: `core/security/role-assignments.ts` (bộ đệm sang `defineCache`, API ngoài giữ nguyên) + một ca test.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL **178 / 178** (trên C2-1, gồm C1) · `standard-check` 0 chặn · `ma-tran --strict` MỚI 0 cả hai app.
+- Lane kia cần biết / cần làm: bộ đệm mới của lõi dùng `defineCache` (ADR-0007), không viết `Map` + `siteScopedKey` tay nữa. Q-C-3 (móc `afterCommit` ở `runAction`) chờ lane R — §9.4.
+- Việc kế tiếp của lane I: dời `session-state.ts` (C2-2), rồi khối Cache trên Bàn soi (S006-I7-1, đọc `listCaches()`).
 
 ### 2026-11-29 03:45 PM · lane I · merge #49 #53 #56 + S006-C0 (lớp cache chung) + HOTFIX #59
 - PR: #49 @ `d365537`, #53 @ `4d4b1d0`, #56 @ `bb8507b` **đã merge** (chủ: "đồng ý và làm tiếp, merge nhé"). Trước merge: `pnpm test` có CSDL trên kết quả gộp `main` + cả ba nhánh **162 / 162**, `ma-tran --strict` MỚI 0.

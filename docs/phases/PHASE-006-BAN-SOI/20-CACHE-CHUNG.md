@@ -2,7 +2,7 @@
 
 <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 — chủ chốt Q-FND-1 (FND-11 ⇒ lane I): khảo sát bảy bộ đệm rời rạc, một lỗi khoá thiếu site (PR #59), thiết kế `defineCache` tự ghép site + đơn vị vào khoá. Chỉ tài liệu; tên hàm là đề xuất. -->
 
-> **Trạng thái:** ◐ thiết kế — [ADR-0007](../../adr/ADR-0007-cache-chung.md) **đề xuất**, chờ chủ chốt Q-C-1…4 (§6).
+> **Trạng thái:** ◐ `defineCache` có mã (S006-C1-1); Q-C-1, Q-C-2, Q-C-4 đã chốt; **Q-C-3 (huỷ sau commit, chạm `core/actions.ts`) chờ lane R** (§6). <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 -->
 > **Nguồn:** [FOUNDATION](../../FOUNDATION.md) §3 "Cache framework", FND-11; chủ chốt Q-FND-1 (2026-11-29): FND-11 ⇒ lane I, ADR trước khi code.
 > **Không làm ở đây:** L2 Redis (cần ADR riêng theo R-PLAT-5), cache số dư sổ cái, cache quyết định quyền ngoài những gì đang có.
 
@@ -77,6 +77,6 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
 | Q-C-1 | Merge PR #59 (sửa khoá đệm vai trò) ngay, trước 0.7.0? | **chốt: có** — đã merge @ `06d5698` (2026-11-29 03:50 PM) |
-| Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | có |
+| Q-C-2 | Đặt `defineCache` ở `@bizcity/platform/cache` (đường con mới của platform), không gói mới? | **chốt: có** (chủ "tiếp", 2026-11-29 03:50 PM) <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> |
 | Q-C-3 | Huỷ sau commit: dựng móc `afterCommit` nhỏ trong `runAction` (chạm `core/actions.ts` — tệp chung, xin lane R) hay đợi đường sự kiện của lane T? | móc `afterCommit` nhỏ, chỉ thêm, lane R duyệt |
-| Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | có |
+| Q-C-4 | Thứ tự dời §4: bắt đầu từ vai trò bổ sung? | **chốt: có** (chủ "tiếp") |
