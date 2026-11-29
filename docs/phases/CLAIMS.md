@@ -9,6 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| T | S005-CC-3 cây đơn vị, kho, đối tác <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) --> | `packages/catalog/src/{ma,organization,warehouse,partner}.ts`, migration gói 0900, 0931, 0941, 0951 | `feat/s005-cc-3-don-vi-kho-doi-tac` (chồng #60) | mở PR | 2026-11-29 |
 | T | S005-CC-2 mặt hàng + ĐVT quy đổi <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) --> | `packages/catalog/src/{item,uom}.ts`, migration gói 0911, 0921 | `feat/s005-cc-2-mat-hang-dvt` (chồng #58) | mở PR | 2026-11-29 |
 | T | S005-CC-1 gói `@bizcity/catalog` + khung module con + Phân loại <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | `packages/catalog/**`, `package.json` (build + test: chỉ thêm) | `feat/s005-cc-1-khung-danh-muc` | mở PR | 2026-11-29 |
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
@@ -49,7 +50,7 @@
 | migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | đã merge (#52) |
 | migration lõi | 0010 | T | S005-F7-2 `entity_tasks` <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | đã merge (#54) |
 | migration lõi | 0011 | — | — | **trống** — giữ ở đây trước khi viết |
-| migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
+| migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units` · 0900 `cc_code_history` · 0931 `cc_org_units` · 0941 `cc_warehouses` · 0951 `cc_partners`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |

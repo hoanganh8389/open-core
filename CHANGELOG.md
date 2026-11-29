@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-CC-3 — Common Catalog: cây đơn vị, kho, đối tác; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) -->
+  - **Trục khoá bằng mã** (ADR-P2 §1): bảng dùng `uid` (ULID) làm khoá, ID vật lý không lên dây. Mã có phiên bản ở nguồn nền mới `catalog-core` (`cc_code_history`), luôn chạy cùng mọi module con; đổi mã bằng `<key>.recode`, xem lịch sử bằng `<key>.codes`; mã đã cấp không cấp lại.
+  - **Module con `organization`** (`catalog.org-unit`, bảng `cc_org_units`): pháp nhân là gốc; chi nhánh, phòng ban cần cha không "nhỏ" hơn mình; cây không vòng; không lưu trữ khi còn đơn vị con hoặc kho đang dùng.
+  - **Module con `warehouse`** (`cc_warehouses`), cần `organization`: kho thuộc một chi nhánh có thật (MD-4); kho con một tầng, cùng chi nhánh với kho cha; tối đa một kho mặc định mỗi chi nhánh.
+  - **Module con `partner`** (`cc_partners`): khách / nhà cung cấp / cả hai; mã duy nhất; mã số thuế trùng được phép, `catalog.partner.same-tax` chỉ báo — không tự gộp (ADR-P2 §8).
+  - Test `don-vi-kho-doi-tac.test.mjs` 5 ca chạy thật.
+
 ### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)
 - 2026-11-29 — <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->
   - **Module con `item`** (`cc_items`, `cc_item_codes` lịch sử mã), bảy trường lõi `item_id · code · name · category · uom · brand · status`:

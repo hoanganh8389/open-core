@@ -28,13 +28,16 @@ await runMigrations(log, { sources: [lõi, ...catalog.sources, app] });  // ngu�
   - chạy validator của Domain Extension (`registerValidator`);
   - có sự kiện `catalog.<tên>.changed`, dòng Hoạt động và tăng phiên bản.
 - **Bảng** mang tiền tố `cc_` (open-cake đã có bảng `catalog_*`).
+- **Khoá:** mặt hàng `item_id` ULID; nút tổ chức, kho, đối tác `uid` ULID + mã có phiên bản (nguồn nền `catalog-core`, luôn đi kèm). Phân loại, ĐVT quy đổi dùng số nội bộ.
 
 | Module con | Trạng thái | Cần |
 |---|---|---|
 | `category` — phân loại cây: nhóm, nhãn, ngành, thương hiệu | **có** (S005-CC-1) | — |
 | `item` — mặt hàng: bảy trường lõi, mã có phiên bản, biến thể một tầng, draft → active → retired | **có** (S005-CC-2) | `category` |
 | `uom` — ĐVT quy đổi theo mặt hàng (khuôn `product_units` của kế toán) | **có** (S005-CC-2) | `item` |
-| `organization` · `warehouse` · `partner` | chưa (S005-CC-3) | `warehouse` cần `organization` |
+| `organization` — cây đơn vị pháp nhân → chi nhánh → phòng ban (`catalog.org-unit`) | **có** (S005-CC-3) | — |
+| `warehouse` — kho thuộc chi nhánh, kho con một tầng | **có** (S005-CC-3) | `organization` |
+| `partner` — đối tác theo mã; không gộp theo mã số thuế | **có** (S005-CC-3) | — |
 | `location` | chưa (S005-CC-5) | `warehouse` |
 
 Luật trong gói chỉ trung lập ngành: không có tài khoản, thuế, giá vốn, tồn kho, giá bán.

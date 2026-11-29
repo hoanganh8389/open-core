@@ -6,11 +6,18 @@ import { registerCatalogPart } from './khung.js';
 import { categoryPart } from './category.js';
 import { itemPart } from './item.js';
 import { uomPart } from './uom.js';
+import { organizationPart } from './organization.js';
+import { warehousePart } from './warehouse.js';
+import { partnerPart } from './partner.js';
 
 // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — thêm module con item + uom
 registerCatalogPart(categoryPart);
 registerCatalogPart(itemPart);
 registerCatalogPart(uomPart);
+// [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — thêm cây đơn vị, kho, đối tác
+registerCatalogPart(organizationPart);
+registerCatalogPart(warehousePart);
+registerCatalogPart(partnerPart);
 
 export {
   CATALOG_KEY, CATALOG_READ, CATALOG_WRITE, CATALOG_PLAN, catalogModule, catalogMigrationSources, catalogGate, resolveCatalogParts, builtCatalogParts, resetCatalog, isCatalogPartEnabled, registerCatalogReference,
@@ -19,3 +26,7 @@ export type { CatalogPart } from './khung.js';
 export { Category, CategoryScreen, CATEGORY_KINDS, createCategory, updateCategory, archiveCategory } from './category.js';
 export { Item, ItemScreen, ITEM_STATUSES, createItem, updateItem, recodeItem, setItemStatus, itemCodes } from './item.js';
 export { setUnit, retireUnit, unitsOf } from './uom.js';
+export { OrgUnit, OrgUnitScreen, ORG_KINDS, createOrgUnit, updateOrgUnit, recodeOrgUnit, archiveOrgUnit, orgUnitCodes } from './organization.js';
+export { Warehouse, WarehouseScreen, createWarehouse, updateWarehouse, recodeWarehouse, archiveWarehouse, warehouseCodes } from './warehouse.js';
+export { Partner, PartnerScreen, PARTNER_KINDS, createPartner, updatePartner, recodePartner, archivePartner, sameTaxPartners, partnerCodes } from './partner.js';
+export { newUid } from './ma.js';

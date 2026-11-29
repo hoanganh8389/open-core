@@ -132,6 +132,13 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | 2026-11-29 | T → R | <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> `tools/kiem-ranh-gioi.mjs` R-VAI: miễn `'catalog:read'` / `'catalog:write'` cho `packages/catalog/src/` như R-BANG đã miễn bảng trung lập (hiện hai dòng dùng `ranh-gioi: bỏ qua R-VAI`). | chờ R |
 | 2026-11-29 | T → R | `module-sdk` ModuleDef.migrations nhận **nhiều nguồn** (`MigrationSource[]`): gói catalog có một nguồn mỗi module con; nay app tự nối `catalog.sources`. Cần khi làm ML-2 (runtime cài). | chờ R |
 
+### Yêu cầu bổ sung 2026-11-29 (S005-CC-3)
+
+| Ngày | Từ → tới | Yêu cầu | Trạng thái |
+|---|---|---|---|
+| 2026-11-29 | T → R | <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) --> NC-008 ADR-P2 §1 ghi trục đối tác / chi nhánh / kho / nút tổ chức khoá bằng "`code` có phiên bản + `uid` ổn định" nhưng không nêu định dạng `uid`. Gói catalog dùng ULID (`ulidFrom`, không qua `newId` vì `newId` cố ý từ chối các trục này). Lane R xác nhận định dạng trước CC-4, để feed kế toán mang cùng `uid`. | chờ R |
+| 2026-11-29 | T → R | CC-4 cần mẫu feed thật (đã ẩn dữ liệu) của `product_units`, `org_units`, `warehouses`, `partners` để viết vector hợp đồng chung. | chờ R |
+
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
 <!-- [2026-11-29 12:38 AM Johnny Chu - Chu Hoàng Anh] LANES §7 — chủ: "bảo đảm phiên kia cứ tách ra khỏi open-ketoan và bắt kịp đà nâng cấp tiếp theo của open-core mà không bị conflict, phương án cụ thể". -->
@@ -211,6 +218,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - Lane T chỉ bàn giao (§5), không sửa open-ketoan.
 
 ## 8. Nhật ký bàn giao
+
+### 2026-11-29 03:53 PM · lane T · S005-CC-3 cây đơn vị, kho, đối tác
+- PR: `feat/s005-cc-3-don-vi-kho-doi-tac` (mở), **chồng trên #60** (CC-2, chồng #58) — merge #58 → #60 → PR này.
+- Tệp chung đã chạm: CHANGELOG khối riêng. Không có migration lõi, không đổi `package.json`.
+- Số đã giữ: migration gói 0900 (nguồn nền `catalog-core`), 0931, 0941, 0951. Migration lõi trống kế tiếp vẫn là 0011.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- **Lane kia cần biết:** `catalogMigrationSources` / `catalogModule().sources` nay luôn có nguồn `catalog-core` đứng đầu. Trục khoá bằng mã dùng `uid` ULID (xem câu hỏi ở §6).
+- Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R) hoặc S005-F7-3.
 
 ### 2026-11-29 03:44 PM · lane T · S005-CC-2 mặt hàng + ĐVT quy đổi
 - PR: `feat/s005-cc-2-mat-hang-dvt` (mở), **chồng trên #58** (CC-1) — merge #58 trước.
