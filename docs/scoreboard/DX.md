@@ -7,7 +7,7 @@
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **71 %** | origin/main @ 4dde504 |
+| open-core | **72 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -44,7 +44,7 @@
 | TP-14 | chuỗi chứng từ | D2 | D0 | D1 |
 | TP-15 | quyền đọc / ghi + ẩn nút | D3 | D1 | D1 |
 | TP-16 | phạm vi vai (chi nhánh / kho) | D2 | D0 | D1 |
-| TP-17 | che dữ liệu nhạy cảm | D1 | D0 | D0 |
+| TP-17 | che dữ liệu nhạy cảm | D2 | D0 | D0 |
 | TP-18 | menu + số đếm + route URL | D1 | D0 | D1 |
 | TP-19 | REST + MCP cho action | D2 | D1 | D2 |
 | TP-20 | idempotency + audit cho ghi | D3 | D3 | D2 |
@@ -142,7 +142,7 @@
 - **open-ketoan** (D1): authz scope kinds (core/authz/types.ts:40); chỉ một chỗ dùng (bao-cao-kho.ts)
 
 ### TP-17 che dữ liệu nhạy cảm
-- **open-core** (D1): maskValue theo quyền cột ở list (core/list.ts); không có ở API chi tiết
+- **open-core** (D2): FieldDef.sensitive (true ⇒ quyền ghi của thực thể, hoặc tên quyền xem) trong entity/entity.ts: che ở list / export (cột có permission), get, kết quả create / update; nhật ký sửa chỉ ghi "đã đổi"; không ghi / nhập được trường mình không thấy; metadata sensitive
 - **open-cake** (D0): Contacts.tsx:60 hiện SĐT nguyên; chỉ flex pii
 - **open-ketoan** (D0): không có che trường
 

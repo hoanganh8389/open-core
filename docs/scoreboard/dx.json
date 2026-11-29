@@ -360,8 +360,8 @@
     },
     "TP-17": {
       "open-core": {
-        "level": 1,
-        "evidence": "maskValue theo quyền cột ở list (core/list.ts); không có ở API chi tiết"
+        "level": 2,
+        "evidence": "FieldDef.sensitive (true ⇒ quyền ghi của thực thể, hoặc tên quyền xem) trong entity/entity.ts: che ở list / export (cột có permission), get, kết quả create / update; nhật ký sửa chỉ ghi \"đã đổi\"; không ghi / nhập được trường mình không thấy; metadata sensitive"
       },
       "open-cake": {
         "level": 0,
