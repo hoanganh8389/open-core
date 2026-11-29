@@ -205,6 +205,23 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 10:14 AM · lane T · S005-F1-3 giá trị trường mở rộng
+- PR: `feat/s005-f1-3-gia-tri-mo-rong` (mở). #41 (ADR-0002) và #42 (F1-2) đã merge.
+- Tệp chung đã chạm:
+  - migration **0008** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0008` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0008 + `entity_field_values`;
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0008. Số trống kế tiếp: 0009.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- **Repo nhận: open-cake · việc đề xuất:**
+  - dời `entity_meta` (0103) sang `entity_field_values` của lõi theo expand → backfill → so khớp → chuyển → bỏ (NC-008 ADR-P7);
+  - khoá `cake.item.*` / `cake.contact.*` thành trường đăng ký bằng `extendEntity`;
+  - **không** đổi `0103_flex.sql` đã phát hành.
+  - Cần chủ mở claim ở open-cake.
+- Lane kia cần biết: không có gì chặn. Khi cắt 0.7.0, ghi chú nâng cấp có thêm 0008 = bảng mới rỗng (bộ đo bất biến coi là danh sách trắng).
+- Việc kế tiếp của lane T: S005-F3 (`defineScreen` + metadata màn) hoặc S005-CC (Common Catalog) — chờ chủ chọn thứ tự.
+
 ### 2026-11-29 10:00 AM · lane T · S005-F1-2 mở rộng thực thể
 - PR: `feat/s005-f1-2-extend` (mở). #40 (F1) đã merge @ `80c0345`. #41 (ADR-0002, tài liệu) đang mở.
 - Tệp chung đã chạm: không (chỉ `src/entity/`, test, tài liệu lane T, CHANGELOG khối riêng).

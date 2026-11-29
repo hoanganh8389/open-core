@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F1-3 — giá trị trường mở rộng, lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 -->
+  - **Migration lõi 0008 `entity_field_values`:** giá trị trường mở rộng `storage: 'meta'` theo phạm vi `tenant` / `org` / `branch` (trường phụ thuộc tổ chức); RLS.
+    - Tên khác `entity_meta` của open-cake **có chủ ý** để Cake không vỡ khi nâng lõi.
+    - Kế toán: "chờ" (T-2).
+  - **`entityValues.get / set`:**
+    - đọc giải chi nhánh > tổ chức > tenant, kèm nguồn; `null` xoá giá trị ở phạm vi đó;
+    - `storage: 'extension'` đọc / ghi bảng 1-1 của app (`extendEntity({ app, table })`, bắt buộc khai bảng);
+    - ghi kiểm kiểu, bản ghi phải tồn tại (đọc cũng vậy ⇒ `NOT_FOUND`), validator của app.
+  - **`extensionActions(key, app, quyền)`** ⇒ `<app>.<thực-thể>-ext.get / .set` (REST + MCP, sự kiện `.changed`).
+  - Test `entity-values.test.mjs` 4 ca.
+  - Scoreboard DX: TP-26 lõi D1 ⇒ D2.
+
 ### Thêm (S005-BX-3 — Lõi trước, bánh xe đóng góp)
 - 2026-11-29 — <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> **R-CORE-10** trong AGENTS.md + khối chung "Lõi trước" (`bizcity:loi-truoc@1`, `bizcity_core_first@1` của bizcity-platform) + `.github/pull_request_template.md` có ô "Lõi hay app?". `standard-check --repo` SC-STD-4 đạt.
 

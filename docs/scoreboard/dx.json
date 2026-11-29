@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F1)",
+  "measuredAt": "2026-11-29 (F1-3)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -486,8 +486,8 @@
     },
     "TP-26": {
       "open-core": {
-        "level": 1,
-        "evidence": "registerSettingScopes (0006) cho cài đặt; chưa có cho trường"
+        "level": 2,
+        "evidence": "packages/platform/src/entity/entity.ts — registerField(..., { storage: 'meta' }) + entityValues.set(..., { type: 'branch' | 'org', id }); đọc giải chi nhánh > tổ chức > tenant kèm nguồn (entity_field_values, lõi 0008; test/entity-values.test.mjs)"
       },
       "open-cake": {
         "level": 0,
