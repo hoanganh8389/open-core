@@ -95,7 +95,7 @@
 | Ma trận tương thích với app thật | ☑ | `tools/ma-tran-app.mjs` | R | `release-report.json` |
 | Diễn tập nâng cấp trên bản sao CSDL | ☑ | `tools/dien-tap/*` | R | — |
 | Scoreboard ERP + DX, có bánh cóc | ☑ | `tools/scoreboard*.mjs` | R, T | đo lại ERP (§5) |
-| Bàn soi: SQL theo nơi gọi, lỗi, quyền, đệm | ◐ | `inspect/*`, 4 tệp test; REST + MCP | I | giao diện (cần mockup), gói truy vết, chế độ cho bản chạy thật |
+| Bàn soi: SQL theo nơi gọi, lỗi, quyền, đệm, sự kiện + bằng chứng, gói truy vết | ◐ | `inspect/*`, 5 tệp test; REST + MCP; `core.inspect.links`, `core.inspect.pack` (`bizcity_trace_pack@1` bản nháp) <!-- [2026-11-29 08:09 PM Johnny Chu - Chu Hoàng Anh] S006-I3-2 --> | I | giao diện (mockup đã duyệt, chờ khe web-shell của lane T), chế độ cho bản chạy thật |
 | CLI + scaffold | ☐ | — | R | S005-ML-3 |
 | `@bizcity/server` (một lệnh là chạy) | ☐ | — | R | S004-W3-1 |
 | `@bizcity/testing` | ☐ | — | R | S005-ML-4 |
