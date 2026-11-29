@@ -32,7 +32,13 @@
 | S006-I5-2 | Khe gắn khối ở web-shell (bản #47 chưa có khe nào) | **T** (theo yêu cầu LANES §9.4) | S005-F3-2 | ⛔ chờ lane T nhận |
 | S006-I5-3 | Khối Bàn soi vẽ từ `core.inspect.*` | I | INS-1, INS-2 | ⛔ chờ I5-2 |
 | **I-7** | **Khối Cache** (tuyên ngôn §3, FND-11) <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | | | |
-| S006-I7-1 | Khối Cache trên Bàn soi: nơi gọi, khoá đã che, trúng / trượt, lý do huỷ, thời gian | I | FND-11, FND-12 | ⛔ chờ lớp cache chung của lõi (chưa lane nào giữ — Q-FND-1) |
+| S006-I7-1 | Khối Cache trên Bàn soi: vùng tên, trúng / trượt, khoá đã băm, lý do huỷ, thời gian nạp | I | FND-11, FND-12 | ⛔ chờ S006-C1 (`defineCache`) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> |
+| **C** | **Lớp cache chung** (FND-11, [20](20-CACHE-CHUNG.md), ADR-0007) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | | | |
+| S006-C0-1 | Khảo sát bộ đệm của lõi + ADR-0007 + thiết kế | I | FND-11 | ◐ khảo sát 7 bộ đệm, tìm ra lỗi khoá thiếu site; ADR đề xuất, chờ Q-C-1…4 |
+| S006-C0-2 | Sửa lỗi khoá đệm vai trò thiếu site (`role-assignments.ts`) | I viết · **R / chủ duyệt** | — | ☑ PR #59 đã merge @ `06d5698` (chủ duyệt); test hỏng trước sửa / đạt sau sửa, `pnpm test` 168 / 168 <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> |
+| S006-C1-1 | `@bizcity/platform/cache`: `defineCache` (phạm vi site / tenant / global, hạn, phiên bản, LRU, chống dồn nạp, số đo) + test cô lập site / đơn vị | I | ADR-0007 | ☐ chờ chủ chốt |
+| S006-C1-2 | Huỷ sau commit (`afterCommit` ở `runAction` hoặc đường sự kiện) | I viết · R duyệt `actions.ts` | Q-C-3 | ☐ |
+| S006-C2-1…4 | Dời bộ đệm cũ sang `defineCache`, mỗi bộ một PR, theo thứ tự 20 §4 | I viết · chủ tệp duyệt | — | ☐ |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
 | S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☐ |
 | S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☐ |

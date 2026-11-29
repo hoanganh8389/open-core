@@ -229,13 +229,13 @@ Không thêm phase song song (§8). Mỗi FND gắn vào mã việc đã có; ch
 | FND-02 Manifest module | S005-ML-1…2, S004-W3-2 | R | ◐ PR #50 |
 | FND-03 Phiên bản lõi thật | S005-UC-1 (`release check`), màn PlatformStatus; hợp đồng `bizcity_app_build@1` (đề xuất, cần chuẩn) | R | ☐ |
 | FND-04 Một nguồn khai báo | S005-F1…F3, F5-1 | T | ◐ F1–F3 phần lớn đã merge; trường `ref` / `decimal` / `qty` còn thiếu |
-| FND-05 Lý do cho bảng mới, thang lưu trữ | PHASE-005 · 70 (Settings / Meta), R-CORE-4 | **chưa giao** — đề xuất T (gần F6) | ☐ chưa có bảng quyết định lưu trữ ở repo |
+| FND-05 Lý do cho bảng mới, thang lưu trữ | PHASE-005 · 70 (Settings / Meta), R-CORE-4 | **T** (chủ chốt Q-FND-1, 2026-11-29) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | ☐ chưa có bảng quyết định lưu trữ ở repo |
 | FND-06 Không JOIN chéo CSDL / import nội bộ | `kiem-khung` (R-PLAT-1), `kiem-ranh-gioi --strict` | R | ◐ chặn import; test nhiều CSDL thuộc S002 |
 | FND-07 Định danh bất biến | S004-DM-1, NC8-STD (vector TS / PHP) | T | ◐ `newId` có; vector PHP qua chuẩn |
 | FND-08 Một chủ ghi | S004-DM-3 (`data_authority`), S004-DB-4 (epoch) | T | ◐ chỉ `local`; chuyển chủ chưa |
 | FND-09 Ghi nhạy cảm qua action / RLS | `defineAction`, RLS lõi; ca âm REST / MCP / nhập | T (F2, F8-3) · R (máy chủ W3-1) | ◐ |
 | FND-10 Chứng từ + outbox / inbox | S004-CT-1…5, S004-W5-1…4, S002-4 | T | ◐ outbox có; inbox / feed chưa |
-| FND-11 Cache có phạm vi, invalidation nhất quán | — | **chưa giao** | ☐ chưa có lớp cache chung |
+| FND-11 Cache có phạm vi, invalidation nhất quán | PHASE-006 · 20, ADR-0007 (đề xuất), S006-C0…C3 | **I** (chủ chốt Q-FND-1) | ◐ khảo sát xong: 7 bộ đệm rời rạc, 1 lỗi khoá thiếu site (PR #59); thiết kế `defineCache` chờ chủ chốt Q-C-1…4 |
 | FND-12 Inspector che dữ liệu, SQL / nơi gọi / trace | PHASE-006 S006-I0…I6 | I | ◐ I-0 xong, I-1 ở PR #53 |
 | FND-13 Đứng riêng và nối cùng một mã | S005-CC-1…4, S002-3…5, kịch bản LEGO | T | ☐ |
 | FND-14 Bánh xe, ma trận, quay lui | S005-UC-1…2, S005-BX-3, `ma-tran`, `tools/dien-tap/*` | R | ◐ ma trận + diễn tập có; release report chưa |
@@ -267,6 +267,6 @@ Không thêm phase song song (§8). Mỗi FND gắn vào mã việc đã có; ch
 
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-FND-1 | FND-05 (thang quyết định lưu trữ) và FND-11 (lớp cache chung) giao lane nào? | FND-05 ⇒ T (gần S005-F6); FND-11 ⇒ I (cache là hạ tầng quan sát được, Bàn soi cần nó; ADR riêng trước khi code, Redis tuỳ chọn cần ADR theo R-PLAT-5) |
-| Q-FND-2 | Trường `decimal` / `qty` cho `defineEntity` (giữ chuỗi, không số thực) — ưu tiên trước `field.ref`? | có — sai số tiền là rủi ro dữ liệu; lane T |
+| Q-FND-1 | FND-05 (thang quyết định lưu trữ) và FND-11 (lớp cache chung) giao lane nào? | FND-05 ⇒ T (gần S005-F6); FND-11 ⇒ I (cache là hạ tầng quan sát được, Bàn soi cần nó; ADR riêng trước khi code, Redis tuỳ chọn cần ADR theo R-PLAT-5) — **chốt 2026-11-29 03:26 PM: đồng ý** |
+| Q-FND-2 | Trường `decimal` / `qty` cho `defineEntity` (giữ chuỗi, không số thực) — ưu tiên trước `field.ref`? | có — sai số tiền là rủi ro dữ liệu; lane T — **chốt 2026-11-29 03:26 PM: đồng ý** |
 | Q-FND-3 | Kịch bản 4 (HRM) mở mã việc ở đâu? | để sau khi có một app HRM thật; chưa mở |

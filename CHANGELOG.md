@@ -245,6 +245,9 @@
 ### Thêm (FOUNDATION — tuyên ngôn nền tảng, lane I — chỉ tài liệu)
 - 2026-11-29 — <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> **`docs/FOUNDATION.md`**: tuyên ngôn của chủ (Standalone by default. Connected by design.) nguyên văn + §11 đối chiếu với mã @ `fd6436a` và giao FND-01…14 cho lane có sẵn. README đổi đoạn định vị ("AI-ready TypeScript Business Application Framework"); ARCHITECTURE thêm §6 dẫn về tuyên ngôn. Không đổi mã, không đổi canon.
 
+### Thêm (S006-C0 — lớp cache chung: khảo sát + ADR-0007, lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> PHASE-006 · 20 + **ADR-0007 (đề xuất)**: khảo sát 7 bộ đệm rời rạc của lõi (khoá, hạn, cách huỷ); thiết kế `defineCache` ở `@bizcity/platform/cache` — lõi tự ghép site / đơn vị vào khoá, hạn + phiên bản, LRU, chống dồn nạp, số đo theo vùng tên; đường dời từng bộ đệm. FOUNDATION §11: Q-FND-1 / Q-FND-2 đã chốt (FND-05 ⇒ T, FND-11 ⇒ I). Chưa có mã.
+
 ### Sửa (HOTFIX — đệm vai trò bổ sung tách theo site)
 - 2026-11-29 — <!-- [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX --> `core/security/role-assignments.ts`: khoá đệm `extraAuthz` / `forgetRoles` kèm site (`siteScopedKey`, như `session-state.ts`). Trước đây khoá chỉ là `userId`: ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A từ đệm (đường xác thực dùng lại đệm cả ngày khi cùng version). Một site (`SITE_MODE=single`) không bị. Test `role-cache-site.test.mjs` hỏng trước sửa, đạt sau sửa.
 
