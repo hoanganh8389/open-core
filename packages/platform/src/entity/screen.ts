@@ -1,0 +1,172 @@
+// @bizcity-layer P view
+// [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — View Framework phía máy chủ (PHASE-005 · 40): defineScreen khai màn trên một thực thể của Entity
+// Registry ⇒ metadata màn list / form / detail (cột, ô tìm, bộ lọc, ô nhập, action, hàng loạt, nhập / xuất, hoạt động, menu) cho web-shell / MCP / agent.
+// Khai ở MÁY CHỦ (Q-P5-5): quyền lọc trước khi tới trình duyệt — nút không có quyền thì không có trong metadata. Conformance Gate SC-ENT-4 chặn lúc nạp:
+// nút ghi phải là action có thật (động từ đã sinh của thực thể hoặc action khai riêng); cột / tìm / lọc phải là trường đã khai.
+/**
+ * View Framework — bản đầu (S005-F3-1). Chưa có: bộ vẽ ở @bizcity/web-shell (F3-2), khối Hoạt động / chuỗi chứng từ / nút workflow (F3-3),
+ * màn cho thực thể lớp document (dùng defineDocumentType + core.document.list hiện có).
+ */
+import { z } from 'zod';
+import { defineAction, type AnyActionDef } from '../core/actions.js';
+import type { Permission } from '../core/auth.js';
+import { listDefJson } from '../core/list.js';
+import { entityExtensions, getEntity, type EntityDef, type FieldDef } from './entity.js';
+
+export type ScreenView = 'list' | 'form' | 'detail';
+export type ExportFormat = 'csv' | 'json' | 'ndjson' | 'xlsx';
+const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson']; // xlsx: S005-F8-3
+const ENTITY_VERBS = ['create', 'update', 'archive', 'import', 'get', 'list', 'export'] as const;
+
+export interface ScreenInput {
+  /** Khoá màn; mặc định = khoá thực thể. */
+  key?: string;
+  entity: string;
+  label?: string;
+  views: readonly ScreenView[];
+  searchable?: readonly string[];
+  filters?: readonly string[];
+  /** Cột danh sách; bỏ trống ⇒ các trường có list ≠ false. */
+  columns?: readonly string[];
+  /** Nút: động từ đã sinh của thực thể ('create' | 'update' | 'archive') hoặc action khai riêng (đối tượng defineAction). */
+  actions?: readonly (string | AnyActionDef)[];
+  bulk?: readonly (string | AnyActionDef)[];
+  import?: boolean;
+  export?: boolean | readonly ExportFormat[];
+  activities?: boolean;
+  /** Trường mở rộng của app nào hiện trên form / chi tiết (extendEntity). */
+  app?: string;
+  menu?: { group: string; label?: string; order?: number };
+}
+
+interface ActionRef { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: Permission | 'public' }
+export interface ScreenDef {
+  key: string; entity: EntityDef; label: string; views: readonly ScreenView[];
+  search: string[]; filters: string[]; columns: string[]; actions: ActionRef[]; bulk: ActionRef[];
+  import: ActionRef | null; export: { action: ActionRef; formats: ExportFormat[] } | null; activities: boolean; app?: string;
+  menu?: { group: string; label: string; order: number };
+}
+
+const screens = new Map<string, ScreenDef>();
+const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
+const GROUP_RE = /^[a-z][a-z0-9-]{0,40}$/;
+
+function refOf(e: EntityDef, a: string | AnyActionDef, who: string): ActionRef {
+  if (typeof a !== 'string') return { verb: a.id.split('.').pop()!, id: a.id, label: a.title, effect: a.effect, permission: a.permission };
+  if (!(ENTITY_VERBS as readonly string[]).includes(a)) throw new Error(`${who}: SC-ENT-4 — "${a}" không phải động từ của thực thể; nút nghiệp vụ riêng truyền chính action đã khai (defineAction)`);
+  const def = (e.actions as Record<string, AnyActionDef | undefined>)[a];
+  if (!def) throw new Error(`${who}: SC-ENT-4 — thực thể ${e.key} (lớp ${e.class}) không có action "${a}" — lớp ${e.class} không sinh ghi; viết action của chủ rồi truyền vào`);
+  return { verb: a, id: def.id, label: def.title, effect: def.effect, permission: def.permission };
+}
+
+/** Khai một màn. Sai ⇒ ném lỗi ngay lúc nạp (SC-ENT-4). */
+export function defineScreen(input: ScreenInput): ScreenDef {
+  const e = getEntity(input.entity);
+  const key = input.key ?? input.entity;
+  const who = `defineScreen ${key}`;
+  if (!e) throw new Error(`${who}: thực thể ${input.entity} chưa khai (defineEntity trước)`);
+  if (!KEY_RE.test(key)) throw new Error(`${who}: khoá màn phải dạng <module>.<màn>`);
+  if (screens.has(key)) throw new Error(`${who}: đã khai`);
+  if (!input.views.length || input.views.some((v) => !['list', 'form', 'detail'].includes(v))) throw new Error(`${who}: views ⊆ list | form | detail, ít nhất một`);
+  const own = Object.keys(e.fields);
+  const extFields = input.app ? Object.keys(entityExtensions(e.key).find((x) => x.app === input.app)?.fields ?? {}) : [];
+  if (input.app && !extFields.length) throw new Error(`${who}: ${input.app} chưa mở rộng ${e.key}`);
+  const listed = e.listDef.columns.map((c) => c.field);
+  const must = (names: readonly string[] | undefined, pool: string[], what: string) => {
+    const bad = (names ?? []).filter((n) => !pool.includes(n));
+    if (bad.length) throw new Error(`${who}: SC-ENT-4 — ${what} không có trong thực thể: ${bad.join(', ')}`);
+    return [...(names ?? [])];
+  };
+  const search = must(input.searchable, own, 'trường tìm');
+  for (const n of search) if (!e.listDef.columns.find((c) => c.field === n)?.search) throw new Error(`${who}: trường tìm "${n}" chưa khai search: true ở defineEntity`);
+  const filters = must(input.filters, listed, 'bộ lọc');
+  const columns = input.columns ? must(input.columns, listed, 'cột') : listed.filter((n) => n !== 'archived_at');
+  const actions = (input.actions ?? []).map((a) => refOf(e, a, who));
+  const bulk = (input.bulk ?? []).map((a) => refOf(e, a, who));
+  const writes = new Set(['create', 'update', 'archive']);
+  if (actions.some((a) => writes.has(a.verb)) && !input.views.includes('form') && actions.some((a) => a.verb !== 'archive' && writes.has(a.verb))) {
+    throw new Error(`${who}: nút thêm / sửa cần views có 'form'`);
+  }
+  const imp = input.import ? refOf(e, 'import', who) : null;
+  let exp: ScreenDef['export'] = null;
+  if (input.export) {
+    const formats = input.export === true ? [...EXPORT_NOW] : [...input.export];
+    const later = formats.filter((f) => !EXPORT_NOW.includes(f));
+    if (later.length) throw new Error(`${who}: định dạng xuất chưa có ở lõi: ${later.join(', ')} (xlsx — S005-F8-3)`);
+    exp = { action: refOf(e, 'export', who), formats };
+  }
+  if (input.menu && !GROUP_RE.test(input.menu.group)) throw new Error(`${who}: menu.group không hợp lệ`);
+  const def: ScreenDef = {
+    key, entity: e, label: input.label ?? e.label, views: [...input.views], search, filters, columns, actions, bulk, import: imp, export: exp,
+    activities: !!input.activities, ...(input.app ? { app: input.app } : {}),
+    ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? input.label ?? e.label, order: input.menu.order ?? 100 } } : {}),
+  };
+  screens.set(key, def);
+  return def;
+}
+
+/** Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần. */
+export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { return list.map(defineScreen); }
+export const listScreens = (): ScreenDef[] => [...screens.values()];
+export const resetScreens = (): void => { screens.clear(); };
+
+const fieldUi = (name: string, f: FieldDef & { storage?: string }) => ({
+  name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined,
+  ...(f.values ? { values: f.values } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.min !== undefined ? { min: f.min } : {}),
+  ...(f.default !== undefined ? { default: f.default } : {}), ...(f.storage ? { storage: f.storage } : {}),
+});
+
+/** Metadata màn cho người có bộ quyền `can`: action không có quyền bị bỏ; không đọc được thực thể ⇒ null. */
+export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
+  const e = s.entity;
+  if (!can(e.permissions.read)) return null;
+  const ok = (p: Permission | 'public') => p === 'public' || can(p);
+  const allow = (a: ActionRef | null) => (a && ok(a.permission) ? a : null);
+  const lj = listDefJson(e.listDef);
+  const col = (n: string) => lj.columns.find((c) => c.field === n)!;
+  const ext = s.app ? entityExtensions(e.key).find((x) => x.app === s.app) : undefined;
+  return {
+    key: s.key, entity: e.key, class: e.class, label: s.label, views: s.views,
+    list: s.views.includes('list') ? {
+      action: e.actions.list.id,
+      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}) })),
+      search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}) })),
+      defaultSort: lj.defaultSort, archived: e.lifecycle === 'archive',
+    } : null,
+    form: s.views.includes('form') ? {
+      fields: Object.entries(e.fields).map(([n, f]) => fieldUi(n, f)),
+      ...(ext ? { extension: { app: ext.app, fields: Object.entries(ext.fields).map(([n, f]) => fieldUi(n, f)) } } : {}),
+    } : null,
+    detail: s.views.includes('detail') ? { action: e.actions.get.id, activities: s.activities } : null,
+    actions: s.actions.map(allow).filter(Boolean),
+    bulk: s.bulk.map(allow).filter(Boolean),
+    import: allow(s.import),
+    export: s.export && ok(s.export.action.permission) ? { action: s.export.action.id, formats: s.export.formats } : null,
+    ...(s.menu ? { menu: s.menu } : {}),
+  };
+}
+
+const Out = z.object({ screens: z.array(z.record(z.unknown())) });
+/** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
+export const screensMetaAction = defineAction({
+  id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
+  input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
+  async handler(ctx, { key }) {
+    const list = listScreens().filter((s) => !key || s.key === key).map((s) => screenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    return { screens: list as Record<string, unknown>[] };
+  },
+});
+
+/** `core.meta.menu` — GET /api/v1/meta/menu: nhóm → mục (màn có menu, người gọi đọc được), sắp theo order rồi nhãn. */
+export const menuMetaAction = defineAction({
+  id: 'core.meta.menu', title: 'Menu', permission: 'public', effect: 'read', idempotency: 'natural',
+  input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),
+  expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
+  async handler(ctx) {
+    const items = listScreens().filter((s) => s.menu && ctx.can(s.entity.permissions.read)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
+      group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
+    }));
+    return { groups };
+  },
+});

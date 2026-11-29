@@ -2,12 +2,12 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F1-3) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F3-1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **49 %** | origin/main @ 4dde504 |
+| open-core | **53 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -34,9 +34,9 @@
 | TP-04 | API chi tiết theo ID | D3 | D1 | D0 |
 | TP-05 | xuất CSV / XLSX / JSON / NDJSON | D3 | D0 | D1 |
 | TP-06 | nhập: ghép cột, chạy thử, lỗi từng dòng | D3 | D0 | D1 |
-| TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D0 | D1 | D1 |
-| TP-08 | form tạo / sửa (lỗi dưới ô) | D0 | D1 | D1 |
-| TP-09 | màn chi tiết | D0 | D0 | D0 |
+| TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D1 | D1 | D1 |
+| TP-08 | form tạo / sửa (lỗi dưới ô) | D1 | D1 | D1 |
+| TP-09 | màn chi tiết | D1 | D0 | D0 |
 | TP-10 | hoạt động / ghi chú / @nhắc / tệp | D1 | D0 | D1 |
 | TP-11 | lịch sử phiên bản | D1 | D0 | D1 |
 | TP-12 | đánh số chứng từ | D2 | D0 | D1 |
@@ -45,7 +45,7 @@
 | TP-15 | quyền đọc / ghi + ẩn nút | D2 | D1 | D1 |
 | TP-16 | phạm vi vai (chi nhánh / kho) | D2 | D0 | D1 |
 | TP-17 | che dữ liệu nhạy cảm | D1 | D0 | D0 |
-| TP-18 | menu + số đếm + route URL | D0 | D0 | D1 |
+| TP-18 | menu + số đếm + route URL | D1 | D0 | D1 |
 | TP-19 | REST + MCP cho action | D2 | D1 | D2 |
 | TP-20 | idempotency + audit cho ghi | D3 | D3 | D2 |
 | TP-21 | sự kiện / outbox | D3 | D0 | D1 |
@@ -92,17 +92,17 @@
 - **open-ketoan** (D1): components/ExcelImport.tsx + catalog-import.ts:31 importProducts(dryRun); mỗi thực thể tự viết /import (8 endpoint)
 
 ### TP-07 màn danh sách (chip lọc, cột, URL, bulk)
-- **open-core** (D0): lõi chưa có web-shell / ListScreen (S003-6)
+- **open-core** (D1): packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: cột, tìm, bộ lọc + phép, sắp, hàng loạt
 - **open-cake** (D1): screens/Contacts.tsx, catalog/item-table.tsx — bảng tay ở 8 tệp; ui-kit Chip / Search / Pager; useRoute().setQuery
 - **open-ketoan** (D1): components/DataGrid.tsx (637 dòng) + CatalogToolbar.tsx; trang ráp tay; bộ lọc không lên URL
 
 ### TP-08 form tạo / sửa (lỗi dưới ô)
-- **open-core** (D0): lõi chưa có FormSheet
+- **open-core** (D1): packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: ô form theo kiểu, bắt buộc, giới hạn, mặc định, phần mở rộng của app
 - **open-cake** (D1): catalog/item-sheet.tsx — Sheet + ActionErrorNote; lỗi một chỗ, không dưới ô
 - **open-ketoan** (D1): ui.tsx Field / Modal, FormBlocks.tsx; lỗi qua alert; WarehousesPage.tsx:93-128 ráp tay
 
 ### TP-09 màn chi tiết
-- **open-core** (D0): lõi chưa có DetailScreen
+- **open-core** (D1): packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: action chi tiết + cờ hoạt động
 - **open-cake** (D0): screens/Contact360.tsx 129 dòng viết tay
 - **open-ketoan** (D0): modal viewFirst; mỗi thực thể tự dựng (HoSoNccPage.tsx)
 
@@ -147,7 +147,7 @@
 - **open-ketoan** (D0): không có che trường
 
 ### TP-18 menu + số đếm + route URL
-- **open-core** (D0): lõi chưa có registerScreens / menu (S003-3)
+- **open-core** (D1): packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: menu theo nhóm / thứ tự; chưa có số đếm, chưa có route URL
 - **open-cake** (D0): app/Shell.tsx:15-31 NAV tay; main.tsx:46-58 if-chain
 - **open-ketoan** (D1): phan-he/<x>/{manifest,menu,routes}; defineWebModule (module-sdk/src/web.ts)
 

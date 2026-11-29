@@ -20,7 +20,7 @@
 | S005-F2-2 | ghi sinh cho `config` / `record` (action + sự kiện); Conformance Gate SC-ENT-1…6 lúc nạp + trong `pnpm test` | T | — | ◐ create / update / archive + sự kiện; SC-ENT-1 chặn lúc nạp; SC-ENT-2…6 chưa |
 | S005-F2-3 | nhập chạy thử chung (tải → ghép → chạy thử → ghi qua action) + XLSX + xuất nền | T | S003-10, S003-11 | ◐ `<key>.import` (ghép theo nhãn + aliases, chạy thử, lỗi theo dòng); XLSX, ghi theo lô / chạy nền: chưa |
 | **F3** | **View Framework** | | | |
-| S005-F3-1 | `defineScreen` + `GET /api/v1/meta/screens` + bí danh `registerScreens` / menu | T | S003-3 (Q-P5-7) | ☐ |
+| S005-F3-1 | `defineScreen` + `GET /api/v1/meta/screens` + bí danh `registerScreens` / menu <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | T | S003-3 (Q-P5-7) | ☑ phía máy chủ: `src/entity/screen.ts`, SC-ENT-4 lúc nạp, `core.meta.screens` / `core.meta.menu` lọc quyền; `screen.test.mjs` 5 / 5. Bộ vẽ ở F3-2 |
 | S005-F3-2 | `@bizcity/web-shell`: ScreenRenderer, ListScreen, FormSheet, DetailScreen, bốn trạng thái — khớp f1–f3 | T | S003-6, S003-12, S003-15 | ☐ |
 | S005-F3-3 | khối Hoạt động + chuỗi chứng từ + nút workflow trên DetailScreen | T | S003-9, S004-W4-4 | ☐ |
 | S005-F3-4 | `@bizcity/action-client` (gọi action có kiểu) | T | — | ☐ |

@@ -205,6 +205,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:01 PM · lane T · S005-F3-1 defineScreen phía máy chủ
+- PR: `feat/s005-f3-1-define-screen` (mở). #44 (F1-3, migration 0008) đã merge @ `c808112`.
+- Tệp chung đã chạm: không (`src/entity/screen.ts` mới, test, tài liệu lane T, CHANGELOG khối riêng).
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết: `registerScreens` của lõi giờ là bí danh của `defineScreen` (Q-P5-7). Khi claim NT-HT-003 trả, open-ketoan chuyển màn sang khai báo này thay vì dời `registerScreens` cũ lên lõi.
+- Việc kế tiếp của lane T: S005-F3-2 — `@bizcity/web-shell` vẽ từ metadata. Gói mới: cần thống nhất với lane R về `package.json` / phiên bản (R-CORE-1) trước khi tạo.
+
 ### 2026-11-29 10:14 AM · lane T · S005-F1-3 giá trị trường mở rộng
 - PR: `feat/s005-f1-3-gia-tri-mo-rong` (mở). #41 (ADR-0002) và #42 (F1-2) đã merge.
 - Tệp chung đã chạm:
