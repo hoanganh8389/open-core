@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-CC-2 — Common Catalog: mặt hàng + ĐVT quy đổi; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) -->
+  - **Module con `item`** (`cc_items`, `cc_item_codes` lịch sử mã), bảy trường lõi `item_id · code · name · category · uom · brand · status`:
+    - MD-1: `item_id` = `newId('item')` (ULID), không xoá; `draft → active → retired`, ngừng là cuối; biến thể là `item_id` riêng, một tầng; không ngừng mặt hàng gốc khi còn biến thể đang dùng;
+    - MD-2: `catalog.item.recode` đóng khoảng hiệu lực mã cũ, mở mã mới; mã từng thuộc mặt hàng khác không cấp lại; `catalog.item.codes` xem lịch sử;
+    - phân loại / thương hiệu đúng loại (thương hiệu = phân loại `brand`).
+  - **Module con `uom`** (`cc_item_units`, khuôn `product_units` của kế toán), cần `item`:
+    - MD-3: ĐVT gốc tỷ lệ 1 ở mặt hàng; ĐVT quy đổi tỷ lệ > 0 và ≠ 1, khác tên ĐVT gốc; đổi tỷ lệ = phiên bản mới + sự kiện; tối đa một mặc định; ngừng không xoá; không đổi ĐVT gốc khi đã có quy đổi;
+    - `catalog.uom.of` trả dòng gốc tỷ lệ 1 trước rồi ĐVT quy đổi — cùng khuôn feed kế toán.
+  - **MD-5 trong gói:** `registerCatalogReference` — phân loại đang được mặt hàng (chưa ngừng) dùng thì không lưu trữ.
+  - Test `item-uom.test.mjs` 5 ca chạy thật.
+
 ### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
 - 2026-11-29 — <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
   - **Gói tuỳ chọn mới `@bizcity/catalog`** (ADR-0002): danh mục trung lập ngành cho app chạy độc lập. open-ketoan không cài.

@@ -10,7 +10,7 @@ import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
-import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, type CatalogPart } from './khung.js';
+import { CATALOG_READ, CATALOG_WRITE, assertNotReferenced, catalogGate, partMigrations, type CatalogPart } from './khung.js';
 
 const PART = 'category';
 const AXIS = 'category';
@@ -136,6 +136,8 @@ export const archiveCategory = defineAction({
     if (!restore) {
       const child = await any(ctx.data.tx).selectFrom(TABLE).select('code').where('tenant_id', '=', ctx.tenant.id).where('parent_id', '=', id).where('archived_at', 'is', null).executeTakeFirst();
       if (child) throw Errors.conflict(`Còn phân loại con ${String(child.code)} đang dùng — lưu trữ hoặc chuyển con trước`, { reason: 'HAS_CHILDREN' });
+      // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — MD-5: phân loại đang được mặt hàng dùng (danh mục / thương hiệu) thì không lưu trữ
+      await assertNotReferenced(ctx.data.tx, ctx.tenant.id, AXIS, id);
     } else if (cur.parent_id != null) {
       await assertParent(ctx.data.tx, ctx.tenant.id, String(cur.kind), String(cur.parent_id));
     }
