@@ -7,6 +7,9 @@
 - `@bizcity/platform/cache`: `scope: 'tenant'` nhận `{ tenantId }` tường minh (action truyền `ctx.tenant.id`); khác đơn vị của ngữ cảnh ⇒ `CacheScopeError`.
 - Bàn soi: mỗi lần đọc `defineCache` trong yêu cầu vào trace (khoá chỉ ở dạng băm 8 hex); action mới `core.inspect.caches` (`GET /api/v1/system/inspect/caches`, `devtools:read`) trả số đếm theo vùng tên. Test `inspect-cache.test.mjs` 4 / 4.
 
+### Sửa (HOTFIX-TEST — CSDL thử tách theo worktree, hết lỗi "tệp hỏng lúc nạp" chập chờn)
+- 2026-11-29 — <!-- [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `packages/platform/test/_csdl.mjs`: tên CSDL thử có hậu tố 6 hex của đường dẫn gốc repo (`HAU_TO`, `tenCsdl(name)`; `TEST_DB_SUFFIX` ghi đè). Trước đây tên cố định (`oc_t_entity` …): hai lane chạy `pnpm test` cùng lúc trên một máy Postgres thử thì `DROP DATABASE … WITH (FORCE)` của lane này cắt kết nối của lane kia ⇒ một tệp test hỏng ở mức tệp, chạy lại thì đạt. `dien-tap-buoc.test.mjs` đổi theo (CSDL nguồn + nhãn diễn tập có hậu tố). Kiểm phân biệt: hai bản `entity.test.mjs` chạy song song cùng hậu tố ⇒ một bản hỏng 3 / 3 lần; khác hậu tố ⇒ cả hai đạt 3 / 3 lần.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 

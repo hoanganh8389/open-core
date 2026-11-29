@@ -474,6 +474,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 04:34 PM · lane I · merge #68 + HOTFIX-TEST (CSDL thử theo worktree)
+- PR: #68 @ `f9a93f3` **đã merge** (trước merge: `main` + #68 lần 1 187 / 188 — `entity.test.mjs` hỏng ở mức tệp; lần 2 192 / 192). PR mới: `fix/test-db-ten-rieng`.
+- **Nguyên nhân lỗi chập chờn** (ba lần: `dien-tap-buoc` 15:15, `entity-extend` theo bàn giao 0.7.0 của lane R, `entity` 16:28): ba lane dùng chung `oc-test-pg` với tên CSDL cố định; lần hỏng 16:26–16:29 trùng lúc lane R dựng lại `dist` (chạy `pnpm test`) ở `D:/projects/open-core`. Tái hiện: hai bản `entity.test.mjs` song song cùng tên ⇒ một bản hỏng 3 / 3; khác tên ⇒ đạt 3 / 3.
+- Tệp chung đã chạm: `packages/platform/test/_csdl.mjs` (hậu tố theo worktree), `packages/platform/test/dien-tap-buoc.test.mjs` (tệp lane R — chỉ đổi tên CSDL nguồn + nhãn cho khớp), CHANGELOG.
+- Kiểm: `pnpm test` có CSDL 192 / 192.
+- **Lane kia cần biết / cần làm:** sau khi merge, gộp `main` là tự có tên riêng; không cần đặt biến. CSDL thử tên cũ (không hậu tố) còn nằm trên `oc-test-pg`, xoá được khi mọi lane đã gộp. Test mới **phải** gọi `csdlMoi(...)` hoặc `tenCsdl(...)`, không viết tên CSDL thử cố định.
+- Việc kế tiếp của lane I: S006-C2-3 (bóng quyền + phân hệ tắt — tệp lane R) hoặc S006-I5-1 mockup.
+
 ### 2026-11-29 04:22 PM · lane I · merge #64 #65 + S006-C2-2 + S006-C1-2 + S006-I7-1
 - PR: #64 @ `b7f4757`, #65 @ `79d0c03` **đã merge** (chủ: "merge nhé và tiếp"; trước merge: 0.7.0 + hai nhánh **179 / 179**). PR mới: `feat/s006-c2-2-i7-1`.
 - Tệp chung đã chạm: `core/security/session-state.ts` (bộ đệm sang `defineCache`, API ngoài giữ nguyên) · `cache/cache.ts`, `inspect/*` (của lane I) · test mới / sửa của lane I · CHANGELOG khối riêng.
