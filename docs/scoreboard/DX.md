@@ -2,20 +2,20 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F3-2) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **48 %** | origin/main @ 4dde504 |
+| open-core | **61 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
 ## Tính năng vàng (module mẫu `golden`)
 
-- **78 dòng viết tay** (đếm thật, bỏ dòng trống / chú thích) trong 3 tệp: `packages/platform/test/golden/0001_golden.sql`, `packages/platform/test/golden/nhom-khach.mjs`, `packages/platform/test/golden/phieu-yeu-cau.mjs`. Mốc bánh cóc: 78.
+- **86 dòng viết tay** (đếm thật, bỏ dòng trống / chú thích) trong 4 tệp: `packages/platform/test/golden/0001_golden.sql`, `packages/platform/test/golden/nhom-khach.mjs`, `packages/platform/test/golden/phieu-yeu-cau.mjs`, `packages/platform/test/golden/man-hinh.mjs`. Mốc bánh cóc: 86.
 - Chạy thật: `TEST_DATABASE_URL=… node --test packages/platform/test/golden.test.mjs (3 / 3 ĐẠT trên Postgres 16)`.
-- Phần máy chủ: 177 dòng (0.6, F0) ⇒ 78 dòng (Entity Registry, F1) — Nhóm khách 112 ⇒ 13 dòng, cùng test, cùng mã action. Phiếu yêu cầu (lớp document) chưa đổi: 48 dòng. Giao diện chưa đo được (lõi chưa có web-shell), ước ≈ 350 theo màn tương đương ở app.
+- Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện Nhóm khách: ≈ 108–118 dòng React viết tay ⇒ 8 dòng (defineScreen + appMount, golden/man-hinh.mjs, vẽ thật trong packages/web-shell/test). Mốc 78 ⇒ 86 vì PHẠM VI ĐO MỞ RỘNG thêm giao diện (trước không đếm được), không phải mã nặng thêm. Còn ước: giao diện Phiếu yêu cầu (lớp document, chưa có defineScreen cho chứng từ) ≈ 175 dòng.
 
 ## Nợ viết tay ở app (đo thật, bánh cóc: không được tăng)
 
@@ -34,26 +34,26 @@
 | TP-04 | API chi tiết theo ID | D3 | D1 | D0 |
 | TP-05 | xuất CSV / XLSX / JSON / NDJSON | D3 | D0 | D1 |
 | TP-06 | nhập: ghép cột, chạy thử, lỗi từng dòng | D3 | D0 | D1 |
-| TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D0 | D1 | D1 |
-| TP-08 | form tạo / sửa (lỗi dưới ô) | D0 | D1 | D1 |
-| TP-09 | màn chi tiết | D0 | D0 | D0 |
+| TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D2 | D1 | D1 |
+| TP-08 | form tạo / sửa (lỗi dưới ô) | D2 | D1 | D1 |
+| TP-09 | màn chi tiết | D2 | D0 | D0 |
 | TP-10 | hoạt động / ghi chú / @nhắc / tệp | D1 | D0 | D1 |
 | TP-11 | lịch sử phiên bản | D1 | D0 | D1 |
 | TP-12 | đánh số chứng từ | D2 | D0 | D1 |
 | TP-13 | workflow + nút chuyển trạng thái | D2 | D1 | D1 |
 | TP-14 | chuỗi chứng từ | D1 | D0 | D1 |
-| TP-15 | quyền đọc / ghi + ẩn nút | D2 | D1 | D1 |
+| TP-15 | quyền đọc / ghi + ẩn nút | D3 | D1 | D1 |
 | TP-16 | phạm vi vai (chi nhánh / kho) | D2 | D0 | D1 |
 | TP-17 | che dữ liệu nhạy cảm | D1 | D0 | D0 |
-| TP-18 | menu + số đếm + route URL | D0 | D0 | D1 |
+| TP-18 | menu + số đếm + route URL | D1 | D0 | D1 |
 | TP-19 | REST + MCP cho action | D2 | D1 | D2 |
 | TP-20 | idempotency + audit cho ghi | D3 | D3 | D2 |
 | TP-21 | sự kiện / outbox | D3 | D0 | D1 |
 | TP-22 | chống trùng + cảnh báo | D2 | D1 | D1 |
 | TP-23 | lưu trữ / khôi phục | D2 | D1 | D0 |
-| TP-24 | bốn trạng thái + lỗi có cách sửa | D0 | D2 | D1 |
+| TP-24 | bốn trạng thái + lỗi có cách sửa | D3 | D2 | D1 |
 | TP-25 | màn Cài đặt + nguồn giá trị + lịch sử | D1 | D0 | D1 |
-| TP-26 | trường phụ thuộc tổ chức | D1 | D0 | D0 |
+| TP-26 | trường phụ thuộc tổ chức | D2 | D0 | D0 |
 | TP-27 | thông báo theo sự kiện + kênh | D1 | D0 | D1 |
 | TP-28 | việc (task) có hạn | D0 | D0 | D0 |
 | TP-29 | tìm đa thực thể + saved views | D1 | D0 | D0 |
@@ -92,17 +92,17 @@
 - **open-ketoan** (D1): components/ExcelImport.tsx + catalog-import.ts:31 importProducts(dryRun); mỗi thực thể tự viết /import (8 endpoint)
 
 ### TP-07 màn danh sách (chip lọc, cột, URL, bulk)
-- **open-core** (D0): lõi chưa có web-shell / ListScreen (S003-6)
+- **open-core** (D2): defineScreen (packages/platform/src/entity/screen.ts) + packages/web-shell/src/components.tsx ListScreen: cột, tìm, chip lọc ✕, sắp, URL (bizcity_list@1), hàng loạt, xuất, tải thêm — golden man-hinh.mjs 1 khối; còn thiếu: chọn cột, saved views
 - **open-cake** (D1): screens/Contacts.tsx, catalog/item-table.tsx — bảng tay ở 8 tệp; ui-kit Chip / Search / Pager; useRoute().setQuery
 - **open-ketoan** (D1): components/DataGrid.tsx (637 dòng) + CatalogToolbar.tsx; trang ráp tay; bộ lọc không lên URL
 
 ### TP-08 form tạo / sửa (lỗi dưới ô)
-- **open-core** (D0): lõi chưa có FormSheet
+- **open-core** (D2): packages/web-shell/src/components.tsx FormSheet: ô theo kiểu, bắt buộc, mặc định, enum, kiểm phía trình duyệt cùng luật máy chủ, lỗi máy chủ về đúng ô (packages/web-shell/src/model.ts)
 - **open-cake** (D1): catalog/item-sheet.tsx — Sheet + ActionErrorNote; lỗi một chỗ, không dưới ô
 - **open-ketoan** (D1): ui.tsx Field / Modal, FormBlocks.tsx; lỗi qua alert; WarehousesPage.tsx:93-128 ráp tay
 
 ### TP-09 màn chi tiết
-- **open-core** (D0): lõi chưa có DetailScreen
+- **open-core** (D2): packages/web-shell/src/components.tsx DetailScreen: thông tin, nút theo quyền, nhãn lưu trữ, chỗ khối hoạt động (nội dung hoạt động: F3-3)
 - **open-cake** (D0): screens/Contact360.tsx 129 dòng viết tay
 - **open-ketoan** (D0): modal viewFirst; mỗi thực thể tự dựng (HoSoNccPage.tsx)
 
@@ -132,7 +132,7 @@
 - **open-ketoan** (D1): ctx.documents.link / links + lineage mặt hàng; không có màn chuỗi
 
 ### TP-15 quyền đọc / ghi + ẩn nút
-- **open-core** (D2): defineAction.permission; che cột theo ListColumn.permission
+- **open-core** (D3): packages/platform/src/entity/screen.ts screenMeta lọc nút theo quyền ở máy chủ + web-shell chỉ vẽ nút có trong metadata (test/web-shell.test.mjs ca chỉ-xem)
 - **open-cake** (D1): runtime.ts:133 requirePermission theo spec; useCan gọi tay ~21 chỗ
 - **open-ketoan** (D1): defineAction.permission (95); useAuth().can ở 57 tệp, ẩn nút tay
 
@@ -147,7 +147,7 @@
 - **open-ketoan** (D0): không có che trường
 
 ### TP-18 menu + số đếm + route URL
-- **open-core** (D0): lõi chưa có registerScreens / menu (S003-3)
+- **open-core** (D1): packages/platform/src/entity/screen.ts — defineScreen sinh metadata (core.meta.screens / core.meta.menu, lọc quyền); CHƯA có bộ vẽ web-shell (S005-F3-2) ⇒ vẫn ráp giao diện tay: menu theo nhóm / thứ tự; chưa có số đếm, chưa có route URL
 - **open-cake** (D0): app/Shell.tsx:15-31 NAV tay; main.tsx:46-58 if-chain
 - **open-ketoan** (D1): phan-he/<x>/{manifest,menu,routes}; defineWebModule (module-sdk/src/web.ts)
 
@@ -177,7 +177,7 @@
 - **open-ketoan** (D0): xoá cứng deleteFrom (warehouse.routes.ts:128)
 
 ### TP-24 bốn trạng thái + lỗi có cách sửa
-- **open-core** (D0): lõi chưa có bộ vẽ màn
+- **open-core** (D3): packages/web-shell/src/components.tsx StateBox + model.viewState: đang tải / rỗng / lỗi có cách sửa (remedy) / không quyền — tự có ở mọi màn sinh ra
 - **open-cake** (D2): app/QueryView.tsx:10-31 bọc mỗi truy vấn
 - **open-ketoan** (D1): ui.tsx Loading / ErrorBox / Empty + RemedyView.tsx; ráp tay mỗi màn
 
@@ -187,7 +187,7 @@
 - **open-ketoan** (D1): settings.ts (đọc); lịch sử chỉ AccountingProfilePage.tsx:88
 
 ### TP-26 trường phụ thuộc tổ chức
-- **open-core** (D1): registerSettingScopes (0006) cho cài đặt; chưa có cho trường
+- **open-core** (D2): packages/platform/src/entity/entity.ts — registerField(..., { storage: 'meta' }) + entityValues.set(..., { type: 'branch' | 'org', id }); đọc giải chi nhánh > tổ chức > tenant kèm nguồn (entity_field_values, lõi 0008; test/entity-values.test.mjs)
 - **open-cake** (D0): không có
 - **open-ketoan** (D0): bảng riêng theo tính năng (stock_levels, bảng giá theo chi nhánh)
 
