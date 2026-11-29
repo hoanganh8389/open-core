@@ -80,3 +80,36 @@ test('đọc: cột numeric vượt độ chính xác của số JSON ⇒ lỗi,
   finally { await c.end(); }
   assert.notEqual(await ma(goi(Gia.actions.get, { id })), 'OK', 'ghi thẳng vào CSDL một số JSON không giữ đúng ⇒ đọc ra phải lỗi');
 });
+
+// [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — danh sách: tổng vượt độ chính xác ⇒ báo thay vì làm tròn âm thầm, số đọc ra không qua float8, che số ⇒ rỗng (không lộ chữ số), vượt độ chính xác ⇒ lỗi có tên cột; phân trang theo cột số không sót / lặp dòng.
+test('danh sách: tổng chính xác, che số không lộ chữ số, phân trang theo cột số, vượt độ chính xác ⇒ lỗi có tên cột', { skip }, async () => {
+  const { listEngine } = await import('../dist/core/list.js');
+  const { parseListQuery } = await import('../dist/core/list-query.js');
+  const t2 = await themDonVi(url, 'dec-2');
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    for (const [code, gia] of [['P1', '0.10'], ['P2', '0.20'], ['P3', '1234567890123.45'], ['P4', '0.20']]) await c.query("INSERT INTO thu_gia (tenant_id, code, gia, created_by) VALUES ($1, $2, $3, 'user:1')", [t2, code, gia]);
+  } finally { await c.end(); }
+  const def = { ...Gia.listDef, columns: Gia.listDef.columns.map((col) => (col.field === 'gia' ? { ...col, sum: true, permission: 'reports:read' } : col)) };
+  const run = (q, can) => db.transaction().execute((tx) => listEngine.run(tx, t2, def, parseListQuery(q), {}, { can }));
+  // tổng vượt độ chính xác của số JSON dù từng dòng đọc đúng: 99999999999999 + 0.99. Cách cũ (sum numeric rồi ::float8) trả âm thầm …98 (mất 1 xu);
+  // nay báo CONFLICT có tên cột. Lưu ý: cách cũ CỘNG bằng numeric (không sai kiểu cộng dồn 0.1 + 0.2), chỉ bước đổi cuối sang float8 làm tròn âm thầm.
+  const t3 = await themDonVi(url, 'dec-3');
+  const c3 = new pg.Client({ connectionString: url }); await c3.connect();
+  try { for (const [code, gia] of [['L1', '99999999999999'], ['L2', '0.99']]) await c3.query("INSERT INTO thu_gia (tenant_id, code, gia, created_by) VALUES ($1, $2, $3, 'user:1')", [t3, code, gia]); } finally { await c3.end(); }
+  const run3 = (q) => db.transaction().execute((tx) => listEngine.run(tx, t3, def, parseListQuery(q), {}, { can: () => true }));
+  assert.deepEqual((await run3('sort=gia')).data.map((r) => r.gia), [0.99, 99999999999999], 'từng dòng đọc đúng');
+  await assert.rejects(run3('sums=1'), (e) => e.code === 'CONFLICT' && e.details?.field === 'gia', 'Σ = 99999999999999.99 không giữ đúng trong số JSON ⇒ báo, không trả …98');
+  const full = await run('sums=1&sort=gia&limit=50', () => true);
+  assert.equal(full.meta.sums.gia, 1234567890123.95);
+  assert.deepEqual(full.data.map((r) => r.gia), [0.1, 0.2, 0.2, 1234567890123.45], 'số đọc ra đúng, kiểu number');
+  const che = await run('limit=50', (p) => p !== 'reports:read');
+  assert.ok(che.data.every((r) => r.gia === null), 'cột số bị che ⇒ rỗng, không phải chuỗi lộ chữ số đầu / cuối');
+  assert.deepEqual(che.meta.masked, ['gia']);
+  const seen = []; let cursor;
+  do { const p = await run(`sort=gia&limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, () => true); seen.push(...p.data.map((r) => r.code)); cursor = p.meta.nextCursor; } while (cursor);
+  assert.deepEqual(seen, ['P1', 'P2', 'P4', 'P3'], 'phân trang từng dòng theo cột số: đủ, không lặp (hai giá 0.20 bằng nhau ⇒ theo id)');
+  const c2 = new pg.Client({ connectionString: url }); await c2.connect();
+  try { await c2.query("INSERT INTO thu_gia (tenant_id, code, gia, created_by) VALUES ($1, 'LON2', '99999999999999.99', 'user:1')", [t2]); } finally { await c2.end(); }
+  await assert.rejects(run('limit=50', () => true), (e) => e.code === 'CONFLICT' && e.details?.field === 'gia', 'vượt độ chính xác ⇒ CONFLICT có tên cột');
+});

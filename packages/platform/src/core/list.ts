@@ -3,6 +3,7 @@
 // con trỏ keyset · count · sums · phạm vi vai · che cột theo quyền) và action xuất (csv · json · ndjson; quyền xuất riêng; ghi bằng chứng; ≤ 10 000 dòng, lớn hơn chờ việc nền S003-11).
 // Cột chỉ là ĐỊNH DANH SQL do mã app khai (không bao giờ lấy từ người dùng); mọi giá trị đi qua tham số.
 import { z } from 'zod';
+import { decimalFromDb } from '@bizcity/contracts';
 import { createHash } from 'node:crypto';
 import { sql, type RawBuilder } from 'kysely';
 import type { Db } from '../db/client.js';
@@ -56,7 +57,15 @@ const opsOf = (c: ListColumn) => c.ops ?? defaultOps(c.type);
 const IDENT = /^[a-z_][a-z0-9_.]*$/i;
 
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
-const sel = (c: ListColumn): string => (['money', 'number', 'qty'].includes(c.type) ? `(${c.sql})::float8` : c.type === 'date' ? `(${c.sql})::text` : c.sql);
+// [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — số đọc ra dạng chuỗi numeric CHÍNH XÁC (trước: ::float8 làm mất chữ số ở số lớn, con trỏ phân trang so trên số đã mất chính xác).
+const NUM_TYPES: readonly ColType[] = ['money', 'number', 'qty'];
+const sel = (c: ListColumn): string => (NUM_TYPES.includes(c.type) ? `(${c.sql})::numeric::text` : c.type === 'date' ? `(${c.sql})::text` : c.sql);
+/** Chuỗi numeric từ CSDL ⇒ số JSON; vượt độ chính xác ⇒ lỗi có tên cột (R-MONEY-12, ADR-0009), không trả số sai. */
+function numOut(v: unknown, c: Pick<ListColumn, 'field' | 'label'>): number | null | undefined {
+  try { return decimalFromDb(v); } catch (e) {
+    throw Errors.conflict(`${c.label}: giá trị vượt độ chính xác của số JSON (15 chữ số có nghĩa) — cần hợp đồng số dạng chuỗi (ADR-0009)`, { field: c.field, reason: (e as Error).message });
+  }
+}
 
 export function validateListDef(def: ListDef): void {
   if (!/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_-]*\.list$/.test(def.id)) throw new Error(`Mã danh sách dạng <module>.<thực thể>.list: ${def.id}`);
@@ -180,21 +189,26 @@ export const listEngine = {
     }
     const order = sql.join(keys.map((k) => sql`${sql.raw(`(${k.expr})`)} ${sql.raw(k.dir === 'asc' ? 'ASC NULLS LAST' : 'DESC NULLS LAST')}`));
     const where = keyset ? sql`${base} AND ${keyset}` : base;
-    const select = sql.join([sql.raw(`(${idSql})::text AS "__id"`), ...def.columns.map((c) => sql.raw(`${sel(c)} AS "${c.field}"`))]);
+    // [2026-11-29 10:13 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — tên cột đầu ra KHÁC tên cột bảng (`__c_<field>`): ORDER BY (total) của PostgreSQL khớp tên đầu ra trước,
+    // nên đầu ra cùng tên mà đổi kiểu (numeric::text, date::text) sẽ làm ORDER BY sắp theo chữ trong khi WHERE của con trỏ so theo số ⇒ sót dòng. Trước đây đúng nhờ đầu ra float8.
+    const alias = (field: string) => (field === '__id' ? '__id' : `__c_${field}`);
+    const select = sql.join([sql.raw(`(${idSql})::text AS "__id"`), ...def.columns.map((c) => sql.raw(`${sel(c)} AS "${alias(c.field)}"`))]);
     const rows = (await sql<Record<string, unknown>>`SELECT ${select} FROM ${sql.raw(def.from)} WHERE ${where} ORDER BY ${order} LIMIT ${limit + 1}`.execute(tx)).rows;
     const page = rows.slice(0, limit);
     const last = page.at(-1);
-    // Giá trị khoá lấy lại ĐÚNG như CSDL so sánh: cột đã ép kiểu để hiển thị (float8 / text) vẫn so sánh được với tham số.
+    // Giá trị khoá lấy lại ĐÚNG như CSDL so sánh: cột đã ép kiểu để hiển thị (numeric::text / text) vẫn so sánh được với tham số.
+    // [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — khoá số trong con trỏ là chuỗi numeric chính xác (dòng thô, chưa đổi sang number).
     const nextCursor = rows.length > limit && last
-      ? enc({ s: sig, v: keys.map((k) => { const v = last[k.field]; return v instanceof Date ? v.toISOString() : v ?? null; }) })
+      ? enc({ s: sig, v: keys.map((k) => { const v = last[alias(k.field)]; return v instanceof Date ? v.toISOString() : v ?? null; }) })
       : null;
     const meta: ListPageResult['meta'] = { nextCursor, query: parseListQuery(formatListQuery({ ...query, cursor: undefined })) };
     if (query.count === 'exact') meta.total = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!.n);
     if (query.sums) {
       const sumCols = def.columns.filter((c) => c.sum && (!c.sumOnlyWith || filters.some((f) => f.field === c.sumOnlyWith && f.op === 'eq')));
       if (sumCols.length) {
-        const r = (await sql<Record<string, number | null>>`SELECT ${sql.join(sumCols.map((c) => sql.raw(`sum(${c.sql})::float8 AS "${c.field}"`)))} FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!;
-        meta.sums = Object.fromEntries(sumCols.map((c) => [c.field, r[c.field] ?? 0]));
+        // [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — tổng vẫn cộng bằng numeric; bỏ bước đổi cuối sang ::float8 (làm tròn âm thầm khi tổng vượt ~15 chữ số có nghĩa), đổi sang số JSON có kiểm: vượt ⇒ báo
+        const r = (await sql<Record<string, string | null>>`SELECT ${sql.join(sumCols.map((c) => sql.raw(`(sum(${c.sql}))::numeric::text AS "${c.field}"`)))} FROM ${sql.raw(def.from)} WHERE ${base}`.execute(tx)).rows[0]!;
+        meta.sums = Object.fromEntries(sumCols.map((c) => [c.field, numOut(r[c.field], c) ?? 0]));
       }
     }
     const masked = viewer ? def.columns.filter((c) => c.permission && !viewer.can(c.permission)).map((c) => c.field) : [];
@@ -202,7 +216,9 @@ export const listEngine = {
     const data = page.map((r) => {
       const out: ListRow = {};
       for (const c of def.columns) {
-        const v = r[c.field];
+        // [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — đổi số TRƯỚC khi che: chuỗi số mà che sẽ lộ chữ số đầu / cuối của số tiền; số bị che thành rỗng như trước
+        const raw = r[alias(c.field)];
+        const v = NUM_TYPES.includes(c.type) ? numOut(raw, c) : raw;
         out[c.field] = masked.includes(c.field) ? maskValue(v) : v instanceof Date ? v.toISOString() : v;
       }
       return out;
