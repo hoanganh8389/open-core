@@ -259,6 +259,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 09:38 PM · lane T · BRAND đổi tên repo open-core → open-silk <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo -->
+- PR: `chore/doi-ten-repo-open-silk` (mở). Repo GitHub đã đổi tên (chủ duyệt); tên cũ tự chuyển hướng, link tải bản phát hành cũ 301 tới tên mới.
+- Tệp chung đã chạm: `repository.url` trong sáu `packages/*/package.json` + mô tả `package.json` gốc (của lane R — **không đổi phiên bản**), `tools/dong-goi.mjs`, `tools/doi-nguon/ketoan-0.7.mjs` + test, `.github/workflows/release.yml` (chỉ tiêu đề bản phát hành), `bizcity.app.json` (`repo` + tên hiển thị; **`id` giữ `open-core`**), README, AGENTS, BRAND, ECOSYSTEM, FOUNDATION, mục lục phase.
+- **Mọi lane cần làm:** trỏ remote sang tên mới trong thư mục của mình: `git remote set-url origin https://github.com/hoanganh8389/open-silk.git` (tên cũ vẫn chạy nhờ chuyển hướng, đổi để tránh nhầm). Không cần đổi tên thư mục cục bộ.
+- **Repo app** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy; đổi sang `open-silk` khi nâng bản lõi kế tiếp. Repo nhận: open-cake, open-ketoan · việc đề xuất: đổi URL cài lõi.
+- Mã định danh app `open-core` (bảng điểm, `requires`) **không đổi** — là hợp đồng.
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.

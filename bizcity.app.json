@@ -1,7 +1,7 @@
 {
   "schema": "bizcity_app@1",
   "id": "open-core",
-  "name": "Open Silk (repo open-core, lõi chạy @bizcity/*)",
+  "name": "Open Silk (repo open-silk, lõi chạy @bizcity/*)",
   "repo": "hoanganh8389/open-silk",
   "public": true,
   "runtime": "node-ts",

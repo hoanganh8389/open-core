@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (BRAND — repo đổi tên open-core → open-silk; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — chủ duyệt đổi tên repo open-core → open-silk; giữ mã định danh app "open-core" và tên gói @bizcity/* -->
+  - Repo GitHub đổi tên `hoanganh8389/open-core` → **`hoanganh8389/open-silk`** (chủ duyệt). Tên cũ GitHub tự chuyển hướng: trang repo, `git clone`, và link tải bản phát hành (`…/open-core/releases/download/v0.7.0/…` ⇒ 301 tới tên mới, đã kiểm).
+  - **Bổ sung phần #96 (lane I) chưa đổi**; README / BRAND / ECOSYSTEM / FOUNDATION lấy theo #96. Sửa theo tên mới: link cài trong README, `repository.url` của sáu gói, `REPO` trong `tools/dong-goi.mjs` và `tools/doi-nguon/ketoan-0.7.mjs` (+ test), `repo` trong `bizcity.app.json`, tiêu đề bản phát hành trong `release.yml`, tài liệu cửa trước, BRAND §1.
+  - **Giữ nguyên:** mã định danh app `"id": "open-core"`, khoá `open-core` trong bảng điểm, `requires: { "open-core": … }`, tên gói `@bizcity/*`; link lịch sử trong LANES / CLAIMS / CHANGELOG cũ (đã tự chuyển hướng).
+  - **App đang cài lõi** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy nhờ chuyển hướng; đổi sang tên mới khi nâng bản lõi kế tiếp.
+
 ### Sửa (HOTFIX-SEC — chặn CSV injection khi xuất danh sách; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:18 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-SEC — chặn CSV injection (OWASP) -->
   - **Lỗi:** `listEngine.export` (mọi action xuất danh sách, kể cả `core.document.export` và `<key>.export` sinh từ `defineEntity`) ghi nguyên ô văn bản vào CSV. Ô do người dùng nhập bắt đầu bằng `=` `+` `-` `@` sẽ chạy như công thức khi mở bằng Excel / LibreOffice / Google Sheets (OWASP "CSV Injection").
