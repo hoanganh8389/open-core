@@ -26,7 +26,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/hoanganh8389/open-core.git",
+    "url": "https://github.com/hoanganh8389/open-silk.git",
     "directory": "packages/accounting-contracts"
   },
   "files": [
