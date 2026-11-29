@@ -205,6 +205,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 03:15 PM · lane R · phát hành 0.7.0
+- PR: (mở) nhánh `release/0.7.0` <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 -->.
+- Tệp chung đã chạm: `package.json` (gốc + 5 gói) **0.6.0 → 0.7.0**, `bizcity.app.json`, `docs/scoreboard/scoreboard.json` (+ SCOREBOARD.md sinh lại), README dòng trạng thái, CHANGELOG mục `[0.7.0]` + lưu ý nâng cấp.
+- Gồm: migration 0006…0009 (0007–0009 của lane T, ghi trong lưu ý nâng cấp), `@bizcity/web-shell` (lane T) đóng gói cùng; bộ đo bất biến thêm **W-6** (`entity_field_values` rỗng) và **W-7** (`entity_activities` rỗng) sau nâng cấp open-ketoan.
+- Kiểm: `pnpm test` có CSDL 143 / 143 (một lần chạy có một tệp hỏng lúc nạp — `entity-extend`, chạy lại đạt; cùng kiểu với `actions-runtime` lần trước — đang theo dõi, xem PR) · `dong-goi 0.7.0` ra đủ 5 tgz, phụ thuộc `@bizcity/*` trỏ URL cùng bản, `package.json` trả nguyên.
+- **Lane kia cần biết / cần làm:** sau tag v0.7.0, gói lõi các app cài là bản này; thay đổi mới của lane T đi theo bản phát hành kế tiếp (0.8). Migration mới từ giờ ghi "chờ" như cũ (T-2).
+- Việc kế tiếp của lane: tag + Release + open-cake lên 0.7.0; S005-ML-2 (chạy hook vòng đời khi cài / bật + màn Phân hệ); S004-W2-8 phần 2 ở 0.8.
+
 ### 2026-11-29 03:13 PM · lane T · S005-F7-2 việc có hạn + @nhắc + Việc của tôi
 - PR: `feat/s005-f7-2-viec-thong-bao` (mở), tạo từ `origin/main` sau #52.
 - Tệp chung đã chạm:

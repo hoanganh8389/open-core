@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+## [0.7.0] — 2026-11-29
+<!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.6.0**
+> - **Gói mới:** `@bizcity/accounting-contracts` (nội dung kế toán, chuyển tiếp tới 0.8 — giao open-ketoan), `@bizcity/module-sdk` (rút từ open-ketoan), `@bizcity/web-shell` (React 18.3.1 làm peer, ADR-0005).
+> - **Migration mới:** 0006 (bậc cài đặt mở), 0007 (`entity_links`, `data_authority`), 0008 (`entity_field_values`), 0009 (`entity_activities`), 0010 (`entity_tasks`) — đều thêm / nới, không đổi dữ liệu cũ. Trên CSDL open-ketoan: 0006 "không chạy", 0007–0010 "chờ" (`CORE_COVERED_BY_KETOAN`). Bộ đo bất biến W-1…W-8: các bảng mới phải rỗng sau nâng cấp.
+> - **Phá vỡ với app dùng phần kế toán của lõi** (open-cake: **không cần sửa gì** — ma trận 0 lỗi kiểu mới, chạy thật 199 / 199):
+>   - `Database` của lõi chỉ còn bảng lõi; bảng kế toán ⇒ `import '@bizcity/platform/ketoan-legacy/db-types'` (khu cách ly, bỏ ở 0.8).
+>   - `@bizcity/contracts` không còn khuôn chứng từ / hoá đơn / mẫu in / giá vốn / mã đầu vào / quy tắc VN / căn cứ pháp lý ⇒ `@bizcity/accounting-contracts`; `CATALOG_HINTS`, `FINDINGS_LIBRARY` rỗng (trừ thư viện `LIB-*`) tới khi gói nội dung đăng ký (`registerFindingsData`).
+>   - `BOOK_MODE` rời `env` (app dùng `extendEnv`); `APP_SCOPES` chỉ còn phạm vi chung (`registerAppScopes`); bậc cài đặt `accounting_unit` phải được app đăng ký (`registerSettingScopes`, có `alias`); khoá `okti_` không còn sẵn (`registerApiKeyResolver`); phạm vi vai theo chi nhánh / kho / nút cần nhà cấp cổng `MASTERDATA` (không có ⇒ không cấp phạm vi); kỳ khoá / bể chờ của cài đặt (`registerSettingImpactSource`); bảng bắt buộc của bản sao lưu (`registerBackupRequiredTables`).
+> - **open-ketoan đổi nguồn:** chạy `tools/doi-nguon/ketoan-0.7.mjs`, alias `@ketoan/contracts` → tgz `bizcity-accounting-contracts-0.7.0.tgz`, `installKetoanLegacy()` ở tệp nạp (codemod tự thêm) — đăng ký đủ các móc trên bằng đúng SQL / hành vi cũ. Chi tiết: PHASE-004 · 10.
+> - **Kiểm ranh giới chặn:** `pnpm test` chạy `kiem-ranh-gioi --strict` — mọi vi phạm phải thuộc danh sách chuyển tiếp (78 vi phạm, 9 mục, mốc xoá 0.8).
+
 ### Thêm (S005-F7-2 — việc có hạn, @nhắc ⇒ thông báo, Việc của tôi; lane T)
 - 2026-11-29 — <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 -->
   - **Migration lõi 0010 `entity_tasks`:** việc gắn với một bản ghi (`ref` = `<module>.<loại>:<id>`), người được giao, hạn, trạng thái `open / done / cancelled`; RLS. Kế toán: "chờ".

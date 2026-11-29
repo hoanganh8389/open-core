@@ -94,7 +94,7 @@ test('đủ nhóm L / D / M / R / H / S / W, mã không trùng; mỗi mục khai
 test('đo: sổ cân, số dư khớp, danh mục giữ MD-1…MD-4, chuỗi bằng chứng nguyên vẹn; đủ mục bắt buộc; chỉ đọc', { skip }, async () => {
   const a = await doLan();
   const k = a.ket_qua;
-  for (const m of ['L-2', 'L-4', 'L-6', 'H-1.chuoi', 'W-1', 'W-2', 'W-4', 'W-5', 'M-1.ulid', 'M-2.chong', 'M-2.tai', 'M-3.goc', 'M-3.ty_le', 'M-4.mo_coi', 'M-4.vong', 'M-4.loai']) assert.equal(k[m].n, '0', m);
+  for (const m of ['L-2', 'L-4', 'L-6', 'H-1.chuoi', 'W-1', 'W-2', 'W-4', 'W-5', 'W-6', 'W-7', 'W-8', 'M-1.ulid', 'M-2.chong', 'M-2.tai', 'M-3.goc', 'M-3.ty_le', 'M-4.mo_coi', 'M-4.vong', 'M-4.loai']) assert.equal(k[m].n, '0', m);
   assert.deepEqual(thieuBatBuoc(a).map(([x]) => x), [], 'đủ mục bắt buộc');
   assert.equal(k['L-8.2'].n, '6'); assert.ok(Object.keys(k['L-8.2'].o).length >= 1);
   assert.equal(k['D-1'].n, '2'); assert.equal(k['D-2'].n, '3'); assert.equal(k['D-3'].n, '2'); assert.equal(k['M-1'].n, '2');

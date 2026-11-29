@@ -39,7 +39,7 @@
 | — | chẩn đoán (B-11): **đã có** `registerDiagnostics` — không cần móc mới | — | ☑ |
 | S004-W2-5 | `masterdata/*` sang Kernel kế toán (B-3…B-5) | open-core + open-ketoan | ◐ đã vào khu cách ly (W2-2); kế toán mang về Kernel ở 0.8 |
 | S004-W0 | phát hành **0.6.0** (tìm chứng từ, danh sách + xuất) | open-core | ☑ v0.6.0; open-cake 199 / 199 |
-| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ◐ `--strict` bật trong `pnpm test` (88 vi phạm, đều trong danh sách chuyển tiếp 8 mục); còn: phát hành 0.7.0 |
+| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ◐ <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 --> `--strict` bật (78, 9 mục chuyển tiếp); PR phát hành 0.7.0 mở (5 gói, ghi chú nâng cấp, W-6 / W-7); còn: tag + GitHub Release + open-cake lên 0.7.0 sau khi gộp |
 | S004-W2-7 | xoá `*-ketoan-legacy` khỏi lõi (sau B4) | open-core | ☐ |
 | **W3** | **Server / Module SDK** | | |
 | S004-W3-1 | `@bizcity/server` — `createServer` (lỗi, CORS, Swagger, auth, health / ready, mount action, nạp module, event runtime) | open-core | ☐ |
