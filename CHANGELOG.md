@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F7-2 — việc có hạn, @nhắc ⇒ thông báo, Việc của tôi; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 -->
+  - **Migration lõi 0010 `entity_tasks`:** việc gắn với một bản ghi (`ref` = `<module>.<loại>:<id>`), người được giao, hạn, trạng thái `open / done / cancelled`; RLS. Kế toán: "chờ".
+  - **Bốn action chung** (`@bizcity/platform/entity/collab`), dùng được cho mọi thực thể `defineEntity` và mọi chứng từ:
+    - `core.task.create`: bản ghi phải có thật; quyền theo bản ghi (thực thể ⇒ quyền ghi chú, chứng từ ⇒ `documents:write`); người được giao phải là người dùng đang hoạt động của đơn vị; báo người được giao; ghi vào Hoạt động;
+    - `core.task.complete`: xong hoặc huỷ, chỉ người được giao hoặc người giao, việc đã đóng ⇒ `CONFLICT`;
+    - `core.task.mine`: "Việc của tôi", quá hạn lên đầu;
+    - `core.task.of`: việc trên một bản ghi.
+  - **@nhắc:** `@user:<id>` trong ghi chú của thực thể và của chứng từ ⇒ thông báo kèm đường dẫn bản ghi. Bỏ chính người viết, người lạ, người đã nghỉ; ghi chú trùng không gửi lại.
+  - **web-shell:** dòng việc trong Hoạt động ("Việc: … — giao … · hạn …", "Việc xong: …"); màn `MyTasks` (nút Xong, đánh dấu quá hạn).
+  - Test `collab.test.mjs` 4 ca, `web-shell.test.mjs` thêm 1 ca.
+  - **Scoreboard DX:** TP-28 ⇒ D3; TP-27 giữ D1 (quy tắc + kênh ở F7-3). Lõi 67 % ⇒ 70 %.
+
 ### Thêm (S005-F7-1 — hoạt động trên mọi thực thể, lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 -->
   - **Migration lõi 0009 `entity_activities`:** chỉ thêm (trigger), RLS. Kế toán: "chờ".

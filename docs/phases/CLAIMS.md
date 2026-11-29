@@ -21,7 +21,8 @@
 | T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
 | T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
-| T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | mở PR | 2026-11-29 |
+| T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | đã merge (#52) | 2026-11-29 |
+| T | S005-F7-2 việc có hạn + @nhắc + Việc của tôi <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | `src/entity/collab.ts`, `src/entity/mentions.ts`, migration 0010, web-shell `MyTasks` | `feat/s005-f7-2-viec-thong-bao` | mở PR | 2026-11-29 |
 | T | S005-F3-3 màn chứng từ <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow --> | `src/entity/document-screen.ts`, `src/entity/screen.ts`, web-shell `DocumentDetail`, golden `man-hinh.mjs` | `feat/s005-f3-3-man-chung-tu` | mở PR | 2026-11-29 |
 | T | S005-F3-2 `@bizcity/web-shell` (ADR-0005) <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | `packages/web-shell/*`, `docs/adr/ADR-0005-*`, golden `man-hinh.mjs`, `package.json` (build + test: chỉ thêm) | #47 | đã merge `408b5a0` | 2026-11-29 |
 | T | S005-F3-1 `defineScreen` phía máy chủ <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | `src/entity/screen.ts`, `test/screen.test.mjs` | #46 | đã merge `2e49b2b` | 2026-11-29 |
@@ -41,8 +42,9 @@
 | migration lõi | 0006 | R | S004-W2-4a | đã merge (#26) |
 | migration lõi | 0007 | T | S004-DM-2/3 | đã merge (#29) |
 | migration lõi | 0008 | T | S005-F1-3 `entity_field_values` <!-- [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — giá trị trường mở rộng, migration 0008 --> | đã merge (#44) |
-| migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | PR mở |
-| migration lõi | 0010 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0009 | T | S005-F7-1 `entity_activities` <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | đã merge (#52) |
+| migration lõi | 0010 | T | S005-F7-2 `entity_tasks` <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 --> | PR mở |
+| migration lõi | 0011 | — | — | **trống** — giữ ở đây trước khi viết |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |

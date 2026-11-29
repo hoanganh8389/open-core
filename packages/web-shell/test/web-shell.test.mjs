@@ -141,3 +141,26 @@ test('DetailScreen + EntityActivities: tạo, sửa (nhãn trường, trước �
   assert.equal(html(h(W.DetailScreen, { meta: ro, call, id: '1', initial: row, initialActivities: acts })).includes('Viết ghi chú'), false);
   assert.match(txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: [] })), /Chưa có hoạt động/);
 });
+
+// [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — dòng việc trong Hoạt động + "Việc của tôi" (quá hạn đánh dấu, rỗng có câu).
+test('Việc: dòng việc trong Hoạt động; MyTasks quá hạn + rỗng', async () => {
+  const g = await import('../../platform/test/golden/man-hinh.mjs');
+  const full = screenMeta(g.NhomKhachScreen, () => true);
+  const row = { id: '1', code: 'VIP', name: 'Khách VIP', discount: 12, note: '', archived: false };
+  const acts = [
+    { kind: 'system', body: '', data: { event: 'task.created', title: 'Gọi xác nhận', assignee: '2', due: '2026-11-30' }, actor: 'user:1', at: '2026-11-29T02:00:00Z' },
+    { kind: 'system', body: '', data: { event: 'task.done', title: 'Gọi xác nhận' }, actor: 'user:2', at: '2026-11-29T03:00:00Z' },
+  ];
+  const txt = (el) => html(el).replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '');
+  const t = txt(h(W.DetailScreen, { meta: full, call, id: '1', initial: row, initialActivities: acts }));
+  for (const s of ['Việc: Gọi xác nhận — giao user:2 · hạn 2026-11-30', 'Việc xong: Gọi xác nhận']) assert.ok(t.includes(s), s);
+  const tasks = [
+    { id: '7', ref: 'golden.nhom-khach:1', title: 'Việc quá hạn', assignee: '2', due: '2020-01-01', status: 'open', createdBy: 'user:1', overdue: true },
+    { id: '8', ref: 'golden.nhom-khach:1', title: 'Việc mới', assignee: '2', due: null, status: 'open', createdBy: 'user:1', overdue: false },
+  ];
+  const m = html(h(W.MyTasks, { call, initial: tasks }));
+  assert.match(m, /Việc của tôi/);
+  assert.equal((m.match(/bz-overdue/g) ?? []).length, 1);
+  assert.ok(txt(h(W.MyTasks, { call, initial: tasks })).includes('Quá hạn'));
+  assert.match(txt(h(W.MyTasks, { call, initial: [] })), /Không có việc đang mở/);
+});

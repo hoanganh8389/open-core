@@ -1,0 +1,107 @@
+// @bizcity-layer P view
+// [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — cộng tác trên bản ghi (PHASE-005 · 75): @nhắc trong ghi chú ⇒ thông báo; việc có hạn (entity_tasks, lõi
+// 0010) giao / xong / "Việc của tôi", báo người được giao. Dùng chung cho thực thể (defineEntity) và chứng từ (doc_ref) — cùng khuôn ref `<module>.<loại>:<id>`.
+// Quyền theo bản ghi đích: thực thể ⇒ quyền ghi chú của thực thể; chứng từ ⇒ documents:write. Thông báo chỉ chứa câu + đường dẫn, không dữ liệu nhạy cảm.
+import { z } from 'zod';
+import { sql, type Kysely } from 'kysely';
+import { defineAction } from '../core/actions.js';
+import type { Permission } from '../core/auth.js';
+import { documentSpine } from '../core/document-spine.js';
+import { Errors } from '../core/errors.js';
+import { sendNotification } from '../core/notify.js';
+import { getEntity, logActivity } from './entity.js';
+import { activeUsers, refLink } from './mentions.js';
+export { activeUsers, mentionsIn, notifyMentions, refLink } from './mentions.js';
+
+const any = (tx: unknown) => tx as Kysely<any>;
+const REF_RE = /^([a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*):(.{1,64})$/;
+
+interface RefTarget { kind: 'entity' | 'document'; key: string; id: string; label: string; permission: Permission }
+/** Giải ref ⇒ bản ghi có thật + quyền cần để giao việc / ghi chú. */
+async function target(tx: unknown, tenantId: string, ref: string): Promise<RefTarget> {
+  const m = REF_RE.exec(ref);
+  if (!m) throw Errors.validation(`ref "${ref}" phải dạng <module>.<loại>:<id>`, { field: 'ref' });
+  const [, key, id] = m as unknown as [string, string, string];
+  const e = getEntity(key);
+  if (e) {
+    const r = await any(tx).selectFrom(e.storage.table).select('id').where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    if (!r) throw Errors.notFound(`${e.label.toLowerCase()} ${id}`);
+    return { kind: 'entity', key, id, label: `${e.label} ${id}`, permission: e.actions.note.permission as Permission };
+  }
+  const h = await documentSpine.get(tx as never, tenantId, ref); // NOT_FOUND nếu không có
+  return { kind: 'document', key, id, label: h.docNo, permission: 'documents:write' };
+}
+async function logOn(tx: unknown, tenantId: string, t: RefTarget, actor: string, data: Record<string, unknown>) {
+  if (t.kind === 'entity') return logActivity(tx, tenantId, t.key, t.id, 'system', actor, { data });
+  await any(tx).insertInto('document_activities').values({ tenant_id: tenantId, doc_ref: `${t.key}:${t.id}`, kind: 'system', body: '', data: JSON.stringify(data), actor }).execute();
+}
+
+const Task = z.object({ id: z.string(), ref: z.string(), title: z.string(), assignee: z.string(), due: z.string().nullable(), status: z.string(), createdBy: z.string(), overdue: z.boolean() });
+const toTask = (r: Record<string, unknown>) => {
+  const due = r.due_date ? new Date(r.due_date as string).toISOString().slice(0, 10) : null;
+  return { id: String(r.id), ref: String(r.ref), title: String(r.title), assignee: String(r.assignee_user_id), due, status: String(r.status), createdBy: String(r.created_by),
+    overdue: r.status === 'open' && !!due && due < new Date().toISOString().slice(0, 10) };
+};
+
+/** `core.task.create` — giao việc có hạn trên một bản ghi; báo người được giao; ghi vào hoạt động của bản ghi. */
+export const taskCreateAction = defineAction({
+  id: 'core.task.create', title: 'Giao việc', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  input: z.object({ ref: z.string(), title: z.string().trim().min(1).max(200), assignee: z.string().regex(/^\d{1,18}$/, 'assignee là users.id'), due: z.string().date().optional() }),
+  output: Task, expose: { http: { method: 'POST', path: '/api/v1/tasks' }, mcp: true },
+  async handler(ctx, { ref, title, assignee, due }) {
+    const t = await target(ctx.data.tx, ctx.tenant.id, ref);
+    if (!ctx.can(t.permission)) throw Errors.forbidden(`Chưa có quyền giao việc trên ${t.label}`);
+    // [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — người được giao phải là người dùng đang hoạt động của đơn vị (lỗi rõ, không văng khoá ngoại)
+    if (!(await activeUsers(ctx.data.tx, ctx.tenant.id, [assignee])).has(assignee)) throw Errors.validation(`Không có người dùng ${assignee} đang hoạt động trong đơn vị`, { field: 'assignee' });
+    const r = await any(ctx.data.tx).insertInto('entity_tasks')
+      .values({ tenant_id: ctx.tenant.id, ref, title, assignee_user_id: assignee, due_date: due ?? null, created_by: ctx.actor.id }).returningAll().executeTakeFirstOrThrow();
+    await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: 'task.created', task: String(r.id), title, assignee, due: due ?? null });
+    await sendNotification(ctx.data.tx as never, ctx.tenant.id, 'core.task', {
+      to: { userId: assignee }, title: `Việc mới: ${title}`, body: `${t.label}${due ? ` · hạn ${due}` : ''}`, link: refLink(ref), dedupeKey: `task:${r.id}:assigned`,
+    });
+    return toTask(r);
+  },
+});
+
+/** `core.task.complete` — xong / huỷ; chỉ người được giao hoặc người giao. */
+export const taskCompleteAction = defineAction({
+  id: 'core.task.complete', title: 'Xong việc', permission: 'documents:read', effect: 'write', idempotency: 'natural', sideEffects: ['documents'],
+  input: z.object({ id: z.string(), cancel: z.boolean().default(false) }), output: Task, expose: { http: { method: 'POST', path: '/api/v1/tasks/:id/complete' }, mcp: true },
+  async handler(ctx, { id, cancel }) {
+    const cur = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).forUpdate().executeTakeFirst();
+    if (!cur) throw Errors.notFound(`việc ${id}`);
+    if (ctx.actor.id !== `user:${cur.assignee_user_id}` && ctx.actor.id !== cur.created_by) throw Errors.forbidden('Chỉ người được giao hoặc người giao mới đóng việc');
+    if (cur.status !== 'open') throw Errors.conflict('Việc đã đóng');
+    const r = await any(ctx.data.tx).updateTable('entity_tasks').set({ status: cancel ? 'cancelled' : 'done', done_by: ctx.actor.id, done_at: sql`now()` })
+      .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
+    const t = await target(ctx.data.tx, ctx.tenant.id, String(cur.ref));
+    await logOn(ctx.data.tx, ctx.tenant.id, t, ctx.actor.id, { event: cancel ? 'task.cancelled' : 'task.done', task: id, title: cur.title });
+    return toTask(r);
+  },
+});
+
+/** `core.task.mine` — "Việc của tôi": việc đang mở được giao cho người gọi, quá hạn lên đầu rồi theo hạn. */
+export const myTasksAction = defineAction({
+  id: 'core.task.mine', title: 'Việc của tôi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ status: z.enum(['open', 'done', 'cancelled']).default('open') }), output: z.object({ tasks: z.array(Task) }),
+  expose: { http: { method: 'GET', path: '/api/v1/tasks/mine' }, mcp: true, ai: 'read' },
+  async handler(ctx, { status }) {
+    const me = /^user:(\d+)$/.exec(ctx.actor.id)?.[1];
+    if (!me) return { tasks: [] };
+    const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('assignee_user_id', '=', me).where('status', '=', status)
+      .orderBy(sql`due_date IS NULL`).orderBy('due_date').orderBy('id').limit(200).execute();
+    const tasks = rows.map(toTask);
+    return { tasks: [...tasks.filter((t) => t.overdue), ...tasks.filter((t) => !t.overdue)] };
+  },
+});
+
+/** Việc trên một bản ghi (khối "Việc" của màn chi tiết). */
+export const refTasksAction = defineAction({
+  id: 'core.task.of', title: 'Việc trên bản ghi', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ ref: z.string() }), output: z.object({ tasks: z.array(Task) }), expose: { http: { method: 'GET', path: '/api/v1/tasks/of' }, mcp: true, ai: 'read' },
+  async handler(ctx, { ref }) {
+    await target(ctx.data.tx, ctx.tenant.id, ref);
+    const rows = await any(ctx.data.tx).selectFrom('entity_tasks').selectAll().where('tenant_id', '=', ctx.tenant.id).where('ref', '=', ref).orderBy('id').execute();
+    return { tasks: rows.map(toTask) };
+  },
+});
