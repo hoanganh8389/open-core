@@ -259,7 +259,14 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động cho mọi thực thể (entity_activities): tạo / sửa (trường đổi trước ⇒ sau) /
 // lưu trữ / khôi phục / ghi chú; ô ghi chú chỉ khi metadata có action note (máy chủ đã lọc quyền).
 export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; at: string }
-const ENT_ACT: Record<string, string> = { create: 'Tạo', update: 'Sửa', archive: 'Lưu trữ', restore: 'Khôi phục', note: 'Ghi chú', system: 'Hệ thống' };
+const ENT_ACT: Record<string, string> = { create: 'Tạo', update: 'Sửa', archive: 'Lưu trữ', restore: 'Khôi phục', note: 'Ghi chú', system: 'Việc' };
+// [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — dòng việc trong Hoạt động (ảnh: "Việc: Gọi xác nhận địa chỉ giao — giao Hùng · hạn 29/11")
+export function taskLine(d: Record<string, unknown>): string {
+  if (d.event === 'task.created') return `: ${String(d.title)} — giao user:${String(d.assignee)}${d.due ? ` · hạn ${String(d.due)}` : ''}`;
+  if (d.event === 'task.done') return ` xong: ${String(d.title)}`;
+  if (d.event === 'task.cancelled') return ` huỷ: ${String(d.title)}`;
+  return '';
+}
 export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: EntityActivity[] }): ReactElement {
   const [list, setList] = useState<EntityActivity[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
@@ -271,6 +278,7 @@ export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta
     if (a.kind === 'note') return `: ${a.body}`;
     const ch = a.data.changed as Record<string, [unknown, unknown]> | undefined;
     if (a.kind === 'update' && ch) return ': ' + Object.entries(ch).map(([f, [b, c]]) => `${label(f)} ${show(b)} ⇒ ${show(c)}`).join('; ');
+    if (a.kind === 'system') return taskLine(a.data);
     return a.data.source === 'import' ? ' (nhập từ tệp)' : '';
   };
   return (
@@ -289,5 +297,28 @@ export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta
           <li key={i} className={`bz-act bz-act-${a.kind}`}><strong>{ENT_ACT[a.kind] ?? a.kind}</strong>{line(a)}<span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span></li>
         ))}</ol>}
     </aside>
+  );
+}
+
+// [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — "Việc của tôi" (core.task.mine): quá hạn lên đầu, nút Xong (core.task.complete), mở bản ghi theo ref.
+export interface TaskRow { id: string; ref: string; title: string; assignee: string; due: string | null; status: string; createdBy: string; overdue: boolean }
+export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskRow[]; onOpen?: (ref: string) => void }): ReactElement {
+  const [tasks, setTasks] = useState<TaskRow[] | null>(initial ?? null);
+  const [error, setError] = useState<Err>(null);
+  const load = () => call('core.task.mine', {}).then((r) => setTasks(r?.tasks ?? []), setError);
+  useEffect(() => { if (!initial) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const state = viewState({ rows: tasks, error });
+  return (
+    <section className="bz-tasks" aria-label="Việc của tôi">
+      <h1>Việc của tôi</h1>
+      <StateBox state={state} error={error} empty="Không có việc đang mở" />
+      {state === 'ready' && <ul>{tasks!.map((t) => (
+        <li key={t.id} className={t.overdue ? 'bz-task bz-overdue' : 'bz-task'}>
+          <button type="button" className="bz-link" onClick={() => onOpen?.(t.ref)}>{t.title}</button>
+          <span className="bz-meta">{t.ref}{t.due ? ` · hạn ${t.due}` : ''}{t.overdue ? ' · Quá hạn' : ''}</span>
+          <button type="button" onClick={() => void call('core.task.complete', { id: t.id }).then(load, setError)}>Xong</button>
+        </li>
+      ))}</ul>}
+    </section>
   );
 }

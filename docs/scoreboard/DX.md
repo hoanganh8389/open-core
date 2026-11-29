@@ -2,12 +2,12 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F7-1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F7-2) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **67 %** | origin/main @ 4dde504 |
+| open-core | **70 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -55,7 +55,7 @@
 | TP-25 | màn Cài đặt + nguồn giá trị + lịch sử | D1 | D0 | D1 |
 | TP-26 | trường phụ thuộc tổ chức | D2 | D0 | D0 |
 | TP-27 | thông báo theo sự kiện + kênh | D1 | D0 | D1 |
-| TP-28 | việc (task) có hạn | D0 | D0 | D0 |
+| TP-28 | việc (task) có hạn | D3 | D0 | D0 |
 | TP-29 | tìm đa thực thể + saved views | D1 | D0 | D0 |
 | TP-30 | báo cáo (tham số, nhóm, drill-down, PDF / Excel) | D0 | D0 | D1 |
 
@@ -192,12 +192,12 @@
 - **open-ketoan** (D0): bảng riêng theo tính năng (stock_levels, bảng giá theo chi nhánh)
 
 ### TP-27 thông báo theo sự kiện + kênh
-- **open-core** (D1): core/notify.ts sendNotification gọi tay; chỉ in_app
+- **open-core** (D1): core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)
 - **open-cake** (D0): chuông chưa có xử lý (Shell.tsx:84)
 - **open-ketoan** (D1): ctx.notify.send in_app; không có quy tắc / kênh
 
 ### TP-28 việc (task) có hạn
-- **open-core** (D0): không có
+- **open-core** (D3): packages/platform/src/entity/collab.ts — core.task.create / complete / mine / of cho MỌI thực thể defineEntity và chứng từ (ref), quyền theo bản ghi, báo người được giao, ghi Hoạt động; web-shell MyTasks; migration 0010
 - **open-cake** (D0): không có (NotYet)
 - **open-ketoan** (D0): không có
 

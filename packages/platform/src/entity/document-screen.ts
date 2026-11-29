@@ -10,6 +10,7 @@ import { documentSpine, documentType } from '../core/document-spine.js';
 import { documents } from '../core/documents.js';
 import { listDefJson } from '../core/list.js';
 import { documentList, documentListAction } from '../core/document-search.js';
+import { notifyMentions } from './mentions.js';
 import { registerScreenDef, setDocumentScreenMeta, type DocumentScreenDef } from './screen.js';
 
 const DOC_COLUMNS = ['doc_no', 'doc_date', 'title', 'partner_ref', 'org_unit_code', 'status_raw', 'total', 'created_by'] as const;
@@ -105,7 +106,12 @@ export const documentNoteAction = defineAction({
   id: 'core.document.note', title: 'Ghi chú chứng từ', permission: 'documents:write', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ docRef: Ref, body: z.string().trim().min(1).max(2000) }), output: z.object({ ok: z.boolean() }),
   expose: { http: { method: 'POST', path: '/api/v1/documents/:docRef/notes' }, mcp: true },
-  async handler(ctx, { docRef, body }) { await documentSpine.note(ctx.data.tx, ctx.tenant.id, docRef, body, ctx.actor.id); return { ok: true }; },
+  async handler(ctx, { docRef, body }) {
+    await documentSpine.note(ctx.data.tx, ctx.tenant.id, docRef, body, ctx.actor.id);
+    // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — @nhắc trong ghi chú chứng từ ⇒ thông báo
+    await notifyMentions(ctx.data.tx, ctx.tenant.id, docRef, body, ctx.actor.id, docRef.split(':')[1] ?? docRef);
+    return { ok: true };
+  },
 });
 
 setDocumentScreenMeta(documentScreenMeta);

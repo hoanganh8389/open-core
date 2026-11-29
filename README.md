@@ -12,7 +12,14 @@
 | **Phase** | [docs/phases/](docs/phases/README.md) |
 | Trong app | **Cài đặt hệ thống › Tình trạng nền tảng** (màn `PlatformStatus` của web-shell — [mockup](docs/ui/mockup-shots/f5-tinh-trang-nen-tang.png)) |
 
-**open-core là "WordPress core" của Bizcity Open viết bằng TypeScript.** Mỗi app nghiệp vụ = open-core + module: open-cake (+crm, +catalog), open-ketoan (+ketoan), open-pos, open-hrm, open-mrp…
+<!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION — định vị mới theo tuyên ngôn của chủ; nguồn đầy đủ docs/FOUNDATION.md -->
+**Open-Core is an open-source, AI-ready TypeScript Business Application Framework. Build business modules, not boilerplate.**
+
+> **Standalone by default. Connected by design.** WordPress giúp developer phát triển plugin nhanh; Open-Core giúp developer phát triển nghiệp vụ nhanh.
+
+Developer, chuyên gia nghiệp vụ và AI coding agent dựng phần mềm quản trị doanh nghiệp (sản xuất, thương mại, dịch vụ, bán lẻ, phân phối, ngành đặc thù) bằng module khai báo, thay vì viết lại CSDL, form, danh sách, quyền, chứng từ, danh mục, API, sự kiện, đồng bộ và chẩn đoán. Mỗi app nghiệp vụ = open-core + module — open-cake (+crm, +catalog), open-ketoan (+ketoan), open-pos, open-hrm, open-mrp… — là một khối LEGO có repo, bản phát hành, dữ liệu riêng; nối lại thành một hệ thống liền mạch nhờ định danh bất biến, danh mục có chủ, chuỗi chứng từ và hợp đồng sự kiện chung (một chiếc vòng cổ: mỗi repo một hạt, hợp đồng là sợi chỉ).
+
+Tuyên ngôn, mười giá trị cốt lõi, khác WordPress thế nào, yêu cầu FND-01…14 và đối chiếu với mã: **[docs/FOUNDATION.md](docs/FOUNDATION.md)**.
 
 ## Ba vai nền (canon R-CANON-17)
 

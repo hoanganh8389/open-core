@@ -185,6 +185,8 @@ export const MUC = [
   // [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 (phát hành 0.7.0) — bảng của 0008 / 0009 (lane T, LANES §8): nâng cấp không bịa giá trị trường mở rộng / hoạt động
   { ma: 'W-6', nhom: 'W', bb: 'core', ten: 'bảng mới entity_field_values rỗng (0008 — giá trị trường mở rộng không bịa ra)', kieu: 'sau', can: { entity_field_values: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_field_values` },
   { ma: 'W-7', nhom: 'W', bb: 'core', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
+  // [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — 0010 (lane T, S005-F7-2) vào cùng bản 0.7.0
+  { ma: 'W-8', nhom: 'W', bb: 'core', ten: 'bảng mới entity_tasks rỗng (0010 — việc có hạn không bịa ra)', kieu: 'sau', can: { entity_tasks: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_tasks` },
 ];
 
 async function coCot(client) {

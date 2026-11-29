@@ -12,6 +12,8 @@
 import { sql } from 'kysely';
 import type { Role } from '../roles.js';
 import { db, type Db } from '../../db/client.js';
+// [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
+import { siteScopedKey } from '../../db/site.js';
 
 const CACHE_MS = 15_000;
 
@@ -36,7 +38,9 @@ const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
  * `authzVersion` (tenants.authz_version, đường yêu cầu): đệm dùng lại khi cùng version và cùng ngày (hiệu lực theo ngày); không truyền: đệm CACHE_MS như cũ.
  */
 export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: number): Promise<ExtraAuthz> {
-  const hit = cache.get(userId);
+  // [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
+  const key = siteScopedKey(userId);
+  const hit = cache.get(key);
   if (hit) {
     const sameDay = new Date(hit.at).toDateString() === new Date().toDateString();
     if (authzVersion !== undefined ? hit.version === authzVersion && sameDay : Date.now() - hit.at < CACHE_MS) return hit.value;
@@ -58,7 +62,7 @@ export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: n
     allow: [...new Set(rules.filter((r) => r.effect === 'allow').map((r) => r.permission))],
     deny: [...new Set(rules.filter((r) => r.effect === 'deny').map((r) => r.permission))],
   };
-  cache.set(userId, { value, at: Date.now(), ...(authzVersion !== undefined ? { version: authzVersion } : {}) });
+  cache.set(key, { value, at: Date.now(), ...(authzVersion !== undefined ? { version: authzVersion } : {}) });
   return value;
 }
 
@@ -69,7 +73,8 @@ export async function extraRoles(userId: string, conn: Db = db): Promise<Role[]>
 
 /** Bỏ đệm của người dùng (vừa gán / thu hồi vai trò). */
 export function forgetRoles(userId: string): void {
-  cache.delete(userId);
+  // [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX — khoá đệm vai trò kèm site (siteScopedKey): SITE_MODE=multi, cùng user_id ở hai site không được dùng chung đệm (leo quyền)
+  cache.delete(siteScopedKey(userId));
 }
 
 /** Bỏ đệm của mọi người dùng (vừa đổi vai trò / luật của đơn vị). */
