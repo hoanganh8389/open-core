@@ -8,6 +8,14 @@
   - **Sửa:** hàm `csvCell` (xuất ở `core/list.ts`): ô **văn bản** mở đầu `=` `+` `-` `@` tab CR được thêm dấu `'` phía trước; số và boolean giữ nguyên (số âm vẫn là số). Cả nhãn cột cũng qua hàm này. JSON / NDJSON không đổi.
   - **Kiểm:** `list-action.test.mjs` thêm ca chèn công thức (15 giá trị).
 
+### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
+- 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
+- 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).
+- 2026-11-29 — <!-- [2026-11-29 04:40 PM Johnny Chu - Chu Hoàng Anh] S004-W1-11 --> PHASE-004 · 10 §8: 53 tệp mã / cấu hình + 21 tài liệu quy trình của open-ketoan trỏ thẳng nền riêng (việc của open-ketoan khi xoá nền riêng).
+
+### Thêm (S005-ML-2 — chạy vòng đời module)
+- 2026-11-29 — <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — vòng đời --> `core/module-lifecycle.ts`: **`registerModules`**, **`installModules`** (thứ tự theo phụ thuộc; migration riêng qua `runModuleMigrations` có sẵn — schema `mod_<khoá>`, vai trò `mod_<khoá>_owner` / `_rw`, bảng thiếu `tenant_id` / RLS / FORCE / chính sách ⇒ quay lui, sổ `<khoá>/<tệp>` <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 (G-3) -->; `module_registry` + `history` chỉ thêm; `onInstall` lần đầu, `onUpgrade { from, to }` khi đổi bản, cài lại cùng bản không gọi lại; **không ghi băm giả** — bắt buộc `dir` hoặc `hashOf`), **`setModuleEnabled`** (bật cần module phụ thuộc đang bật; tắt bị chặn khi module đang bật khác cần — nêu tên; `onEnable` / `onDisable`), **`moduleHealth`** (giới hạn thời gian), action **`core.module.list`** (`GET /api/v1/modules`, `conformance:read`) / **`core.module.enable` / `disable`** (`settings:write`, có lý do). `core/module-plan.ts`: semver + `planModules` + `dependentsOf` dời từ module-sdk xuống lõi (module-sdk xuất lại). 6 ca trên Postgres.
+
 ### Sửa (HOTFIX-DOC — liên kết gãy do đổi tên thương hiệu ở #81; lane T)
 - 2026-11-29 — <!-- [2026-11-29 09:05 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-DOC — trả đường dẫn …-OPEN-CORE trong liên kết -->
   - **Lỗi:** lệnh đổi "OPEN-CORE" → "OPEN SILK" ở #81 đổi luôn tên **thư mục** trong liên kết (`PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE`, `NC-003-TACH-OPEN-CORE`) ⇒ 6 liên kết gãy ở README, AGENTS, ARCHITECTURE, ECOSYSTEM, PROGRESS, mục lục phase.
@@ -146,6 +154,15 @@
 
 ### Thêm (FOOTER-1 — chân trang gọn, lane I)
 - 2026-11-29 — <!-- [2026-11-29 08:58 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/web-shell/footer`:** `OpenSilkFooter` — một dòng "Open Silk phiên bản x", chữ nhỏ, góc dưới phải, số từ `core.meta.about`; chưa có số ⇒ để trống. Chủ chốt kiểu chân trang 2026-11-29; mockup bỏ bảng thông tin phiên bản (d2).
+
+### Thêm (R-UX-14 — DashboardScreen, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:14 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 --> **`@bizcity/web-shell/dashboard`:** `DashboardScreen` + `DashboardCardView` + `cardState()` theo mockup d1 / d3 chủ duyệt: app khai thẻ (`kpi` · `list` · `bars`), mỗi thẻ tự gọi action riêng, đủ bốn trạng thái (đang tải · rỗng · lỗi có "Cách sửa" + mã · không có quyền), một thẻ lỗi không làm hỏng thẻ khác, nút Nạp lại.
+
+### Thêm (S006-I6-1 — Bàn soi chế độ lấy mẫu, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> **`@bizcity/platform` Bàn soi:** `INSPECTOR=sampled` (được phép ở bản thật) + action ghi `core.inspect.sample` (`POST /api/v1/system/inspect/sample`): đặt cờ lấy mẫu ≤ 20 % yêu cầu trong 1 … 60 phút, hết hạn tự gỡ; chỉ qua cổng Vận hành (`DEVTOOLS_OPS=true`, chủ đơn vị, bản cài một đơn vị); mỗi lần bật / tắt một dòng bằng chứng. Khi có cờ: quyết theo `traceId`, giữ dấu vân + bảng + thời gian, **không câu SQL, không nơi gọi**. ADR-0006 §5.
+
+### Đổi (đợt 1 gỡ rủi ro + tên repo `open-silk`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> **`core.meta.about`:** người chưa đăng nhập chỉ nhận `{ openSilk }`; phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập. **Gói truy vết TP-7:** chỉ quét giá trị chữ (số đo không còn bị chặn nhầm). **ADR-0006 §5.7:** không đặt cờ lấy mẫu trên bản thật trước khi có mốc chi phí; cờ theo từng tiến trình. **Tên repo:** `hoanganh8389/open-silk` (chủ chấp nhận); BRAND §1 tách tên repo với mã máy `open-core` (giữ), cấm tạo lại repo tên cũ; link trong README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi theo.
 
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->

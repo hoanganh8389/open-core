@@ -43,3 +43,25 @@ test('không --ban ⇒ không đụng package.json (ma trận đo trên bản t�
   assert.equal(JSON.parse(readFileSync(p, 'utf8')).dependencies['@bizcity/platform'], '0.1.0');
   traLai(r);
 });
+
+// [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-11) — PERMISSIONS của open-ketoan ⇒ KETOAN_PERMISSIONS (danh sách 0.1: quyền lõi + quyền kế toán), chỉ đổi import
+test('G-11: import PERMISSIONS từ lõi ⇒ KETOAN_PERMISSIONS as PERMISSIONS; tên khác giữ ở lõi; mã dùng không đổi', async () => {
+  const { knownPermission } = await import('../../../tools/doi-nguon/ketoan-0.7.mjs');
+  const src = "import { PERMISSIONS, type AuthContext } from '@bizcity/platform/core/auth';\nconst x = [...p].filter((p) => (PERMISSIONS as readonly string[]).includes(p));\n";
+  const a = knownPermission(src);
+  assert.match(a, /^import \{ type AuthContext \} from '@bizcity\/platform\/core\/auth';\nimport \{ KETOAN_PERMISSIONS as PERMISSIONS \} from '@bizcity\/platform\/ketoan-legacy\/index';/);
+  assert.ok(a.endsWith(src.split('\n').slice(1).join('\n')), 'thân tệp giữ nguyên');
+  assert.match(knownPermission("import { PERMISSIONS } from '@bizcity/platform/core/auth';\n"), /^import \{ KETOAN_PERMISSIONS as PERMISSIONS \}/);
+  const khac = "import { PERMISSIONS } from './auth.js';\n";
+  assert.equal(knownPermission(khac), khac, 'chỉ import từ @bizcity/platform/core/auth');
+});
+
+test('KETOAN_PERMISSIONS: mọi quyền đều có thật sau ketoanAuthzPreset (quyền lõi + quyền module kế toán), không trùng', async () => {
+  const { KETOAN_PERMISSIONS } = await import('../dist/ketoan-legacy/index.js');
+  const { PERMISSIONS, isKnownPermission } = await import('../dist/core/auth.js');
+  const { ketoanAuthzPreset } = await import('../dist/core/authz-ketoan-legacy.js');
+  ketoanAuthzPreset();
+  assert.equal(new Set(KETOAN_PERMISSIONS).size, KETOAN_PERMISSIONS.length);
+  for (const p of KETOAN_PERMISSIONS) assert.ok(isKnownPermission(p), p);
+  for (const p of PERMISSIONS) assert.ok(KETOAN_PERMISSIONS.includes(p), `quyền lõi ${p} phải có trong danh sách 0.1 của kế toán`);
+});

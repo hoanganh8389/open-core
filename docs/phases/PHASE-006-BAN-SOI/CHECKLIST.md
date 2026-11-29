@@ -15,7 +15,7 @@
 | S006-I1-1 | `addLocalSpanSink` ở `core/tracing.ts` + khoá `INSPECTOR` ở `config/env.ts`; từ chối `dev` khi `NODE_ENV=production` | I | INS-1 | ☑ `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, bộ xử lý rẽ nhánh luôn gắn; `INSPECTOR` (`''` / `off` / `dev`); ca kiểm khởi động bản thật dừng với `INSPECTOR=dev` |
 | S006-I1-2 | `inspect/sql.ts`: chuẩn hoá, `fingerprint`, nơi gọi; một dòng ở `db/client.ts` | I | INS-1 | ☑ `normalizeSql`, `fingerprintSql`, `callerOf`, `isControlSql`; `db/client.ts` gọi `inspectDbQuery`; thêm `currentSpanId` ở `tracing.ts` (gắn câu vào đúng span action) |
 | S006-I1-3 | `inspect/collector.ts`: bộ đệm vòng có trần, gom trùng / nghi N+1 / chậm, đếm bỏ | I | INS-1 | ☑ `enableInspector` / `disableInspector` / `listInspectorTraces` / `getInspectorTrace` / `inspectorStats`; tự bật khi `INSPECTOR=dev`; lọc theo đơn vị; ẩn trace `core.inspect.*` |
-| S006-I1-4 | Test trên Postgres thật (action lặp 5 câu + 1 lỗi kiểm dữ liệu) + đo mốc chi phí | I | INS-1 | ◐ `inspect.test.mjs` 6 / 6 (trên action thử, chưa trên module `golden`); mốc chi phí đo hai chế độ (bảng dưới) — chế độ "không nạp mã Bàn soi" chưa đo |
+| S006-I1-4 | Test trên Postgres thật (action lặp 5 câu + 1 lỗi kiểm dữ liệu) + đo mốc chi phí | I | INS-1 | ☑ <!-- [2026-11-29 10:19 PM Johnny Chu - Chu Hoàng Anh] S006-I1-4 --> `inspect.test.mjs` 6 / 6 + mốc trên module `golden` thật, năm chế độ, mỗi chế độ một tiến trình (bảng "Mốc chi phí — golden" dưới); công cụ `packages/platform/test/inspect/do-moc.mjs` |
 | **I-2** | **Đọc ra** | | | |
 | S006-I2-1 | `core.inspect.traces`, `core.inspect.trace`; quyền `devtools:read`; Bàn soi tắt ⇒ `NOT_READY` có sẵn (bỏ ý thêm mã `INSPECTOR_OFF`: không cần đụng `errors.ts` / BIZCITY-ERRORS) <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 --> | I | INS-2 | ☑ `src/inspect/actions.ts`, `INSPECTOR_ACTIONS` (app tự `mountActions`); `GET /api/v1/system/inspect/traces`, `…/traces/:traceId`; MCP + `ai: 'read'` |
 | S006-I2-2 | Test cô lập: đơn vị A không đọc được trace của đơn vị B; không quyền ⇒ từ chối; lời gọi `core.inspect.*` không bị thu | I | INS-2 | ☑ `inspect-actions.test.mjs` 7 / 7 trên Postgres; thêm ca "action không quyền hiện trên Bàn soi" (kịch bản 6, FOUNDATION §8) |
@@ -44,8 +44,8 @@
 | S006-C1-3 | Khớp chuẩn `bizcity_cache@1`: `CACHE=off` + bộ test xanh khi tắt (SC-CACHE-P2); hạn mặc định và trần 5 phút (R-CACHE-3); `invalidatedBy` bắt buộc (R-STD-CACHE-4); tên `get / set / del / wrap` (R-STD-CACHE-1) <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | I | `BIZCITY-CACHE-v1` | ☑ `cache.test.mjs` 15 / 15; `pnpm test` bật đệm 199 / 199, `CACHE=off` 184 đạt + 15 bỏ qua có lý do (đều là ca kiểm chính cơ chế đệm), 0 hỏng. Còn: lớp adapter redis (chuẩn chỉ cần khi ≥ 2 bản API), xoá sau commit (S006-C1-4) |
 | S006-C2-3…4 | Dời bóng quyền + phân hệ tắt (lane R), khai báo thư viện + workflow (thứ tự 20 §4) | I viết · chủ tệp duyệt | — | ☐ |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
-| S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☐ |
-| S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☐ |
+| S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☑ <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 --> `INSPECTOR=sampled` + action ghi `core.inspect.sample` (cổng Vận hành, ≤ 20 %, 1 … 60 phút, bằng chứng mỗi lần bật / tắt); quyết theo `traceId`; không câu, không nơi gọi. `inspect-sampled.test.mjs` 4 / 4; ADR-0006 §5 |
+| S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ◐ <!-- [2026-11-29 10:19 PM Johnny Chu - Chu Hoàng Anh] S006-I1-4 --> **Đề xuất đổi cách:** không đặt ngưỡng THỜI GIAN trong `pnpm test` — nhiễu giữa hai vòng cùng chế độ ≈ 2 ms (lớn hơn chênh lệch cần bắt). Giữ phần chặn **xác định** đã có (trần trace / câu / đệm, `sampled` không cờ ⇒ 0 trace) và chạy `do-moc.mjs` mỗi lần phát hành, ghi vào bảng; chờ chủ duyệt |
 | S006-I6-3 | Span yêu cầu HTTP ở máy chủ lõi (hiện `startServerSpan` do app gọi) | **R** | S004-W3-1 | ⛔ chờ `@bizcity/server` |
 
 ## Cổng trước khi merge (mọi PR có mã của lane I)
@@ -86,3 +86,23 @@ Node 24.15.0, Windows, Postgres 16 trong Docker trên cùng máy. Một action �
 - Bật `dev` thêm khoảng 1,1 ms P50 cho 5 câu (≈ 0,2 ms một câu), phần lớn là lấy stack để tìm nơi gọi.
 - Bộ nhớ heap đo quá nhiễu (13–54 MB tăng giữa các vòng, cả khi tắt) — **chưa dùng được**; đo lại bằng cách khác ở S006-I6-2.
 - **Chưa đo:** chế độ "không nạp mã Bàn soi" (so với "tắt"). Ngưỡng chặn đặt ở S006-I6-2, không đặt từ một lần đo trên máy dev.
+
+## Mốc chi phí — golden (S006-I1-4) <!-- [2026-11-29 10:19 PM Johnny Chu - Chu Hoàng Anh] S006-I1-4 -->
+
+Windows, Postgres 16 trong Docker cùng máy. Một lượt = thêm Nhóm khách (action ghi: bằng chứng + sự kiện) + đọc lại + danh sách. Khởi động 100 lượt rồi đo; heap đo sau khi ép dọn rác. Chạy lại: `TEST_DATABASE_URL=… node packages/platform/test/inspect/do-moc.mjs`.
+
+N = 1000 lượt / chế độ / vòng, 2 vòng · Node v24.15.0 · win32
+| Chế độ | P50 (ms) | P95 (ms) | Heap tăng trong lúc đo (MB) | Trace giữ lại |
+|---|---|---|---|---|
+| không truy vết (OTEL tắt, không span) | 17,20–19,22 | 22,08–24,81 | -1,05–0,63 | 0 / 0 |
+| `INSPECTOR` tắt (truy vết bật) | 17,46–19,77 | 20,31–24,30 | 0,71–0,71 | 0 / 0 |
+| `INSPECTOR=dev` | 19,87–23,32 | 25,87–31,76 | -1,00–-0,97 | 50 / 50 |
+| `INSPECTOR=sampled`, chưa đặt cờ | 17,62–20,02 | 22,89–27,05 | 0,69–0,70 | 0 / 0 |
+| `INSPECTOR=sampled`, cờ 20 % | 18,10–18,16 | 23,57–23,97 | -1,00–0,71 | 50 / 50 |
+
+Đọc số:
+- **Nhiễu giữa hai vòng của cùng một chế độ ≈ 2 ms** (vd không truy vết 17,20 rồi 19,22). Chênh lệch dưới mức đó không phân biệt được trên máy dev.
+- **`dev`** thêm ≈ 2,5–4 ms P50 / lượt — chủ yếu lấy stack tìm nơi gọi; đúng lý do chỉ cho máy dev.
+- **`off`, `sampled` chưa cờ, `sampled` cờ 20 %**: nằm trong nhiễu so với không truy vết.
+- **Bộ nhớ không tăng** (±1 MB); số trace giữ lại đúng trần 50 ⇒ bộ đệm có trần như thiết kế.
+- ⇒ Điều kiện ADR-0006 §5.7 ("không đặt cờ trên bản thật trước khi có mốc") **đã có mốc**: cờ ≤ 20 % không đo được chi phí trên máy dev. Bản thật vẫn nên đặt cờ thấp (5 %) trong lần đầu và xem số đo HTTP của bộ giám sát.

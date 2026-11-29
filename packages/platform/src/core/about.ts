@@ -53,20 +53,30 @@ export function readAbout(o: { appDir?: string; coreDir?: string; sha?: string }
 
 let cached: AboutInfo | undefined;
 
+// [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 — rủi ro "lộ phiên bản": người CHƯA đăng nhập chỉ nhận phiên bản Open Silk (đủ cho chân trang);
+// phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập — bớt dữ liệu cho người dò đúng bản để khai thác.
 const Out = z.object({
-  app: z.object({ id: z.string(), name: z.string(), version: z.string() }),
   openSilk: z.object({ version: z.string() }),
-  standard: z.string().nullable(),
-  commit: z.string().nullable(),
+  app: z.object({ id: z.string(), name: z.string(), version: z.string() }).optional(),
+  standard: z.string().nullable().optional(),
+  commit: z.string().nullable().optional(),
 });
 
-/** `core.meta.about` — GET /api/v1/meta/about: tên + phiên bản app, phiên bản Open Silk, cho chân trang. Đọc một lần mỗi tiến trình. */
+/** Phần trả cho người chưa đăng nhập. Hàm thuần để test. */
+export function publicAbout(a: AboutInfo): Pick<AboutInfo, 'openSilk'> {
+  return { openSilk: { version: a.openSilk.version } };
+}
+
+/**
+ * `core.meta.about` — GET /api/v1/meta/about. Chưa đăng nhập: chỉ `{ openSilk }`. Đã đăng nhập: thêm app, chuẩn, commit.
+ * Đọc tệp một lần mỗi tiến trình.
+ */
 export const aboutMetaAction = defineAction({
   id: 'core.meta.about', title: 'Thông tin phiên bản', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({}), output: Out,
   expose: { http: { method: 'GET', path: '/api/v1/meta/about' }, mcp: true, ai: 'read' },
-  async handler() {
+  async handler(ctx) {
     cached ??= readAbout();
-    return cached;
+    return ctx.actor.id === 'public' ? publicAbout(cached) : cached;
   },
 });
