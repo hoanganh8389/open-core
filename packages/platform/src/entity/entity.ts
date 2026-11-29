@@ -16,6 +16,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
 import { defineListAction, type ColType, type ListColumn, type ListDef } from '../core/list.js';
+import { notifyMentions } from './mentions.js';
 
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
 export interface FieldDef {
@@ -209,7 +210,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     id: `${input.key}.note`, title: `Ghi chú ${input.label.toLowerCase()}`, permission: input.permissions.write ?? input.permissions.read, effect: 'write', idempotency: 'required',
     sideEffects: ['documents'], input: z.object({ id: z.string(), body: z.string().trim().min(1).max(2000) }), output: z.object({ ok: z.boolean() }),
     expose: { http: { method: 'POST', path: `${path}/:id/notes` }, mcp: true },
-    async handler(ctx, { id, body }) { await findById(ctx.data.tx, ctx.tenant.id, id); await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'note', ctx.actor.id, { body }); return { ok: true }; },
+    async handler(ctx, { id, body }) { await findById(ctx.data.tx, ctx.tenant.id, id); await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'note', ctx.actor.id, { body }); await notifyMentions(ctx.data.tx, ctx.tenant.id, `${input.key}:${id}`, body, ctx.actor.id, `${input.label} ${id}`); return { ok: true }; }, // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — @nhắc ⇒ thông báo
   });
   const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, get, activities, note };
 

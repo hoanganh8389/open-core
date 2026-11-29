@@ -59,6 +59,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // nhận khi open-ketoan lên lõi qua R-FLOW (LANES §7 T-2).
   '0008_platform_gia_tri_truong_mo_rong.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán khai trường bằng cột của bảng chủ, chưa dùng entity_field_values',
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — entity_activities: kế toán có nhật ký riêng; nhận khi lên lõi qua R-FLOW (LANES §7 T-2).
+  // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — entity_tasks: nhận khi kế toán lên lõi qua R-FLOW (LANES §7 T-2).
+  '0010_platform_viec_co_han.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng việc có hạn của lõi',
   '0009_platform_hoat_dong_thuc_the.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán có nhật ký thao tác riêng, chưa dùng entity_activities',
 };
 

@@ -205,6 +205,19 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 03:13 PM · lane T · S005-F7-2 việc có hạn + @nhắc + Việc của tôi
+- PR: `feat/s005-f7-2-viec-thong-bao` (mở), tạo từ `origin/main` sau #52.
+- Tệp chung đã chạm:
+  - migration **0010** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0010` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0010 + `entity_tasks`;
+  - `entity.ts` + `document-screen.ts`: ghi chú gọi `notifyMentions`;
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0010. Trống kế tiếp: 0011.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết: bốn action mới `core.task.create / complete / mine / of` (REST `/api/v1/tasks…`, MCP) cần đưa vào `mountActions` của app; người được giao / người được @nhắc phải là `users` đang hoạt động của cùng đơn vị. Cú pháp nhắc: `@user:<id>`.
+- Việc kế tiếp của lane T: S005-F7-3 (quy tắc thông báo + kênh) hoặc S005-CC (Common Catalog, khi #50 merge).
+
 ### 2026-11-29 02:48 PM · lane T · S005-F7-1 hoạt động trên mọi thực thể
 - PR: `feat/s005-f7-1-hoat-dong` (mở), **chồng trên #51** (F3-3, cùng sửa màn chi tiết) — merge #51 trước.
 - Tệp chung đã chạm:
