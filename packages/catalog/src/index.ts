@@ -17,5 +17,5 @@ export {
 } from './khung.js';
 export type { CatalogPart } from './khung.js';
 export { Category, CategoryScreen, CATEGORY_KINDS, createCategory, updateCategory, archiveCategory } from './category.js';
-export { Item, ItemScreen, ITEM_STATUSES, createItem, updateItem, recodeItem, setItemStatus, itemCodes } from './item.js';
+export { Item, ItemScreen, ITEM_STATUSES, CODE_KIND_RE, createItem, updateItem, recodeItem, setItemStatus, itemCodes, addItemCode, closeItemCode, resolveItem } from './item.js';
 export { setUnit, retireUnit, unitsOf } from './uom.js';

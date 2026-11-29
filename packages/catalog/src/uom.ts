@@ -17,8 +17,9 @@ const AXIS = 'item'; // ĐVT là thuộc tính của mặt hàng: cùng trục c
 const TABLE = 'cc_item_units';
 const ITEM_KEY = 'catalog.item';
 const any = (tx: unknown) => tx as Kysely<any>;
-const itemId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'item_id là ULID');
-const unit = z.string().trim().min(1).max(40);
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — ULID ký tự đầu 0–7; ĐVT theo spine 1.2 (không khoảng trắng, ≤ 20)
+const itemId = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/, 'item_id là ULID');
+const unit = z.string().trim().regex(/^\S{1,20}$/u, 'ĐVT 1–20 ký tự, không khoảng trắng');
 const ratio = z.number().positive().refine((n) => n !== 1, 'Tỷ lệ 1 là ĐVT gốc — sửa ĐVT gốc ở mặt hàng').refine((n) => Math.round(n * 1e6) / 1e6 === n, 'Tỷ lệ tối đa 6 chữ số thập phân');
 const Unit = z.object({ unit: z.string(), ratio: z.number(), isDefault: z.boolean(), base: z.boolean(), version: z.number(), retired: z.boolean() });
 type Row = { unit: unknown; ratio: unknown; is_default: unknown; version: unknown; retired_at: unknown };
