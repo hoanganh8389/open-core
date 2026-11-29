@@ -3,12 +3,22 @@
 // Dựng máy chủ thử: docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
 //                  TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test
 import pg from 'pg';
+// [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL thử có hậu tố theo worktree: nhiều lane dùng chung một máy Postgres thử; tên cố định ⇒ DROP DATABASE … WITH (FORCE) của lane này cắt kết nối test của lane kia (tệp hỏng lúc nạp, chập chờn)
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 export const base = process.env.TEST_DATABASE_URL;
 export const skip = !base && 'không có TEST_DATABASE_URL';
 
+// [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL thử có hậu tố theo worktree: nhiều lane dùng chung một máy Postgres thử; tên cố định ⇒ DROP DATABASE … WITH (FORCE) của lane này cắt kết nối test của lane kia (tệp hỏng lúc nạp, chập chờn)
+/** Hậu tố tên CSDL thử của worktree này: 6 hex của SHA-256 đường dẫn gốc repo (ổn định giữa các lần chạy ⇒ lần sau xoá được bản cũ). TEST_DB_SUFFIX ghi đè. */
+export const HAU_TO = (process.env.TEST_DB_SUFFIX ?? createHash('sha256').update(fileURLToPath(new URL('../../..', import.meta.url)).toLowerCase()).digest('hex').slice(0, 6)).replace(/[^a-z0-9_]/g, '');
+/** Tên CSDL thử thật của tên logic `name` (vd 'oc_t_entity' ⇒ 'oc_t_entity_1a2b3c'). */
+export const tenCsdl = (name) => (HAU_TO ? `${name}_${HAU_TO}` : name);
+
 /** Tạo CSDL mới `name` (xoá nếu còn từ lần trước), áp migration lõi, đặt DATABASE_URL. Trả URL; không có máy chủ thử ⇒ undefined. */
-export async function csdlMoi(name) {
+export async function csdlMoi(logical) {
+  const name = tenCsdl(logical);
   process.env.NODE_ENV = 'test';
   process.env.OTEL_SDK_DISABLED = 'true';
   if (!base) { process.env.DATABASE_URL ??= 'postgres://x@localhost/x'; return undefined; }
