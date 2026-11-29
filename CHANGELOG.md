@@ -129,6 +129,9 @@
 ### Thêm (S006-I2-3 — khối action trên Bàn soi, lane I)
 - 2026-11-29 — <!-- [2026-11-29 08:38 PM Johnny Chu - Chu Hoàng Anh] S006-I2-3 --> **`@bizcity/platform` Bàn soi:** `core.inspect.trace` trả thêm `actions`: mỗi action trong yêu cầu một khối (effect, dry-run, kết quả, mã lỗi, đã qua cửa quyền / bị từ chối / chưa đăng nhập, chống gửi trùng new / replayed, action cha, SQL + đệm + bước thuộc riêng action). Chỉ đọc thuộc tính span đã có.
 
+### Thêm (FOOTER-1 — thông tin phiên bản cho chân trang, lane I)
+- 2026-11-29 — <!-- [2026-11-29 08:48 PM Johnny Chu - Chu Hoàng Anh] FOOTER-1 --> **`@bizcity/platform/core/about`:** action công khai `core.meta.about` (`GET /api/v1/meta/about`, MCP) trả tên + phiên bản app (`bizcity.app.json`), phiên bản **Open Silk** thật đang chạy (gói lõi, không phải gốc app), phiên bản chuẩn, commit rút gọn — nguồn duy nhất cho chân trang mọi app. Mockup khung dashboard + chân trang `docs/ui/mockup-src/dashboard.html`, ảnh `d1…d5`, đề xuất R-UX-5 / R-UX-6.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
