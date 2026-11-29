@@ -13,6 +13,10 @@ initTracing();
 const ins = await import('../dist/inspect/collector.js');
 const { inspectTracesAction, inspectTraceAction, inspectCachesAction } = await import('../dist/inspect/actions.js');
 const { defineCache } = await import('../dist/cache/cache.js');
+// [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — mọi vùng tên khai invalidatedBy (bizcity_cache@1 R-STD-CACHE-4)
+const IV = ['ca kiểm'];
+// [2026-11-29 04:57 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — SC-CACHE-P2 (bizcity_cache@1): bộ test phải xanh khi CACHE=off: ca đo trúng / trượt của đệm bỏ qua khi tắt
+const skipDem = skip || (process.env.CACHE === 'off' && 'CACHE=off: ca này đo trúng / trượt của đệm');
 const { defineAction, runAction } = await import('../dist/core/actions.js');
 const { db } = await import('../dist/db/client.js');
 
@@ -21,7 +25,7 @@ before(async () => { if (url) t1 = await themDonVi(url, 'soi-cache'); });
 after(async () => { ins.disableInspector(); await disableTracing(); await db.destroy(); });
 beforeEach(() => { ins.disableInspector(); ins.enableInspector(); });
 
-const DANH_MUC = defineCache({ name: 'thu.soi.danh-muc', scope: 'tenant' });
+const DANH_MUC = defineCache({ invalidatedBy: IV, name: 'thu.soi.danh-muc', scope: 'tenant' });
 const DOC = defineAction({
   id: 'thu.soi3.doc', title: 'Soi: đọc đệm', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ hong: z.boolean().default(false) }), output: z.object({ n: z.number() }), expose: {},
@@ -37,7 +41,7 @@ const goi = (def, input, auth) => runAction(def, input, { auth, requestId: 'r-so
 const nv = () => nguoi(t1, 1, 'documents:read');
 const dev = () => nguoi(t1, 9, 'devtools:read');
 
-test('trace có từng lần đọc đệm: 1 trúng + 2 trượt, hai khoá khác nhau, khoá chỉ ở dạng băm', { skip }, async () => {
+test('trace có từng lần đọc đệm: 1 trúng + 2 trượt, hai khoá khác nhau, khoá chỉ ở dạng băm', { skip: skipDem }, async () => {
   DANH_MUC.forgetAll();
   await goi(DOC, {}, nv());
   const [s] = (await goi(inspectTracesAction, {}, dev())).data.traces;
@@ -50,7 +54,7 @@ test('trace có từng lần đọc đệm: 1 trúng + 2 trượt, hai khoá kh�
   assert.ok(!raw.includes('ma-bi-mat') && !raw.includes('giá trị của'), 'không khoá thật, không giá trị');
 });
 
-test('lỗi nạp hiện là error trên trace; action vẫn báo lỗi như thường', { skip }, async () => {
+test('lỗi nạp hiện là error trên trace; action vẫn báo lỗi như thường', { skip: skipDem }, async () => {
   DANH_MUC.forgetAll();
   await assert.rejects(goi(DOC, { hong: true }, nv()), /nạp hỏng có chủ ý/);
   const [s] = (await goi(inspectTracesAction, {}, dev())).data.traces;
@@ -58,7 +62,7 @@ test('lỗi nạp hiện là error trên trace; action vẫn báo lỗi như th�
   assert.equal(d.cacheGroups.find((x) => x.cache === 'thu.soi.danh-muc').errors, 1);
 });
 
-test('core.inspect.caches: số đếm theo vùng tên, không khoá / giá trị; tắt ⇒ enabled=false', { skip }, async () => {
+test('core.inspect.caches: số đếm theo vùng tên, không khoá / giá trị; tắt ⇒ enabled=false', { skip: skipDem }, async () => {
   await goi(DOC, {}, nv());
   const r = (await goi(inspectCachesAction, {}, dev())).data;
   assert.equal(r.enabled, true);

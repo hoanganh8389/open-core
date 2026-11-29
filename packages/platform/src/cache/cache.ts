@@ -10,6 +10,13 @@
  *   cache.forget(key) / forgetScope() / forgetAll()   xoá một khoá / mọi khoá của site (+ đơn vị) đang chạy / cả vùng tên
  *   listCaches()                                  số đếm từng vùng tên (Bàn soi, số đo) — không khoá, không giá trị
  *
+ * [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — khớp chuẩn bizcity_cache@1 (bizcity-platform docs/standard/BIZCITY-CACHE-v1.md, chủ duyệt 2026-11-25):
+ *   R-CACHE-3        hạn mặc định 5 phút; khai hạn dài hơn ⇒ ném lúc khai. Không có mục "không hết hạn".
+ *   R-STD-CACHE-1    tên theo chuẩn: get / set / del / wrap. wrap = get có hàm nạp; get không hàm nạp = chỉ đọc đệm; del = forget.
+ *   R-STD-CACHE-4    mỗi vùng tên khai `invalidatedBy`: cái gì làm đệm cũ (bắt buộc, hiện ở listCaches).
+ *   SC-CACHE-P2      CACHE=off ⇒ mọi lần đọc gọi thẳng hàm nạp, không đọc / ghi đệm; kết quả số đo ghi 'bypass'.
+ *   Chưa có: lớp adapter redis (chuẩn cho phép bỏ qua khi chỉ một bản API), xoá sau commit (R-CACHE-5 — S006-C1-4, cần lane R).
+ *
  * Phạm vi khoá do LÕI ghép từ ngữ cảnh yêu cầu, người gọi không tự ghép:
  *   'site'   (mặc định) site ⨯ khoá — SITE_MODE=multi mà thiếu site ⇒ currentSiteId() ném (đóng an toàn)
  *   'tenant' site ⨯ đơn vị ⨯ khoá — thiếu đơn vị trong ngữ cảnh ⇒ ném CacheScopeError, không lặng lẽ dùng khoá chung
@@ -19,6 +26,7 @@
  * Số đo (R-OBS-4): bizcity_cache_requests_total{cache,result=hit|miss|stale}, bizcity_cache_evictions_total{cache,reason=lru|forget}
  *   — nhãn là tên vùng (tập nhỏ, khai ở mã), không đơn vị, không khoá.
  */
+import { env } from '../config/env.js';
 import { Counter } from '../core/metrics.js';
 import { currentRequest } from '../core/request-context.js';
 import { currentSiteId } from '../db/site.js';
@@ -32,8 +40,11 @@ export interface CacheOptions {
   /** Vùng tên: chữ thường, số, chấm, gạch ngang (vd core.authz.extra-roles). Là nhãn số đo. */
   name: string;
   scope?: CacheScope;
-  /** Hạn mỗi mục (ms). Không đặt ⇒ không hết hạn theo thời gian (chỉ theo phiên bản / xoá / LRU). */
+  // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-CACHE-3: hạn ≤ 5 phút, mặc định 5 phút
+  /** Hạn mỗi mục (ms), 1 … 300 000. Mặc định 300 000 (5 phút, trần của bizcity_cache@1 R-CACHE-3). */
   ttlMs?: number;
+  /** Cái gì làm mục đệm cũ (R-STD-CACHE-4) — vd ['tenants.authz_version đổi', 'forgetRoles']. Bắt buộc, ít nhất một dòng. */
+  invalidatedBy: readonly string[];
   /** Trần số mục của vùng tên; vượt ⇒ bỏ mục dùng lâu nhất. Mặc định 1 000. */
   max?: number;
   /** Đồng hồ (ms) — chỉ để test. */
@@ -53,7 +64,10 @@ export interface CacheStats {
   scope: CacheScope;
   size: number;
   max: number;
-  ttlMs?: number;
+  ttlMs: number;
+  invalidatedBy: readonly string[];
+  /** CACHE=off: lần đọc đi thẳng nguồn. */
+  bypass: number;
   hits: number;
   misses: number;
   stale: number;
@@ -72,7 +86,12 @@ export class CacheScopeError extends Error {
 
 export interface Cache<T> {
   readonly name: string;
+  // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-STD-CACHE-1: get / set / del / wrap
+  /** Có hàm nạp ⇒ như wrap. Không hàm nạp ⇒ chỉ đọc đệm (không nạp, không đếm). */
   get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
+  get(key: string, opts?: CacheReadOptions): T | undefined;
+  wrap(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
+  del(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   peek(key: string, opts?: CacheReadOptions): T | undefined;
   set(key: string, value: T, opts?: CacheReadOptions): void;
   forget(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
@@ -86,23 +105,29 @@ const SEP = '\u0001';
 const registry = new Map<string, CacheImpl<unknown>>();
 const requests = new Counter('bizcity_cache_requests_total', 'Lần đọc lớp cache chung theo vùng tên và kết quả (hit / miss / stale)');
 const evictions = new Counter('bizcity_cache_evictions_total', 'Mục bị bỏ khỏi lớp cache chung theo vùng tên và lý do (lru / forget)');
+// [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-CACHE-3
+export const CACHE_TTL_MAX_MS = 300_000;
+/** CACHE=off (đọc lúc gọi, không lúc nạp tệp — test bật / tắt được). */
+export const cacheOff = (): boolean => env.CACHE === 'off';
 
 interface Entry<T> { value: T; at: number; version?: CacheVersion }
 
 class CacheImpl<T> implements Cache<T> {
   readonly name: string;
   private readonly scope: CacheScope;
-  private readonly ttlMs?: number;
+  private readonly ttlMs: number;
+  private readonly invalidatedBy: readonly string[];
   private readonly max: number;
   private readonly now: () => number;
   private readonly entries = new Map<string, Entry<T>>();
   private readonly inflight = new Map<string, Promise<T>>();
-  private readonly c = { hits: 0, misses: 0, stale: 0, loads: 0, loadErrors: 0, loadMs: 0, lru: 0, forget: 0 };
+  private readonly c = { bypass: 0, hits: 0, misses: 0, stale: 0, loads: 0, loadErrors: 0, loadMs: 0, lru: 0, forget: 0 };
 
   constructor(o: CacheOptions) {
     this.name = o.name;
     this.scope = o.scope ?? 'site';
-    this.ttlMs = o.ttlMs;
+    this.ttlMs = o.ttlMs ?? CACHE_TTL_MAX_MS;
+    this.invalidatedBy = [...o.invalidatedBy];
     this.max = o.max ?? 1_000;
     this.now = o.now ?? Date.now;
   }
@@ -122,7 +147,7 @@ class CacheImpl<T> implements Cache<T> {
 
   private fresh(e: Entry<T>, opts?: CacheReadOptions): boolean {
     if (opts?.version !== undefined && e.version !== opts.version) return false;
-    return this.ttlMs === undefined || this.now() - e.at < this.ttlMs;
+    return this.now() - e.at < this.ttlMs;
   }
 
   private store(full: string, value: T, version?: CacheVersion): void {
@@ -135,8 +160,20 @@ class CacheImpl<T> implements Cache<T> {
     }
   }
 
-  async get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T> {
+  get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
+  get(key: string, opts?: CacheReadOptions): T | undefined;
+  get(key: string, opts: CacheReadOptions = {}, load?: () => Promise<T>): Promise<T> | T | undefined {
+    return load ? this.wrap(key, opts, load) : this.peek(key, opts);
+  }
+
+  async wrap(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T> {
+    // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — SC-CACHE-P2: CACHE=off ⇒ đi thẳng nguồn (vẫn kiểm phạm vi để lỗi thiếu đơn vị lộ ra cả khi tắt đệm)
     const full = this.prefix(opts.tenantId) + key;
+    if (cacheOff()) {
+      this.c.bypass++;
+      requests.inc({ cache: this.name, result: 'bypass' });
+      return load();
+    }
     const e = this.entries.get(full);
     if (e && this.fresh(e, opts)) {
       this.c.hits++;
@@ -173,12 +210,16 @@ class CacheImpl<T> implements Cache<T> {
   }
 
   peek(key: string, opts?: CacheReadOptions): T | undefined {
-    const e = this.entries.get(this.prefix(opts?.tenantId) + key);
+    const full = this.prefix(opts?.tenantId) + key;
+    if (cacheOff()) return undefined;
+    const e = this.entries.get(full);
     return e && this.fresh(e, opts) ? e.value : undefined;
   }
 
   set(key: string, value: T, opts: CacheReadOptions = {}): void {
-    this.store(this.prefix(opts.tenantId) + key, value, opts.version);
+    const full = this.prefix(opts.tenantId) + key;
+    if (cacheOff()) return;
+    this.store(full, value, opts.version);
   }
 
   private drop(pred: (k: string) => boolean): void {
@@ -195,6 +236,10 @@ class CacheImpl<T> implements Cache<T> {
     this.drop((k) => k === full);
   }
 
+  del(key: string, opts: Pick<CacheReadOptions, 'tenantId'> = {}): void {
+    this.forget(key, opts);
+  }
+
   forgetScope(opts: Pick<CacheReadOptions, 'tenantId'> = {}): void {
     const p = this.prefix(opts.tenantId);
     this.drop((k) => k.startsWith(p));
@@ -206,8 +251,8 @@ class CacheImpl<T> implements Cache<T> {
 
   stats(): CacheStats {
     return {
-      name: this.name, scope: this.scope, size: this.entries.size, max: this.max, ...(this.ttlMs !== undefined ? { ttlMs: this.ttlMs } : {}),
-      hits: this.c.hits, misses: this.c.misses, stale: this.c.stale, loads: this.c.loads, loadErrors: this.c.loadErrors,
+      name: this.name, scope: this.scope, size: this.entries.size, max: this.max, ttlMs: this.ttlMs, invalidatedBy: this.invalidatedBy,
+      bypass: this.c.bypass, hits: this.c.hits, misses: this.c.misses, stale: this.c.stale, loads: this.c.loads, loadErrors: this.c.loadErrors,
       loadMs: Math.round(this.c.loadMs * 1000) / 1000, evictions: { lru: this.c.lru, forget: this.c.forget },
     };
   }
@@ -217,7 +262,10 @@ export function defineCache<T>(opts: CacheOptions): Cache<T> {
   if (!NAME.test(opts.name)) throw new Error(`defineCache: tên "${opts.name}" phải là chữ thường, số, chấm, gạch ngang (vd core.authz.extra-roles)`);
   if (registry.has(opts.name)) throw new Error(`defineCache: trùng vùng tên ${opts.name}`);
   if (opts.max !== undefined && (!Number.isInteger(opts.max) || opts.max < 1)) throw new Error(`defineCache(${opts.name}): max phải là số nguyên ≥ 1`);
-  if (opts.ttlMs !== undefined && !(opts.ttlMs > 0)) throw new Error(`defineCache(${opts.name}): ttlMs phải > 0`);
+  // [2026-11-29 04:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 — R-CACHE-3 + R-STD-CACHE-4 kiểm lúc khai
+  if (opts.ttlMs !== undefined && !(opts.ttlMs > 0 && opts.ttlMs <= CACHE_TTL_MAX_MS)) throw new Error(`defineCache(${opts.name}): ttlMs phải trong 1 … ${CACHE_TTL_MAX_MS} (≤ 5 phút, bizcity_cache@1 R-CACHE-3)`);
+  if (!Array.isArray(opts.invalidatedBy) || opts.invalidatedBy.length === 0 || opts.invalidatedBy.some((s) => typeof s !== 'string' || s.trim().length < 3))
+    throw new Error(`defineCache(${opts.name}): khai invalidatedBy — cái gì làm đệm cũ (bizcity_cache@1 R-STD-CACHE-4)`);
   const c = new CacheImpl<T>(opts);
   registry.set(opts.name, c as CacheImpl<unknown>);
   return c;

@@ -83,6 +83,13 @@
 - **`docs/ECOSYSTEM.md`**: repo nền, app chạy trên nhân kèm bản lõi đo được, app nối qua hợp đồng, app trong kế hoạch.
 - PHASE-006 · 20 §7 + ADR-0007: đối chiếu `defineCache` với chuẩn `bizcity_cache@1` (còn lệch — S006-C1-3).
 
+### Đổi (S006-C1-3 — `defineCache` khớp chuẩn `bizcity_cache@1`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> **`@bizcity/platform/cache`**:
+  - **R-CACHE-3:** hạn mặc định 5 phút; khai `ttlMs` quá 300 000 ⇒ ném lúc khai. `core.authz.extra-roles` (theo `authz_version` + ngày) nay cũng hết hạn sau 5 phút — đọc lại sớm hơn, không bao giờ cũ hơn.
+  - **R-STD-CACHE-4:** `invalidatedBy` bắt buộc (cái gì làm đệm cũ), hiện ở `listCaches()`. **Phá vỡ với mã gọi `defineCache` không khai trường này** — trong lõi đã sửa đủ ba chỗ.
+  - **R-STD-CACHE-1:** thêm `wrap`, `del`; `get` không hàm nạp = chỉ đọc đệm.
+  - **SC-CACHE-P2:** biến môi trường `CACHE=off` ⇒ mọi lần đọc đi thẳng nguồn, không đọc / ghi đệm, số đo ghi `bypass`. `CACHE=off pnpm test`: 184 đạt + 15 bỏ qua (ca kiểm chính cơ chế đệm), 0 hỏng.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 

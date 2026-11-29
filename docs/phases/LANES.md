@@ -535,9 +535,18 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → R | <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> Q-C-3 (ADR-0007): huỷ đệm **sau commit** cần một móc nhỏ `afterCommit(fn)` trong `runAction` (`core/actions.ts` — tệp chung, chỉ thêm: danh sách hàm chạy sau `commit`, bỏ khi huỷ). Lane R nhận làm, hoặc đồng ý để lane I mở PR cho lane R duyệt. | mở |
 | 2026-11-29 | I → R | <!-- [2026-11-29 04:45 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> Scoreboard ERP (đo 2026-11-28) thấp hơn hiện trạng ở ít nhất ba dòng: P7 nhập (ghi 0, `defineEntity` đã có nhập), P11 đệm (ghi 1, đã có `defineCache`), P15 khung app (ghi 1, `@bizcity/web-shell` đã phát hành). Đề nghị đo lại `scoreboard.json`; bằng chứng từng dòng ở `docs/PROGRESS.md` §2, §5. | mở |
 | 2026-11-29 | I → R, T | Tài liệu mới theo chỉ đạo của chủ: `docs/ROADMAP.md` (bảy cột mốc M1…M7 — **đề xuất thứ tự**, không đổi mã việc), `docs/PROGRESS.md` (bảng theo lớp / phase / lane), `docs/KERNEL.md`, `docs/ECOSYSTEM.md`; README viết lại phần đầu (dòng trạng thái của lane R giữ nguyên; ví dụ "Cài" đổi sang 0.7.0). Lane nào thấy dòng của mình ở PROGRESS / ROADMAP sai thì sửa thẳng dòng đó. | mở |
+| 2026-11-29 | I → R | <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> (1) Thêm `CACHE=off` vào `pnpm test` hoặc CI (SC-CACHE-P2): `CACHE=off pnpm test` đang xanh (184 đạt + 15 bỏ qua có lý do). (2) `tools/ma-tran-app.mjs` dùng thư mục tạm cố định `%TEMP%/open-core-ma-tran`: lane I chạy ma trận lúc lane R đang chạy `--chay-that` ⇒ `EPERM` (17:04). Đề nghị mặc định `--work` theo worktree như CSDL thử (#69); lane I tạm dùng `--work` riêng. | mở |
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-29 05:07 PM · lane I · merge #70 + S006-C1-3 (khớp chuẩn `bizcity_cache@1`)
+- PR: #70 @ `9c78368` **đã merge** (chủ: "đồng ý, merge và tiếp"). PR mới: `feat/s006-c1-3-chuan-cache`.
+- Tệp chung đã chạm: `config/env.ts` (thêm khoá `CACHE`) · `core/security/role-assignments.ts`, `session-state.ts` (khai `invalidatedBy`; vùng theo version của vai trò nay hết hạn sau 5 phút) · `cache/cache.ts` + test của lane I · tài liệu lane I · CHANGELOG khối riêng.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` bật đệm **199 / 199** · `CACHE=off pnpm test` **184 đạt + 15 bỏ qua, 0 hỏng** · `standard-check` 0 chặn · ma trận: open-cake MỚI 0; open-ketoan MỚI 0 (chạy bằng `--work` riêng vì thư mục tạm mặc định đang bị lane R dùng).
+- Lane kia cần biết / cần làm: bộ đệm mới **bắt buộc** khai `invalidatedBy`, hạn tối đa 5 phút (đúng chuẩn đệm đã duyệt). Hai yêu cầu mới ở §9.4.
+- Việc kế tiếp của lane I: S006-I5-1 mockup thanh Bàn soi; S006-C1-4 khi lane R trả lời Q-C-3.
 
 ### 2026-11-29 04:45 PM · lane I · merge #69 + TAM-NHIN (README, ROADMAP, PROGRESS, KERNEL, ECOSYSTEM)
 - PR: #69 @ `a1c5db5` **đã merge**. PR mới: `docs/tam-nhin-lo-trinh` (chỉ tài liệu).
