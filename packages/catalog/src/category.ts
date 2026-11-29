@@ -18,14 +18,16 @@ const KEY = 'catalog.category';
 const TABLE = 'cc_categories';
 export const CATEGORY_KINDS = ['group', 'label', 'industry', 'brand'] as const;
 const KIND_LABEL: Record<(typeof CATEGORY_KINDS)[number], string> = { group: 'nhóm', label: 'nhãn', industry: 'ngành', brand: 'thương hiệu' };
-const CODE_RE = /^[A-Z0-9][A-Z0-9_.-]{0,39}$/;
+// [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 Q-ID-1 — mã giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì BÁO (case_twins), không chặn
+const CODE_RE = /^[A-Za-z0-9_.-]{1,40}$/;
+const codeIn = z.string().trim().regex(CODE_RE, 'Mã 1–40 ký tự: chữ, số, . _ -');
 const MAX_DEPTH = 32;
 
 export const Category = defineEntity({
   key: KEY, label: 'Phân loại', class: 'master', storage: { table: TABLE }, lifecycle: 'archive', permissions: { read: CATALOG_READ },
   fields: {
     kind: field.enum('Loại', [...CATEGORY_KINDS]),
-    code: field.code('Mã', { upper: true, max: 40 }),
+    code: field.code('Mã', { max: 40 }),
     name: field.text('Tên', { max: 200, search: true }),
     parent_id: field.text('Thuộc', { optional: true, list: false }),
     version: field.number('Phiên bản', { optional: true, list: false }),
@@ -34,7 +36,7 @@ export const Category = defineEntity({
 
 const any = (tx: unknown) => tx as Kysely<any>;
 const COLS = ['id', 'kind', 'code', 'name', 'parent_id', 'version', 'archived_at'] as const;
-const Out = z.object({ id: z.string(), kind: z.string(), code: z.string(), name: z.string(), parent_id: z.string().nullable(), version: z.number(), archived: z.boolean() });
+const Out = z.object({ id: z.string(), kind: z.string(), code: z.string(), name: z.string(), parent_id: z.string().nullable(), version: z.number(), archived: z.boolean(), case_twins: z.array(z.string()).optional() });
 type Row = Record<(typeof COLS)[number], unknown>;
 const toOut = (r: Row) => ({ id: String(r.id), kind: String(r.kind), code: String(r.code), name: String(r.name), parent_id: r.parent_id == null ? null : String(r.parent_id), version: Number(r.version), archived: r.archived_at != null });
 const idStr = z.string().regex(/^\d{1,18}$/, 'id là số');
@@ -45,6 +47,12 @@ async function load(tx: unknown, tenantId: string, id: string, lock = false): Pr
   const r = await q.executeTakeFirst();
   if (!r) throw Errors.notFound(`phân loại ${id}`);
   return r as Row;
+}
+/** [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 Q-ID-1: mã khác chỉ ở chữ hoa / thường trong cùng loại (để báo). */
+async function caseTwins(tx: unknown, tenantId: string, kind: string, code: string, exceptId?: string): Promise<string[]> {
+  let q = any(tx).selectFrom(TABLE).select('code').where('tenant_id', '=', tenantId).where('kind', '=', kind).where(sql`lower(code)`, '=', code.toLowerCase()).where('code', '<>', code);
+  if (exceptId) q = q.where('id', '<>', exceptId);
+  return (await q.orderBy('code').execute()).map((r) => String(r.code));
 }
 async function assertCode(tx: unknown, tenantId: string, kind: string, code: string, exceptId?: string) {
   let q = any(tx).selectFrom(TABLE).select('id').where('tenant_id', '=', tenantId).where('kind', '=', kind).where('code', '=', code);
@@ -74,7 +82,7 @@ const validators = (tx: unknown, tenantId: string, op: 'create' | 'update', v: R
 export const createCategory = defineAction({
   id: `${KEY}.create`, title: 'Thêm phân loại', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({
-    kind: z.enum(CATEGORY_KINDS), code: z.preprocess((v) => (typeof v === 'string' ? v.trim().toUpperCase() : v), z.string().regex(CODE_RE, 'Mã 1–40 ký tự: chữ hoa, số, . _ -')),
+    kind: z.enum(CATEGORY_KINDS), code: codeIn,
     name: z.string().trim().min(1).max(200), parent_id: idStr.optional(),
   }),
   output: Out, expose: { http: { method: 'POST', path: '/api/v1/catalog/category' }, mcp: true },
@@ -88,7 +96,8 @@ export const createCategory = defineAction({
       .returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await ctxEvents(ctx, String(r.id), 'create', 1);
     await logActivity(ctx.data.tx, ctx.tenant.id, KEY, String(r.id), 'create', ctx.actor.id);
-    return toOut(r);
+    const twins = await caseTwins(ctx.data.tx, ctx.tenant.id, v.kind, v.code, String(r.id));
+    return { ...toOut(r), ...(twins.length ? { case_twins: twins } : {}) };
   },
 });
 
@@ -96,7 +105,7 @@ export const createCategory = defineAction({
 export const updateCategory = defineAction({
   id: `${KEY}.update`, title: 'Sửa phân loại', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({
-    id: idStr, code: z.preprocess((v) => (typeof v === 'string' ? v.trim().toUpperCase() : v), z.string().regex(CODE_RE, 'Mã 1–40 ký tự: chữ hoa, số, . _ -')).optional(),
+    id: idStr, code: codeIn.optional(),
     name: z.string().trim().min(1).max(200).optional(), parent_id: idStr.nullable().optional(),
   }),
   output: Out, expose: { http: { method: 'PATCH', path: '/api/v1/catalog/category/:id' }, mcp: true },

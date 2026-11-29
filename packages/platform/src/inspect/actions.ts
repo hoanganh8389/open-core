@@ -1,0 +1,53 @@
+// @bizcity-layer P observability
+// [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] S006-I2-1 — Bàn soi (ADR-0006): đọc ra qua action — REST + MCP, quyền devtools:read, chỉ trace của đơn vị người gọi
+/**
+ * ĐỌC RA của Bàn soi (PHASE-006 · 10 §7). Hai action chỉ đọc bộ đệm trong bộ nhớ (collector.ts), không chạm CSDL nghiệp vụ.
+ *
+ *   core.inspect.traces   GET /api/v1/system/inspect/traces            trace gần nhất của đơn vị người gọi (tắt ⇒ enabled=false, rỗng)
+ *   core.inspect.trace    GET /api/v1/system/inspect/traces/:traceId   một trace: cây span, câu SQL, nhóm theo dấu vân / nơi gọi
+ *
+ * Quyền `devtools:read` (có sẵn, mức rủi ro cao) — cùng quyền với Bàn điều tra; không thêm quyền mới.
+ * Luôn lọc theo đơn vị của người gọi: trace của đơn vị khác hoặc không có đơn vị (việc nền) ⇒ không thấy / không tìm thấy.
+ * Bàn soi tắt ⇒ core.inspect.trace báo NOT_READY (mã có sẵn, không thêm mã lỗi). Trace của chính hai action này bị ẩn.
+ * App gắn khi muốn: `mountActions(app, [...INSPECTOR_ACTIONS])` — lõi không tự mở đường.
+ */
+import { z } from 'zod';
+import { defineAction, type AnyActionDef } from '../core/actions.js';
+import { Errors } from '../core/errors.js';
+import { getInspectorTrace, inspectorEnabled, inspectorStats, listInspectorTraces } from './collector.js';
+
+const TRACE_ID = z.string().regex(/^[0-9a-f]{32}$/, 'traceId là 32 ký tự hex');
+
+const NOT_ENABLED = 'Bàn soi đang tắt (INSPECTOR). Bật ở máy phát triển: đặt INSPECTOR=dev rồi khởi động lại; bản thật không bật được chế độ này.';
+
+export const inspectTracesAction = defineAction({
+  id: 'core.inspect.traces', title: 'Bàn soi: yêu cầu gần đây', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ limit: z.coerce.number().int().min(1).max(50).default(20) }),
+  output: z.object({
+    enabled: z.boolean(),
+    sinkErrors: z.number(),
+    traces: z.array(z.record(z.unknown())),
+  }),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces' }, mcp: true, ai: 'read' },
+  async handler(ctx, { limit }) {
+    const stats = inspectorStats();
+    if (!stats.enabled) return { enabled: false, sinkErrors: stats.sinkErrors, traces: [] };
+    const traces = listInspectorTraces({ tenantId: ctx.tenant.id }).slice(0, limit);
+    return { enabled: true, sinkErrors: stats.sinkErrors, traces: traces as unknown as Record<string, unknown>[] };
+  },
+});
+
+export const inspectTraceAction = defineAction({
+  id: 'core.inspect.trace', title: 'Bàn soi: một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ traceId: TRACE_ID }),
+  output: z.record(z.unknown()),
+  expose: { http: { method: 'GET', path: '/api/v1/system/inspect/traces/:traceId' }, mcp: true, ai: 'read' },
+  async handler(ctx, { traceId }) {
+    if (!inspectorEnabled()) throw Errors.notReady(NOT_ENABLED);
+    const t = getInspectorTrace(traceId, { tenantId: ctx.tenant.id });
+    if (!t) throw Errors.notFound(`trace ${traceId} trong Bàn soi (đã quá hạn giữ, thuộc đơn vị khác, hoặc chưa có)`);
+    return t as unknown as Record<string, unknown>;
+  },
+});
+
+export const INSPECTOR_ACTIONS: readonly AnyActionDef[] = [inspectTracesAction, inspectTraceAction];

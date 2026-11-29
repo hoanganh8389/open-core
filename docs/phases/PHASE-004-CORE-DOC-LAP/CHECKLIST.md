@@ -20,6 +20,10 @@
 | S004-W1-6 | diễn tập: bản sao CSDL dev → bản sao CSDL chạy thật; biên bản | open-ketoan | ☐ |
 | S004-W1-7 | B2–B4 của PHASE-001 (sửa E-1…E-7 + R-1, đổi nguồn gói, đóng băng, xoá nền riêng) | open-ketoan | ⛔ claim NT-HT-003 / NT-MH-011 / HT20 |
 | S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
+| S004-W1-8 | migration mặc định của app (`registerMigrationDefaults`) — G-1 ([40](40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | open-core | ☑ <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> `registerMigrationDefaults` / `resetMigrationDefaults`; hook mới `deferred` (hoãn: không chạy, không ghi sổ); `installKetoanLegacy()` đăng ký nguồn lõi + app + `ketoanLegacyHooks`; mục "chờ" của `CORE_COVERED_BY_KETOAN` là hoãn. Test: CSDL kế toán cũ + lời gọi không tham số |
+| S004-W1-9 | codemod: tệp nạp ở 7 điểm vào + 19 `package.json` — G-2, G-7 | open-core | ☑ <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> `DIEM_VAO` (7 tệp), `--ban 0.7.0` sửa 16 `package.json` (3 còn lại là nền riêng sắp bỏ). Đo trên `origin/main`: 7 / 7 điểm vào có tệp nạp; test `doi-nguon.test.mjs` |
+| S004-W1-10 | ma trận mặc định `origin/main` + làn chạy thật open-ketoan — G-4, G-5 | open-core | ☐ |
+| S004-W1-11 | bản đồ tương thích: 77 tệp tham chiếu nền riêng + tài liệu quy trình — G-6, G-9 | open-core | ☐ |
 | S004-W2-9 | cổng `MASTERDATA` (`orgScopes`) + `authz/scope.ts` / `store.ts` qua cổng (B-15 phần phân quyền); thiếu nhà cấp ⇒ đóng; nhà cấp open-ketoan trong `installKetoanLegacy()` | open-core | ☑ 2 ca (so đúng câu SQL cũ); ma trận `--strict` hai app ĐẠT |
 | S004-W2-10 | B-15 phần SQL còn lại: `registerSettingImpactSource` (kỳ khoá, bể chờ), bậc `branch` qua `MASTERDATA`, `registerBackupRequiredTables`; bộ kiểm đo thêm 4 bảng | open-core | ☑ 4 ca; sổ 96 → 95 |
 | S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
@@ -35,7 +39,7 @@
 | — | chẩn đoán (B-11): **đã có** `registerDiagnostics` — không cần móc mới | — | ☑ |
 | S004-W2-5 | `masterdata/*` sang Kernel kế toán (B-3…B-5) | open-core + open-ketoan | ◐ đã vào khu cách ly (W2-2); kế toán mang về Kernel ở 0.8 |
 | S004-W0 | phát hành **0.6.0** (tìm chứng từ, danh sách + xuất) | open-core | ☑ v0.6.0; open-cake 199 / 199 |
-| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ◐ `--strict` bật trong `pnpm test` (88 vi phạm, đều trong danh sách chuyển tiếp 8 mục); còn: phát hành 0.7.0 |
+| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ◐ <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0 --> `--strict` bật (78, 9 mục chuyển tiếp); PR phát hành 0.7.0 mở (5 gói, ghi chú nâng cấp, W-6 / W-7); còn: tag + GitHub Release + open-cake lên 0.7.0 sau khi gộp |
 | S004-W2-7 | xoá `*-ketoan-legacy` khỏi lõi (sau B4) | open-core | ☐ |
 | **W3** | **Server / Module SDK** | | |
 | S004-W3-1 | `@bizcity/server` — `createServer` (lỗi, CORS, Swagger, auth, health / ready, mount action, nạp module, event runtime) | open-core | ☐ |

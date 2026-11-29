@@ -26,6 +26,21 @@
     - Mỗi lần ghi: validator của Domain Extension, sự kiện `catalog.category.changed`, dòng Hoạt động, tăng phiên bản. Màn mặc định `defineScreen`.
   - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
   - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> Theo ADR-0008 Q-ID-1: mã phân loại giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì báo ở `case_twins`, không chặn. Gói lên 0.7.0 cùng lõi (R-CORE-1).
+## [0.7.0] — 2026-11-29
+<!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.6.0**
+> - **Gói mới:** `@bizcity/accounting-contracts` (nội dung kế toán, chuyển tiếp tới 0.8 — giao open-ketoan), `@bizcity/module-sdk` (rút từ open-ketoan), `@bizcity/web-shell` (React 18.3.1 làm peer, ADR-0005).
+> - **Migration mới:** 0006 (bậc cài đặt mở), 0007 (`entity_links`, `data_authority`), 0008 (`entity_field_values`), 0009 (`entity_activities`), 0010 (`entity_tasks`) — đều thêm / nới, không đổi dữ liệu cũ. Trên CSDL open-ketoan: 0006 "không chạy", 0007–0010 "chờ" (`CORE_COVERED_BY_KETOAN`). Bộ đo bất biến W-1…W-8: các bảng mới phải rỗng sau nâng cấp.
+> - **Phá vỡ với app dùng phần kế toán của lõi** (open-cake: **không cần sửa gì** — ma trận 0 lỗi kiểu mới, chạy thật 199 / 199):
+>   - `Database` của lõi chỉ còn bảng lõi; bảng kế toán ⇒ `import '@bizcity/platform/ketoan-legacy/db-types'` (khu cách ly, bỏ ở 0.8).
+>   - `@bizcity/contracts` không còn khuôn chứng từ / hoá đơn / mẫu in / giá vốn / mã đầu vào / quy tắc VN / căn cứ pháp lý ⇒ `@bizcity/accounting-contracts`; `CATALOG_HINTS`, `FINDINGS_LIBRARY` rỗng (trừ thư viện `LIB-*`) tới khi gói nội dung đăng ký (`registerFindingsData`).
+>   - `BOOK_MODE` rời `env` (app dùng `extendEnv`); `APP_SCOPES` chỉ còn phạm vi chung (`registerAppScopes`); bậc cài đặt `accounting_unit` phải được app đăng ký (`registerSettingScopes`, có `alias`); khoá `okti_` không còn sẵn (`registerApiKeyResolver`); phạm vi vai theo chi nhánh / kho / nút cần nhà cấp cổng `MASTERDATA` (không có ⇒ không cấp phạm vi); kỳ khoá / bể chờ của cài đặt (`registerSettingImpactSource`); bảng bắt buộc của bản sao lưu (`registerBackupRequiredTables`).
+> - **open-ketoan đổi nguồn:** chạy `tools/doi-nguon/ketoan-0.7.mjs`, alias `@ketoan/contracts` → tgz `bizcity-accounting-contracts-0.7.0.tgz`, `installKetoanLegacy()` ở tệp nạp (codemod tự thêm) — đăng ký đủ các móc trên bằng đúng SQL / hành vi cũ. Chi tiết: PHASE-004 · 10.
+> - **Migration của app cũ gọi không tham số** <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — G-1 -->: `registerMigrationDefaults({ sources, hooks })` — `runMigrations()`, `pendingMigrations()`, `requiredSchemaVersion()` không tham số dùng cấu hình đăng ký (không đăng ký ⇒ như cũ); `installKetoanLegacy()` đăng ký nguồn lõi + app và `ketoanLegacyHooks`. Hook mới `deferred` (hoãn: không chạy, không ghi sổ) — mục "chờ" trên CSDL open-ketoan dùng hook này, nên khi bỏ hoãn tệp lõi vẫn chạy được.
+> - **Codemod đổi nguồn** <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 — G-2, G-7 -->: tệp nạp ở đủ 7 điểm vào của `apps/api` (`main`, `test/setup`, `test/global-setup`, `db/setup`, `db/migrate`, `db/seed`, `cli/module`); `--ban 0.7.0` trỏ `package.json` sang URL tgz của Release.
+> - **Kiểm ranh giới chặn:** `pnpm test` chạy `kiem-ranh-gioi --strict` — mọi vi phạm phải thuộc danh sách chuyển tiếp (78 vi phạm, 9 mục, mốc xoá 0.8).
 
 ### Thêm (S005-F7-2 — việc có hạn, @nhắc ⇒ thông báo, Việc của tôi; lane T)
 - 2026-11-29 — <!-- [2026-11-29 03:13 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — việc có hạn + @nhắc ⇒ thông báo + Việc của tôi, migration 0010 -->
@@ -247,6 +262,40 @@
 
 ### Thêm (tài liệu — PHASE-004)
 - 2026-11-28 — **PHASE-004 Core độc lập** (<!-- [2026-11-28 09:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — R-CORE-8 (chủ 2026-11-28) -->): R-CORE-8 (Core sở hữu hạ tầng chứng từ, app sở hữu loại chứng từ và nghiệp vụ) ở AGENTS + ARCHITECTURE; năm hạng mục W1–W5 có điều kiện xong đo được; **10 — bản đồ tương thích open-ketoan** (đo: nền riêng 0.1 có 65 tệp, 38 giống / 27 khác / 9 chỉ lõi; 18 tệp khác chỉ là đường import; 0 commit kế toán sửa nền sau mốc tách; gói, API E-1…E-7 / R-1…R-11 / N-1…N-3, migration lõi 0001–0005 ↔ kế toán, cấu hình); **20 — diễn tập nâng cấp trên bản sao CSDL** (bất biến sổ cái L-1…L-8, chứng từ D-1…D-7, lịch sử / quyền H-1…H-5, danh sách trắng, 11 bước có quay lui); **30 — ranh giới Core** (kiểm kê B-1…B-11, cổng `definePort` thay `ctx.ledger`, bộ kiểm ranh giới, thứ tự W2 tới 0.7.0). Sửa: ghi chú `coveredBy` của lõi 0005 trỏ đúng `0187_truc_chung_tu.sql` (open-ketoan đã tới 0186).
+
+### Thêm (S006-I0-1 — PHASE-006 Bàn soi, lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 02:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 --> **PHASE-006 Bàn soi (Inspector)**: khảo sát mã lõi, thiết kế, checklist, ADR-0006 (đề xuất); lane I ở LANES §9. Bàn soi nghe span OpenTelemetry có sẵn (`addLocalSpanSink`) + kênh chi tiết SQL trong bộ nhớ (dấu vân, nơi gọi); không bảng, không phụ thuộc mới, không gói mới. Chưa có mã.
+
+### Thêm (S006-I1 — Bàn soi: bộ thu + câu SQL theo nơi gọi, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S006-I1 --> **`@bizcity/platform/inspect/collector`**, **`@bizcity/platform/inspect/sql`** (ADR-0006): Bàn soi nghe span đã kết thúc trong tiến trình và gắn từng câu SQL vào span action của nó.
+  - `core/tracing.ts` (chỉ thêm): `LocalSpan`, `addLocalSpanSink`, `localSpanSinkErrors`, `currentSpanId`; bộ xử lý rẽ nhánh luôn gắn, rỗng khi không ai nghe. `TRACE_ATTRIBUTES` không đổi.
+  - `db/client.ts`: thêm một lời gọi `inspectDbQuery` trong `log` của Kysely; tắt ⇒ trả về ngay.
+  - `config/env.ts`: `INSPECTOR` (`''` / `off` / `dev`, mặc định tắt); `dev` + `NODE_ENV=production` ⇒ dừng khởi động.
+  - Câu SQL chuẩn hoá bỏ mọi giá trị (chuỗi, chuỗi `$`, số, chú thích); gộp `IN (…)` / `VALUES (…), (…)`; dấu vân 12 hex; nơi gọi `tệp:dòng` tương đối. Không bao giờ giữ tham số.
+  - Bộ đệm vòng có trần (50 trace · 500 span · 300 câu · 15 phút), nhãn "trùng" / "nghi N+1" / "chậm", lọc theo đơn vị, ẩn trace `core.inspect.*`.
+  - Không bảng, không migration, không phụ thuộc mới. Test: `inspect-sql.test.mjs` 6 / 6, `inspect.test.mjs` 6 / 6 trên Postgres; vector che dữ liệu `test/inspect/sql-vectors.json`.
+
+### Thêm (S006-I2 — Bàn soi: đọc ra qua action, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:21 PM Johnny Chu - Chu Hoàng Anh] S006-I2 --> **`@bizcity/platform/inspect/actions`**: `core.inspect.traces` (`GET /api/v1/system/inspect/traces`) và `core.inspect.trace` (`GET /api/v1/system/inspect/traces/:traceId`), REST + MCP, quyền `devtools:read` có sẵn.
+  - Chỉ trả trace của đơn vị người gọi; trace không có đơn vị không xem được qua action.
+  - Bàn soi tắt ⇒ danh sách `enabled: false`, chi tiết `NOT_READY` (mã có sẵn, không thêm mã lỗi).
+  - App tự gắn: `mountActions(app, [...INSPECTOR_ACTIONS])` — lõi không tự mở đường.
+  - Test `inspect-actions.test.mjs` 7 / 7 trên Postgres, gồm action không quyền hiện trên Bàn soi với `FORBIDDEN` / `rejected`.
+
+### Thêm (FOUNDATION — tuyên ngôn nền tảng, lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> **`docs/FOUNDATION.md`**: tuyên ngôn của chủ (Standalone by default. Connected by design.) nguyên văn + §11 đối chiếu với mã @ `fd6436a` và giao FND-01…14 cho lane có sẵn. README đổi đoạn định vị ("AI-ready TypeScript Business Application Framework"); ARCHITECTURE thêm §6 dẫn về tuyên ngôn. Không đổi mã, không đổi canon.
+
+### Thêm (S006-C0 — lớp cache chung: khảo sát + ADR-0007, lane I — chỉ tài liệu)
+- 2026-11-29 — <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> PHASE-006 · 20 + **ADR-0007 (đề xuất)**: khảo sát 7 bộ đệm rời rạc của lõi (khoá, hạn, cách huỷ); thiết kế `defineCache` ở `@bizcity/platform/cache` — lõi tự ghép site / đơn vị vào khoá, hạn + phiên bản, LRU, chống dồn nạp, số đo theo vùng tên; đường dời từng bộ đệm. FOUNDATION §11: Q-FND-1 / Q-FND-2 đã chốt (FND-05 ⇒ T, FND-11 ⇒ I). Chưa có mã.
+
+### Sửa (HOTFIX — đệm vai trò bổ sung tách theo site)
+- 2026-11-29 — <!-- [2026-11-29 03:37 PM Johnny Chu - Chu Hoàng Anh] HOTFIX --> `core/security/role-assignments.ts`: khoá đệm `extraAuthz` / `forgetRoles` kèm site (`siteScopedKey`, như `session-state.ts`). Trước đây khoá chỉ là `userId`: ở `SITE_MODE=multi`, cùng `user_id` ở hai site và cùng `authz_version` thì site B nhận vai trò / luật Cho / Cấm của site A từ đệm (đường xác thực dùng lại đệm cả ngày khi cùng version). Một site (`SITE_MODE=single`) không bị. Test `role-cache-site.test.mjs` hỏng trước sửa, đạt sau sửa.
+
+### Đổi (S006-C2-1 — đệm vai trò bổ sung dùng `defineCache`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 --> `core/security/role-assignments.ts`: bỏ `Map` + `siteScopedKey` tự viết, dùng hai vùng tên `defineCache` (`core.authz.extra-roles` theo `authz_version` + ngày; `core.authz.extra-roles-ttl` hạn 15 s). `extraAuthz`, `extraRoles`, `forgetRoles`, `forgetAllRoles` giữ nguyên chữ ký. Thêm ca test đường không version.
+
+### Thêm (S006-C1-1 — lớp cache chung `defineCache`, lane I)
+- 2026-11-29 — <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> **`@bizcity/platform/cache`** (ADR-0007): `defineCache<T>({ name, scope, ttlMs, max })` — lõi tự ghép site (+ đơn vị) vào khoá từ ngữ cảnh yêu cầu (`scope: 'tenant'` thiếu đơn vị ⇒ `CacheScopeError`; `'global'` chỉ cho dữ liệu đọc từ tệp); hạn + phiên bản; LRU có trần; nhiều lời gọi cùng khoá ⇒ nạp một lần; lỗi nạp không vào đệm; `forget` / `forgetScope` / `forgetAll`; `listCaches()` và số đo `bizcity_cache_requests_total{cache,result}`, `bizcity_cache_evictions_total{cache,reason}` (không khoá, không đơn vị). Không phụ thuộc mới, không bảng. Test `cache.test.mjs` 10 / 10.
 
 ## [0.6.0] — 2026-11-28
 <!-- [2026-11-28 09:36 PM Johnny Chu - Chu Hoàng Anh] S004-W0 — phát hành 0.6.0: gom S003-20 (tìm chứng từ) + S003-4 (defineListAction). Số phiên bản: thêm API, không đổi API đã phát hành 0.5.0. -->
