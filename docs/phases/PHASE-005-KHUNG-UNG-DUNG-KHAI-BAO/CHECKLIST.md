@@ -26,7 +26,7 @@
 | S005-F3-4 | `@bizcity/action-client` (gọi action có kiểu) | T | — | ☐ |
 | **F4** | **Module Lifecycle + DX** ([50](50-MODULE-LIFECYCLE.md)) | | | |
 | S005-ML-1 | `defineModule` mở rộng (entities, screens, settings, permissions, migrations, lifecycle, requires) | **R** | S004-W3-2 | ◐ <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — gói @bizcity/module-sdk rút từ open-ketoan --> gói `@bizcity/module-sdk` (rút từ open-ketoan @ 0237a4d) + `defineModule` nhận requires (core / modules), entities, screens, settings, permissions, migrations, lifecycle; `planModules` / `dependentsOf`; 5 ca. Còn: chạy hook vòng đời ở runtime cài / bật (ML-2) |
-| S005-ML-2 | phụ thuộc module + hook vòng đời + màn Phân hệ | **R** | S004-W3-1 | ☐ |
+| S005-ML-2 | phụ thuộc module + hook vòng đời + màn Phân hệ | **R** | S004-W3-1 | ◐ <!-- [2026-11-29 03:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-2 — runtime vòng đời --> `core/module-lifecycle.ts`: `registerModules`, `installModules` (thứ tự phụ thuộc, migration `mod_<khoá>`, module_registry + history, onInstall / onUpgrade, chặn trùng tên migration, không ghi băm giả), `setModuleEnabled` (chặn phụ thuộc, onEnable / onDisable), `moduleHealth`; action `core.module.list / enable / disable`; 6 ca. Còn: màn Phân hệ vẽ bằng web-shell (lane T) + lệnh CLI (ML-3) |
 | S005-ML-3 | `@bizcity/cli`: scaffold module / entity, module install / enable, doctor, scoreboard dx | **R** | — | ☐ |
 | S005-ML-4 | `@bizcity/testing`: CSDL thử, chạy hook hai lần, vector conformance | **R** | — | ☐ |
 | **F6** | **Settings / Meta** ([70](70-SETTINGS-META.md)) <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> | | | |
