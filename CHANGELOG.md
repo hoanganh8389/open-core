@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (R-MONEY-7…13 — bảo toàn số cho kế toán; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
+  - [docs/R-MONEY.md](docs/R-MONEY.md) (bản gốc): số đã ghi sổ là nguồn duy nhất · không tính tiền bằng số thực · làm tròn một lần bằng một hàm · chênh lệch làm tròn nhìn thấy được · bất biến kiểm ngay khi ghi · báo cáo cộng từ số đã ghi sổ · Excel / CSV không đoán định dạng. R-MONEY-1…6 giữ bản gốc ở open-ketoan (PHASE-030 · 18).
+  - Danh sách việc ở lõi (tổng danh sách `numeric`, máy kiểm tĩnh, bất biến khi ghi chứng từ) và câu hỏi ADR-0009 ghi trong tệp.
+
 ### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).

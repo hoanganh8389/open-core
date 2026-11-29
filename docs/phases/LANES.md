@@ -259,6 +259,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 10:04 PM · lane T · R-MONEY-7…13 bảo toàn số <!-- [2026-11-29 10:04 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-7…13 — bảy nguyên tắc bảo toàn số (chủ chốt) -->
+- PR: `docs/r-money-bao-toan-so` (mở). Chỉ tài liệu.
+- **Mọi lane cần biết:** luật mới áp cho mọi mã tính tiền / số lượng ở lõi và app: không `Math.round` / `toFixed` / `parseFloat` / `::float8` trên tiền; làm tròn bằng `roundMoney`; chia bằng `allocate`; đọc numeric bằng `decimalFromDb`. Máy kiểm tĩnh sẽ vào `pnpm test` (việc 2 của docs/R-MONEY.md §4).
+- Repo nhận: open-ketoan · việc: bảng tóm tắt + phần việc riêng của kế toán ở PHASE-030 · 18 (PR tài liệu riêng ở repo đó).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
