@@ -28,7 +28,7 @@
 | S006-I4-2 | `doc_ref` ⇒ phiên bản + `document_links` trong cùng CSDL; link sang `core.trace.lookup` | I | INS-3 · S004-W4-4 (lane T) | ⛔ chờ S004-W4-4 |
 | S006-I4-3 | Sổ nhận, feed, đối soát, epoch chủ dữ liệu | I | INS-3 · S004-W5, S004-DB (lane T) | ⛔ chờ lane T |
 | **I-5** | **Khối giao diện** | | | |
-| S006-I5-1 | Mockup HTML thanh + bảng Bàn soi (bốn trạng thái, máy bàn + điện thoại), chủ duyệt | I | INS-1 | ☐ |
+| S006-I5-1 | Mockup HTML thanh + bảng Bàn soi (bốn trạng thái, máy bàn + điện thoại), chủ duyệt <!-- [2026-11-29 06:37 PM Johnny Chu - Chu Hoàng Anh] S006-I5-1 --> | I | INS-1 | ◐ `docs/ui/mockup-src/ban-soi.html` năm khung i1…i5, ảnh `docs/ui/mockup-shots/i1…i5-ban-soi-*.png`; **chờ chủ duyệt** + Q-I5-1…4 (thẻ Đệm, thanh hiện mặc định, ngưỡng câu trùng, sheet điện thoại) |
 | S006-I5-2 | Khe gắn khối ở web-shell (bản #47 chưa có khe nào) | **T** (theo yêu cầu LANES §9.4) | S005-F3-2 | ⛔ chờ lane T nhận |
 | S006-I5-3 | Khối Bàn soi vẽ từ `core.inspect.*` | I | INS-1, INS-2 | ⛔ chờ I5-2 |
 | **I-7** | **Khối Cache** (tuyên ngôn §3, FND-11) <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | | | |

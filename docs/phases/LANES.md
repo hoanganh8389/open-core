@@ -522,6 +522,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 06:37 PM · lane I · S006-I5-1 mockup thanh Bàn soi
+- PR mới: `feat/s006-i5-1-mockup-ban-soi` (chỉ tài liệu + ảnh). #72 vẫn mở, chờ chủ cho merge.
+- Tệp chung đã chạm: không (tệp mới `docs/ui/mockup-src/ban-soi.html` dùng `tokens.css` chỉ đọc; lớp CSS riêng tiền tố `bs` để không đụng `.bar` / `.sheet` / `.app` của token).
+- Số đã giữ / nhả: không.
+- Kiểm: ảnh chụp bằng Edge headless, khung 1800 × 1100; dữ liệu có nhãn minh hoạ, không có PII.
+- Lane kia cần biết / cần làm: lane T — thanh cần khe gắn khối ở chân web-shell (S006-I5-2), cao 40 px máy bàn / 44 px điện thoại, bảng mở đè lên màn.
+- Việc kế tiếp của lane I: chờ chủ duyệt mockup + Q-I5-1…4; S006-C1-4 khi lane R trả lời Q-C-3.
+
 ### 2026-11-29 04:45 PM · lane I · merge #69 + TAM-NHIN (README, ROADMAP, PROGRESS, KERNEL, ECOSYSTEM)
 - PR: #69 @ `a1c5db5` **đã merge**. PR mới: `docs/tam-nhin-lo-trinh` (chỉ tài liệu).
 - Chủ giao: README thể hiện sứ mệnh / tầm nhìn / điểm khác biệt (dữ liệu doanh nghiệp chạy xuyên suốt) bằng giọng dễ hiểu; lộ trình, cột mốc, bảng tiến độ kỹ thuật, phương án kỹ thuật của nhân, danh sách repo đang dùng open-core.
