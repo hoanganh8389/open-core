@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-CC-1 — gói @bizcity/catalog, Common Catalog Modules; lane T)
+- 2026-11-29 — <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại -->
+  - **Gói tuỳ chọn mới `@bizcity/catalog`** (ADR-0002): danh mục trung lập ngành cho app chạy độc lập. open-ketoan không cài.
+  - **Một module `catalog` gồm module con.** Mỗi module con có nguồn migration riêng `catalog-<tên>` (dải 09xx) và khoá bật / tắt theo đơn vị `catalog-<tên>`.
+    - `catalogModule({ instance, parts })`: chọn module con, kiểm phụ thuộc, trả `ModuleDef` (module-sdk) + nguồn migration;
+    - `catalogGate`: module con được chọn và đang bật; khi ghi thì ghi nhận chủ `local` nếu trục chưa có chủ, rồi `assertWritable` (bản chiếu / chủ khác ⇒ `CONFLICT AXIS_READ_ONLY`).
+  - **Module con `category`** (bảng `cc_categories`): nhóm, nhãn, ngành, thương hiệu.
+    - Đọc do `defineEntity` lớp `master` sinh; ghi `catalog.category.create / update / archive` viết một lần ở gói.
+    - Luật: mã duy nhất theo loại, cha cùng loại và đang dùng, cây không vòng, không lưu trữ khi còn con đang dùng, khôi phục cần cha đang dùng.
+    - Mỗi lần ghi: validator của Domain Extension, sự kiện `catalog.category.changed`, dòng Hoạt động, tăng phiên bản. Màn mặc định `defineScreen`.
+  - Test `packages/catalog/test/catalog.test.mjs` 4 ca chạy thật; `pnpm test` 152 / 152.
+  - Còn: action đọc sinh tự động chưa qua cổng module con; module con `uom`, `item` (CC-2).
+  - <!-- [2026-11-29 04:19 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 --> Theo ADR-0008 Q-ID-1: mã phân loại giữ nguyên chữ người dùng nhập, khớp chính xác; mã chỉ khác hoa / thường thì báo ở `case_twins`, không chặn. Gói lên 0.7.0 cùng lõi (R-CORE-1).
 ### Đổi (ADR-0008 — định danh ổn định; lane T)
 - 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
   - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
