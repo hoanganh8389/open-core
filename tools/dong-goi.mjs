@@ -12,7 +12,10 @@ import path from 'node:path';
 
 // [2026-11-27 11:31 PM Johnny Chu - Chu Hoàng Anh] C2 — dời từ bizcity-platform sang open-core; Release ở repo open-core
 const REPO = 'hoanganh8389/open-silk'; // [2026-11-29 09:38 PM Johnny Chu - Chu Hoàng Anh] BRAND — repo đổi tên open-core → open-silk (tên cũ GitHub tự chuyển hướng)
-const [ver, outArg = 'dist-release'] = process.argv.slice(2);
+// [2026-11-29 09:44 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② — `--goc <tiền tố>`: phụ thuộc @bizcity/* giữa các gói trỏ `<tiền tố><tệp>` thay URL Release
+//   (ma trận làn tgz: `file:<thư mục ra>/` — không thì gói lồng tải bản Release CŨ về, hai bản lõi trong một app).
+const gi = process.argv.indexOf('--goc'); const GOC = gi > 0 ? process.argv[gi + 1] : null;
+const [ver, outArg = 'dist-release'] = process.argv.slice(2).filter((x, i, a) => x !== '--goc' && a[i - 1] !== '--goc');
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần phiên bản dạng 0.2.0'); process.exit(2); }
 
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
@@ -30,8 +33,10 @@ for (const n of PACKAGES) {
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const pack = (name) => execFileSync(npm, ['pack', '--pack-destination', out, '--json'], { cwd: path.join('packages', name), encoding: 'utf8', shell: process.platform === 'win32' });
-const url = (file) => `https://github.com/${REPO}/releases/download/v${ver}/${file}`;
+const url = (file) => (GOC ? `${GOC}${file}` : `https://github.com/${REPO}/releases/download/v${ver}/${file}`);
 
+/** Bỏ một điều kiện khỏi exports (đệ quy qua mọi mục con). */
+const dropCondition = (e, cond) => (e && typeof e === 'object' && !Array.isArray(e) ? Object.fromEntries(Object.entries(e).filter(([k]) => k !== cond).map(([k, v]) => [k, dropCondition(v, cond)])) : e);
 const originals = Object.fromEntries(PACKAGES.map((n) => [n, readFileSync(pkgPath(n), 'utf8')]));
 const files = {};
 try {
@@ -45,6 +50,10 @@ try {
         p[field][dep] = url(files[src]);
       }
     }
+    // [2026-11-29 10:21 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② — BỎ điều kiện `development` khỏi exports của gói phát hành: nó trỏ ./src/*.ts (chỉ cho workspace
+    //   open-core). App chạy với điều kiện development (vitest của open-ketoan) sẽ nhận .ts nằm trong node_modules ⇒ Node từ chối ("Stripping types is currently
+    //   unsupported for files under node_modules") ⇒ 362 / 396 tệp test của open-ketoan hỏng lúc nạp. Bản 0.7.0 đã phát hành mang lỗi này.
+    p.exports = dropCondition(p.exports, 'development');
     writeFileSync(pkgPath(n), JSON.stringify(p, null, 2) + '\n');
     files[n] = JSON.parse(pack(n))[0].filename;
   }
