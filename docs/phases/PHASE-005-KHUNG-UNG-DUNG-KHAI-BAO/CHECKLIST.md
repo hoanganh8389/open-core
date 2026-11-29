@@ -21,7 +21,7 @@
 | S005-F2-3 | nhập chạy thử chung (tải → ghép → chạy thử → ghi qua action) + XLSX + xuất nền | T | S003-10, S003-11 | ◐ `<key>.import` (ghép theo nhãn + aliases, chạy thử, lỗi theo dòng); XLSX, ghi theo lô / chạy nền: chưa |
 | **F3** | **View Framework** | | | |
 | S005-F3-1 | `defineScreen` + `GET /api/v1/meta/screens` + bí danh `registerScreens` / menu <!-- [2026-11-29 02:01 PM Johnny Chu - Chu Hoàng Anh] S005-F3-1 — defineScreen phía máy chủ --> | T | S003-3 (Q-P5-7) | ☑ phía máy chủ: `src/entity/screen.ts`, SC-ENT-4 lúc nạp, `core.meta.screens` / `core.meta.menu` lọc quyền; `screen.test.mjs` 5 / 5. Bộ vẽ ở F3-2 |
-| S005-F3-2 | `@bizcity/web-shell`: ScreenRenderer, ListScreen, FormSheet, DetailScreen, bốn trạng thái — khớp f1–f3 | T | S003-6, S003-12, S003-15 | ☐ |
+| S005-F3-2 | `@bizcity/web-shell`: ScreenRenderer, ListScreen, FormSheet, DetailScreen, bốn trạng thái — khớp f1–f3 <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | T | S003-6, S003-12, S003-15 | ◐ gói + ADR-0005; model (URL ↔ danh sách, chip, kiểm form, lỗi ⇒ ô) + 4 thành phần; `web-shell.test.mjs` 7 / 7 vẽ từ metadata thật. Còn: CSS / token `bizcity_ux@1`, chọn cột, saved views, chưa có app nào dùng |
 | S005-F3-3 | khối Hoạt động + chuỗi chứng từ + nút workflow trên DetailScreen | T | S003-9, S004-W4-4 | ☐ |
 | S005-F3-4 | `@bizcity/action-client` (gọi action có kiểu) | T | — | ☐ |
 | **F4** | **Module Lifecycle + DX** ([50](50-MODULE-LIFECYCLE.md)) | | | |

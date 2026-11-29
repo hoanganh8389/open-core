@@ -205,6 +205,17 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-29 02:12 PM · lane T · S005-F3-2 @bizcity/web-shell
+- PR: `feat/s005-f3-2-web-shell` (mở). #46 (F3-1) đã merge @ `2e49b2b`.
+- **Tệp chung đã chạm — lane R cần biết:**
+  - `package.json` gốc: `build` thêm `pnpm --filter @bizcity/web-shell run build`; `test` thêm glob `packages/web-shell/test/*.test.mjs`. Không đổi phiên bản.
+  - **Gói mới `packages/web-shell` phiên bản 0.6.0** (R-CORE-1) — lane R đưa vào `dong-goi` / bản phát hành kế tiếp.
+  - `pnpm-lock.yaml` thêm react / react-dom / @types (dev, cài offline từ kho có sẵn).
+  - Phụ thuộc mới có **ADR-0005** (R-PLAT-5).
+- Số đã giữ: ADR-0005.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Việc kế tiếp của lane T: S005-F3-3 (khối Hoạt động + chuỗi chứng từ + nút workflow) hoặc màn cho thực thể lớp `document`.
+
 ### 2026-11-29 02:01 PM · lane T · S005-F3-1 defineScreen phía máy chủ
 - PR: `feat/s005-f3-1-define-screen` (mở). #44 (F1-3, migration 0008) đã merge @ `c808112`.
 - Tệp chung đã chạm: không (`src/entity/screen.ts` mới, test, tài liệu lane T, CHANGELOG khối riêng).
