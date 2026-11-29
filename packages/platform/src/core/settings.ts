@@ -151,6 +151,8 @@ export interface SettingScopeDef {
   between?: { wider: string; narrower: string };
   /** Bản ghi có thật của đơn vị (định danh, không phải mã — ECP-04). Không khai = tra bảng cùng tên mặc định không có ⇒ phải khai. */
   exists: (trx: Db, tenantId: string, id: string) => Promise<boolean>;
+  /** [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — tên trường TƯƠNG THÍCH trên SettingScope mà chỗ gọi cũ của app dùng (vd kế toán: `accountingUnitId`) ⇒ coi như `scopes[key]`. */
+  alias?: string;
 }
 const BASE_ORDER = ['user', 'branch', 'tenant'];
 const extraScopes = new Map<string, SettingScopeDef>();
@@ -172,7 +174,7 @@ function scopeOrder(): string[] {
   return order;
 }
 
-export interface SettingScope { accountingUnitId?: string; branchId?: string; userId?: string; /** Bậc do app khai: { accounting_unit: '12' }. */ scopes?: Record<string, string>; date?: string }
+export interface SettingScope { /** @deprecated tương thích open-ketoan (bậc app khai `alias: 'accountingUnitId'`); dùng `scopes`. Bỏ ở 0.8. */ accountingUnitId?: string; branchId?: string; userId?: string; /** Bậc do app khai: { accounting_unit: '12' }. */ scopes?: Record<string, string>; date?: string }
 export type SettingSource = { scope: SettingScopeType; scopeId: string; validFrom: string; version: number } | 'legacy' | 'default';
 export interface SettingRead { key: string; value: unknown; source: SettingSource; configVersion: number; /** Căn cứ của phiên bản đang áp (1.2); null khi nguồn là giá trị cũ / mặc định hoặc phiên bản chưa khai căn cứ. */ basis?: SettingBasis | null }
 export interface SettingVersion { scope: SettingScopeType; scopeId: string; value: unknown; validFrom: string; version: number; reason: string | null; basis: SettingBasis | null; by: string; at: string }
@@ -219,9 +221,12 @@ export function checkSettingValue(valueType: string, v: unknown): string | null 
   return `valueType "${valueType}" không nhận ra — sửa registry`;
 }
 
+/** Giá trị bậc app khai lấy qua trường tương thích (alias) của SettingScope. */
+const aliasOf = (t: string, scope: SettingScope): string | undefined => { const a = extraScopes.get(t)?.alias; const v = a ? (scope as Record<string, unknown>)[a] : undefined; return typeof v === 'string' ? v : undefined; };
+
 /** Phạm vi đã khai được dùng cho đọc: (loại, mã) theo thứ tự hẹp → rộng, chỉ phạm vi registry cho phép. */
 function scopeChain(entry: SettingEntry, scope: SettingScope): { type: SettingScopeType; id: string }[] {
-  const given = (t: string): string | undefined => (t === 'user' ? scope.userId : t === 'branch' ? scope.branchId : t === 'tenant' ? '' : scope.scopes?.[t] ?? (t === 'accounting_unit' ? scope.accountingUnitId : undefined));
+  const given = (t: string): string | undefined => (t === 'user' ? scope.userId : t === 'branch' ? scope.branchId : t === 'tenant' ? '' : scope.scopes?.[t] ?? aliasOf(t, scope));
   return scopeOrder().filter((t) => entry.scopes.includes(t as never) && given(t) !== undefined).map((t) => ({ type: t, id: given(t)! }));
 }
 
@@ -412,7 +417,7 @@ export async function settingImpact(
 }
 
 const scopeFor = (scope: SettingScopeType, id: string, date: string): SettingScope =>
-  scope === 'user' ? { userId: id, date } : scope === 'branch' ? { branchId: id, date } : scope === 'tenant' ? { date } : { scopes: { [scope]: id }, ...(scope === 'accounting_unit' ? { accountingUnitId: id } : {}), date };
+  scope === 'user' ? { userId: id, date } : scope === 'branch' ? { branchId: id, date } : scope === 'tenant' ? { date } : { scopes: { [scope]: id }, ...(extraScopes.get(scope)?.alias ? { [extraScopes.get(scope)!.alias!]: id } : {}), date };
 
 /** Phạm vi hẹp phải trỏ tới một bản ghi có thật của đơn vị (định danh, không phải mã — ECP-04). */
 async function assertScopeExists(trx: Db, tenantId: string, scope: SettingScopeType, id: string): Promise<void> {

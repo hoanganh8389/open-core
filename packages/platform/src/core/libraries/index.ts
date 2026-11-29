@@ -52,7 +52,7 @@ export function resetLibraries(): void {
   cache = null;
 }
 
-export function listLibraries(): Omit<Library, 'items' | 'rules' | 'itemSchema'>[] {
+export function listLibraries(): Omit<Library, 'items' | 'rules' | 'itemSchema'>[] { // ranh-gioi: bỏ qua R-BANG — 'items' là khoá của kiểu Library (mục thư viện), không phải bảng items
   return [...load().libs.values()].map(({ items: _i, rules: _r, itemSchema: _s, ...env }) => env);
 }
 

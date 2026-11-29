@@ -10,7 +10,7 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 95,
+  "total": 88,
   "files": {
     "packages/contracts/src/documents.ts": {
       "R-SO": 1
@@ -33,14 +33,8 @@
     "packages/contracts/src/remedy.ts": {
       "R-VAI": 3
     },
-    "packages/platform/src/config/env.ts": {
-      "R-ENV": 1
-    },
     "packages/platform/src/core/actions.ts": {
       "R-SO": 17
-    },
-    "packages/platform/src/core/apps.ts": {
-      "R-VAI": 2
     },
     "packages/platform/src/core/authz-ketoan-legacy.ts": {
       "R-VAI": 23,
@@ -48,12 +42,6 @@
     },
     "packages/platform/src/core/catalog-warn.ts": {
       "R-CACH-LY": 1
-    },
-    "packages/platform/src/core/libraries/index.ts": {
-      "R-BANG": 1
-    },
-    "packages/platform/src/core/settings.ts": {
-      "R-THANG": 2
     },
     "packages/platform/src/db/migrate-ketoan-legacy.ts": {
       "R-TEP": 1
@@ -93,9 +81,74 @@
     },
     "packages/platform/src/masterdata/partner.repository.ts": {
       "R-CACH-LY": 1
-    },
-    "packages/platform/src/system/diagnostics.ts": {
-      "R-VAI": 1
     }
-  }
+  },
+  "chuyen_tiep": [
+    {
+      "path": "packages/platform/src/ketoan-legacy/*",
+      "rules": [
+        "R-CACH-LY"
+      ],
+      "xoa_o": "0.8 (S004-W2-7)",
+      "ly_do": "khu cách ly: mã + kiểu bảng chỉ open-ketoan dùng; kế toán mang về Kernel"
+    },
+    {
+      "path": "packages/platform/src/masterdata/*",
+      "rules": [
+        "R-CACH-LY"
+      ],
+      "xoa_o": "0.8 (S004-W2-7)",
+      "ly_do": "tệp trỏ đường cũ (deprecated) để open-ketoan đổi nguồn không sửa import"
+    },
+    {
+      "path": "packages/platform/src/documents/signature.routes.ts",
+      "rules": [
+        "R-CACH-LY"
+      ],
+      "xoa_o": "0.8 (S004-W2-7)",
+      "ly_do": "tệp trỏ đường cũ"
+    },
+    {
+      "path": "packages/platform/src/core/catalog-warn.ts",
+      "rules": [
+        "R-CACH-LY"
+      ],
+      "xoa_o": "0.8 (S004-W2-7)",
+      "ly_do": "tệp trỏ đường cũ"
+    },
+    {
+      "path": "packages/platform/src/core/authz-ketoan-legacy.ts",
+      "rules": [
+        "R-VAI",
+        "R-TEP"
+      ],
+      "xoa_o": "0.8 (S004-W2-7, B-10)",
+      "ly_do": "preset vai / quyền kế toán; installKetoanLegacy() gọi"
+    },
+    {
+      "path": "packages/platform/src/db/migrate-ketoan-legacy.ts",
+      "rules": [
+        "R-TEP"
+      ],
+      "xoa_o": "0.8 (S004-W2-7, B-10)",
+      "ly_do": "hook migration cũ của open-ketoan (coveredBy, đổi tên)"
+    },
+    {
+      "path": "packages/platform/src/core/actions.ts",
+      "rules": [
+        "R-SO"
+      ],
+      "xoa_o": "0.8",
+      "ly_do": "bí danh ctx.ledger → cổng ledger (deprecated, Q-P4-1); codemod 49 chỗ ở open-ketoan"
+    },
+    {
+      "path": "packages/contracts/src/*",
+      "rules": [
+        "R-VAI",
+        "R-SO"
+      ],
+      "xoa_o": "S004-W2-8 (trước 0.8)",
+      "ly_do": "nội dung kế toán trong @bizcity/contracts (B-12) — tách @bizcity/accounting-contracts (Q-P4-6 chốt tách)"
+    }
+  ]
 }
