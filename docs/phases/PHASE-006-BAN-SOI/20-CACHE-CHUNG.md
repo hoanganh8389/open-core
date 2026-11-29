@@ -91,9 +91,9 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 | Luật | Nội dung | `defineCache` trên `main` | Việc |
 |---|---|---|---|
 | R-CACHE-1 | không đệm số dư, sổ, công nợ, tồn kho, báo cáo, trạng thái chứng từ | ✅ không có bộ đệm nào như vậy; chưa có bộ kiểm chặn | S006-C1-3 (ghi vào tài liệu dùng) |
-| R-CACHE-3 | chỉ danh mục chậm đổi + tra cứu ngoài; TTL ≤ 5 phút | ❌ cho phép không đặt hạn; `core.authz.extra-roles` dùng lại cả ngày theo `authz_version` (hành vi có từ PHASE-028, trước chuẩn) | S006-C1-3: trần 5 phút mặc định; ngoại lệ phải khai lý do |
+| R-CACHE-3 | chỉ danh mục chậm đổi + tra cứu ngoài; TTL ≤ 5 phút | ✅ hạn mặc định 5 phút, khai quá 5 phút ⇒ ném lúc khai; `core.authz.extra-roles` nay cũng hết hạn sau 5 phút (trước: cả ngày theo `authz_version`) <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | xong S006-C1-3 |
 | R-CACHE-4 · R-SITE-6 | khoá có site + tenant + config_version | ✅ site / đơn vị do lõi ghép; phiên bản truyền khi đọc | — |
 | R-CACHE-5 | xoá sau commit, qua sự kiện | ❌ `forget` chạy ngay tại chỗ gọi | S006-C1-4 (Q-C-3, cần lane R) |
 | R-CACHE-6 | mặc định trong tiến trình; test không Redis | ✅ | — |
-| R-STD-CACHE-1 | một giao diện `get / set / del / wrap`, adapter `memory` + `redis`; không `new Map()` làm đệm | ◐ có `get(key, opts, load)` (= wrap), `peek`, `set`, `forget` (= del); chưa có lớp adapter; còn 5 bộ đệm `Map` chưa dời | S006-C1-3, S006-C2-3…4 |
-| R-STD-CACHE-4 · SC-CACHE-P2 | mỗi chỗ đệm khai khoá, TTL, sự kiện làm mất hiệu lực; test xanh khi `CACHE=off` | ❌ chưa có công tắc | S006-C1-3 |
+| R-STD-CACHE-1 | một giao diện `get / set / del / wrap`, adapter `memory` + `redis`; không `new Map()` làm đệm | ◐ `get` (không hàm nạp = chỉ đọc; có hàm nạp = `wrap`), `wrap`, `set`, `del` có; adapter chỉ `memory` (redis chỉ cần khi ≥ 2 bản API, Q-CACHE-1); còn 5 bộ đệm `Map` chưa dời | S006-C2-3…4; adapter redis khi có nhu cầu (ADR riêng, R-PLAT-5) |
+| R-STD-CACHE-4 · SC-CACHE-P2 | mỗi chỗ đệm khai khoá, TTL, sự kiện làm mất hiệu lực; test xanh khi `CACHE=off` | ✅ `invalidatedBy` bắt buộc, hiện ở `listCaches`; `CACHE=off` ⇒ đi thẳng nguồn; `CACHE=off pnpm test` 184 đạt + 15 bỏ qua, 0 hỏng | xong S006-C1-3; đưa `CACHE=off` vào `pnpm test` / CI = yêu cầu lane R |

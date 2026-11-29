@@ -49,7 +49,7 @@
 | Bí mật mã hoá theo đơn vị | ◐ | `core/secrets.ts` | R | test ở lõi |
 | Tệp / Storage | ◐ | scoreboard P9 mức 2 | R | Storage của open-cake lên lõi |
 | Việc nền + định kỳ | ◐ | scoreboard P10 mức 3 | T | `registerJob` chung |
-| Đệm có phạm vi (`defineCache`) | ◐ | `cache/cache.ts`, `cache.test.mjs` 11 / 11; 2 / 7 bộ đệm cũ đã dời | I | **chưa khớp đủ chuẩn `bizcity_cache@1`**: thiếu công tắc `CACHE=off`, trần hạn 5 phút, xoá sau commit, lớp adapter (S006-C1-3) |
+| Đệm có phạm vi (`defineCache`) | ◐ | `cache/cache.ts`, `cache.test.mjs` 15 / 15; khớp chuẩn `bizcity_cache@1` trừ adapter redis và xoá sau commit; `CACHE=off pnpm test` xanh; 2 / 7 bộ đệm cũ đã dời <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | I | xoá sau commit (S006-C1-4, cần lane R); dời 5 bộ đệm còn lại |
 | Truy vết OpenTelemetry + danh sách thuộc tính được phép | ☑ | `core/tracing.ts` | R | span HTTP ở máy chủ lõi |
 | Nhân sạch nghiệp vụ kế toán | ◐ | `kiem-ranh-gioi --strict` đạt với danh sách chuyển tiếp; gói `@bizcity/accounting-contracts` | R | bỏ khu cách ly `ketoan-legacy` (0.8) |
 
@@ -142,6 +142,6 @@ Scoreboard do lane R sinh từ `scoreboard.json`; yêu cầu đo lại ghi ở L
 |---|---|---|
 | Tiền và số lượng dùng số thực JS trong `defineEntity` | sai số làm lệch chứng từ / sổ | T (Q-FND-2: `decimal` / `qty` trước `field.ref`) |
 | Sợi chỉ xuyên app chưa chạy thật | điểm khác biệt chính của Open-Core mới chứng minh được trong một app | T (PHASE-002) |
-| `defineCache` chưa khớp đủ chuẩn đệm | thiếu `CACHE=off`, xoá sau commit | I (S006-C1-3), R duyệt móc `afterCommit` |
+| `defineCache` còn thiếu xoá sau commit (R-CACHE-5) | `forget` chạy ngay chỗ gọi, có thể trước khi giao dịch commit | I (S006-C1-4), R duyệt móc `afterCommit` <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> |
 | CI GitHub tắt | "đạt" đang dựa vào kiểm tại máy từng lane | chủ dự án |
 | open-ketoan chưa lên bản phát hành của lõi | app lớn nhất chưa chứng minh đường nâng cấp | R (PHASE-001) |

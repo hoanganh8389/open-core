@@ -7,7 +7,7 @@
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **70 %** | origin/main @ 4dde504 |
+| open-core | **71 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
@@ -54,7 +54,7 @@
 | TP-24 | bốn trạng thái + lỗi có cách sửa | D3 | D2 | D1 |
 | TP-25 | màn Cài đặt + nguồn giá trị + lịch sử | D1 | D0 | D1 |
 | TP-26 | trường phụ thuộc tổ chức | D2 | D0 | D0 |
-| TP-27 | thông báo theo sự kiện + kênh | D1 | D0 | D1 |
+| TP-27 | thông báo theo sự kiện + kênh | D2 | D0 | D1 |
 | TP-28 | việc (task) có hạn | D3 | D0 | D0 |
 | TP-29 | tìm đa thực thể + saved views | D1 | D0 | D0 |
 | TP-30 | báo cáo (tham số, nhóm, drill-down, PDF / Excel) | D0 | D0 | D1 |
@@ -192,7 +192,7 @@
 - **open-ketoan** (D0): bảng riêng theo tính năng (stock_levels, bảng giá theo chi nhánh)
 
 ### TP-27 thông báo theo sự kiện + kênh
-- **open-core** (D1): core/notify.ts sendNotification gọi tay cho sự kiện nghiệp vụ; tự báo khi @nhắc trong ghi chú (entity/mentions.ts) và khi giao việc (entity/collab.ts); chưa có quy tắc / kênh (F7-3)
+- **open-core** (D2): packages/platform/src/core/notify-rules.ts — defineNotificationRule({ on, to: người | quyền | hàm, title, link, channels }) ⇒ một subscriber outbox mỗi kênh; in_app chống trùng; email / zalo / webhook qua sổ bộ gửi (chưa cấu hình ⇒ skipped, người tắt ⇒ skipped, khoá chống trùng); chuông core.notify.mine / read + tuỳ chọn; web-shell NotificationBell; migration 0011. Bộ gửi email / Zalo thật do app cấp
 - **open-cake** (D0): chuông chưa có xử lý (Shell.tsx:84)
 - **open-ketoan** (D1): ctx.notify.send in_app; không có quy tắc / kênh
 

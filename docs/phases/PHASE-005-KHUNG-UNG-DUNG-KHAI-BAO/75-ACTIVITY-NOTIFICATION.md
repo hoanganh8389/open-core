@@ -35,6 +35,12 @@ defineNotificationRule({                                     // khai báo, khôn
 - **Mỗi lần gửi có `traceparent`:** từ thông báo bấm tới đúng hoạt động, từ hoạt động tới audit và trace.
 - **Tuỳ chọn nhận của người dùng** là `user_meta` (`core.notify.prefs`).
 
+> **Đã làm (S005-F7-3, 2026-11-29)** <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
+> - `defineNotificationRule` ở `core/notify-rules.ts`, một subscriber mỗi kênh. `to` nhận thêm hàm từ sự kiện.
+> - Kênh ngoài qua sổ bộ gửi `registerNotificationChannel`, do app cấp; chưa có bộ gửi email / Zalo thật.
+> - Tuỳ chọn nhận lưu ở bảng `notification_prefs` (0011), không ở `user_meta`: lõi chưa có `user_meta`. Tuỳ chọn chỉ áp cho kênh ngoài; chuông luôn bật.
+> - `traceparent` trên dòng gửi: chưa làm (việc giao đã có span nối về span phát).
+
 ## 3. Giao diện sinh sẵn
 
 - **Khối Hoạt động** trên `DetailScreen`, khi khai `activities: true` (f2, ảnh DB-2026-0142): bốn tab **Hoạt động · Việc · Tệp · Lịch sử**.

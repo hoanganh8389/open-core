@@ -322,3 +322,37 @@ export function MyTasks({ call, initial, onOpen }: { call: Call; initial?: TaskR
     </section>
   );
 }
+
+// [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — chuông trên shell (core.notify.mine / core.notify.read): số chưa đọc, danh sách, mở đường dẫn, đánh dấu đã đọc.
+export interface NotificationItem { id: string; source: string; title: string; body: string | null; link: string | null; createdAt: string; read: boolean }
+export function NotificationBell({ call, initial, open: open0 = false, onOpen }: { call: Call; initial?: { items: NotificationItem[]; unread: number }; open?: boolean; onOpen?: (link: string) => void }): ReactElement {
+  const [data, setData] = useState<{ items: NotificationItem[]; unread: number } | null>(initial ?? null);
+  const [open, setOpen] = useState(open0);
+  const [error, setError] = useState<Err>(null);
+  const load = () => call('core.notify.mine', {}).then((r) => setData({ items: r?.items ?? [], unread: r?.unread ?? 0 }), setError);
+  useEffect(() => { if (!initial) void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const unreadIds = (data?.items ?? []).filter((x) => !x.read).map((x) => x.id);
+  const read = (ids: string[]) => (ids.length ? call('core.notify.read', { ids }).then(load, setError) : Promise.resolve());
+  const state = viewState({ rows: data?.items ?? null, error });
+  const n = data?.unread ?? 0;
+  return (
+    <div className="bz-bell">
+      <button type="button" aria-expanded={open} aria-label={n ? `Thông báo, ${n} chưa đọc` : 'Thông báo'} onClick={() => setOpen(!open)}>
+        Thông báo{n > 0 && <span className="bz-badge">{n > 99 ? '99+' : n}</span>}
+      </button>
+      {open && (
+        <section className="bz-bell-panel" aria-label="Thông báo">
+          <StateBox state={state} error={error} empty="Chưa có thông báo" />
+          {state === 'ready' && <ul>{data!.items.map((x) => (
+            <li key={x.id} className={x.read ? 'bz-note' : 'bz-note bz-unread'}>
+              <button type="button" className="bz-link" onClick={() => { void read(x.read ? [] : [x.id]); if (x.link) onOpen?.(x.link); }}>{x.title}</button>
+              {x.body && <span className="bz-meta"> {x.body}</span>}
+              <span className="bz-meta"> · {x.createdAt.slice(0, 16).replace('T', ' ')}</span>
+            </li>
+          ))}</ul>}
+          {unreadIds.length > 0 && <button type="button" onClick={() => void read(unreadIds)}>Đánh dấu đã đọc tất cả</button>}
+        </section>
+      )}
+    </div>
+  );
+}
