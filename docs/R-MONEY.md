@@ -81,6 +81,7 @@ Thêm ba luật đi kèm:
 | 2 | máy kiểm tĩnh `tools/kiem-tien.mjs` (trong `pnpm test`; quét app được bằng `--goc`), sổ nợ `docs/scoreboard/tien.json` <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) --> | 8 | đã merge #105 — lõi 0 vi phạm |
 | 3 | bất biến khi ghi chứng từ: `assertLinesTotal` / `assertBalanced` / `assertAllocation` (core/money-invariants.ts, xuất ở module-sdk) — lỗi đủ trường §3b; `documentSpine.create / update` nhận `lines` ⇒ chặn ghi khi Σ dòng ≠ tổng <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng --> | 11 | PR mở |
 | 3b | tồn số lượng 0 ⇒ giá trị 0 | 11 | thuộc bộ tính giá vốn của app kho / kế toán |
-| 3c | danh sách việc cần sửa + dòng Hoạt động cho lỗi phát hiện sau (§3b luật 3) | 11 | kế tiếp || 4 | chốt ADR-0009 (chuỗi cho hợp đồng sang kế toán) | — | chờ chủ |
+| 3c | đối soát chứng từ đã ghi: `core.money.audit` (đọc) / `core.money.audit-record` (ghi) — mỗi lỗi một việc "Sửa lệch tiền" giao người lập (hiện ở "Việc của tôi") + thông báo + một dòng Hoạt động; chạy lại không trùng; app khai nguồn dòng bằng `registerDocumentLines`; không bảng mới <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động --> | 11 | PR mở (xếp trên #104) |
+| 4 | chốt ADR-0009 (chuỗi cho hợp đồng sang kế toán) | — | chờ chủ |
 
 Phần của open-ketoan (dòng chênh lệch làm tròn trên chứng từ, kết chuyển phần lẻ giá vốn, feed chuỗi): ghi ở tài liệu tiền của open-ketoan, theo R-FLOW của repo đó.

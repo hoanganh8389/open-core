@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (R-MONEY-11 §3b luật 3 — lỗi tiền phát hiện SAU khi ghi đi vào việc cần sửa; lane T)
+- 2026-11-29 — <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
+  - `core.money.audit` (đọc, `documents:read`, `GET /api/v1/money/audit`, MCP): kiểm Σ dòng = tổng trên chứng từ đã ghi của một loại (bỏ chứng từ đã huỷ / lưu trữ), theo trang `after` / `limit`; mỗi lỗi có số chứng từ, link, luật, mong / thực / lệch (chuỗi thập phân đúng), cách sửa.
+  - `core.money.audit-record` (ghi, `documents:write`, `POST /api/v1/money/audit`): như trên, rồi mỗi lỗi: việc "Sửa lệch tiền: …" giao người lập (hiện ở "Việc của tôi") + thông báo có link + một dòng Hoạt động `money.audit.finding`. Đã có việc đang mở cho chứng từ ⇒ không tạo thêm. Người lập không phải người dùng đang hoạt động ⇒ vẫn ghi Hoạt động, trả ở `unassigned`.
+  - App khai dòng tiền của loại chứng từ bằng `registerDocumentLines(type, provider)` (module-sdk) — lõi không biết bảng dòng của app. Không bảng mới: dùng `entity_tasks` và `document_activities`.
+  - Tổng đọc từ CSDL được chuẩn hoá (`normalizeDecimal`) trước khi so — không có bước này, `numeric` có số 0 thừa (`300.0000`) bị báo nhầm là "số tiền không hợp lệ".
+  - **Kiểm:** `money-audit.test.mjs` 2 / 2 (chứng từ lệch ⇒ đủ trường; chứng từ khớp không báo; ghi việc + Hoạt động + thông báo; chạy lại không trùng; phân trang; chỉ xem ⇒ FORBIDDEN). Bỏ bước chuẩn hoá ⇒ ca 1 hỏng.
+
 ### Thêm (R-MONEY-11 — bất biến tiền truy được tới chứng từ / dòng; lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng -->
   - `core/money-invariants.ts` (xuất ở `@bizcity/module-sdk`): `assertLinesTotal` (Σ dòng = tổng), `assertBalanced` (Σ Nợ = Σ Có ⇒ `UNBALANCED_ENTRY`), `assertAllocation` (Σ phân bổ = tổng gốc). Tính bằng số nguyên lớn theo đơn vị nhỏ nhất của tiền — đúng tới xu cả khi vượt độ chính xác của số thực.
