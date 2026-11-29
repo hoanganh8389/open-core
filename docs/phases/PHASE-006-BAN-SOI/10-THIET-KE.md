@@ -112,7 +112,7 @@ interface InspectTrace {
 |---|---|
 | trống / `off` (mặc định) | không đăng ký chỗ nghe; `inspectDbQuery` trả về ngay; các action đọc trả `INSPECTOR_OFF` |
 | `dev` | thu mọi trace; có `text` + `caller`. **Từ chối khởi động nếu `NODE_ENV=production`** |
-| `sampled` | (I-6) thu theo tỷ lệ, không `text`, không `caller`; cần thêm cờ theo instance có hạn giờ |
+| `sampled` | (I-6, đã có <!-- [2026-11-29 09:34 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 -->) được phép ở bản thật; không thu gì cho tới khi đặt cờ `core.inspect.sample` (≤ 20 %, 1 … 60 phút, cổng Vận hành, có bằng chứng); khi có cờ: thu theo `traceId`, không `text`, không `caller` — ADR-0006 §5 |
 
 Không có đường nào để một yêu cầu HTTP tự bật Bàn soi cho chính nó bằng header hay tham số.
 

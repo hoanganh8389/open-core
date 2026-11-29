@@ -41,7 +41,7 @@ export interface SqlEntry {
   fingerprint: string;
   op: string;
   table?: string;
-  /** Câu đã chuẩn hoá (không giá trị). */
+  /** Câu đã chuẩn hoá (không giá trị). Chế độ sampled: chuỗi rỗng (không giữ câu). */
   text: string;
   caller?: string;
   durationMs: number;
@@ -164,6 +164,15 @@ export interface TraceFilter {
 }
 
 let limits: InspectorLimits = { ...DEFAULT_INSPECTOR_LIMITS };
+// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — chế độ lấy mẫu cho bản chạy thật (ADR-0006 sửa đổi 1): không câu, không nơi gọi; chỉ thu khi người vận hành "đặt cờ" có hạn giờ
+/** 'dev' = thu mọi trace, có câu + nơi gọi (cấm ở bản thật). 'sampled' = chỉ thu khi có cờ còn hạn, theo tỷ lệ, không câu, không nơi gọi. */
+export type InspectorMode = 'dev' | 'sampled';
+/** Trần của cờ lấy mẫu: tối đa 60 phút, tối đa 20 % yêu cầu. */
+export const SAMPLE_MAX_MINUTES = 60;
+export const SAMPLE_MAX_RATE = 0.2;
+export interface SamplingFlag { rate: number; until: number; by: string }
+let mode: InspectorMode = 'dev';
+let sampling: SamplingFlag | null = null;
 let unsubscribe: (() => void) | null = null;
 const traces = new Map<string, TraceBuf>();
 
@@ -171,8 +180,10 @@ export function inspectorEnabled(): boolean {
   return unsubscribe !== null;
 }
 
-export function enableInspector(opts: Partial<InspectorLimits> = {}): void {
-  limits = { ...DEFAULT_INSPECTOR_LIMITS, ...opts };
+export function enableInspector(opts: Partial<InspectorLimits> & { mode?: InspectorMode } = {}): void {
+  const { mode: m, ...lim } = opts;
+  limits = { ...DEFAULT_INSPECTOR_LIMITS, ...lim };
+  mode = m ?? 'dev';
   if (!unsubscribe) unsubscribe = addLocalSpanSink(onSpan);
 }
 
@@ -180,6 +191,32 @@ export function disableInspector(): void {
   unsubscribe?.();
   unsubscribe = null;
   traces.clear();
+  mode = 'dev';
+  sampling = null;
+}
+
+// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — đặt / gỡ cờ lấy mẫu (chỉ ở chế độ sampled). Trả cờ đã đặt; tham số ngoài trần ⇒ ném.
+export function armSampling(o: { rate: number; minutes: number; by: string }, now = Date.now()): SamplingFlag {
+  if (!unsubscribe || mode !== 'sampled') throw new Error('Bàn soi không ở chế độ lấy mẫu (INSPECTOR=sampled)');
+  if (!(o.rate > 0 && o.rate <= SAMPLE_MAX_RATE)) throw new Error(`Tỷ lệ phải trong (0, ${SAMPLE_MAX_RATE}]`);
+  if (!(Number.isInteger(o.minutes) && o.minutes >= 1 && o.minutes <= SAMPLE_MAX_MINUTES)) throw new Error(`Thời gian phải là 1 … ${SAMPLE_MAX_MINUTES} phút`);
+  sampling = { rate: o.rate, until: now + o.minutes * 60_000, by: o.by };
+  return { ...sampling };
+}
+export function disarmSampling(): void {
+  sampling = null;
+}
+/** Cờ còn hạn (hết hạn ⇒ null, tự gỡ). */
+export function samplingFlag(now = Date.now()): SamplingFlag | null {
+  if (sampling && now >= sampling.until) sampling = null;
+  return sampling ? { ...sampling } : null;
+}
+/** Trace này có được thu không. Theo traceId (cùng một trace: mọi span / câu cùng quyết định). */
+function takes(traceId: string): boolean {
+  if (mode === 'dev') return true;
+  const f = samplingFlag();
+  if (!f) return false;
+  return parseInt(traceId.slice(0, 8), 16) / 0x1_0000_0000 < f.rate;
 }
 
 /** Xoá bộ đệm, vẫn bật. */
@@ -188,8 +225,9 @@ export function clearInspector(): void {
 }
 
 /** Số đếm cho màn (không dữ liệu): bao nhiêu trace đang giữ, chỗ nghe lỗi bao nhiêu lần. */
-export function inspectorStats(): { enabled: boolean; traces: number; sinkErrors: number; limits: InspectorLimits } {
-  return { enabled: inspectorEnabled(), traces: traces.size, sinkErrors: localSpanSinkErrors(), limits: { ...limits } };
+export function inspectorStats(): { enabled: boolean; mode: InspectorMode; sampling: Omit<SamplingFlag, 'by'> | null; traces: number; sinkErrors: number; limits: InspectorLimits } {
+  const f = samplingFlag();
+  return { enabled: inspectorEnabled(), mode, sampling: f ? { rate: f.rate, until: f.until } : null, traces: traces.size, sinkErrors: localSpanSinkErrors(), limits: { ...limits } };
 }
 
 function bufFor(traceId: string, now: number): TraceBuf {
@@ -206,6 +244,7 @@ function bufFor(traceId: string, now: number): TraceBuf {
 }
 
 function onSpan(span: LocalSpan): void {
+  if (!takes(span.traceId)) return;
   const b = bufFor(span.traceId, Date.now());
   if (String(span.attributes['bizcity.action.id'] ?? '').startsWith('core.inspect.')) b.hidden = true;
   if (b.spans.length >= limits.maxSpans) b.dropped.spans++;
@@ -217,15 +256,17 @@ export function inspectDbQuery(sqlText: string, durationMs: number, failed: bool
   if (!unsubscribe) return;
   try {
     const traceId = currentTraceId();
-    if (!traceId || isControlSql(sqlText)) return;
+    if (!traceId || isControlSql(sqlText) || !takes(traceId)) return;
     const b = bufFor(traceId, Date.now());
     if (b.sql.length >= limits.maxSql) { b.dropped.sql++; return; }
-    const text = normalizeSql(sqlText);
+    const norm = normalizeSql(sqlText);
     const { op, table } = sqlTarget(sqlText);
     const spanId = currentSpanId();
-    const caller = callerOf();
+    // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — chế độ sampled: không giữ câu, không lấy stack (chỉ dấu vân + loại + bảng + thời gian)
+    const dev = mode === 'dev';
+    const caller = dev ? callerOf() : undefined;
     b.sql.push({
-      ...(spanId ? { spanId } : {}), fingerprint: fingerprintSql(text), op, ...(table ? { table } : {}), text,
+      ...(spanId ? { spanId } : {}), fingerprint: fingerprintSql(norm), op, ...(table ? { table } : {}), text: dev ? norm : '',
       ...(caller ? { caller } : {}), durationMs, failed, atMs: Date.now(),
     });
   } catch {
@@ -368,7 +409,7 @@ export function inspectCacheRead(cache: string, result: CacheEntry['result'], lo
   if (!unsubscribe) return;
   try {
     const traceId = currentTraceId();
-    if (!traceId) return;
+    if (!traceId || !takes(traceId)) return;
     const b = bufFor(traceId, Date.now());
     if (b.cache.length >= limits.maxCache) { b.dropped.cache++; return; }
     const spanId = currentSpanId();
@@ -394,3 +435,5 @@ export function getInspectorTrace(traceId: string, filter: TraceFilter = {}): Tr
 
 // Bật theo cấu hình (env.ts đã cấm 'dev' ở bản thật). Không cần app gọi gì thêm.
 if (env.INSPECTOR === 'dev') enableInspector();
+// [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — bản chạy thật: bật chế độ lấy mẫu nhưng KHÔNG thu gì cho tới khi người vận hành đặt cờ (core.inspect.sample)
+else if (env.INSPECTOR === 'sampled') enableInspector({ mode: 'sampled' });
