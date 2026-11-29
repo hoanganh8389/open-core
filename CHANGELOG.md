@@ -171,6 +171,9 @@
 ### Đổi (đợt 1 gỡ rủi ro + tên repo `open-silk`, lane I)
 - 2026-11-29 — <!-- [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] lane I — đợt 1 gỡ rủi ro (chủ đồng ý các đề xuất 2026-11-29) --> **`core.meta.about`:** người chưa đăng nhập chỉ nhận `{ openSilk }`; phiên bản app, chuẩn, mã commit chỉ trả cho người đã đăng nhập. **Gói truy vết TP-7:** chỉ quét giá trị chữ (số đo không còn bị chặn nhầm). **ADR-0006 §5.7:** không đặt cờ lấy mẫu trên bản thật trước khi có mốc chi phí; cờ theo từng tiến trình. **Tên repo:** `hoanganh8389/open-silk` (chủ chấp nhận); BRAND §1 tách tên repo với mã máy `open-core` (giữ), cấm tạo lại repo tên cũ; link trong README / ECOSYSTEM / FOUNDATION / `bizcity.app.json` đổi theo.
 
+### Thêm (đợt 3 — CSS dashboard + chụp mã thật, lane I)
+- 2026-11-29 — <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> **`@bizcity/web-shell/dashboard-css`:** `DASHBOARD_CSS` và `<DashboardStyles />` — kiểu cho `DashboardScreen` và `OpenSilkFooter` theo mockup đã duyệt, chỉ dùng token `bizcity_ux@1` (không mã hex), có cỡ điện thoại. Biểu đồ cột: nhãn nằm trong thẻ, thẻ cột rộng hai cột lưới trên màn rộng. Trang thử `packages/web-shell/test/chup/chup-dashboard.mjs` vẽ mã thật và chụp `docs/ui/mockup-shots/that-*.png`. S006-I6-2 chốt: không ngưỡng thời gian trong `pnpm test`.
+
 ## [0.7.0] — 2026-11-29
 <!-- [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — phát hành 0.7.0: lõi tách khỏi kế toán (PHASE-004 W1–W2), module-sdk (S005-ML-1), khung khai báo của lane T (PHASE-005 F1–F3, F7-1), cơ chế danh mục (S004-DM-1…3). Lane R phát hành (LANES §1). -->
 
