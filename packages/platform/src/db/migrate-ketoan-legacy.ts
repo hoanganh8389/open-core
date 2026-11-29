@@ -58,6 +58,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-11-29 10:14 AM Johnny Chu - Chu Hoàng Anh] S005-F1-3 — entity_field_values (giá trị trường mở rộng): kế toán là chủ danh mục, cột của chủ không cần bảng này;
   // nhận khi open-ketoan lên lõi qua R-FLOW (LANES §7 T-2).
   '0008_platform_gia_tri_truong_mo_rong.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán khai trường bằng cột của bảng chủ, chưa dùng entity_field_values',
+  // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — entity_activities: kế toán có nhật ký riêng; nhận khi lên lõi qua R-FLOW (LANES §7 T-2).
+  '0009_platform_hoat_dong_thuc_the.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán có nhật ký thao tác riêng, chưa dùng entity_activities',
 };
 
 const record = (c: MigrationClient, name: string) => c.query('INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [name]);

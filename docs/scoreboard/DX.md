@@ -2,20 +2,20 @@
 
 <!-- sinh bởi tools/scoreboard-dx.mjs từ dx.json — đừng sửa tay tệp này -->
 
-> **Đo lúc:** 2026-11-29 (F3-2) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
+> **Đo lúc:** 2026-11-29 (F7-1) · **open-core:** open-core feat/s005-f1-entity (0.6.0 + 0007 + entity) · **Nguồn:** [`dx.json`](dx.json) · **Phương pháp:** [PHASE-005 · 60](../phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/60-SCOREBOARD-DX.md)
 > **Thang:** D0 viết tay toàn bộ · D1 có helper, vẫn ráp nhiều · D2 khai một dòng / khối · D3 tự sinh
 
 | App | Điểm DX | Repo đo |
 |---|---|---|
-| open-core | **61 %** | origin/main @ 4dde504 |
+| open-core | **67 %** | origin/main @ 4dde504 |
 | open-cake | **20 %** | D:/projects/open-cake @ 1024200 |
 | open-ketoan | **27 %** | bản làm việc open-ketoan-main @ af5305ec (đang dở merge README — chỉ đọc) |
 
 ## Tính năng vàng (module mẫu `golden`)
 
-- **86 dòng viết tay** (đếm thật, bỏ dòng trống / chú thích) trong 4 tệp: `packages/platform/test/golden/0001_golden.sql`, `packages/platform/test/golden/nhom-khach.mjs`, `packages/platform/test/golden/phieu-yeu-cau.mjs`, `packages/platform/test/golden/man-hinh.mjs`. Mốc bánh cóc: 86.
+- **89 dòng viết tay** (đếm thật, bỏ dòng trống / chú thích) trong 4 tệp: `packages/platform/test/golden/0001_golden.sql`, `packages/platform/test/golden/nhom-khach.mjs`, `packages/platform/test/golden/phieu-yeu-cau.mjs`, `packages/platform/test/golden/man-hinh.mjs`. Mốc bánh cóc: 89.
 - Chạy thật: `TEST_DATABASE_URL=… node --test packages/platform/test/golden.test.mjs (3 / 3 ĐẠT trên Postgres 16)`.
-- Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện Nhóm khách: ≈ 108–118 dòng React viết tay ⇒ 8 dòng (defineScreen + appMount, golden/man-hinh.mjs, vẽ thật trong packages/web-shell/test). Mốc 78 ⇒ 86 vì PHẠM VI ĐO MỞ RỘNG thêm giao diện (trước không đếm được), không phải mã nặng thêm. Còn ước: giao diện Phiếu yêu cầu (lớp document, chưa có defineScreen cho chứng từ) ≈ 175 dòng.
+- Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện: Nhóm khách ≈ 108–118 dòng React ⇒ 8 dòng (defineScreen + appMount); Phiếu yêu cầu (chứng từ) ước ≈ 175 dòng ⇒ 3 dòng (defineDocumentScreen) — cả hai vẽ thật trong packages/web-shell/test. Tổng golden 89 dòng, đo thật toàn bộ, không còn phần ước. Mốc 78 ⇒ 86 ⇒ 89 vì phạm vi đo mở rộng sang giao diện, không phải mã nặng thêm.
 
 ## Nợ viết tay ở app (đo thật, bánh cóc: không được tăng)
 
@@ -37,11 +37,11 @@
 | TP-07 | màn danh sách (chip lọc, cột, URL, bulk) | D2 | D1 | D1 |
 | TP-08 | form tạo / sửa (lỗi dưới ô) | D2 | D1 | D1 |
 | TP-09 | màn chi tiết | D2 | D0 | D0 |
-| TP-10 | hoạt động / ghi chú / @nhắc / tệp | D1 | D0 | D1 |
-| TP-11 | lịch sử phiên bản | D1 | D0 | D1 |
+| TP-10 | hoạt động / ghi chú / @nhắc / tệp | D3 | D0 | D1 |
+| TP-11 | lịch sử phiên bản | D2 | D0 | D1 |
 | TP-12 | đánh số chứng từ | D2 | D0 | D1 |
-| TP-13 | workflow + nút chuyển trạng thái | D2 | D1 | D1 |
-| TP-14 | chuỗi chứng từ | D1 | D0 | D1 |
+| TP-13 | workflow + nút chuyển trạng thái | D3 | D1 | D1 |
+| TP-14 | chuỗi chứng từ | D2 | D0 | D1 |
 | TP-15 | quyền đọc / ghi + ẩn nút | D3 | D1 | D1 |
 | TP-16 | phạm vi vai (chi nhánh / kho) | D2 | D0 | D1 |
 | TP-17 | che dữ liệu nhạy cảm | D1 | D0 | D0 |
@@ -107,12 +107,12 @@
 - **open-ketoan** (D0): modal viewFirst; mỗi thực thể tự dựng (HoSoNccPage.tsx)
 
 ### TP-10 hoạt động / ghi chú / @nhắc / tệp
-- **open-core** (D1): ctx.documents.note / activities / attach (chỉ chứng từ, chưa có giao diện)
+- **open-core** (D3): packages/platform/src/entity/entity.ts <key>.activities / <key>.note sinh tự động + logActivity trong mọi ghi sinh ra (entity_activities, lõi 0009); web-shell EntityActivities + DocumentDetail — chỉ cần activities: true ở defineScreen / defineDocumentScreen
 - **open-cake** (D0): care/inbox.ts:151 timeline riêng của khách; không có ghi chú / @nhắc
 - **open-ketoan** (D1): ctx.documents.attach + TepDinhKem.tsx (chỉ mua hàng); không có ghi chú / @nhắc
 
 ### TP-11 lịch sử phiên bản
-- **open-core** (D1): documents.saveVersion có nhưng spine chưa tự gọi (NC-008 AUDIT)
+- **open-core** (D2): packages/platform/src/entity/entity.ts — <key>.update ghi data.changed { trường: [trước, sau] } vào entity_activities, màn hiện "Sửa: Chiết khấu % 10 ⇒ 12"; chứng từ có @phiên bản; CHƯA có ảnh chụp phiên bản đầy đủ cho thực thể thường
 - **open-cake** (D0): flex chỉ có type_version
 - **open-ketoan** (D1): ctx.documents.saveVersion — gần như không dùng (asset.service.ts:780)
 
@@ -122,12 +122,12 @@
 - **open-ketoan** (D1): ctx.documents.nextNumber(series) gọi tay mỗi loại
 
 ### TP-13 workflow + nút chuyển trạng thái
-- **open-core** (D2): workflow YAML + ctx.documents.transition, tách nhiệm sod (golden); nút giao diện chưa có
+- **open-core** (D3): packages/platform/src/entity/document-screen.ts core.document.detail trả nút = workflow.allowed(người gọi) (quyền bước, tách nhiệm) + core.document.transition; packages/web-shell/src/components.tsx DocumentDetail vẽ nút, lý do nhập trên màn — từ YAML, không viết gì thêm
 - **open-cake** (D1): orders/service.ts:120-135 rẽ nhánh tay; orders/document.ts:10-15 bảng trạng thái phản chiếu
 - **open-ketoan** (D1): core/workflow.ts plan(); chỉ 2 tệp workflow.yaml; action tự ghi trạng thái; không có nút chung
 
 ### TP-14 chuỗi chứng từ
-- **open-core** (D1): document_links + ctx.documents.link; chưa có core.trace.lookup / màn
+- **open-core** (D2): packages/web-shell/src/components.tsx DocumentDetail khối Chuỗi chứng từ từ document_links (core.document.detail); app vẫn phải ghi liên kết (ctx.documents.link)
 - **open-cake** (D0): không có
 - **open-ketoan** (D1): ctx.documents.link / links + lineage mặt hàng; không có màn chuỗi
 

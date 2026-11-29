@@ -38,6 +38,8 @@
 
 Sổ nợ `ranh-gioi.json` liệt kê số vi phạm còn mở theo tệp; mỗi PR chỉ được giảm, không được thêm (như `no-chuan` của open-platform). Phân bố nợ lần đầu: `db/types.ts` (R-BANG 42), `core/authz-ketoan-legacy.ts` (R-VAI 23), `contracts/intake-findings.ts` (R-VAI 21), `core/actions.ts` (R-SO 17), `masterdata/*` (R-BANG 16), `documents/signature.routes.ts` (R-VAI 8 + R-BANG 3).
 
+**Gói `@bizcity/catalog` (ADR-0002)** <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b -->: trong `packages/catalog/src`, R-BANG không tính bảng danh mục trung lập ngành (`items`, `item_codes`, `item_classes`, `item_classification`, `warehouses`, `warehouse_types`, `warehouse_type_ops`, `partners`, `partner_groups`, `branches`); bảng kế toán (sổ, thuế, kho vận, định khoản, kỳ…) và mọi luật khác (R-VAI, R-SO…) vẫn áp như lõi.
+
 **Danh sách chuyển tiếp (S004-W2-6)** <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 -->: khu cách ly `ketoan-legacy/*` + tệp trỏ đường cũ (0.8, W2-7) · `authz-ketoan-legacy.ts`, `migrate-ketoan-legacy.ts` (0.8, B-10) · bí danh `ctx.ledger` ở `actions.ts` (0.8) · `@bizcity/contracts/src/*` R-VAI / R-SO (S004-W2-8). Bỏ qua theo dòng có lý do: `// ranh-gioi: bỏ qua R-XXX — <lý do>` (dùng cho báo nhầm, vd `'items'` là khoá kiểu ở `libraries/index.ts`). Sổ: **88** vi phạm, **0 ngoài danh sách**.
 
 ## 3. Cổng (port) thay cho `ctx.ledger`
@@ -59,6 +61,30 @@ export const LEDGER = definePort<{ query(q: LedgerQuery): Promise<LedgerQueryRow
 - Đo: `ctx.ledger` có **49 chỗ gọi / 25 tệp, đều ở open-ketoan** (`modules/pos` 8, `phieu-ban`, `xuat-dieu-chinh`, kernel, test) ⇒ cổng chỉ cần chạy cùng tiến trình.
 - App khác (POS, cake) muốn ghi sổ: **không** gọi cổng trực tiếp xuyên tiến trình — gửi chứng từ qua cửa nạp của kế toán (`bizcity_ledger_intake@1`, W5). Cổng chỉ dùng trong cùng tiến trình với Accounting Kernel.
 - Chuyển tiếp: `ctx.ledger` giữ ở 0.7 dưới dạng bí danh của `ctx.port(LEDGER)` (deprecated, **không đụng 25 tệp**); codemod `ctx.ledger.` → `ctx.port(LEDGER).` (49 chỗ); xoá bí danh ở 0.8. Kiểu `LedgerQuery` / `IngestResult` xuất lại từ `@bizcity/ledger-port` trước, dời hẳn ở bước cuối W2.
+
+## 3b. S004-W2-8 — tách `@bizcity/accounting-contracts`: thiết kế (chốt 2026-11-29: Q-P4-7 ở open-core → open-ketoan ở 0.8; Q-P4-8 tự đăng ký khi nạp)
+
+<!-- [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — đo trước khi làm (chủ: "làm cẩn thận") -->
+
+**Đo (open-core `main` sau #43):**
+- 11 tệp kế toán trong `packages/contracts/src`, **107 tên xuất**: `vouchers`, `invoices`, `costing-formula`, `ledger-query`, `intake-findings`, `legal-basis`, `print-profile`, `print-templates`, `quy-tac/{doi-tuong, nhom-hang, to-chuc-ngan-hang}`. Thêm: `ROLES` / `ROLE_LABELS` (`enums.ts`), vai kế toán trong `RemedyRole` (`remedy.ts`), `IngestResult` (`documents.ts`).
+- **Ai dùng:** open-cake **0** tên · lõi ngoài khu cách ly: `actions.ts` (`LedgerQuery`, `IngestResult` — bí danh `ctx.ledger`, đã trong danh sách chuyển tiếp), `core/quy-tac.ts` (`CATALOG_HINTS`) · open-ketoan: qua `@ketoan/contracts`, lúc đổi nguồn được **alias** về gói lõi (10 §1).
+- **Ba chỗ dùng chung ghép dữ liệu kế toán lúc nạp gói** (không dời tệp được nếu không gỡ): `findings.ts` (`FINDINGS_LIBRARY` gộp `INTAKE_CATALOG` + căn cứ `basisOf`) · `catalog-hint.ts` (`CATALOG_HINTS` gộp `QT_DOI_TUONG`, `QT_NHOM_HANG`, `QT_TO_CHUC_NGAN_HANG`) · `legal-basis.ts` (`LEGAL_BASES` = luật kế toán / thuế VN; `FINDING_BASIS` theo mã).
+
+**Thiết kế:**
+
+| # | Việc | Giữ tương thích bằng |
+|---|---|---|
+| 1 | Gói mới **`@bizcity/accounting-contracts`**: index = `export * from '@bizcity/contracts'` **+** các tệp kế toán ⇒ **bao trọn** gói chung | lúc đổi nguồn: alias `@ketoan/contracts` → `@bizcity/accounting-contracts` (thay vì `@bizcity/contracts`) — open-ketoan **không đổi một dòng import nào**; codemod chỉ sửa `package.json` |
+| 2 | Chiều phụ thuộc: `accounting-contracts` → `contracts`; **contracts không bao giờ import gói kế toán** | — |
+| 3 | `legal-basis`: contracts giữ kiểu `LegalBasis` + `registerLegalBases(bases, findingBasis)` + `basisOf(code)` đọc sổ đăng ký; dữ liệu VN (`LEGAL_BASES`, `FINDING_BASIS`) sang gói kế toán | `basisOf` giữ chữ ký; chưa đăng ký ⇒ `[]` |
+| 4 | `catalog-hint`: `CATALOG_HINTS` = **cùng một đối tượng**, khởi tạo bằng `BASE_HINTS`; `registerCatalogHints(map)` gộp thêm (QT_* do gói kế toán đăng ký) | mọi chỗ đang giữ tham chiếu `CATALOG_HINTS` (lõi `quy-tac.ts`, lane T) thấy bộ đầy đủ sau khi gói kế toán được nạp |
+| 5 | `findings`: `FINDINGS_LIBRARY` = **mảng sống** + `BY_CODE` dựng lại khi `registerFindingSource(source, entries)` (intake do gói kế toán đăng ký) | tên + kiểu giữ nguyên |
+| 6 | `RemedyRole` = vai chung (`creator`, `owner`, `operator`, `core_team`) `| (string & {})` + `registerRemedyRoleLabels`; vai kế toán + nhãn sang gói kế toán | kiểu rộng hơn — chỗ gọi cũ vẫn biên dịch |
+| 7 | `ROLES` / `ROLE_LABELS`, `IngestResult`, `LedgerQuery`: **sang gói kế toán**; `@bizcity/contracts` **xuất lại một bản (deprecated)** tới 0.8 vì `authz-ketoan-legacy.ts` và `actions.ts` (bí danh `ctx.ledger`) còn dùng | danh sách chuyển tiếp |
+| 8 | Gói kế toán tự đăng ký (3)(4)(5)(6) **khi được nạp** (một tệp `dang-ky.ts`, import ở index) | khu cách ly của lõi (`installKetoanLegacy`) import gói kế toán ⇒ đăng ký có trước khi app chạy |
+
+**Kiểm (bắt buộc trước khi gộp):** ma trận `--strict --chay-that` (open-ketoan với alias mới: khớp tên 0 thiếu, lỗi kiểu MỚI 0; open-cake 199 / 199) · `selfcheck --strict` của open-ketoan trên bản chép: SC-FIND-* không thêm phát hiện · test lõi: `FINDINGS_LIBRARY` / `CATALOG_HINTS` / `basisOf` trước và sau khi nạp gói kế toán (bằng đúng bản cũ khi đã nạp) · `kiem-ranh-gioi --strict`: mục `packages/contracts/src/*` co lại chỉ còn phần xuất lại (7).
 
 ## 4. Thứ tự làm (W2)
 

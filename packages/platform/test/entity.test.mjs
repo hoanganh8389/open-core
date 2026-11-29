@@ -27,9 +27,9 @@ test('SC-ENT-1: master / replica / document / ledger không sinh ghi; khai quy�
     assert.match(loi({ ...base, key: `thu.ghi-${cls}`, class: cls, permissions: { read: 'documents:read', write: 'documents:write' } }), /SC-ENT-1/);
   }
   const m = defineEntity({ ...base, key: 'thu.mat-hang', class: 'master' });
-  assert.deepEqual(Object.keys(m.actions).sort(), ['export', 'get', 'list']);
+  assert.deepEqual(Object.keys(m.actions).sort(), ['activities', 'export', 'get', 'list', 'note'], 'master: chỉ đọc + hoạt động / ghi chú (không đổi dữ liệu thực thể)');
   const c = defineEntity({ ...base, key: 'thu.cau-hinh', class: 'config', permissions: { read: 'documents:read', write: 'documents:write' } });
-  assert.deepEqual(Object.keys(c.actions).sort(), ['create', 'export', 'get', 'import', 'list', 'update']);
+  assert.deepEqual(Object.keys(c.actions).sort(), ['activities', 'create', 'export', 'get', 'import', 'list', 'note', 'update']);
   assert.equal(c.actions.create.id, 'thu.cau-hinh.create');
   assert.match(loi({ ...base, key: 'thu.cau-hinh', class: 'config', permissions: { read: 'documents:read', write: 'documents:write' } }), /đã khai/);
 });

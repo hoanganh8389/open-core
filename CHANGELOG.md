@@ -2,6 +2,38 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F7-1 — hoạt động trên mọi thực thể, lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 -->
+  - **Migration lõi 0009 `entity_activities`:** chỉ thêm (trigger), RLS. Kế toán: "chờ".
+  - **`logActivity` / `listActivities`:** mọi ghi sinh ra từ `defineEntity` tự ghi.
+    - tạo, lưu trữ, khôi phục, nhập (`source: import`);
+    - sửa **chỉ khi có trường đổi**, kèm `changed: { trường: [trước, sau] }`.
+  - **Mỗi thực thể có thêm `<key>.activities` và `<key>.note`** (quyền ghi, hoặc quyền đọc nếu thực thể không có quyền ghi). Lớp `master` cũng có ghi chú, vì ghi chú không đổi dữ liệu thực thể.
+  - **Metadata màn chi tiết** có `activityList` + `note`; `note` bị bỏ khi thiếu quyền.
+  - **web-shell `EntityActivities`** thay khung trống: "Sửa: Chiết khấu % 10 ⇒ 12", ghi chú, nhập từ tệp, ô ghi chú theo quyền.
+  - Test `entity-activities.test.mjs` 4 ca, `web-shell.test.mjs` thêm 1 ca.
+  - **Scoreboard DX:** TP-10 ⇒ D3, TP-11 ⇒ D2.
+
+### Thêm (S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow; lane T)
+- 2026-11-29 — <!-- [2026-11-29 02:43 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: Hoạt động, Chuỗi chứng từ, nút workflow -->
+  - **`defineDocumentScreen({ type, columns?, filters?, create?, activities?, menu? })`** (`@bizcity/platform/entity/document-screen`) cho loại chứng từ quản lý.
+    - Loại phản chiếu, cột lạ, `create` không phải action ghi ⇒ chặn lúc nạp.
+    - Metadata: danh sách qua `core.document.list` **lọc sẵn loại** (`list.fixed`); trạng thái + nhãn từ workflow.
+  - **Ba action chung:**
+    - `core.document.detail`: đầu phiếu + nhãn + phiên bản + hoạt động + chuỗi chứng từ + **nút workflow đúng người gọi**, tách nhiệm (người lập không thấy "Duyệt");
+    - `core.document.transition`: qua `workflow.plan`, lý do bắt buộc khi khai;
+    - `core.document.note`.
+  - **Sổ màn:** `screen.ts` nhận cả màn chứng từ (`registerScreenDef`, `anyScreenMeta`); `core.meta.screens` / `core.meta.menu` gộp hai loại màn.
+  - **web-shell:**
+    - `DocumentDetail`: số, nhãn trạng thái, @phiên bản, nút workflow, ô lý do trên màn (không `window.prompt`), Thông tin, Chuỗi chứng từ, Hoạt động + ô ghi chú theo quyền;
+    - `ListScreen` gửi kèm `list.fixed`; `ScreenRenderer` chọn chi tiết chứng từ.
+  - **Module mẫu:** giao diện Phiếu yêu cầu = 3 dòng (trước ước ≈ 175). Golden **89 dòng, đo thật toàn bộ**.
+  - **Scoreboard DX:** TP-10 / TP-14 ⇒ D2, TP-13 ⇒ D3.
+  - Test `document-screen.test.mjs` 3 ca, `web-shell.test.mjs` thêm 1 ca.
+
+### Đổi (S004-W2-6b — kiểm ranh giới hiểu gói tuỳ chọn @bizcity/catalog)
+- 2026-11-29 — <!-- [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b --> `kiem-ranh-gioi`: trong `packages/catalog/src` (Common Catalog Modules, ADR-0002) R-BANG không tính 10 bảng danh mục trung lập ngành; bảng kế toán vẫn chặn (đã thử: `selectFrom('items')` không tính, `selectFrom('ledger_entries')` ⇒ KHÔNG ĐẠT). ADR-0001 có khối "Bổ sung D2 — xem ADR-0002".
+
 ### Thêm (S005-F3-2 — @bizcity/web-shell, lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> **Gói mới `@bizcity/web-shell` 0.6.0** (ADR-0005: React 18.3.1 peer, không bundler, không import platform).
   - **`model`** (thuần):

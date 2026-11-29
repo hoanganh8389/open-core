@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-29 (F3-2)",
+  "measuredAt": "2026-11-29 (F7-1)",
   "coreRef": "open-core feat/s005-f1-entity (0.6.0 + 0007 + entity)",
   "apps": [
     "open-core",
@@ -262,8 +262,8 @@
     },
     "TP-10": {
       "open-core": {
-        "level": 1,
-        "evidence": "ctx.documents.note / activities / attach (chỉ chứng từ, chưa có giao diện)"
+        "level": 3,
+        "evidence": "packages/platform/src/entity/entity.ts <key>.activities / <key>.note sinh tự động + logActivity trong mọi ghi sinh ra (entity_activities, lõi 0009); web-shell EntityActivities + DocumentDetail — chỉ cần activities: true ở defineScreen / defineDocumentScreen"
       },
       "open-cake": {
         "level": 0,
@@ -276,8 +276,8 @@
     },
     "TP-11": {
       "open-core": {
-        "level": 1,
-        "evidence": "documents.saveVersion có nhưng spine chưa tự gọi (NC-008 AUDIT)"
+        "level": 2,
+        "evidence": "packages/platform/src/entity/entity.ts — <key>.update ghi data.changed { trường: [trước, sau] } vào entity_activities, màn hiện \"Sửa: Chiết khấu % 10 ⇒ 12\"; chứng từ có @phiên bản; CHƯA có ảnh chụp phiên bản đầy đủ cho thực thể thường"
       },
       "open-cake": {
         "level": 0,
@@ -304,8 +304,8 @@
     },
     "TP-13": {
       "open-core": {
-        "level": 2,
-        "evidence": "workflow YAML + ctx.documents.transition, tách nhiệm sod (golden); nút giao diện chưa có"
+        "level": 3,
+        "evidence": "packages/platform/src/entity/document-screen.ts core.document.detail trả nút = workflow.allowed(người gọi) (quyền bước, tách nhiệm) + core.document.transition; packages/web-shell/src/components.tsx DocumentDetail vẽ nút, lý do nhập trên màn — từ YAML, không viết gì thêm"
       },
       "open-cake": {
         "level": 1,
@@ -318,8 +318,8 @@
     },
     "TP-14": {
       "open-core": {
-        "level": 1,
-        "evidence": "document_links + ctx.documents.link; chưa có core.trace.lookup / màn"
+        "level": 2,
+        "evidence": "packages/web-shell/src/components.tsx DocumentDetail khối Chuỗi chứng từ từ document_links (core.document.detail); app vẫn phải ghi liên kết (ctx.documents.link)"
       },
       "open-cake": {
         "level": 0,
@@ -562,9 +562,9 @@
       "packages/platform/test/golden/phieu-yeu-cau.mjs",
       "packages/platform/test/golden/man-hinh.mjs"
     ],
-    "baselineLoc": 86,
+    "baselineLoc": 89,
     "test": "TEST_DATABASE_URL=… node --test packages/platform/test/golden.test.mjs (3 / 3 ĐẠT trên Postgres 16)",
-    "note": "Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện Nhóm khách: ≈ 108–118 dòng React viết tay ⇒ 8 dòng (defineScreen + appMount, golden/man-hinh.mjs, vẽ thật trong packages/web-shell/test). Mốc 78 ⇒ 86 vì PHẠM VI ĐO MỞ RỘNG thêm giao diện (trước không đếm được), không phải mã nặng thêm. Còn ước: giao diện Phiếu yêu cầu (lớp document, chưa có defineScreen cho chứng từ) ≈ 175 dòng."
+    "note": "Máy chủ: 177 (0.6) ⇒ 78 (Entity Registry). Giao diện: Nhóm khách ≈ 108–118 dòng React ⇒ 8 dòng (defineScreen + appMount); Phiếu yêu cầu (chứng từ) ước ≈ 175 dòng ⇒ 3 dòng (defineDocumentScreen) — cả hai vẽ thật trong packages/web-shell/test. Tổng golden 89 dòng, đo thật toàn bộ, không còn phần ước. Mốc 78 ⇒ 86 ⇒ 89 vì phạm vi đo mở rộng sang giao diện, không phải mã nặng thêm."
   },
   "debt": {
     "open-cake": {

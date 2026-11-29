@@ -123,7 +123,7 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 
 | Ngày | Từ → tới | Yêu cầu | Trạng thái |
 |---|---|---|---|
-| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | mở |
+| 2026-11-29 | T → R | <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> ADR-0002 (chủ chốt) **bổ sung** ADR-0001 D2: migration bắt buộc của Platform vẫn không có bảng danh mục; open-core thêm gói tuỳ chọn `@bizcity/catalog` (7 module, nguồn migration riêng) cho app đứng riêng; nối kế toán thì Kế toán là nguồn sự thật. Đề nghị lane R thêm một dòng "xem ADR-0002" vào D2 của ADR-0001 (lane T không sửa ADR-0001); và `defineModule` mở rộng (S005-ML-1) cần nhận `requires.modules` để `catalog.item` khai phụ thuộc `catalog.uom`. | **một phần xong** (R [2026-11-29 01:57 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6b: ADR-0001 có khối "Bổ sung D2 — xem ADR-0002"; `kiem-ranh-gioi` cho `packages/catalog/src` giữ bảng danh mục trung lập, bảng kế toán vẫn chặn). **Còn:** `requires.modules` trong `defineModule` — làm ở S005-ML-1 |
 
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
@@ -204,6 +204,27 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - Lane T chỉ bàn giao (§5), không sửa open-ketoan.
 
 ## 8. Nhật ký bàn giao
+
+### 2026-11-29 02:48 PM · lane T · S005-F7-1 hoạt động trên mọi thực thể
+- PR: `feat/s005-f7-1-hoat-dong` (mở), **chồng trên #51** (F3-3, cùng sửa màn chi tiết) — merge #51 trước.
+- Tệp chung đã chạm:
+  - migration **0009** (giữ ở CLAIMS);
+  - `migrate-ketoan-legacy.ts` thêm dòng `0009` = "chờ" (T-2);
+  - `nen-tang.test.mjs` thêm 0009 + `entity_activities`;
+  - CHANGELOG khối riêng.
+- Số đã giữ: migration 0009. Trống kế tiếp: 0010.
+- Kiểm: `pnpm test` có CSDL (số ở PR).
+- Lane kia cần biết: mọi `defineEntity` nay có thêm hai action `<key>.activities` / `<key>.note` (kể cả lớp `master`, vì ghi chú không đổi dữ liệu thực thể). App đưa vào `mountActions` như các action sinh khác.
+- Việc kế tiếp của lane T: S005-F7-2 (quy tắc thông báo + kênh) hoặc S005-CC (Common Catalog, dựa trên `@bizcity/module-sdk` của #50 khi merge).
+
+### 2026-11-29 02:43 PM · lane T · S005-F3-3 màn chứng từ
+- PR: `feat/s005-f3-3-man-chung-tu` (mở). #47 (web-shell) đã merge @ `408b5a0`.
+- Tệp chung đã chạm: không. Ba action mới `core.document.detail` / `.transition` / `.note` ở `src/entity/document-screen.ts`. App tự đưa vào `mountActions`; lõi không tự gắn route.
+- **Lane kia cần biết:**
+  - `core.document.transition` chuyển trạng thái **mọi** loại quản lý qua `workflow.plan` (quyền từng bước + tách nhiệm + lý do), không giới hạn theo module như `ctx.documents.transition`.
+  - Quyền vẫn do workflow quyết; RLS giữ đơn vị.
+  - Nếu lane R muốn giới hạn theo module, báo ở §6.
+- Việc kế tiếp của lane T: S005-F7-1 (hoạt động cho mọi thực thể) hoặc S005-CC (Common Catalog).
 
 ### 2026-11-29 02:12 PM · lane T · S005-F3-2 @bizcity/web-shell
 - PR: `feat/s005-f3-2-web-shell` (mở). #46 (F3-1) đã merge @ `2e49b2b`.
