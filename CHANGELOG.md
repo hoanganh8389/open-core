@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-ML-1 — gói @bizcity/module-sdk, defineModule mở rộng)
+- 2026-11-29 — <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — đến từ app: open-ketoan --> **Gói `@bizcity/module-sdk`** — **đến từ app: rút từ open-ketoan `packages/module-sdk` @ 0237a4d** (R-CORE-10 đường A; S004-W3-2): mặt tiền duy nhất cho tác giả module (defineAction / Subscriber / Hook, kiểu ctx, Errors, workflow, z, sql, tiền, docRef, kiểm màn / bí mật). **`defineModule` mở rộng** (PHASE-005 · 50): `requires.core` (khớp bản lõi đang chạy, lệch ⇒ không nạp), `requires.modules` (khoá + khoảng semver), `entities` / `screens` / `settings` / `permissions` (tiền tố khoá module), `migrations`, `lifecycle` (`onInstall`, `onUpgrade`, `onEnable`, `onDisable`, `health`). **`planModules`** (thứ tự cài theo phụ thuộc; thiếu / sai bản / vòng ⇒ lỗi), **`dependentsOf`**, semver tối giản không phụ thuộc mới. Bỏ `IngestResult` / `LedgerQuery*` khỏi mặt tiền (kiểu sổ kế toán). 5 ca.
+
 ### Thêm (S005-F3-2 — @bizcity/web-shell, lane T)
 - 2026-11-29 — <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> **Gói mới `@bizcity/web-shell` 0.6.0** (ADR-0005: React 18.3.1 peer, không bundler, không import platform).
   - **`model`** (thuần):

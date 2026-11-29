@@ -10,7 +10,7 @@
 | `packages/platform` 0.1.0 (workspace) | `@bizcity/platform` từ release open-core (URL tgz, cùng cách open-cake) | đóng băng ngay lúc đổi nguồn; xoá ở B4 |
 | `packages/contracts` 0.1.0 = `@ketoan/contracts` | `@bizcity/contracts` từ release + **alias** `@ketoan/contracts` → `@bizcity/contracts` trong thời gian chuyển (R-6) | phần riêng kế toán của contracts (danh mục hàng VN, thuế…) ở lại gói của kế toán — xem §5 |
 | `packages/kernel` 0.1.0 (Accounting Kernel) | **ở lại** open-ketoan | phụ thuộc `@bizcity/platform` release |
-| `packages/module-sdk` 1.0.0 | W3: dời sang open-core (`@bizcity/module-sdk`); trong lúc chờ: ở lại, đổi import `@ketoan/contracts` → `@bizcity/contracts` | phần kiểu sổ tách sang cổng sổ của kế toán ([30 §3](30-RANH-GIOI-CORE.md#3-cổng-port-thay-cho-ctxledger)) |
+| `packages/module-sdk` 1.0.0 | **đã rút lên open-core** <!-- [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — @bizcity/module-sdk --> `@bizcity/module-sdk` (cùng tên gói, phát hành lockstep với lõi 0.7): giữ mọi tên xuất của bản 1.0.0 **trừ** `IngestResult` / `LedgerQuery` / `LedgerQueryRow` (đo @ 0237a4d: không module nào lấy từ module-sdk); `defineModule` nhận thêm khai báo vòng đời (tuỳ chọn). Đổi nguồn: `"@bizcity/module-sdk": "<URL tgz lõi>"`, xoá `packages/module-sdk` của app | phần kiểu sổ tách sang cổng sổ của kế toán ([30 §3](30-RANH-GIOI-CORE.md#3-cổng-port-thay-cho-ctxledger)) |
 | `packages/cli`, `ui-kit`, `vn-rulepacks` | ở lại (W3 xét phần chung của `cli`, `ui-kit` theo `bizcity_ux@1`) | `vn-rulepacks` là nghiệp vụ VN — luôn ở kế toán |
 
 ## 2. Tệp nền (65 → 74)
