@@ -19,6 +19,10 @@
 | S004-W1-5 | `scripts/dien-tap-nang-cap.sh` | open-ketoan | ☐ |
 | S004-W1-6 | diễn tập: bản sao CSDL dev → bản sao CSDL chạy thật; biên bản | open-ketoan | ☐ |
 | S004-W1-7 | B2–B4 của PHASE-001 (sửa E-1…E-7 + R-1, đổi nguồn gói, đóng băng, xoá nền riêng) | open-ketoan | ⛔ claim NT-HT-003 / NT-MH-011 / HT20 |
+| S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
+| S004-W2-9 | cổng `MASTERDATA` (`orgScopes`) + `authz/scope.ts` / `store.ts` qua cổng (B-15 phần phân quyền); thiếu nhà cấp ⇒ đóng; nhà cấp open-ketoan trong `installKetoanLegacy()` | open-core | ☑ 2 ca (so đúng câu SQL cũ); ma trận `--strict` hai app ĐẠT |
+| S004-W2-10 | B-15 phần SQL còn lại: `registerSettingImpactSource` (kỳ khoá, bể chờ), bậc `branch` qua `MASTERDATA`, `registerBackupRequiredTables`; bộ kiểm đo thêm 4 bảng | open-core | ☑ 4 ca; sổ 96 → 95 |
+| S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
 | **W2** | **Ranh giới Core** ([30](30-RANH-GIOI-CORE.md)) | | |
 | S004-W2-1 | `tools/kiem-ranh-gioi.mjs` + `ranh-gioi.json` — đo; `--check` chặn tăng (trong `pnpm test`) | open-core | ☑ 158 vi phạm / 22 tệp |
 | S004-W2-8 | tách `@bizcity/accounting-contracts` (B-12, Q-P4-6 — **chốt: tách**, 2026-11-29) | open-core + open-ketoan | ☐ |
@@ -27,11 +31,11 @@
 | S004-W2-3b | open-ketoan: gói `@bizcity/ledger-port` (kiểu + khoá `LEDGER`) + `providePort(LEDGER, …)` mang luật `ownDocument` / effect; codemod 49 chỗ; xuất lại kiểu từ contracts | open-ketoan (R-FLOW) | ☐ |
 | S004-W2-4a | lõi: `registerSettingScopes` + **migration 0006**; `registerDbErrorClassifier` (B-6, B-8) | open-core | ☑ 66 / 66 |
 | S004-W2-4b | `documents/signature.routes.ts` (ký phiếu kế toán: vai `cashier`, `chief_accountant`, quyền `periods:lock`…) **dời nguyên tệp** sang open-ketoan (B-7) — không cần móc `registerSignRoles`: lõi đã có `documents.sign` chung theo `SIGN_ROLE_RE` | open-core + open-ketoan | ◐ đã vào khu cách ly (W2-2) |
-| S004-W2-4c | `BOOK_MODE` (B-9): cần cơ chế app mở rộng `env` của lõi (`extendEnv`) — làm cùng S004-W2-6 | open-core | ☐ |
+| S004-W2-4c | `BOOK_MODE` (B-9): cần cơ chế app mở rộng `env` của lõi (`extendEnv`) — làm cùng S004-W2-6 | open-core | ☑ <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> `extendEnv` / `AppEnv`; `BOOK_MODE` vào khu cách ly; kèm `registerAppScopes`, remedy EVENT_DEAD vai chung, `alias` bậc cài đặt |
 | — | chẩn đoán (B-11): **đã có** `registerDiagnostics` — không cần móc mới | — | ☑ |
 | S004-W2-5 | `masterdata/*` sang Kernel kế toán (B-3…B-5) | open-core + open-ketoan | ◐ đã vào khu cách ly (W2-2); kế toán mang về Kernel ở 0.8 |
 | S004-W0 | phát hành **0.6.0** (tìm chứng từ, danh sách + xuất) | open-core | ☑ v0.6.0; open-cake 199 / 199 |
-| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ☐ |
+| S004-W2-6 | kiểm ranh giới chuyển sang chặn; phát hành **0.7.0** | open-core | ◐ `--strict` bật trong `pnpm test` (88 vi phạm, đều trong danh sách chuyển tiếp 8 mục); còn: phát hành 0.7.0 |
 | S004-W2-7 | xoá `*-ketoan-legacy` khỏi lõi (sau B4) | open-core | ☐ |
 | **W3** | **Server / Module SDK** | | |
 | S004-W3-1 | `@bizcity/server` — `createServer` (lỗi, CORS, Swagger, auth, health / ready, mount action, nạp module, event runtime) | open-core | ☐ |

@@ -8,7 +8,7 @@ import { ERROR_CODES } from '@bizcity/contracts';
 import { db } from '../db/client.js';
 import { AppError, Errors } from '../core/errors.js';
 import { hashApiKey } from '../core/security/password.js';
-import { INSTALLATION_KEY_PREFIX, registerApiKeyResolver, scopePermissions, type AuthContext, type Permission } from '../core/auth.js';
+import { scopePermissions, type AuthContext, type Permission } from '../core/auth.js';
 
 const BLOG_RE = /^[1-9][0-9]{0,8}$/;
 
@@ -39,12 +39,4 @@ export async function resolveInstallation(req: FastifyRequest, apiKey: string): 
     tenantId: blog.tenant_id, actor: `install:${inst.code}:blog:${blogId}`, actorName: `${inst.name} · blog ${blogId}`, kind: 'apikey', role: null,
     permissions: scopePermissions(inst.scopes), installation: { id: String(inst.id), code: inst.code, blogId },
   };
-}
-
-let installed = false;
-/** open-ketoan gọi một lần lúc khởi động (sau khi đổi nguồn sang lõi 0.7): đăng ký mọi móc của phần chuyển tiếp. */
-export function installKetoanLegacy(): void {
-  if (installed) return;
-  installed = true;
-  registerApiKeyResolver({ prefix: INSTALLATION_KEY_PREFIX, resolve: resolveInstallation });
 }

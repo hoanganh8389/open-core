@@ -27,7 +27,18 @@ import { SECRETS_READ_RE } from './auth.js';
 
 /** Quyền Core cấp được cho khoá app. Quyền quản trị / duyệt / khoá kỳ / sửa phiếu người khác: không bao giờ (risk high). */
 // [2026-11-02 03:28 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14: bỏ catalog:write khỏi phạm vi app (app không ghi danh mục; cổng route chỉ mở cửa nạp)
-export const APP_SCOPES = ['catalog:read', 'documents:read', 'documents:write', 'ledger:read', 'reports:read'] as const;
+// [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (R-CORE-8) — lõi chỉ giữ phạm vi chung; quyền của app (kế toán: catalog:read, ledger:read) đăng ký bằng registerAppScopes().
+export const APP_SCOPES = ['documents:read', 'documents:write', 'reports:read'] as const;
+const extraAppScopes = new Set<string>();
+/** App khai thêm quyền đọc mà khoá app được xin (chỉ quyền đọc rủi ro thấp; khuôn `<module>:read`). */
+export function registerAppScopes(scopes: readonly string[]): void {
+  for (const s of scopes) {
+    if (!/^[a-z][a-z0-9-]*:read$/.test(s)) throw new Error(`registerAppScopes: "${s}" không phải quyền đọc <module>:read`);
+    extraAppScopes.add(s);
+  }
+}
+/** Mọi phạm vi khoá app xin được: chung của lõi + app đăng ký. */
+export const appScopes = (): string[] => [...APP_SCOPES, ...extraAppScopes];
 /** Thời hạn vé iframe (ADR-0011: ≤ 5 phút). */
 export const APP_TICKET_TTL_SECONDS = 300;
 const TICKET_AUDIENCE = 'bizcity.app-ticket';
@@ -60,7 +71,7 @@ export function appManifestProblems(m: AppManifest): string[] {
   if (!KEY_RE.test(m.key ?? '')) bad.push(`key "${m.key}" sai khuôn`);
   if (!m.app || typeof m.app !== 'object') bad.push('thiếu app');
   // [2026-11-25 11:32 PM Võ Hoàng] FLOW — platform.secrets: app xin được secrets:read:<module> (đọc bí mật module qua action gác quyền, mỗi lần đọc ghi nhật ký) (đóng góp)
-  for (const s of m.app?.scopes ?? []) if (!(APP_SCOPES as readonly string[]).includes(s) && !SECRETS_READ_RE.test(s)) bad.push(`app.scopes "${s}" không cấp được cho app (chỉ ${APP_SCOPES.join(', ')}, secrets:read:<module>)`);
+  for (const s of m.app?.scopes ?? []) if (!appScopes().includes(s) && !SECRETS_READ_RE.test(s)) bad.push(`app.scopes "${s}" không cấp được cho app (chỉ ${appScopes().join(', ')}, secrets:read:<module>)`);
   const subs = m.events?.subscribes ?? [];
   if (subs.length && !m.app?.webhook?.url) bad.push('events.subscribes cần app.webhook.url');
   const checkUrl = (label: string, raw: string | undefined, originOnly: boolean) => {

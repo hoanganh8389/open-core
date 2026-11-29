@@ -15,6 +15,21 @@
   - Test `entity-values.test.mjs` 4 ca.
   - Scoreboard DX: TP-26 lõi D1 ⇒ D2.
 
+### Thêm (S005-BX-3 — Lõi trước, bánh xe đóng góp)
+- 2026-11-29 — <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 --> **R-CORE-10** trong AGENTS.md + khối chung "Lõi trước" (`bizcity:loi-truoc@1`, `bizcity_core_first@1` của bizcity-platform) + `.github/pull_request_template.md` có ô "Lõi hay app?". `standard-check --repo` SC-STD-4 đạt.
+
+### Đổi (S004-W2-4c + S004-W2-6 — biến môi trường app, phạm vi khoá app mở, kiểm ranh giới chặn)
+- 2026-11-29 — <!-- [2026-11-29 10:02 AM Johnny Chu - Chu Hoàng Anh] S004-W2-6 --> **`extendEnv(shape)`** + kiểu **`AppEnv`**: app thêm biến môi trường (kiểm zod, trùng biến lõi bị chặn); **`BOOK_MODE` rời lược đồ lõi** (open-ketoan: khu cách ly). **`APP_SCOPES`** chỉ còn `documents:read`, `documents:write`, `reports:read`; app khai thêm quyền đọc bằng `registerAppScopes` (`appScopes()`). **`registerSettingScopes`** nhận `alias` (trường tương thích, vd `accountingUnitId`) — lõi không còn nhắc `accounting_unit`. Remedy EVENT_DEAD dùng vai chung. `installKetoanLegacy()` đăng ký cả bốn (BOOK_MODE, `catalog:read` / `ledger:read`, bậc `accounting_unit`). **`kiem-ranh-gioi --strict`** trong `pnpm test`: mọi vi phạm phải thuộc danh sách chuyển tiếp (8 mục, mốc xoá + lý do) — 88 / 0 ngoài danh sách.
+
+### Đổi (S004-W2-10 — cài đặt và sao lưu không đọc bảng kế toán)
+- 2026-11-29 — <!-- [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 --> `registerSettingImpactSource({ lockedPeriodAt, pendingIntake })`: kỳ khoá (chặn đổi khoá loại A) và bể chờ nạp do app cấp — chưa đăng ký ⇒ không kỳ khoá, bể chờ 0. Bậc cài đặt `branch` xác nhận chi nhánh qua cổng `MASTERDATA` (thiếu nhà cấp ⇒ `NOT_FOUND`). `registerBackupRequiredTables([{ table, label }])`: bảng bắt buộc của bản sao lưu site; `inspectBackup` trả thêm `missing` (`ledger` cũ = đủ bảng bắt buộc). open-ketoan: `installKetoanLegacy()` đăng ký bản đúng SQL cũ + `ledger_entries`. Bộ kiểm ranh giới đo thêm 4 bảng.
+
+### Thêm (S004-W2-9 — cổng MASTERDATA, phạm vi vai không đọc bảng kế toán)
+- 2026-11-29 — <!-- [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 --> `core/masterdata-port.ts`: `MASTERDATA` (`orgScopes({ branch, warehouse, orgUnit })`) — lõi hỏi chủ danh mục về cây đơn vị / kho (ADR-0001 D5). `authz/scope.ts` (`lanGanTheoChiNhanh`) và `authz/store.ts` (nút `org_unit`) chỉ đọc bảng của lõi rồi gọi cổng. **Thiếu nhà cấp ⇒ đóng:** lần gán theo chi nhánh / kho / nút không cấp phạm vi; nút không tra được ⇒ lần gán `org_unit` không có scope (trước: path rỗng lọt vào `orgPaths`). Nhà cấp của open-ketoan (đúng SQL cũ) ở khu cách ly, đăng ký trong `installKetoanLegacy()`. Tự kiểm so đúng câu SQL cũ.
+
+### Đổi (S004-W1-7a — open-ketoan biên dịch trên lõi: 0 lỗi kiểu mới)
+- 2026-11-29 — <!-- [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a --> `pendingMigrations(q?, opts)`: không truyền kết nối ⇒ tự mở tới `DATABASE_URL` / `opts.connectionString` (chỗ gọi cũ `pendingMigrations()` chạy nguyên — E-1…E-4). Khu cách ly: `SYSTEM_ROLES` (danh sách vai tĩnh của kế toán, E-7); `installKetoanLegacy()` gọi luôn `ketoanAuthzPreset()` (R-1). Codemod đổi nguồn thêm luật E-5…E-7. Ma trận `--only ketoan --strict`: **ĐẠT, lỗi mới 0** (trước: 7).
+
 ### Thêm (S005-F1-2 — mở rộng thực thể, lane T)
 - 2026-11-29 — <!-- [2026-11-29 10:00 AM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — mở rộng thực thể --> `extendEntity(key, { app, fields, relations, validators })`, `registerField`, `registerRelation`, `registerValidator`, `runValidators`, `entityExtensions`; `entityMeta(def, app?)` có thêm `extensions` (trường + `storage` + quan hệ), lọc theo app.
   - **SC-ENT-3:**

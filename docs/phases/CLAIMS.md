@@ -11,7 +11,10 @@
 |---|---|---|---|---|---|
 | R | S004-W1-3b / 3c / 5a bộ đo bất biến bản 2 + dò API + diễn tập chạy lại / quay lui | `tools/dien-tap/*`, `test/dien-tap*.test.mjs` | `feat/s004-w1-3b-do-bat-bien-v2` · #32 (chồng #30) | mở PR | 2026-11-29 |
 | R | ADR-0001 ranh giới Master Data + R-CORE-9 | `docs/adr/ADR-0001-*`, `AGENTS.md` | #30 | mở PR | 2026-11-29 |
-| R | S004-W2-9 cổng `MASTERDATA` + phạm vi vai qua cổng | `core/ports.ts` (dùng), `core/authz/scope.ts`, `store.ts` | — | đã nêu ở ADR-0001, chưa có nhánh | 2026-11-29 |
+| R | S004-W1-7a E-1…E-7 + R-1 về 0 từ phía lõi (tương thích `pendingMigrations` + codemod đổi nguồn) | `db/migrate.ts`, `ketoan-legacy/*`, `tools/doi-nguon/*` | `feat/s004-w1-2b-loi-kieu-ketoan` | mở PR | 2026-11-29 |
+| R | S004-W2-4c + S004-W2-6 `extendEnv` / BOOK_MODE, `registerAppScopes`, alias bậc cài đặt; kiểm ranh giới `--strict` + danh sách chuyển tiếp | `config/env.ts`, `core/apps.ts`, `core/settings.ts`, `system/diagnostics.ts`, `ketoan-legacy/*`, `tools/kiem-ranh-gioi.mjs`, `docs/scoreboard/ranh-gioi.json` | `feat/s004-w2-6-chan` (chồng W2-10) | mở PR | 2026-11-29 |
+| R | S004-W2-10 B-15 phần SQL còn lại (cài đặt, sao lưu) qua móc app | `core/settings.ts`, `db/site-backup.ts`, `ketoan-legacy/index.ts`, `tools/kiem-ranh-gioi.mjs` | `feat/s004-b15-sql-tho` (chồng W2-9) | mở PR | 2026-11-29 |
+| R | S004-W2-9 cổng `MASTERDATA` + phạm vi vai qua cổng | `core/ports.ts` (dùng), `core/authz/scope.ts`, `store.ts` | `feat/s004-w2-9-cong-masterdata` (chồng W1-7a) | mở PR | 2026-11-29 |
 | T | S004-DM-1…3 `newId`, `entity_links`, `data_authority` | `contracts/master-data-core.ts`, `core/master-data.ts`, migration 0007 | #29 | đã merge `9fcd67d` | 2026-11-28 |
 | T | LANES + CLAIMS (tài liệu này) | `docs/phases/LANES.md`, `CLAIMS.md` | #31 | đã merge `fb0e3c8`; §7 bắt kịp: `docs/lanes-bat-kip` | 2026-11-29 |
 | T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
@@ -24,6 +27,7 @@
 | T | PHASE-005 thiết kế + S005-F0…F3, F5-1 | `docs/phases/PHASE-005-*`; sau này `platform/src/entity/*`, `packages/{web-shell, ui-kit, action-client}` | #35 | thiết kế đã chốt; kế tiếp S005-F0 | 2026-11-29 |
 | R | S005-UC-1…2 Upgrade & Conformance + S005-BX-2 core-dev / doctor (đặc tả PHASE-005 · 90, · 95) <!-- [2026-11-29 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-005 — YC-P5-10…15 --> | `tools/*`, `packages/cli` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
 | R | S005-ML-1…4 Module Lifecycle (theo đặc tả PHASE-005 · 50) | `packages/{server, module-sdk, cli, testing}` | — | đề xuất, chờ lane R nhận | 2026-11-29 |
+| R | S005-BX-3 R-CORE-10 "Lõi trước" + chuẩn `bizcity_core_first@1` / SC-STD-4 (bizcity-platform #45) + khối AGENTS / mẫu PR ở open-core, open-cake; bàn giao open-ketoan (R-FLOW) <!-- [2026-11-29 01:19 AM Johnny Chu - Chu Hoàng Anh] S005-BX-3 — chủ giao trực tiếp cho lane R --> | `AGENTS.md`, `.github/pull_request_template.md` | `docs/s005-bx3-loi-truoc` | mở PR | 2026-11-29 |
 
 ## Số đã giữ
 
@@ -38,4 +42,5 @@
 | ADR | 0003 | T | đồng bộ (feed, con trỏ, sổ nhận, đối soát) | giữ, chưa viết |
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
-| R-CORE | 10 | — | — | **trống** |
+| R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |
+| R-CORE | 11 | — | — | **trống** |

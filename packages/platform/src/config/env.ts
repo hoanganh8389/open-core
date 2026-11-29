@@ -53,11 +53,7 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:4180'),
   /** Danh sách add-in bật, phân cách bằng dấu phẩy. "*" = tất cả add-in có sẵn. */
   ADDINS: z.string().default('*'),
-  /**
-   * Loại sổ của bản cài này: internal = sổ nội bộ (mặc định, nhận mọi chứng từ); tax = sổ thuế — chỉ kéo phiếu bán / hoàn
-   * có số hoá đơn điện tử, cổng chờ nguồn giữ nhật ký gửi riêng (consumer=tax) để không lấy mất chứng từ của sổ nội bộ.
-   */
-  BOOK_MODE: z.enum(['internal', 'tax']).default('internal'),
+  // [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c (B-9, R-CORE-8): BOOK_MODE (sổ nội bộ / sổ thuế) là cấu hình của open-ketoan — app khai bằng extendEnv(), không ở lược đồ lõi.
   /** Nhãn môi trường hiện thành dải trên đầu giao diện (vd. "BẢN TEST") để không nhầm với bản thật. Trống = không hiện. */
   ENV_LABEL: z.string().default(''),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
@@ -214,4 +210,23 @@ function loadEnv(): Env {
   return parsed.data;
 }
 
-export const env = loadEnv();
+/**
+ * [2026-11-29 01:29 AM Johnny Chu - Chu Hoàng Anh] S004-W2-4c — biến môi trường của APP (vd open-ketoan: BOOK_MODE). Kiểu: gộp khai báo
+ *   `declare module '@bizcity/platform/config/env' { interface AppEnv { BOOK_MODE: 'internal' | 'tax' } }`; giá trị: `extendEnv({ BOOK_MODE: z.enum([...]).default(...) })` lúc khởi động.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface
+export interface AppEnv {}
+
+export const env: Env & AppEnv = loadEnv() as Env & AppEnv;
+
+/** App thêm biến môi trường vào `env` (kiểm bằng zod như lõi; sai ⇒ EnvError nêu tên biến). Không được trùng biến của lõi. */
+export function extendEnv(shape: z.ZodRawShape): void {
+  const clash = Object.keys(shape).filter((k) => k in envSchema.shape);
+  if (clash.length) throw new Error(`extendEnv: ${clash.join(', ')} trùng biến của lõi`);
+  const parsed = z.object(shape).safeParse(envInput(process.env));
+  if (!parsed.success) {
+    const fields = parsed.error.flatten().fieldErrors;
+    throw new EnvError(`Cấu hình môi trường không hợp lệ: ${Object.keys(fields).join(', ')}`, fields);
+  }
+  Object.assign(env, parsed.data);
+}
