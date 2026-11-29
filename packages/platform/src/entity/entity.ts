@@ -11,6 +11,7 @@
  *                      field.ref + bộ chọn (F1-2), che 'sensitive' ở API chi tiết (đã có: S005-F4-1).
  */
 import { z } from 'zod';
+import { checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
 import { sql, type Kysely } from 'kysely';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { isKnownPermission, type Permission } from '../core/auth.js';
@@ -39,6 +40,8 @@ export interface FieldDef {
   list?: boolean;
   /** Tên cột khác được nhận khi nhập (so không phân biệt hoa thường), thêm vào nhãn. */
   aliases?: readonly string[];
+  // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — số chữ số lẻ tối đa của number / money (money mặc định 2 = numeric(18,2)); quá ⇒ báo lỗi, không để CSDL làm tròn âm thầm
+  scale?: number;
   // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường nhạy cảm (TP-17)
   /**
    * Trường nhạy cảm (SĐT, MST cá nhân). `true` ⇒ chỉ người có quyền GHI của thực thể thấy nguyên giá trị; hoặc nêu tên quyền xem.
@@ -100,18 +103,29 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
     }
     case 'number':
     case 'money': {
-      let n = z.coerce.number(); // REST qua query string và tệp nhập gửi chuỗi số
+      // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — trước: z.coerce.number() nhận âm thầm "" / null ⇒ 0, true ⇒ 1, "0x10" ⇒ 16, "1e3", "Infinity", quá số lẻ (CSDL tự làm tròn), quá 15 chữ số (mất chính xác).
+      // Nay: number hữu hạn hoặc chuỗi thập phân thuần; JSON vẫn là number (hợp đồng money.ts), chỉ từ chối thay vì làm sai.
+      const scale = f.scale ?? (f.kind === 'money' ? MONEY_SCALE : undefined);
+      let n = z.number();
       if (f.min !== undefined) n = n.min(f.min);
       if (f.max !== undefined) n = n.max(f.max);
-      s = n;
+      s = z.unknown().transform((v, ctx) => {
+        const c = checkDecimal(v, scale === undefined ? {} : { scale });
+        if (!c.ok) { ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${f.label}: ${c.message}` }); return z.NEVER; }
+        return c.value;
+      }).pipe(n);
       break;
     }
     case 'bool': s = coerce ? z.preprocess((v) => (typeof v === 'string' ? ['1', 'true', 'có', 'x'].includes(v.trim().toLowerCase()) : v), z.boolean()) : z.boolean(); break;
     case 'enum': s = z.enum(f.values as [string, ...string[]]); break;
     case 'date': s = z.string().date(); break;
   }
-  if (f.default !== undefined) return s.default(f.default);
-  return f.optional ? s.optional() : s;
+  // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — số tuỳ chọn / có mặc định: ô trống ("" / khoảng trắng / null) = không nhập (lấy mặc định), không phải số 0
+  const blank = (v: unknown) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v);
+  const numeric = f.kind === 'number' || f.kind === 'money';
+  if (f.default !== undefined) return numeric ? z.preprocess(blank, s.default(f.default)) : s.default(f.default);
+  if (f.optional) return numeric ? z.preprocess(blank, s.optional()) : s.optional();
+  return s;
 }
 const colType = (f: FieldDef): ColType => (f.kind === 'code' ? 'text' : f.kind);
 const any = (tx: unknown) => tx as Kysely<any>; // bảng của app: tên khai lúc chạy, kiểu không biết trước
@@ -179,7 +193,8 @@ export function defineEntity(input: EntityInput): EntityDef {
   };
   const toOut = (r: Record<string, unknown>) => {
     const o: Record<string, unknown> = { id: String(r.id) };
-    for (const n of names) o[n] = ['number', 'money'].includes(F[n]!.kind) && r[n] != null ? Number(r[n]) : r[n];
+    // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — đọc numeric từ CSDL: đổi sang number chỉ khi không mất chính xác; mất ⇒ lỗi, không trả số sai
+    for (const n of names) o[n] = ['number', 'money'].includes(F[n]!.kind) ? decimalFromDb(r[n]) : r[n];
     if (archive) o.archived = r.archived_at != null;
     return o;
   };
@@ -489,7 +504,7 @@ export const entityValues = {
     if (extFields.length) {
       const cols = extFields.map((n) => n.split('.')[1]!);
       const r = await any(tx).selectFrom(x.table!).select(cols).where('tenant_id', '=', tenantId).where('entity_id', '=', entityId).executeTakeFirst() as Record<string, unknown> | undefined;
-      if (r) for (const n of extFields) out[n] = { value: ['number', 'money'].includes(x.fields[n]!.kind) && r[n.split('.')[1]!] != null ? Number(r[n.split('.')[1]!]) : r[n.split('.')[1]!], source: 'extension' };
+      if (r) for (const n of extFields) out[n] = { value: ['number', 'money'].includes(x.fields[n]!.kind) && r[n.split('.')[1]!] != null ? decimalFromDb(r[n.split('.')[1]!]) : r[n.split('.')[1]!], source: 'extension' };
     }
     return out;
   },

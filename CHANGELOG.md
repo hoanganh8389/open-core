@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Sửa (R-MONEY — số thập phân không còn sai âm thầm; lane T)
+- 2026-11-29 — <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
+  - **Lỗi (đo được):** trường `field.money` / `field.number` của `defineEntity` dùng `z.coerce.number()`, nên nhận âm thầm: ô trống / `null` ⇒ **0** (ô tiền bỏ trống khi nhập tệp thành 0 đồng), `true` ⇒ 1, `"0x10"` ⇒ 16, `"1e3"` ⇒ 1000, `"12.345"` (CSDL tự làm tròn thành 12.35), `"99999999999999.99"` ⇒ …98 (mất xu), `"Infinity"` (lọt kiểm, CSDL báo lỗi 500).
+  - **Sửa, giữ hợp đồng JSON là number:** hàm mới `checkDecimal` / `decimalFromDb` ở `@bizcity/contracts` (`decimal.ts`) + tệp vector chung `vectors/decimal.vectors.json` (TS / PHP / SQL). Đầu vào chỉ nhận number hữu hạn hoặc chuỗi thập phân thuần, tối đa `scale` chữ số lẻ (tiền mặc định 2, khai được bằng `scale` trên trường) và 15 chữ số có nghĩa. Ô trống của số tuỳ chọn / có mặc định = không nhập (lấy mặc định), không phải 0. Đọc cột numeric vượt độ chính xác của số JSON ⇒ lỗi, không trả số sai.
+  - **Thay đổi hành vi:** đầu vào trước đây bị nhận sai âm thầm nay bị từ chối (lỗi kiểm, có tên trường; nhập tệp báo theo dòng). Đầu vào hợp lệ không đổi.
+  - **Kiểm:** `decimal.test.mjs` 4 / 4 (vector 25 + 6 ca; thêm / sửa / nhập / đọc trên Postgres thật); gỡ phần kiểm trong bản build ⇒ 3 / 4 hỏng.
+  - **Còn:** tổng danh sách (`sum(…)::float8` ở `listEngine`); chọn number hay chuỗi trên dây ⇒ [ADR-0009](docs/adr/ADR-0009-so-thap-phan-tren-day.md), chờ chủ.
+
 ### Thêm (S004-W1-10/11 — làn chạy thật open-ketoan, danh sách tệp trỏ nền riêng)
 - 2026-11-29 — <!-- [2026-11-29 08:14 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 — G-10, G-11 --> **`KETOAN_PERMISSIONS`** (`@bizcity/platform/ketoan-legacy/index`): 18 quyền như `PERMISSIONS` 0.1 của open-ketoan; codemod đổi import `PERMISSIONS` của app sang đây (vé iframe giữ `catalog:read`). Ma trận: `DATA_DIR` riêng mỗi lần chạy (nhật ký JSONL lần trước làm đơn vị "mới" có dữ liệu cũ).
 - 2026-11-29 — <!-- [2026-11-29 07:12 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 --> `tools/ma-tran-app.mjs`: mặc định `--ketoan-ref origin/main`; **`--chay-that` cho open-ketoan** (`KETOAN_TEST_DATABASE_URL`): vitest `apps/api` trên CSDL test mới, một lần trên nền riêng (mốc — dùng lại bản ghi cùng bản app, `--chay-lai-moc` để chạy lại) và một lần trên lõi sau codemod; so **tệp hỏng MỚI**; `--vitest-loc <tệp…>` chạy riêng vài tệp; bản ghi `open-ketoan-vitest-{nen,loi}.log`; bản tạm bị bộ test làm hỏng ⇒ báo và chép lại `apps/api` từ git. Lần đo đầu: 9 tệp hỏng mới (PHASE-004 · 40 §4, G-10 / G-11).

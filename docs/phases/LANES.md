@@ -259,6 +259,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - kênh ngoài cần app cấp bộ gửi (`registerNotificationChannel({ channel, configured, send })`), bộ gửi phải chống trùng theo `idempotencyKey`. Không có bộ gửi ⇒ ghi `skipped`, không lỗi.
 - Việc kế tiếp của lane T: S005-CC-4 (vector hợp đồng với feed kế toán — cần mẫu từ lane R), che trường nhạy cảm (TP-17), hoặc F8 / F9.
 
+### 2026-11-29 09:54 PM · lane T · R-MONEY kiểm số thập phân + ADR-0009 <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất -->
+- PR: `feat/tien-chuoi-thap-phan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (một dòng `export *`), `entity.ts` (thêm `FieldDef.scale`), ADR README, CHANGELOG khối riêng.
+- Số đã giữ: ADR-0009.
+- **Lane kia cần biết:** đầu vào số / tiền sai trước đây bị nhận âm thầm, nay bị từ chối có tên trường. App nào gửi ô trống cho số bắt buộc sẽ nhận lỗi thay vì 0. Hàm `checkDecimal` / `decimalFromDb` dùng chung được cho action viết tay.
+- Việc kế tiếp của lane T: sổ kiểu trường + khe chèn, interceptor lệnh (sau Task Router của lane A / R).
+
 ### 2026-11-29 08:44 PM · lane T · BRAND token màu <!-- [2026-11-29 08:44 PM Johnny Chu - Chu Hoàng Anh] BRAND — thêm --brand / --brand-ink, giữ --primary xanh -->
 - PR: `feat/brand-token-mau` (mở). Chỉ `docs/ui/mockup-src/tokens.css` + tài liệu.
 - **Lane kia / open-cake cần làm:** thêm `--brand: #E6040E`, `--brand-ink: #13171A` vào token gốc `packages/ui-kit` của open-cake khi lên bản lõi kế tiếp; **không** đổi `--primary` (vẫn xanh). Luật dùng: docs/BRAND.md §2.
