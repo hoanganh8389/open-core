@@ -467,6 +467,14 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-29 04:22 PM · lane I · merge #64 #65 + S006-C2-2 + S006-C1-2 + S006-I7-1
+- PR: #64 @ `b7f4757`, #65 @ `79d0c03` **đã merge** (chủ: "merge nhé và tiếp"; trước merge: 0.7.0 + hai nhánh **179 / 179**). PR mới: `feat/s006-c2-2-i7-1`.
+- Tệp chung đã chạm: `core/security/session-state.ts` (bộ đệm sang `defineCache`, API ngoài giữ nguyên) · `cache/cache.ts`, `inspect/*` (của lane I) · test mới / sửa của lane I · CHANGELOG khối riêng.
+- Số đã giữ / nhả: không.
+- Kiểm: `pnpm test` có CSDL **188 / 188** · `standard-check` 0 chặn · `ma-tran --strict` MỚI 0 cả hai app.
+- Lane kia cần biết / cần làm: `bumpSession` / `forgetSession` (open-ketoan gọi) giữ nguyên chữ ký. `INSPECTOR_ACTIONS` có thêm `core.inspect.caches`. `runAction` không đặt đơn vị vào ngữ cảnh yêu cầu — bộ đệm theo đơn vị phải truyền `ctx.tenant.id` (ghi ở 20 §4); có thể sửa cùng Q-C-3.
+- Việc kế tiếp của lane I: S006-C2-3 (bóng quyền + phân hệ tắt — tệp lane R, chờ duyệt) hoặc S006-I5-1 mockup thanh Bàn soi.
+
 ### 2026-11-29 03:50 PM · lane I · merge #59 #61 + S006-C1-1 `defineCache` + S006-C2-1
 - PR: #59 @ `06d5698` và #61 @ `ba1c5b0` **đã merge** (chủ: "merge luôn 59, 61 và tiếp"; gỡ xung đột `CHANGELOG.md` của #61 sau #59, giữ cả hai khối). PR mới: `feat/s006-c1-define-cache` (C1) ← `feat/s006-c2-1-role-cache` (C2-1).
 - Tệp chung đã chạm: C1 không (chỉ `src/cache/**` mới, test mới, tài liệu lane I, CHANGELOG khối riêng). C2-1: `core/security/role-assignments.ts` (bộ đệm sang `defineCache`, API ngoài giữ nguyên) + một ca test.

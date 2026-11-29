@@ -32,14 +32,16 @@
 | S006-I5-2 | Khe gắn khối ở web-shell (bản #47 chưa có khe nào) | **T** (theo yêu cầu LANES §9.4) | S005-F3-2 | ⛔ chờ lane T nhận |
 | S006-I5-3 | Khối Bàn soi vẽ từ `core.inspect.*` | I | INS-1, INS-2 | ⛔ chờ I5-2 |
 | **I-7** | **Khối Cache** (tuyên ngôn §3, FND-11) <!-- [2026-11-29 03:11 PM Johnny Chu - Chu Hoàng Anh] FOUNDATION --> | | | |
-| S006-I7-1 | Khối Cache trên Bàn soi: vùng tên, trúng / trượt, khoá đã băm, lý do huỷ, thời gian nạp | I | FND-11, FND-12 | ⛔ chờ S006-C1 (`defineCache`) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> |
+| S006-I7-1 | Khối Cache trên Bàn soi: vùng tên, trúng / trượt, khoá đã băm, lý do huỷ, thời gian nạp <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> | I | FND-11, FND-12 | ☑ mỗi lần đọc `defineCache` trong yêu cầu vào trace (`cache`, `cacheGroups`, `cacheReads` / `cacheHits`; khoá = 8 hex SHA-256); `core.inspect.caches` (`GET /api/v1/system/inspect/caches`) trả số đếm theo vùng tên; `inspect-cache.test.mjs` 4 / 4 |
 | **C** | **Lớp cache chung** (FND-11, [20](20-CACHE-CHUNG.md), ADR-0007) <!-- [2026-11-29 03:45 PM Johnny Chu - Chu Hoàng Anh] S006-C0-1 --> | | | |
 | S006-C0-1 | Khảo sát bộ đệm của lõi + ADR-0007 + thiết kế | I | FND-11 | ☑ PR #61 merge @ `ba1c5b0`; ADR-0007 vẫn **đề xuất** tới khi chủ chốt hết Q-C-3 |
 | S006-C0-2 | Sửa lỗi khoá đệm vai trò thiếu site (`role-assignments.ts`) | I viết · **R / chủ duyệt** | — | ☑ PR #59 đã merge @ `06d5698` (chủ duyệt); test hỏng trước sửa / đạt sau sửa, `pnpm test` 168 / 168 <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C0-2 — chủ: "merge luôn 59, 61 và tiếp" --> |
 | S006-C1-1 | `@bizcity/platform/cache`: `defineCache` (phạm vi site / tenant / global, hạn, phiên bản, LRU, chống dồn nạp, số đo) + test cô lập site / đơn vị <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C1-1 --> | I | ADR-0007 | ☑ `src/cache/cache.ts`, `listCaches`, số đo `bizcity_cache_requests_total` / `bizcity_cache_evictions_total`; `cache.test.mjs` 10 / 10 (không CSDL) |
 | S006-C1-2 | Huỷ sau commit (`afterCommit` ở `runAction` hoặc đường sự kiện) | I viết · R duyệt `actions.ts` | Q-C-3 | ☐ |
 | S006-C2-1 | Dời đệm vai trò bổ sung (`role-assignments.ts`) sang `defineCache` <!-- [2026-11-29 03:50 PM Johnny Chu - Chu Hoàng Anh] S006-C2-1 --> | I viết · chủ tệp duyệt | — | ☑ hai vùng tên `core.authz.extra-roles` (cùng version + cùng ngày) / `core.authz.extra-roles-ttl` (15 s); API ngoài giữ nguyên; `role-cache-site.test.mjs` 2 / 2; `pnpm test` 178 / 178 |
-| S006-C2-2…4 | Dời `session-state.ts`, bóng quyền + phân hệ tắt, khai báo thư viện + workflow (thứ tự 20 §4) | I viết · chủ tệp duyệt | — | ☐ |
+| S006-C2-2 | Dời `session-state.ts` sang `defineCache` (vùng `core.auth.session-state`, hạn 15 s; người dùng không tồn tại vẫn không đệm; `bumpSession` / `forgetSession` giữ chữ ký — open-ketoan đang gọi) <!-- [2026-11-29 04:22 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 / S006-I7-1 --> | I viết · chủ tệp duyệt | — | ☑ `session-state.test.mjs` 4 / 4 (tệp chưa từng có test; ba ca hành vi cũng đạt trên mã cũ) |
+| S006-C1-2 | `scope: 'tenant'` nhận đơn vị tường minh `{ tenantId }` (lấy từ `ctx.tenant.id`): `runAction` gọi thẳng (MCP / CLI) không có đơn vị trong ngữ cảnh yêu cầu; truyền khác ngữ cảnh ⇒ ném | I | ADR-0007 | ☑ `cache.test.mjs` 11 / 11 |
+| S006-C2-3…4 | Dời bóng quyền + phân hệ tắt (lane R), khai báo thư viện + workflow (thứ tự 20 §4) | I viết · chủ tệp duyệt | — | ☐ |
 | **I-6** | **Chế độ an toàn cho bản chạy thật** | | | |
 | S006-I6-1 | Chế độ `sampled`: tỷ lệ, không câu, không nơi gọi; cờ theo instance có hạn giờ; ghi bằng chứng mỗi lần bật / tắt | I | INS-4 | ☐ |
 | S006-I6-2 | Ngưỡng chi phí chặn trong `pnpm test`, đặt từ mốc đo S006-I1-4 | I | INS-4 | ☐ |
