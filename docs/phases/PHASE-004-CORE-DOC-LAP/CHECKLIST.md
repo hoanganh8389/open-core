@@ -25,7 +25,7 @@
 | S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
 | **W2** | **Ranh giới Core** ([30](30-RANH-GIOI-CORE.md)) | | |
 | S004-W2-1 | `tools/kiem-ranh-gioi.mjs` + `ranh-gioi.json` — đo; `--check` chặn tăng (trong `pnpm test`) | open-core | ☑ 158 vi phạm / 22 tệp |
-| S004-W2-8 | tách `@bizcity/accounting-contracts` (B-12, Q-P4-6 — **chốt: tách**, 2026-11-29) | open-core + open-ketoan | ☐ |
+| S004-W2-8 | tách `@bizcity/accounting-contracts` (B-12, Q-P4-6 — **chốt: tách**, 2026-11-29) | open-core + open-ketoan | ◐ thiết kế ở 30 §3b <!-- [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 -->; chờ chốt Q-P4-7, Q-P4-8 |
 | S004-W2-2 | dời ≈ 50 kiểu bảng kế toán sang `AppDatabase` của open-ketoan (cơ chế đã có) + xuất kiểu trợ giúp + mở rộng bài kiểm kiểu (B-1) | open-core + open-ketoan | ☑ lõi: `CoreDatabase` + khu cách ly `ketoan-legacy` + `tsconfig.core-only` + codemod `tools/doi-nguon/ketoan-0.7.mjs`; ma trận kế toán sau đổi nguồn: 0 lỗi mới; 76 / 76 |
 | S004-W2-3a | lõi: `definePort` / `providePort` / `ctx.port` + bí danh `ctx.ledger` → cổng `ledger` (B-2) | open-core | ☑ 62 / 62 |
 | S004-W2-3b | open-ketoan: gói `@bizcity/ledger-port` (kiểu + khoá `LEDGER`) + `providePort(LEDGER, …)` mang luật `ownDocument` / effect; codemod 49 chỗ; xuất lại kiểu từ contracts | open-ketoan (R-FLOW) | ☐ |
