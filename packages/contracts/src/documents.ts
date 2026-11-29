@@ -12,6 +12,7 @@
  *   ở phần Danh mục của phần mềm kế toán.
  */
 import { z } from 'zod';
+import { ULID_RE } from './item-master.js'; // [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — khuôn ULID chung
 
 const money = z.number().finite();
 const isoDate = z
@@ -64,7 +65,7 @@ export const documentLineSchema = z.object({
   lineKey: z.string().trim().min(1).max(64).describe('Khoá dòng ở hệ thống nguồn'),
   sku: z.string().trim().max(64).default(''),
   // [2026-11-05 02:05 PM Nguyễn Văn Thủy] PHASE-026 — S026-22: hệ ngoài gửi định danh thay cho mã, đổi mã không làm đứt tích hợp (đóng góp)
-  itemId: z.string().trim().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'itemId không đúng khuôn').optional().describe('Định danh mặt hàng. Gửi kèm hoặc thay cho sku; sku trống thì lấy mã có hiệu lực tại ngày chứng từ'),
+  itemId: z.string().trim().regex(ULID_RE, 'itemId không đúng khuôn').optional().describe('Định danh mặt hàng. Gửi kèm hoặc thay cho sku; sku trống thì lấy mã có hiệu lực tại ngày chứng từ'),
   name: z.string().trim().max(500).default(''),
   unit: z.string().trim().max(32).default(''),
   /** Số lượng quy về đơn vị nhỏ nhất (đơn vị tính tồn kho). */

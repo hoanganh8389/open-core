@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Đổi (ADR-0008 — định danh ổn định; lane T)
+- 2026-11-29 — <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định -->
+  - **ADR-0008 chấp nhận:** mặt hàng / khách / chứng từ dùng ULID, một thuật toán ở open-core; đối tác / chi nhánh / kho / đơn vị lên dây bằng mã + ngày hiệu lực; `uid` chỉ nội bộ; mã không cấp lại; truy nguồn gốc qua lịch sử mã, `entity_links`, chụp lại trên chứng từ.
+  - **`@bizcity/contracts`:** `ULID_RE` là khuôn chung duy nhất, siết thành `^[0-7][0-9A-HJKMNP-TV-Z]{25}# Changelog
+
+## [Chưa phát hành]
+
+ (trước nhận ký tự đầu 8–Z, tràn 48 bit); `ulidTime`, `ulidSchema` (spine), `itemId` của chứng từ dùng chung khuôn này.
+  - **Sửa lỗi (D5 truy nguồn gốc):** `entityLinks.resolveLocal` / `resolveRemote` không có `at` nay so bằng `now()` của CSDL thay vì đồng hồ tiến trình Node; trước đó đồng hồ Node chậm hơn Postgres vài ms làm tra "hiện tại" ra ánh xạ cũ (bắt được khi chạy cả bộ `pnpm test`).
+  - **Vector chung** `packages/contracts/vectors/ulid.vectors.json` (`bizcity_ulid_vectors@1`, phát hành cùng gói): 6 ca, 8 chuỗi sai, 3 đầu vào lỗi. Test `ulid-vectors.test.mjs` 3 ca.
+
 ### Tài liệu (PHASE-005 · 36 — định danh ổn định qua nhiều nền tảng; lane T)
 - 2026-11-29 — <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — phân tích định danh ổn định qua nhiều nền tảng -->
   - Đo năm bộ sinh ULID (open-core ×2, open-cake, open-kiot PHP, open-ketoan SQL), UUID v7 của sự kiện và `bigint` tự tăng; đối chiếu spine 1.2 và lược đồ kế toán.

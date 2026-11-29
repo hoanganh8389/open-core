@@ -50,8 +50,10 @@ export interface LinkInput {
   evidenceRef?: string;
 }
 
-/** Ánh xạ đang hiệu lực tại `at` (mặc định bây giờ): valid_from ≤ at và (valid_to rỗng hoặc > at). */
-const activeAt = (at: string | undefined) => (at ? at : new Date().toISOString());
+// [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 D5 — "bây giờ" là now() của CSDL, không phải đồng hồ tiến trình: valid_from do CSDL ghi (now()),
+//   đồng hồ Node lệch vài ms so với Postgres làm tra "hiện tại" ra ánh xạ cũ (đo được trong pnpm test 2026-11-29).
+/** Ánh xạ đang hiệu lực tại `at` (mặc định now() của CSDL): valid_from ≤ at và (valid_to rỗng hoặc > at). */
+const activeAt = (at: string | undefined) => (at ? sql`${at}::timestamptz` : sql`now()`);
 
 export const entityLinks = {
   async link(tx: Db, tenantId: string, input: LinkInput, actor: string): Promise<EntityLink> {
