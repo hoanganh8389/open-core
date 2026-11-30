@@ -54,6 +54,9 @@ Khi lane T có API đọc: lane I dựng `LinkedAppsScreen` (tệp mới trong w
 
 d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn soi đã có `core.inspect.links` cho phần trong một app.
 
+<!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 — mockup k1…k5 (chờ chủ duyệt) -->
+**Điều khiển kết nối (k1…k5, đề xuất — chờ chủ duyệt):** [`mockup-src/ket-noi.html`](mockup-src/ket-noi.html) · ảnh `mockup-shots/k1-ket-noi-danh-sach.png`, `k2-ket-noi-ghep-cap.png`, `k3-ket-noi-thong-so.png`, `k4-hop-thu-ket-noi.png`, `k5-mo-mot-goi.png`. Đi tiếp từ d5 theo `bizcity_sync@1` 0.1 và ADR-0003: trạng thái "đang nối" tính theo **biên nhận khớp**, thông số là trường `Lane` của `core/peer-delivery.ts`, hộp thư tách **vận chuyển** với **nghiệp vụ**, không có nút sửa nội dung gói. Dữ liệu cho k4 / k5 cần sổ nhận + biên nhận nghiệp vụ (S002-4c, 4e); k2 cần ghép cặp ở open-setup (C7) — tới lúc đó khoá nhập tay.
+
 ## Checklist A — giao diện theo mockup
 
 | Mục | Khung | Lớp cài đặt | Trạng thái |

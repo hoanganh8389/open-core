@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S007-I-5 — mockup điều khiển kết nối giữa các bản cài)
+- 2026-11-30 — <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 --> `docs/ui/mockup-src/ket-noi.html` + năm ảnh `docs/ui/mockup-shots/k1…k5-*.png` (1800 × 1100, Edge headless, dữ liệu minh hoạ): k1 danh sách kết nối (trạng thái theo biên nhận, chờ gửi, lỗi, chủ / bản chiếu, Thử kết nối · Tạm dừng · Đối soát ngay) · k2 ghép cặp sáu bước (đang ở bước khoá: Key-Id + vân tay, bí mật hiện một lần, hai khoá song song khi xoay, cảnh báo khoá nhập tay tạm khi Workspace chưa ghép cặp tự động) · k3 thông số kết nối (trường `Lane` của `core/peer-delivery.ts` với nhãn dễ hiểu; kiểm "chờ trả lời < giữ chỗ" ngay trên form) · k4 hộp thư kết nối như mail (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi; trạng thái vận chuyển tách trạng thái nghiệp vụ) · k5 mở một gói (đầu thư, nội dung đã che, biên nhận giao nhận + nghiệp vụ, dòng thời gian, mở lại từ cách ly có lý do; không có nút sửa nội dung). Đi tiếp từ d5 (cùng token, cùng lớp `ds-*`). Chỉ mockup, không mã.
+
 ### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
 - 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
 
