@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
+import { fieldKind } from './field-kinds.js';
 import { filterChips, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -17,7 +18,8 @@ function StateBox({ state, error, empty }: { state: ViewState; error?: Err; empt
   return null;
 }
 
-const show = (v: unknown, type?: string): string => (v == null ? '' : type === 'money' || type === 'number' ? Number(v).toLocaleString('vi-VN') : typeof v === 'boolean' ? (v ? 'Có' : 'Không') : String(v));
+// [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — hiện giá trị qua sổ kiểu trường (tiền / số không qua Number — giữ đúng chuỗi thập phân)
+const show = (v: unknown, type?: string, scale?: number): string => fieldKind(type).display(v, { scale });
 
 export interface ListProps {
   meta: ScreenMeta; call: Call; search: string; onSearch: (search: string) => void;
@@ -96,10 +98,12 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
 }
 
 function Input({ f, value, onChange }: { f: FieldMeta; value: unknown; onChange: (v: unknown) => void }): ReactElement {
-  if (f.kind === 'enum') return <select id={`bz-f-${f.name}`} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{v}</option>)}</select>;
-  if (f.kind === 'bool') return <input id={`bz-f-${f.name}`} type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
-  const type = ['number', 'money'].includes(f.kind) ? 'number' : f.kind === 'date' ? 'date' : 'text';
-  return <input id={`bz-f-${f.name}`} type={type} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
+  // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — loại ô theo sổ kiểu trường; số / tiền là ô chữ inputMode=decimal, gửi CHUỖI (không type=number làm tròn)
+  const kind = fieldKind(f.kind).input;
+  if (kind === 'select') return <select id={`bz-f-${f.name}`} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{v}</option>)}</select>;
+  if (kind === 'checkbox') return <input id={`bz-f-${f.name}`} type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
+  if (kind === 'decimal') return <input id={`bz-f-${f.name}`} type="text" inputMode="decimal" autoComplete="off" value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value)} />;
+  return <input id={`bz-f-${f.name}`} type={kind === 'date' ? 'date' : 'text'} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
 }
 
 export interface FormProps {
@@ -161,7 +165,7 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
         {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" onClick={() => call(a.id, { id }).then(setRow, setError)}>{a.label}</button>)}
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
-      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{show(row![f.name], f.kind)}</dd></div>)}</dl>
+      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>

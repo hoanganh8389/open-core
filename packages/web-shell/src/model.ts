@@ -5,7 +5,9 @@
  * kiểu chép ở đây; đổi khuôn metadata ⇒ đổi cả hai nơi (test so khuôn ở platform/test/web-shell.test.mjs).
  */
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
-export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; default?: unknown; storage?: string }
+// [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — scale: số chữ số lẻ của number / money (lõi gửi khi có)
+import { fieldKind } from './field-kinds.js';
+export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; scale?: number; default?: unknown; storage?: string }
 export interface ActionMeta { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: string }
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: kind, list.fixed (lọc sẵn loại), detail.document (workflow, ghi chú, nhãn trạng thái)
 export interface ScreenMeta {
@@ -87,16 +89,9 @@ export function validateForm(fields: FieldMeta[], values: Record<string, unknown
     const v = values[f.name];
     const empty = v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
     if (empty) { if (f.required) err[f.name] = `${f.label} bắt buộc — Cách sửa: nhập ${f.label.toLowerCase()}`; continue; }
-    if (['number', 'money'].includes(f.kind)) {
-      const n = Number(v);
-      if (!Number.isFinite(n)) { err[f.name] = `${f.label} phải là số — Cách sửa: chỉ nhập chữ số`; continue; }
-      if (f.min !== undefined && n < f.min) err[f.name] = `${f.label} nhỏ nhất là ${f.min} — Cách sửa: nhập từ ${f.min} trở lên`;
-      else if (f.max !== undefined && n > f.max) err[f.name] = `${f.label} lớn nhất là ${f.max} — Cách sửa: nhập không quá ${f.max}`;
-      continue;
-    }
-    if (f.kind === 'enum' && !f.values?.includes(String(v))) { err[f.name] = `${f.label} không có giá trị "${String(v)}" — Cách sửa: chọn trong danh sách`; continue; }
-    if (f.kind === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) { err[f.name] = `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`; continue; }
-    if (['text', 'code'].includes(f.kind) && f.max !== undefined && String(v).trim().length > f.max) err[f.name] = `${f.label} dài quá ${f.max} ký tự — Cách sửa: rút gọn`;
+    // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mỗi kiểu tự kiểm qua sổ kiểu trường (số / tiền là chuỗi thập phân, không Number())
+    const bad = fieldKind(f.kind).check?.(v, f);
+    if (bad) err[f.name] = bad;
   }
   return err;
 }

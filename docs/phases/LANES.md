@@ -649,6 +649,11 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-30 07:05 PM · lane I · S007-V-2 bước 1 — sổ kiểu trường
+- Theo hợp đồng lane T gửi (7 kiểu trường + metadata màn hiện có; `masked` / `readOnly` / `scale` và `ref` lane T làm sau).
+- `web-shell/src/field-kinds.ts`: hiện / nhập / kiểm theo kiểu; số và tiền là chuỗi thập phân (sửa lỗi `Number(v)` cũ). `validateForm` và renderer đi qua sổ. Test `field-kinds.test.mjs` 5 / 5 (so khớp `checkDecimal` của lõi); `pnpm test` 309 / 309.
+- Kế tiếp: ô `masked` / `readOnly` khi lane T thêm cờ; kiểu `ref` (ô chọn tham chiếu gọi `<to>.list` với `q` + `cursor`) khi có S005-F1-2; app mẫu sổ tài sản + đơn xin nghỉ ở `examples/`.
+
 ### 2026-11-30 06:56 PM · lane I · S007-V-6 + V-4 khe mở rộng công khai
 - Chủ xác nhận trong phiên lane I: lane I nhận giao diện PHASE-007 và làm chủ `packages/web-shell/**` (trừ `package.json` của gói — tệp chung).
 - `web-shell/src/slots.tsx`: `SHELL_SLOTS`, `SCREEN_SLOT_POSITIONS`, `SlotRegistry` (`register`, `disable`, `widgetsFor`, `check`), `<Slot>`; `slots.lock.json` ghi khe đã công bố. Màn danh sách / form / chi tiết đã đặt khe. Thanh Bàn soi: `registerInspectorBar()` ⇒ khe `shell:footer:before`.

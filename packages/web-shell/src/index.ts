@@ -3,3 +3,5 @@ export * from './model.js';
 export * from './components.js';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai
 export * from './slots.js';
+// [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sổ kiểu trường
+export * from './field-kinds.js';
