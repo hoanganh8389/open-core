@@ -28,7 +28,7 @@ const chu = (t = t1) => nguoi(t, 1, 'catalog:read', 'catalog:write');
 const xem = (t = t1) => nguoi(t, 2, 'catalog:read');
 const loi = async (p) => { try { await p; return null; } catch (e) { return e; } };
 
-test('chọn module con: phụ thuộc, chưa có mã, tên lạ; ModuleDef + nguồn migration', () => {
+test('chọn module con: phụ thuộc, chưa có mã, tên lạ; ModuleDef + nguồn migration', async () => {
   assert.throws(() => C.resolveCatalogParts(['uom']), /"uom" cần module con "item"/);
   assert.throws(() => C.resolveCatalogParts(['uom', 'item']), /"item" cần module con "category"/);
   assert.throws(() => C.resolveCatalogParts(['location', 'warehouse', 'organization']), /"location" chưa có mã/);
@@ -42,7 +42,11 @@ test('chọn module con: phụ thuộc, chưa có mã, tên lạ; ModuleDef + ng
   assert.ok(m.module.manifest.actions.includes('catalog.category.list'));
   assert.deepEqual(m.sources.map((s) => s.name), ['catalog-core', 'catalog-category']);
   assert.deepEqual(m.module.entities.map((e) => e.key), ['catalog.category']);
-  assert.throws(() => C.catalogModule({ instance: ' ', parts: ['category'] }), /cần instance/);
+  assert.throws(() => C.catalogModule({ instance: ' ', parts: ['category'] }), /cần mã bản cài/);
+  // [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — bỏ trống instance ⇒ dùng mã bản cài của lõi (configureInstance / BIZCITY_INSTANCE)
+  const I = await import('../../platform/dist/core/instance.js');
+  I.configureInstance('cake-thu');
+  try { assert.equal(C.catalogModule({ parts: ['category'] }).module.manifest.key, 'catalog'); } finally { I.resetInstanceForTest(); }
 });
 
 test('Phân loại: mã theo loại, cha cùng loại, cây không vòng, lưu trữ / khôi phục; sự kiện, hoạt động, phiên bản, chủ local', { skip }, async () => {

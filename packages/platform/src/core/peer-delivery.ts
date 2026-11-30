@@ -21,6 +21,8 @@ import { db, type Db } from '../db/client.js';
 import { defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
 import { metrics } from './metrics.js';
 import { logError } from './logger.js';
+import { instanceOrUndefined, selfInstance } from './instance.js';
+import { siteMode } from '../db/site.js';
 import { SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
 
 export interface Lane { concurrency: number; leaseMs: number; timeoutMs: number; maxAttempts: number; baseDelayMs: number; maxDelayMs: number; maxRetryAfterSec: number; maxCrashes: number }
@@ -74,7 +76,8 @@ export interface PeerDef {
   /** Bản cài đích (định danh ổn định, `[a-z0-9-]`) — consumer là `peer.<instance>`. */
   instance: string;
   /** Bản cài này (nguồn) — ghi vào `event.source.instance`. */
-  from: string;
+  // [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — bỏ trống = mã bản cài của lõi (selfInstance), đọc lúc gửi
+  from?: string;
   /** Điểm nhận của bản cài đích. HTTPS; http chỉ cho máy cục bộ (thử). Lấy từ danh bạ đã ghép cặp, không bao giờ từ nội dung sự kiện. */
   url: string;
   on: string[];
@@ -102,7 +105,7 @@ function syncEnvelope(def: PeerDef, c: ClaimedDelivery): { env: DeliveryEnvelope
   const target: SyncTarget = { instance: def.instance, tenant: def.targetTenant ? def.targetTenant(c.tenant_code) : c.tenant_code };
   const event: SyncEvent = {
     id: c.event_id, type: c.type, version: c.version, tenant: c.tenant_code, occurredAt: new Date(c.occurred_at).toISOString(),
-    source: { module: c.source_module, instance: def.from }, subject: c.subject, actor: { kind: c.actor_kind, id: c.actor_id },
+    source: { module: c.source_module, instance: def.from ?? selfInstance() }, subject: c.subject, actor: { kind: c.actor_kind, id: c.actor_id },
     correlationId: c.correlation_id, causationId: c.causation_id, data: (c.data ?? {}) as Record<string, unknown>,
   };
   return { env: { contract: SYNC_CONTRACT, event, target }, target };
@@ -111,7 +114,9 @@ function syncEnvelope(def: PeerDef, c: ClaimedDelivery): { env: DeliveryEnvelope
 /** Khai một bản cài đích (kênh bizcity_sync@1). */
 export function registerPeer(def: PeerDef): SubscriberDef {
   if (!KEY_RE.test(def.instance)) throw new Error(`Peer "${def.instance}": instance phải dạng [a-z0-9-]`);
-  if (!KEY_RE.test(def.from)) throw new Error(`Peer ${def.instance}: from "${def.from}" phải dạng [a-z0-9-]`);
+  if (def.from !== undefined && !KEY_RE.test(def.from)) throw new Error(`Peer ${def.instance}: from "${def.from}" phải dạng [a-z0-9-]`);
+  // S002-0: một site mà không có mã bản cài (không truyền from, chưa đặt BIZCITY_INSTANCE) ⇒ báo ngay lúc khai, không đợi tới lúc gửi.
+  if (def.from === undefined && siteMode() !== 'multi' && !instanceOrUndefined()) selfInstance();
   const bad = urlProblem(def.url);
   if (bad) throw new Error(`Peer ${def.instance}: ${bad}`);
   if (channels.has(peerConsumer(def.instance))) throw new Error(`Peer ${def.instance} khai hai lần`);
@@ -126,7 +131,7 @@ export function registerPeer(def: PeerDef): SubscriberDef {
         url: def.url, body, ctx: target,
         headers: {
           'content-type': 'application/json', 'user-agent': 'bizcity-sync/1', 'idempotency-key': c.event_id,
-          'bizcity-signature': signHmac(k.secret, body), 'bizcity-key-id': k.keyId, 'bizcity-source-instance': def.from,
+          'bizcity-signature': signHmac(k.secret, body), 'bizcity-key-id': k.keyId, 'bizcity-source-instance': env.event.source.instance,
           ...(c.trace_parent ? { traceparent: c.trace_parent } : {}),
         },
       };

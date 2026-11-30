@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-0 — mã bản cài ổn định: Node Identity; lane T)
+- 2026-11-30 — <!-- [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 --> bizcity-platform NC-009 #1 (chủ chốt Q-SP-5): ba chỗ trước đây để app tự đặt chuỗi — `registerPeer({ from })`, `event.source.instance`, chủ dữ liệu `data_authority.owner_instance` qua `@bizcity/catalog` — nay đọc chung một mã.
+  - `core/instance.ts` (mới): `selfInstance()` (chưa có ⇒ lỗi nêu cách đặt), `instanceOrUndefined()`, `configureInstance(id)` (đặt lúc khởi động; đổi sang giá trị khác khi đang chạy ⇒ lỗi), khuôn `[a-z0-9][a-z0-9-]{1,62}`.
+  - Biến môi trường **`BIZCITY_INSTANCE`** (tuỳ chọn, kiểm khuôn; chế độ một site). **Chế độ nhiều site:** không tự ghép mã từ slug — báo "chờ open-setup cấp theo site (C7)"; `configureInstance()` vẫn dùng được.
+  - `registerPeer`: `from` bỏ trống ⇒ mã bản cài của lõi; một site mà chưa có mã ⇒ báo lỗi **ngay lúc khai**. Header `Bizcity-Source-Instance` lấy đúng giá trị trong phong bì.
+  - `@bizcity/catalog` `catalogModule({ instance? })`: bỏ trống ⇒ mã bản cài của lõi. Câu báo lỗi đổi "cần instance" ⇒ "cần mã bản cài (…)".
+  - **Kiểm:** `instance.test.mjs` 4 / 4 (khuôn biến, chưa đặt, không đổi khi chạy, nhiều site) · `peer-delivery.test.mjs` +1 ca (đích không truyền `from` ⇒ mã từ `BIZCITY_INSTANCE` trong phong bì + header) · `catalog.test.mjs` +1 ca (bỏ trống ⇒ mã của lõi). `pnpm test` 357: 356 đạt, 1 bỏ qua có sẵn trên `main` (lane I, LANES §9.4), mã thoát 0.
+
 ### Tài liệu (S007-I-5 — mockup điều khiển kết nối giữa các bản cài)
 - 2026-11-30 — <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 --> `docs/ui/mockup-src/ket-noi.html` + năm ảnh `docs/ui/mockup-shots/k1…k5-*.png` (1800 × 1100, Edge headless, dữ liệu minh hoạ): k1 danh sách kết nối (trạng thái theo biên nhận, chờ gửi, lỗi, chủ / bản chiếu, Thử kết nối · Tạm dừng · Đối soát ngay) · k2 ghép cặp sáu bước (đang ở bước khoá: Key-Id + vân tay, bí mật hiện một lần, hai khoá song song khi xoay, cảnh báo khoá nhập tay tạm khi Workspace chưa ghép cặp tự động) · k3 thông số kết nối (trường `Lane` của `core/peer-delivery.ts` với nhãn dễ hiểu; kiểm "chờ trả lời < giữ chỗ" ngay trên form) · k4 hộp thư kết nối như mail (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi; trạng thái vận chuyển tách trạng thái nghiệp vụ) · k5 mở một gói (đầu thư, nội dung đã che, biên nhận giao nhận + nghiệp vụ, dòng thời gian, mở lại từ cách ly có lý do; không có nút sửa nội dung). Đi tiếp từ d5 (cùng token, cùng lớp `ds-*`). Chỉ mockup, không mã.
 
