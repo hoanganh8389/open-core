@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- [2026-11-30 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — trang chạy thử của hai app mẫu: web-shell vẽ mọi màn từ metadata máy chủ; React UMD + import map (không bundler) -->
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="vi-du-key" content="__VI_DU_KEY__">
+  <title>App mẫu — OpenSilk</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/vendor/react.js"></script>
+  <script src="/vendor/react-dom.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "react": "/vendor/react.mjs",
+      "react/jsx-runtime": "/vendor/jsx-runtime.mjs",
+      "react-dom/client": "/vendor/react-dom-client.mjs",
+      "@bizcity/web-shell/": "/web-shell/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

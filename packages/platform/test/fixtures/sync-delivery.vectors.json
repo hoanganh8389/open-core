@@ -1,0 +1,930 @@
+{
+  "$comment": "[2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] SYNC-1 — vector bizcity_sync@1 0.1 phần giao nhận. Đáp án băm / chữ ký sinh bằng tools/lib/sync-delivery.mjs rồi ghi cứng; khoá trong tệp này chỉ để thử, không dùng thật. open-core và app PHP chạy cùng tệp này.",
+  "cases": [
+    {
+      "name": "DeliveryEnvelope",
+      "def": "DeliveryEnvelope",
+      "valid": [
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            },
+            "authorityEpoch": 3
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            },
+            "tenantId": "1"
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "khong-phai-uuid",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          }
+        },
+        {
+          "contract": "bizcity_event@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "cake.order-request.submitted",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "event": {
+            "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "type": "Cake.Order",
+            "version": 1,
+            "tenant": "tiem-banh-a",
+            "occurredAt": "2026-11-30T10:15:00Z",
+            "source": {
+              "module": "cake.order",
+              "instance": "cake-tiem-banh-a"
+            },
+            "subject": "cake.order_request:01JD7Z",
+            "actor": {
+              "kind": "user",
+              "id": "wp:12"
+            },
+            "correlationId": "req-9f2",
+            "causationId": null,
+            "entity": {
+              "ref": "cake.order_request:01JD7Z",
+              "version": 2
+            },
+            "docRef": "cake.order_request:01JD7Z",
+            "data": {
+              "lines": [
+                {
+                  "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+                  "qty": "24",
+                  "unit": "hop"
+                }
+              ],
+              "total": "1250000.00"
+            }
+          },
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          }
+        }
+      ]
+    },
+    {
+      "name": "DeliveryReceipt",
+      "def": "DeliveryReceipt",
+      "valid": [
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "delivery",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "received"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "delivery",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "processed",
+          "duplicate": true
+        }
+      ],
+      "invalid": [
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "received"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "delivery",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "bodyHash": "md5:abc",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "received"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "delivery",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "posted"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "delivery",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+          "receivedAt": "2026-11-30T10:15:01.204Z",
+          "inbox": "received"
+        }
+      ]
+    },
+    {
+      "name": "BusinessReceipt",
+      "def": "BusinessReceipt",
+      "valid": [
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "outcome": "processed",
+          "produced": [
+            "pos.sale:8812"
+          ],
+          "at": "2026-11-30T10:15:02Z"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "outcome": "pending_approval",
+          "at": "2026-11-30T10:15:02Z"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "outcome": "buffered",
+          "reason": "SYNC_DEPENDENCY_MISSING",
+          "at": "2026-11-30T10:15:02Z"
+        }
+      ],
+      "invalid": [
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "outcome": "rejected",
+          "at": "2026-11-30T10:15:02Z"
+        },
+        {
+          "contract": "bizcity_sync@1",
+          "kind": "business",
+          "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+          "source": "cake-tiem-banh-a",
+          "target": {
+            "instance": "pos-tiem-banh-a",
+            "tenant": "tiem-banh-a"
+          },
+          "outcome": "delivered",
+          "at": "2026-11-30T10:15:02Z"
+        }
+      ]
+    },
+    {
+      "name": "InboundError",
+      "def": "InboundError",
+      "valid": [
+        {
+          "ok": false,
+          "error": {
+            "code": "CONFLICT",
+            "message": "Cùng mã sự kiện nhưng nội dung khác bản đã nhận",
+            "details": {
+              "reason": "SYNC_CONTENT_MISMATCH"
+            }
+          }
+        }
+      ],
+      "invalid": [
+        {
+          "ok": false,
+          "error": {
+            "code": "CONFLICT",
+            "message": "x",
+            "details": {
+              "reason": "KHAC"
+            }
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "SYNC_CONFLICT",
+            "message": "x",
+            "details": {
+              "reason": "SYNC_CONTENT_MISMATCH"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "hash": [
+    {
+      "name": "băm trên event, khoá sắp xếp",
+      "event": {
+        "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+        "type": "cake.order-request.submitted",
+        "version": 1,
+        "tenant": "tiem-banh-a",
+        "occurredAt": "2026-11-30T10:15:00Z",
+        "source": {
+          "module": "cake.order",
+          "instance": "cake-tiem-banh-a"
+        },
+        "subject": "cake.order_request:01JD7Z",
+        "actor": {
+          "kind": "user",
+          "id": "wp:12"
+        },
+        "correlationId": "req-9f2",
+        "causationId": null,
+        "entity": {
+          "ref": "cake.order_request:01JD7Z",
+          "version": 2
+        },
+        "docRef": "cake.order_request:01JD7Z",
+        "data": {
+          "lines": [
+            {
+              "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+              "qty": "24",
+              "unit": "hop"
+            }
+          ],
+          "total": "1250000.00"
+        }
+      },
+      "expect": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385"
+    },
+    {
+      "name": "đổi thứ tự khoá ⇒ cùng băm",
+      "event": {
+        "data": {
+          "lines": [
+            {
+              "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+              "qty": "24",
+              "unit": "hop"
+            }
+          ],
+          "total": "1250000.00"
+        },
+        "subject": "cake.order_request:01JD7Z",
+        "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+        "type": "cake.order-request.submitted",
+        "version": 1,
+        "tenant": "tiem-banh-a",
+        "occurredAt": "2026-11-30T10:15:00Z",
+        "source": {
+          "instance": "cake-tiem-banh-a",
+          "module": "cake.order"
+        },
+        "actor": {
+          "kind": "user",
+          "id": "wp:12"
+        },
+        "correlationId": "req-9f2",
+        "causationId": null,
+        "entity": {
+          "ref": "cake.order_request:01JD7Z",
+          "version": 2
+        },
+        "docRef": "cake.order_request:01JD7Z"
+      },
+      "expect": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385"
+    },
+    {
+      "name": "đổi một chữ số trong data ⇒ khác băm",
+      "event": {
+        "id": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+        "type": "cake.order-request.submitted",
+        "version": 1,
+        "tenant": "tiem-banh-a",
+        "occurredAt": "2026-11-30T10:15:00Z",
+        "source": {
+          "module": "cake.order",
+          "instance": "cake-tiem-banh-a"
+        },
+        "subject": "cake.order_request:01JD7Z",
+        "actor": {
+          "kind": "user",
+          "id": "wp:12"
+        },
+        "correlationId": "req-9f2",
+        "causationId": null,
+        "entity": {
+          "ref": "cake.order_request:01JD7Z",
+          "version": 2
+        },
+        "docRef": "cake.order_request:01JD7Z",
+        "data": {
+          "lines": [
+            {
+              "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F",
+              "qty": "24",
+              "unit": "hop"
+            }
+          ],
+          "total": "1250000.01"
+        }
+      },
+      "expect": "sha256:3400f1b6b29eee07d9bcb053506f68f6842f0c56d4315b86e49365e7a7250a8a"
+    }
+  ],
+  "signature": {
+    "rawBody": "{\"contract\":\"bizcity_sync@1\",\"event\":{\"id\":\"0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e\",\"type\":\"cake.order-request.submitted\",\"version\":1,\"tenant\":\"tiem-banh-a\",\"occurredAt\":\"2026-11-30T10:15:00Z\",\"source\":{\"module\":\"cake.order\",\"instance\":\"cake-tiem-banh-a\"},\"subject\":\"cake.order_request:01JD7Z\",\"actor\":{\"kind\":\"user\",\"id\":\"wp:12\"},\"correlationId\":\"req-9f2\",\"causationId\":null,\"entity\":{\"ref\":\"cake.order_request:01JD7Z\",\"version\":2},\"docRef\":\"cake.order_request:01JD7Z\",\"data\":{\"lines\":[{\"itemId\":\"01JD7ZK5QX3N8M2V4B6C9D1E0F\",\"qty\":\"24\",\"unit\":\"hop\"}],\"total\":\"1250000.00\"}},\"target\":{\"instance\":\"pos-tiem-banh-a\",\"tenant\":\"tiem-banh-a\"}}",
+    "now": 1796034930,
+    "keys": {
+      "k1": "thu-khoa-cap-ban-cai-khong-dung-that-0001",
+      "k2": "thu-khoa-moi-sau-khi-xoay-0002"
+    },
+    "header": "t=1796034900,v1=705b2cec6e6268f154df3cdc17cb43428e7089949308e3e8851322a919e3308b",
+    "cases": [
+      {
+        "name": "đúng khoá, trong cửa sổ",
+        "keyId": "k1",
+        "expect": null
+      },
+      {
+        "name": "xoay khoá: khoá mới k2 không khớp chữ ký cũ",
+        "keyId": "k2",
+        "expect": "SYNC_SIGNATURE_INVALID"
+      },
+      {
+        "name": "khoá đã thu hồi",
+        "keyId": "k1",
+        "revoked": [
+          "k1"
+        ],
+        "expect": "SYNC_KEY_REVOKED"
+      },
+      {
+        "name": "quá cửa sổ 300 giây",
+        "keyId": "k1",
+        "now": 1796035201,
+        "expect": "SYNC_SIGNATURE_EXPIRED"
+      },
+      {
+        "name": "thân bị sửa một ký tự",
+        "keyId": "k1",
+        "rawBody": "{\"contract\":\"bizcity_sync@1\",\"event\":{\"id\":\"0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e\",\"type\":\"cake.order-request.submitted\",\"version\":1,\"tenant\":\"tiem-banh-a\",\"occurredAt\":\"2026-11-30T10:15:00Z\",\"source\":{\"module\":\"cake.order\",\"instance\":\"cake-tiem-banh-a\"},\"subject\":\"cake.order_request:01JD7Z\",\"actor\":{\"kind\":\"user\",\"id\":\"wp:12\"},\"correlationId\":\"req-9f2\",\"causationId\":null,\"entity\":{\"ref\":\"cake.order_request:01JD7Z\",\"version\":2},\"docRef\":\"cake.order_request:01JD7Z\",\"data\":{\"lines\":[{\"itemId\":\"01JD7ZK5QX3N8M2V4B6C9D1E0F\",\"qty\":\"24\",\"unit\":\"hop\"}],\"total\":\"1250000.01\"}},\"target\":{\"instance\":\"pos-tiem-banh-a\",\"tenant\":\"tiem-banh-a\"}}",
+        "expect": "SYNC_SIGNATURE_INVALID"
+      },
+      {
+        "name": "khoá lạ",
+        "keyId": "k9",
+        "expect": "SYNC_SIGNATURE_INVALID"
+      }
+    ]
+  },
+  "inbox": [
+    {
+      "name": "lần đầu",
+      "existing": null,
+      "incoming": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+      "expect": {
+        "outcome": "accepted",
+        "http": 202
+      }
+    },
+    {
+      "name": "gửi lại cùng nội dung",
+      "existing": {
+        "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385"
+      },
+      "incoming": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+      "expect": {
+        "outcome": "duplicate",
+        "http": 200,
+        "receipt": "stored"
+      }
+    },
+    {
+      "name": "cùng mã, khác nội dung",
+      "existing": {
+        "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385"
+      },
+      "incoming": "sha256:3400f1b6b29eee07d9bcb053506f68f6842f0c56d4315b86e49365e7a7250a8a",
+      "expect": {
+        "outcome": "conflict",
+        "http": 409,
+        "code": "CONFLICT",
+        "reason": "SYNC_CONTENT_MISMATCH",
+        "quarantine": true
+      }
+    }
+  ],
+  "classify": {
+    "expect": {
+      "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+      "target": {
+        "instance": "pos-tiem-banh-a",
+        "tenant": "tiem-banh-a"
+      }
+    },
+    "cases": [
+      {
+        "name": "202 + biên nhận khớp",
+        "response": {
+          "status": 202,
+          "receipt": {
+            "contract": "bizcity_sync@1",
+            "kind": "delivery",
+            "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "source": "cake-tiem-banh-a",
+            "target": {
+              "instance": "pos-tiem-banh-a",
+              "tenant": "tiem-banh-a"
+            },
+            "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+            "receivedAt": "2026-11-30T10:15:01.204Z",
+            "inbox": "received"
+          }
+        },
+        "expect": {
+          "class": "done"
+        }
+      },
+      {
+        "name": "200 trùng + biên nhận đã lưu",
+        "response": {
+          "status": 200,
+          "receipt": {
+            "contract": "bizcity_sync@1",
+            "kind": "delivery",
+            "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "source": "cake-tiem-banh-a",
+            "target": {
+              "instance": "pos-tiem-banh-a",
+              "tenant": "tiem-banh-a"
+            },
+            "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+            "receivedAt": "2026-11-30T10:15:01.204Z",
+            "inbox": "processed",
+            "duplicate": true
+          }
+        },
+        "expect": {
+          "class": "done"
+        }
+      },
+      {
+        "name": "200 không biên nhận ⇒ chưa xong",
+        "response": {
+          "status": 200
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "receipt-mismatch"
+        }
+      },
+      {
+        "name": "202 biên nhận của sự kiện khác",
+        "response": {
+          "status": 202,
+          "receipt": {
+            "contract": "bizcity_sync@1",
+            "kind": "delivery",
+            "eventId": "0193a4b2-0000-7000-8000-000000000000",
+            "source": "cake-tiem-banh-a",
+            "target": {
+              "instance": "pos-tiem-banh-a",
+              "tenant": "tiem-banh-a"
+            },
+            "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+            "receivedAt": "2026-11-30T10:15:01.204Z",
+            "inbox": "received"
+          }
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "receipt-mismatch"
+        }
+      },
+      {
+        "name": "202 biên nhận của đích khác",
+        "response": {
+          "status": 202,
+          "receipt": {
+            "contract": "bizcity_sync@1",
+            "kind": "delivery",
+            "eventId": "0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e",
+            "source": "cake-tiem-banh-a",
+            "target": {
+              "instance": "kt-khac",
+              "tenant": "tiem-banh-a"
+            },
+            "bodyHash": "sha256:9d397b0b8df94a95eb90e175efc4906d99a7b15c9f463ce39d0d0ba5d7186385",
+            "receivedAt": "2026-11-30T10:15:01.204Z",
+            "inbox": "received"
+          }
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "receipt-mismatch"
+        }
+      },
+      {
+        "name": "204 không thân",
+        "response": {
+          "status": 204
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "receipt-mismatch"
+        }
+      },
+      {
+        "name": "hết giờ",
+        "response": {
+          "network": "timeout"
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "network:timeout"
+        }
+      },
+      {
+        "name": "500",
+        "response": {
+          "status": 500
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "http:500"
+        }
+      },
+      {
+        "name": "503 + Retry-After 120",
+        "response": {
+          "status": 503,
+          "retryAfter": 120
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "http:503",
+          "retryAfterSec": 120
+        }
+      },
+      {
+        "name": "429 + Retry-After quá trần",
+        "response": {
+          "status": 429,
+          "retryAfter": 999999
+        },
+        "expect": {
+          "class": "retry",
+          "reason": "http:429",
+          "retryAfterSec": 3600
+        }
+      },
+      {
+        "name": "409 khác nội dung",
+        "response": {
+          "status": 409
+        },
+        "expect": {
+          "class": "permanent",
+          "reason": "http:409"
+        }
+      },
+      {
+        "name": "401 chữ ký",
+        "response": {
+          "status": 401
+        },
+        "expect": {
+          "class": "permanent",
+          "reason": "http:401"
+        }
+      },
+      {
+        "name": "403 không được phép",
+        "response": {
+          "status": 403
+        },
+        "expect": {
+          "class": "permanent",
+          "reason": "http:403"
+        }
+      },
+      {
+        "name": "400 phong bì sai",
+        "response": {
+          "status": 400
+        },
+        "expect": {
+          "class": "permanent",
+          "reason": "http:400"
+        }
+      },
+      {
+        "name": "301 chuyển hướng (không theo)",
+        "response": {
+          "status": 301
+        },
+        "expect": {
+          "class": "permanent",
+          "reason": "http:301"
+        }
+      }
+    ]
+  }
+}

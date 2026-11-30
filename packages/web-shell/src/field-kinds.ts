@@ -3,7 +3,9 @@
  * Sổ kiểu trường (field kind registry) của web-shell. Renderer (ListScreen / FormSheet / DetailScreen) và `validateForm` đều đi qua đây —
  * thêm kiểu mới (vd `ref` khi lõi có, S005-F1-2) là THÊM một dòng sổ, không sửa renderer.
  *
- * Số / tiền (`number`, `money`): máy chủ gửi chuỗi thập phân đúng (hoặc số nguyên JSON); web-shell KHÔNG đổi sang số thực
+ * Số / tiền (`number`, `money`): máy chủ HIỆN gửi số JSON (≤ 15 chữ số có nghĩa, vượt thì máy chủ báo lỗi); đổi sang chuỗi thập phân là ADR-0009 chưa chốt — nhận cả hai.
+ * // [2026-11-30 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sửa chú thích theo đính chính của lane T
+ * Web-shell KHÔNG đổi sang số thực
  * (`Number` / `parseFloat` làm sai số lớn và số lẻ). Hiện: nhóm nghìn kiểu Việt bằng thao tác chuỗi. Kiểm: cùng luật `checkDecimal` của lõi
  * (chỉ chữ số, dấu trừ, MỘT dấu chấm; ≤ 15 chữ số có nghĩa; `scale` chữ số lẻ; "1.000" với tiền không có lẻ ⇒ gợi ý bỏ dấu ngăn nghìn);
  * so `min` / `max` bằng số nguyên lớn. Máy chủ vẫn kiểm lại — đây chỉ để báo sớm, không phải cổng kiểm.

@@ -5,3 +5,5 @@ export * from './components.js';
 export * from './slots.js';
 // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sổ kiểu trường
 export * from './field-kinds.js';
+// [2026-11-30 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — action-client HTTP
+export * from './action-client.js';

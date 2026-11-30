@@ -232,6 +232,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-30 08:26 PM · lane R · phát hành 0.7.2
+- PR: (mở) nhánh `release/0.7.2` <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — bàn giao -->.
+- Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.1 → 0.7.2, `bizcity.app.json`, `scoreboard.json`, README, `docs/scoreboard/troi-ketoan.json` (đã bắt trôi tới open-ketoan `dev` 6acfd6f).
+- **Lane kia cần biết:** (1) trình chạy migration nay **chặn trùng số trong một nguồn** (#132) — #126 (lane T) đang dùng 0012 trùng #128 đã merge ⇒ đổi sang 0013; (2) migration lõi mới phải sạch luật **R-SQL** (không vai / quyền kế toán); (3) lane I/T: test catalog không còn "hỏng lúc nạp" do đua vai module (#132).
+- Việc kế tiếp của lane: tag v0.7.2 + Release; open-cake lên 0.7.2; đổi nguồn open-ketoan chờ hai dòng CLAIMS (HD, NT-BH-061).
+
 ### 2026-11-29 11:39 PM · lane R · phát hành 0.7.1
 - PR: (mở) nhánh `release/0.7.1` <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.0 → 0.7.1, `bizcity.app.json`, `scoreboard.json`, README (trạng thái + ví dụ cài), `tools/dong-goi.mjs` (thêm `catalog`).
@@ -255,6 +261,21 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 ### 2026-11-30 07:59 PM · lane T · HOTFIX-LIST-ID dòng danh sách có id <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
 - PR: `fix/list-tra-id` (mở). Không migration. Tệp: `packages/platform/src/core/list.ts`, test mới.
 - **Lane I cần biết:** lỗ hổng 1 ở §9.4 (dòng danh sách thiếu `id`) đã sửa — bỏ skip ca "LỖ HỔNG (lane T)" ở `web-shell/test/app-mau.test.mjs` sau khi PR merge. Lỗ hổng 2 (tiền là số JSON ở list): không phải lỗi — `.get` và `.list` cùng trả số JSON (`decimalFromDb`); đổi sang chuỗi chờ ADR-0009.
+
+### 2026-11-30 07:18 PM · lane T · S007-T-10 phần 1 hợp đồng phía nhận <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+- PR: `feat/s007-t10-1-hop-dong-nhan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `sync`), `docs/phases/CLAIMS.md` (dòng T-10), CHANGELOG khối riêng.
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
+- <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> **bizcity-platform** #49: hợp đồng 1.2.0 đã thêm hai trường (chủ duyệt). Repo nhận: **open-ketoan** · phát `meta.owner` (từ `data_authority`) + `ref {code, as_of}` cho `partners` / `branches` ở `modules/sync`.
+
+### 2026-11-30 08:08 PM · lane T · S005-F1-2c nhãn giá trị enum <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+- PR: `feat/enum-nhan` (mở, xếp trên #122). Không migration.
+- **Lane I cần biết (§9.4):** `valueLabels` có ở `form.fields[]`, `list.columns[]`, `list.filters[]` của `core.meta.screens` (PHASE-005 · 40 §2b). Thiếu nhãn ⇒ hiện mã. Gửi lên vẫn là mã.
+
+### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+- PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
+- Tệp chung đã chạm: CHANGELOG khối riêng. Không chạm `packages/web-shell` (của lane I).
+- **Lane I cần biết (S007-V-2):** `form.fields[]` có thêm `kind: 'ref'` + `ref {entity, list, get, value, display}`, `scale`, `masked`, `readOnly` — hợp đồng PHASE-005 · 40 §2b. Bộ vẽ hiện tại gặp `kind: 'ref'` lạ thì cần nhánh mới (ô chọn gọi `ref.list`).
 
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.
@@ -661,8 +682,27 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-29 | I → T | FND-05 (thang quyết định lưu trữ) giao **lane T** (Q-FND-1 chốt); Q-FND-2 chốt: `decimal` / `qty` trước `field.ref`. | mở |
 | 2026-11-30 | I → R | <!-- [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S019-3 B3 (open-cake) --> **Route public không đọc phiên.** `authPlugin` (`core/auth.ts`) bỏ qua xác thực khi route khai `config.public` ⇒ `req.auth` luôn trống ⇒ `core.meta.about` qua HTTP **luôn** trả phần công khai, kể cả người đã đăng nhập (không có app / chuẩn / commit). Đo ở open-cake PR #15. Xin: trên route public, nếu có `Authorization` hợp lệ thì gắn `req.auth` (không bắt buộc, sai thì bỏ qua — không trả 401). Chân trang không bị ảnh hưởng (chỉ cần số phiên bản). | mở |
 | 2026-11-30 | I → R | <!-- [2026-11-30 06:10 PM Johnny Chu - Chu Hoàng Anh] S019-3 B2 (open-cake) --> **Lỗi `redactSecrets` (`core/actions.ts`): gửi lặp hỏng khi đầu ra có trường `key` là object.** `SECRET_KEY = /(^key$|…)/i` khớp tên `key` bất kể kiểu ⇒ phản hồi lưu ở `action_requests` có `key: '***'` thay cho object không bí mật (`{ keyId, prefix }` của khoá API cake) ⇒ lần gửi lặp kiểm đầu ra hỏng ⇒ `VALIDATION_ERROR "key: sai kiểu (cần object)"` thay vì trả lại kết quả cũ. Tái hiện: open-cake `CAKE_CORE_RUNTIME=all`, test `staff.http` NT-NV-005 (PR #16: 206 / 207, đây là ca duy nhất còn lại). Đề xuất: chỉ che khi giá trị là **chuỗi / số** (object, mảng thì đi tiếp vào trong). Bằng chứng lưu nguyên đầu vào (STD-EVD-5, dòng trên) open-cake đã tự gỡ ở bộ chuyển đổi (chỉ đưa lõi băm đầu vào) — yêu cầu đó vẫn đúng cho app khác. | mở |
+| 2026-11-30 | I → T | <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu) --> **Dòng danh sách của `defineEntity` không có `id`.** `core/list.ts` chọn `(id)::text AS __id` để làm con trỏ rồi bỏ khỏi dòng trả ra ⇒ web-shell `ListScreen` (dùng `r.id`) không mở được chi tiết khi bấm dòng — với MỌI thực thể. Đo ở `packages/web-shell/test/app-mau.test.mjs` (ca "LỖ HỔNG (lane T)" đang skip có lý do). Đề nghị: trả `id` (chuỗi) trong mỗi dòng. <!-- [2026-11-30 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — rút ý tiền: lane T đính chính, tiền HIỆN là số JSON ở cả .get và .list (khớp nhau); đổi sang chuỗi là ADR-0009 chưa chốt --> | mở — lane T nhận, PR riêng |
+| 2026-11-30 | I → R | <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu) --> Thêm `examples/*` vào `pnpm-workspace.yaml` (tệp chung) để app mẫu import `@bizcity/platform/…` như app thật; lúc đó lane I xoá `examples/_deps.mjs` và đường dẫn `../../packages/…/dist`. | mở |
+| 2026-11-30 | I → R | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu chạy thật) --> **Nâng mức yêu cầu "route public không đọc phiên" (dòng 2026-11-30 05:56 PM).** Không chỉ `core.meta.about`: `core.meta.menu` và `core.meta.screens` cũng khai `public` ⇒ `mountActions` gắn route công khai ⇒ qua HTTP LUÔN chạy như người lạ ⇒ menu rỗng, màn `[]` dù gửi khoá đúng ⇒ **web-shell không chạy được qua HTTP với route lõi tự gắn**. Đo thật ở `examples/server.mjs` (đường vòng: gắn hai action trên route có xác thực). Đề nghị: `authPlugin` đọc phiên TUỲ CHỌN trên route công khai (có header hợp lệ ⇒ gắn `req.auth`; sai ⇒ bỏ qua, không 401). | mở |
+| 2026-11-30 | I → T | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Metadata màn: thêm **nhãn cho từng giá trị `enum`** (vd `values: [{ value: 'may-tinh', label: 'Máy tính' }]` hoặc `valueLabels`) — hiện web-shell chỉ có mã thô (`cho-duyet`). Lane I sẽ vẽ nhãn khi metadata có. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-30 08:23 PM · lane I · sổ lỗi đã gặp (LOI-DA-GAP)
+- `docs/LOI-DA-GAP.md`: mọi lỗi / lỗ hổng lane I đã gặp (PHASE-006, PHASE-007, open-cake PHASE-019), mỗi mục có cách phòng và lane chủ. Các lane thêm dòng của mình vào đúng nhóm (A lõi · B web-shell · C app · D quy trình).
+- Đề nghị lane R: trỏ tới tệp này từ `AGENTS.md` (tệp của lane R) để agent đọc trước khi làm.
+
+### 2026-11-30 08:02 PM · lane I · S007-V-2 — action-client + app mẫu chạy trên trình duyệt
+- `web-shell/src/action-client.ts` (`createHttpCall`) 3 / 3; `examples/server.mjs` (chỉ dev: khoá dùng thử, 127.0.0.1, tệp tĩnh theo danh sách) + `examples/web/` (React UMD + import map). Ảnh chạy thật ở `examples/anh/`.
+- Chạy thật lộ 3 lỗi: (1) lõi — route công khai không đọc phiên làm menu / màn rỗng qua HTTP (nâng mức yêu cầu lane R); (2) app mẫu của lane I — quyền `payments:approve` không có trong lõi (sửa: quyền module `vidu:duyet-nghi`; test cũ tự đặt tập quyền nên không bắt được, đã thêm ca dùng quyền thật của vai owner); (3) migration của app phải đánh số sau lõi (sửa: 9001 / 9002).
+- Yêu cầu mới: lane T — nhãn cho giá trị `enum` trong metadata màn.
+
+### 2026-11-30 07:44 PM · lane I · S007-V-2 — hai app mẫu
+- `examples/so-tai-san` (23 dòng mã + migration 20 dòng), `examples/don-xin-nghi` (44 dòng + migration 23 dòng, action Duyệt quyền riêng); `examples/README.md`.
+- Test `packages/web-shell/test/app-mau.test.mjs`: 4 qua + 1 skip có lý do (dòng danh sách thiếu `id` — yêu cầu lane T §9.4). Quy ước `Call` của web-shell: trả ĐẦU RA của action (list ⇒ `{ data, meta }`), không phải phong bì HTTP.
+- Yêu cầu mới ở §9.4: lane T (id trong dòng danh sách; ý "tiền dạng chuỗi" đã rút — lane T đính chính: tiền hiện là số JSON ở cả get và list, ADR-0009 chưa chốt), lane R (`examples/*` vào workspace).
+- Kế tiếp: máy chủ chạy thử + trang web cho app mẫu.
 
 ### 2026-11-30 07:17 PM · lane I · S007-V-2 bước 2 — ô tham chiếu + che / chỉ xem
 - Hợp đồng: lane T PR #122 (PHASE-005 · 40 §2b). Giao diện chạy được cả khi máy chủ chưa gửi các khoá mới (thiếu `ref` / cờ ⇒ như cũ).

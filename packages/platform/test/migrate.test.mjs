@@ -23,6 +23,14 @@ test('gộp nhiều nguồn theo tên, bỏ tệp không phải NNNN_*.sql', () 
   assert.equal(requiredSchemaVersion({ sources }), '0102_app.sql');
 });
 
+// [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] R-DB-3 — trùng SỐ trong một nguồn (khác tên) ⇒ dừng; giữa hai nguồn cùng số vẫn được
+test('trùng số trong một nguồn ⇒ dừng; cùng số ở hai nguồn khác nhau ⇒ được', () => {
+  const hai = dir({ '0012_a.sql': 'SELECT 1;', '0012_b.sql': 'SELECT 1;' });
+  assert.throws(() => planMigrations({ sources: [{ name: 'platform', dir: hai }] }), /Nguồn "platform" có hai migration cùng số 0012: 0012_a.sql và 0012_b.sql/);
+  const khac = dir({ '0001_goc.sql': 'SELECT 1;' });
+  assert.equal(planMigrations({ sources: [{ name: 'platform', dir: platform }, { name: 'app', dir: khac }] }).length, 2, '0001_nen (lõi) cạnh 0001_goc (app)');
+});
+
 test('trùng tên giữa hai nguồn ⇒ dừng trước khi chạm DB (D-PLAT-5)', () => {
   const clash = dir({ '0101_app.sql': 'SELECT 1;' });
   assert.throws(() => planMigrations({ sources: [...sources, { name: 'khac', dir: clash }] }), /có ở cả nguồn "cake" và "khac"/);
