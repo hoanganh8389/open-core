@@ -216,6 +216,17 @@ export const ERROR_REASONS = {
   SECRETS_KEY_MISMATCH: 'Khoá gốc BIZCITY_SECRETS_KEY khác khoá đã mã bí mật của đơn vị (đổi khoá mà chưa chạy scripts/doi-khoa-bi-mat.mjs)',
   SECRETS_KEY_CREATE: 'Không tạo được khoá dữ liệu bí mật của đơn vị (ghi đồng thời) — thử lại',
   SECRETS_CORRUPT: 'Bản mã bí mật bị sửa hoặc chép từ dòng khác nên không giải được — nhập lại bí mật',
+  // [2026-11-30 08:58 PM Johnny Chu - Chu Hoàng Anh] S002-4c — lý do của điểm nhận giữa các bản cài (bizcity_sync@1 0.1 §6), tiền tố SYNC_ (R-ERR-6)
+  SYNC_ENVELOPE_INVALID: 'Phong bì gửi sang không đúng bizcity_sync@1 (thiếu / sai trường) — sửa ở bản cài gửi; kèm field',
+  SYNC_SCHEMA_UNSUPPORTED: 'Bản cài nhận chưa hiểu loại sự kiện / phiên bản này — nâng bản cài nhận hoặc gửi phiên bản cũ',
+  SYNC_TOO_LARGE: 'Gói gửi sang vượt trần kích thước của điểm nhận — chia nhỏ hoặc gửi tham chiếu chứng từ',
+  SYNC_SIGNATURE_INVALID: 'Chữ ký giữa hai bản cài không khớp (sai khoá hoặc nội dung bị sửa trên đường) — kiểm khoá ghép cặp',
+  SYNC_SIGNATURE_EXPIRED: 'Chữ ký quá cửa sổ thời gian (lệch đồng hồ hoặc gửi lại gói cũ) — chỉnh giờ máy gửi',
+  SYNC_KEY_REVOKED: 'Khoá ghép cặp đã bị thu hồi — cấp khoá mới cho cặp bản cài',
+  SYNC_PEER_NOT_ALLOWED: 'Bản cài gửi chưa được phép gửi loại sự kiện này tới bản cài nhận — ghép cặp / cấp quyền trước',
+  SYNC_TARGET_UNKNOWN: 'Bản cài hoặc đơn vị đích không có ở điểm nhận này — kiểm danh bạ kết nối',
+  SYNC_CONTENT_MISMATCH: 'Cùng mã gói nhưng nội dung khác bản đã nhận — gói mới đã vào cách ly, bản cũ giữ nguyên; bên gửi phải gửi mã mới',
+  SYNC_BUSY: 'Điểm nhận đang quá tải — chờ theo Retry-After rồi gửi lại',
 } as const;
 export type ErrorReason = keyof typeof ERROR_REASONS;
 

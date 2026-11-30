@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4c — điểm nhận + sổ nhận giữa các bản cài; lane T)
+- 2026-11-30 — <!-- [2026-11-30 08:58 PM Johnny Chu - Chu Hoàng Anh] S002-4c --> ADR-0003 §2.4, `bizcity_sync@1` 0.1 §4–§6. Nửa NHẬN của Delivery & ACK (NC-009 #8) + kiểm tin cậy (#3).
+  - **`core/sync-inbound.ts`** (mới): `registerPeerSource({ instance, on, keys, tenants? })` khai bản cài được phép gửi tới (không khai ⇒ không nhận); `receiveDelivery()` kiểm theo thứ tự trần kích thước ⇒ chữ ký + cửa sổ 300 giây + khoá còn hiệu lực (hai khoá song song khi xoay, thu hồi có hiệu lực ngay) ⇒ phong bì ⇒ nguồn trong phong bì = bản cài đã ký ⇒ đích là bản cài này (`selfInstance`) + đơn vị có thật / được phép ⇒ loại sự kiện được phép ⇒ ghi sổ nhận ⇒ commit ⇒ trả lời. `mountSyncInbound(app)` gắn `POST /api/v1/sync/inbound` + bí danh `POST /api/v1/documents/inbound` (một mã, một sổ — D-2), route công khai về phiên người dùng, giữ thân THÔ để kiểm chữ ký.
+  - Trả lời: **202** + `DeliveryReceipt` (mới) · **200** + biên nhận ĐÃ LƯU, `duplicate: true` (gửi lại cùng nội dung) · **409** `CONFLICT` / `SYNC_CONTENT_MISMATCH` (cùng mã khác nội dung: thêm một dòng cách ly trỏ về dòng gốc, dòng gốc giữ nguyên) · 401 / 403 / 404 / 400 kèm `details.reason` `SYNC_*`. Nguồn lạ cũng trả `SYNC_SIGNATURE_INVALID` (không cho biết bản cài nào có ở đây).
+  - **`core/sync-wire.ts`**: thêm `verifySignature` (so thời gian hằng), `deliveryEnvelopeSchema` (zod, trường lạ ⇒ sai), `inboxDecision`.
+  - **Migration lõi 0013** `event_inbox`: khoá chống trùng (nguồn, mã sự kiện, đơn vị đích) + băm; một dòng cách ly / (dòng gốc, băm khác); trigger chặn sửa nội dung / băm / khoá / biên nhận; RLS FORCE theo đơn vị đích; `trace_parent`, `key_id`. CSDL open-ketoan: **chờ** (R-FLOW).
+  - `@bizcity/contracts` `ERROR_REASONS`: 10 lý do `SYNC_*` (R-ERR-6, R-ERR-11).
+  - **Kiểm:** `sync-inbound.test.mjs` 9 / 9 trên Postgres thật: vector chung (6 ca chữ ký + phong bì đúng / sai) · nhận mới + gửi lại trả đúng biên nhận cũ + bí danh dùng chung sổ · **T04** 100 lần đồng thời ⇒ 1 dòng, một 202, mọi phản hồi cùng biên nhận · **T05** · **T13** (chữ ký sai, quá cửa sổ, thu hồi, nguồn lạ, thân sửa trên đường, xoay khoá, nguồn giả trong phong bì, loại không được phép, đích sai, vượt đơn vị) · phong bì sai / quá cỡ · nội dung không sửa được · **đầu–cuối** `registerPeer` ⇒ HTTP thật ⇒ điểm nhận: băm bên gửi = băm bên nhận, gửi lại ⇒ trùng. Đột biến: bỏ kiểm nguồn trong phong bì / coi khác băm là trùng / bỏ cửa sổ thời gian / bỏ giới hạn đơn vị ⇒ mỗi lần một ca hỏng. `pnpm test` 366: 365 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - **Chưa có (S002-4e):** xử lý nghiệp vụ từ sổ nhận, đệm, biên nhận nghiệp vụ, mở lại từ cách ly có quyền.
+
 ### Thêm (S002-0 — mã bản cài ổn định: Node Identity; lane T)
 - 2026-11-30 — <!-- [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 --> bizcity-platform NC-009 #1 (chủ chốt Q-SP-5): ba chỗ trước đây để app tự đặt chuỗi — `registerPeer({ from })`, `event.source.instance`, chủ dữ liệu `data_authority.owner_instance` qua `@bizcity/catalog` — nay đọc chung một mã.
   - `core/instance.ts` (mới): `selfInstance()` (chưa có ⇒ lỗi nêu cách đặt), `instanceOrUndefined()`, `configureInstance(id)` (đặt lúc khởi động; đổi sang giá trị khác khi đang chạy ⇒ lỗi), khuôn `[a-z0-9][a-z0-9-]{1,62}`.
