@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F1-2c — nhãn cho giá trị enum; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+  - `field.enum(nhãn, giá trị, { valueLabels: { 'may-tinh': 'Máy tính' } })`: khai sai (khoá không phải giá trị đã khai, nhãn rỗng / trùng, dùng trên kiểu khác enum) ⇒ lỗi lúc nạp. `core.meta.screens` mang `valueLabels` ở `form.fields[]`, `list.columns[]`, `list.filters[]` — web-shell hiện nhãn thay vì mã thô.
+  - API vẫn chỉ nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) và lưu mã.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (4 / 4); tắt đổi nhãn ⇒ mã khi nhập ⇒ ca hỏng.
+
 ## [0.7.2] — 2026-11-30
 <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — lane R phát hành (LANES §1). -->
 
