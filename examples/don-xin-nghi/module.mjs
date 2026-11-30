@@ -24,12 +24,13 @@ export const DonNghi = defineEntity({
   fields: {
     code: field.code('Số đơn', { upper: true, unique: true, pattern: /^DN-[0-9]{4,8}$/, patternMessage: 'Số đơn dạng DN-0001' }),
     nhan_vien: field.text('Nhân viên', { max: 200, search: true }),
-    loai: field.enum('Loại nghỉ', LOAI_NGHI),
+    // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn giá trị enum (lõi #133)
+    loai: field.enum('Loại nghỉ', LOAI_NGHI, { valueLabels: { 'phep-nam': 'Phép năm', om: 'Ốm', 'viec-rieng': 'Việc riêng', 'khong-luong': 'Không lương' } }),
     tu_ngay: field.date('Từ ngày'),
     den_ngay: field.date('Đến ngày'),
     so_ngay: field.number('Số ngày', { min: 0.5, max: 60, scale: 1 }),
     ly_do: field.text('Lý do', { max: 1000, default: '', list: false }),
-    trang_thai: field.enum('Trạng thái', TRANG_THAI, { default: 'cho-duyet' }),
+    trang_thai: field.enum('Trạng thái', TRANG_THAI, { default: 'cho-duyet', valueLabels: { 'cho-duyet': 'Chờ duyệt', 'da-duyet': 'Đã duyệt', 'tu-choi': 'Từ chối' } }),
     nguoi_duyet: field.text('Người duyệt', { max: 200, default: '' }),
   },
 });
@@ -41,7 +42,9 @@ registerModulePermissions('vidu', [{ key: 'vidu:duyet-nghi', label: 'Duyệt đ�
 // Hành động nghiệp vụ: chỉ đơn đang chờ mới duyệt được; ghi người duyệt + dòng hoạt động. Quyền riêng của app.
 export const duyetDonNghi = defineAction({
   id: 'vidu.don-nghi.duyet', title: 'Duyệt', permission: 'vidu:duyet-nghi', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ id: z.string() }), output: z.object({ id: z.string(), trang_thai: z.string() }), expose: {},
+  // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-35 — bản trước 'expose: {}' ⇒ không có route HTTP ⇒ nút Duyệt hiện nhưng bấm thì lỗi; test HTTP (L-62) bắt được
+  input: z.object({ id: z.string() }), output: z.object({ id: z.string(), trang_thai: z.string() }),
+  expose: { http: { method: 'POST', path: '/api/v1/vidu/don-nghi/:id/duyet' }, mcp: true },
   evidence: { objectType: 'vidu.don-nghi', objectId: (i) => i.id },
   async handler(ctx, { id }) {
     const r = await sql`UPDATE vd_don_nghi SET trang_thai = 'da-duyet', nguoi_duyet = ${ctx.actor.name || ctx.actor.id}, updated_at = now()

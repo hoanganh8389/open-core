@@ -1,0 +1,84 @@
+// [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — CSS dùng chung cho màn danh sách / form / chi tiết của web-shell (trước: mỗi app tự viết)
+/**
+ * Kiểu cho các lớp `bz-*` của ListScreen / FormSheet / DetailScreen / RefPicker / trạng thái, xuất dạng CHUỖI (như dashboard-css).
+ *
+ *   import { ScreenStyles } from '@bizcity/web-shell/screen-css';
+ *   <ScreenStyles />   // một lần, gần gốc app; app nạp tokens.css của bizcity_ux@1
+ *
+ * Màu CHỈ token `var(--…)` (SC-UX-1). Không định kiểu khung trang của app (menu, thanh trên) — đó là việc của app.
+ * Điện thoại (≤ 640 px): bảng thành thẻ theo nhãn cột (`data-l` nếu có), form một cột, nút đủ rộng để chạm.
+ */
+import { createElement, type ReactElement } from 'react';
+
+const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
+const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
+const primary = v('primary'), primarySoft = v('primary-soft'), primaryFg = v('primary-foreground');
+const bad = v('destructive'), badSoft = v('destructive-soft'), ok = v('success'), okSoft = v('success-soft');
+
+export const SCREEN_CSS = `
+.bz-list,.bz-detail,.bz-sheet{color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
+.bz-toolbar,.bz-detail>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bz-toolbar h1,.bz-detail h1{margin:0 auto 0 0;font-size:24px}
+.bz-list button,.bz-detail button,.bz-sheet button,.bz-ref button{font:inherit;height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};cursor:pointer}
+.bz-list button:hover,.bz-detail button:hover,.bz-sheet button:hover{background:${muted}}
+.bz-list button:disabled,.bz-detail button:disabled,.bz-sheet button:disabled{opacity:.55;cursor:default}
+.bz-list .bz-primary,.bz-sheet .bz-primary{background:${primary};border-color:${primary};color:${primaryFg}}
+.bz-list input,.bz-list select,.bz-sheet input,.bz-sheet select,.bz-ref input{font:inherit;height:36px;padding:0 10px;border-radius:8px;border:1px solid ${v('input')};background:${card};color:${fg};box-sizing:border-box}
+.bz-search{min-width:260px}
+.bz-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.bz-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:14px;background:${primarySoft};color:${primary};font-size:13px}
+.bz-chip button{height:22px;padding:0 6px;border:0;background:none;color:inherit}
+.bz-table{width:100%;border-collapse:collapse;background:${card};border:1px solid ${border};border-radius:10px;overflow:hidden}
+.bz-table th,.bz-table td{padding:9px 12px;text-align:left;border-bottom:1px solid ${border}}
+.bz-table th{font-size:12px;color:${mfg};background:${muted}}
+.bz-table th button{height:auto;padding:0;border:0;background:none;font-size:12px;color:inherit}
+.bz-table tbody tr{cursor:pointer}
+.bz-table tbody tr:hover td{background:${v('selected')}}
+.bz-col-money,.bz-col-number{text-align:right;font-variant-numeric:tabular-nums}
+.bz-more{margin-top:10px}
+.bz-bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:8px;background:${primarySoft}}
+.bz-state{padding:14px;border-radius:10px;margin:8px 0}
+.bz-loading,.bz-empty{color:${mfg};background:${card};border:1px dashed ${border}}
+.bz-error{background:${badSoft};color:${bad}}
+.bz-ok{background:${okSoft};color:${ok}}
+.bz-forbidden{background:${muted};color:${mfg}}
+.bz-hint{color:${mfg};font-size:13px}
+.bz-badge{padding:2px 8px;border-radius:10px;background:${muted};font-size:12px}
+.bz-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 20px;background:${card};border:1px solid ${border};border-radius:10px;padding:16px 18px;margin:0}
+.bz-info dt{font-size:12px;color:${mfg}}
+.bz-info dd{margin:2px 0 0;font-weight:600}
+.bz-sheet{max-width:640px;background:${card};border:1px solid ${border};border-radius:12px;box-shadow:${v('shadow')};display:grid}
+.bz-sheet>header{display:flex;align-items:baseline;gap:10px;padding:16px 20px;border-bottom:1px solid ${border}}
+.bz-sheet h2{margin:0;font-size:19px;flex:1}
+.bz-fields{padding:16px 20px;display:grid;gap:14px}
+.bz-field{display:grid;gap:4px}
+.bz-field label{font-size:13px;font-weight:600}
+.bz-field input,.bz-field select{width:100%}
+.bz-field input[readonly],.bz-field select:disabled{background:${muted};color:${mfg}}
+.bz-invalid input,.bz-invalid select{border-color:${bad}}
+.bz-field-error{margin:0;font-size:13px;color:${bad}}
+.bz-sheet>footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid ${border}}
+.bz-ref{position:relative}
+.bz-ref-value{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:36px;padding:0 4px 0 10px;border:1px solid ${v('input')};border-radius:8px;background:${card}}
+.bz-ref-pop{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:${card};border:1px solid ${border};border-radius:10px;box-shadow:${v('shadow')};padding:8px;display:grid;gap:6px;max-height:320px;overflow:auto}
+.bz-ref-pop ul{list-style:none;margin:0;padding:0;display:grid}
+.bz-ref-pop li button{width:100%;text-align:left;border:0;border-radius:6px}
+.bz-ref-pop li[aria-selected=true] button{background:${primarySoft};color:${primary};font-weight:600}
+.bz-slot{display:contents}
+@media (max-width:640px){
+  .bz-search{min-width:0;flex:1 1 100%}
+  .bz-table thead{display:none}
+  .bz-table,.bz-table tbody,.bz-table tr,.bz-table td{display:block;width:auto}
+  .bz-table tr{border-bottom:1px solid ${border};padding:8px 12px}
+  .bz-table td{border:0;padding:2px 0;text-align:left}
+  .bz-table td[data-l]::before{content:attr(data-l) ": ";color:${mfg};font-size:12px}
+  .bz-info{grid-template-columns:1fr}
+  .bz-sheet{max-width:none;border-radius:16px 16px 0 0}
+  .bz-list button,.bz-detail button,.bz-sheet button{min-height:44px}
+}
+`;
+
+/** Chèn SCREEN_CSS một lần. */
+export function ScreenStyles(): ReactElement {
+  return createElement('style', { 'data-bz': 'screens' }, SCREEN_CSS);
+}

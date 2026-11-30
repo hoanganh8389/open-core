@@ -12,17 +12,19 @@ const url = await csdlMoi('oc_t_app_mau');
 if (url) {
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
-    for (const f of ['so-tai-san/migrations/9001_vidu_tai_san.sql', 'don-xin-nghi/migrations/9002_vidu_don_nghi.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['so-tai-san/migrations/9001_vidu_tai_san.sql', 'don-xin-nghi/migrations/9002_vidu_don_nghi.sql', 'nhan-vien/migrations/9003_vidu_nhan_vien.sql', 'so-tai-san/migrations/9004_vidu_tai_san_nguoi_giu.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
     await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app');
   } finally { await c.end(); }
 }
+// [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — tài sản tham chiếu nhân viên ⇒ nạp đích trước
+const { NhanVien } = await import('../../../examples/nhan-vien/module.mjs');
 const { TaiSan } = await import('../../../examples/so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('../../../examples/don-xin-nghi/module.mjs');
 const { runAction } = await import('../../platform/dist/core/actions.js');
 const { screensMetaAction } = await import('../../platform/dist/entity/screen.js');
 const { db } = await import('../../platform/dist/db/client.js');
 // action app gắn lên máy chủ (như mountActions của app): hai thực thể + Duyệt + metadata màn của lõi
-const ACTIONS = new Map([...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction].map((a) => [a.id, a]));
+const ACTIONS = new Map([...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction].map((a) => [a.id, a]));
 const W = await import('../dist/index.js');
 after(async () => { await db.destroy(); });
 
@@ -75,10 +77,11 @@ test('Sổ tài sản: web-shell vẽ danh sách / chi tiết từ metadata MÁY
   // dòng danh sách của lõi chưa có id (yêu cầu lane T, LANES §9.4) ⇒ lấy id từ đầu ra của create
   const row = await call('vidu.tai-san.get', { id: moi.id });
   const det = renderToStaticMarkup(h(W.DetailScreen, { meta, call, id: row.id, initial: row }));
-  assert.ok(det.includes('<dd>450.000.000</dd>') && det.includes('<dd>xe</dd>'));
+  // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn enum lấy từ metadata MÁY CHỦ (valueLabels, lõi #133), không còn mã thô
+  assert.ok(det.includes('<dd>450.000.000</dd>') && det.includes('<dd>Xe cộ</dd>') && det.includes('<dd>Đang dùng</dd>'));
   const form = renderToStaticMarkup(h(W.FormSheet, { meta, call, mode: 'create' }));
   assert.match(form, /id="bz-f-nguyen_gia" type="text" inputMode="decimal"/);
-  assert.ok(form.includes('<option value="may-tinh">'));
+  assert.ok(form.includes('<option value="may-tinh">Máy tính</option>'), 'ô chọn: mã là value, chữ là nhãn');
 });
 
 test('Đơn xin nghỉ: tạo ⇒ chờ duyệt; Duyệt cần quyền riêng; duyệt lần hai ⇒ CONFLICT; nút Duyệt chỉ hiện cho người có quyền', { skip }, async () => {
@@ -111,9 +114,12 @@ test('quyền Duyệt là quyền module đã khai; vai owner thật thấy nút
 });
 
 // [2026-11-30 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — lỗ hổng đo được: dòng danh sách của lõi không có id ⇒ ListScreen không mở được chi tiết khi bấm dòng. Việc của lane T (list engine).
-test('LỖ HỔNG (lane T): dòng danh sách của defineEntity có id để mở chi tiết', { skip: skip || 'chờ lane T — LANES §9.4 (dòng danh sách thiếu id)' }, async () => {
-  const rows = (await callAs(QL())('vidu.tai-san.list', {})).data;
-  assert.ok(rows.every((r) => r.id), 'mỗi dòng có id');
+// [2026-11-30 09:10 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-04 — lane T sửa ở #131 ⇒ bỏ skip; thêm: id của dòng mở được .get (bấm dòng mở đúng chi tiết)
+test('L-04: dòng danh sách của defineEntity có id để mở chi tiết', { skip }, async () => {
+  const call = callAs(QL());
+  const rows = (await call('vidu.tai-san.list', {})).data;
+  assert.ok(rows.length && rows.every((r) => typeof r.id === 'string' && r.id), 'mỗi dòng có id (chuỗi)');
+  assert.equal((await call('vidu.tai-san.get', { id: rows[0].id })).code, rows[0].code, 'id của dòng mở được đúng bản ghi');
 });
 
 test('Đường vàng ngắn: phần máy chủ của mỗi app mẫu là một tệp khai báo + một migration', () => {

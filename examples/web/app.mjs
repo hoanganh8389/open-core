@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { createHttpCall } from '@bizcity/web-shell/action-client.js';
 import { ScreenRenderer } from '@bizcity/web-shell/components.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
+// [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — kiểu các màn lấy từ web-shell
+import { ScreenStyles } from '@bizcity/web-shell/screen-css.js';
 
 const key = document.querySelector('meta[name="vi-du-key"]').content;
 
@@ -42,7 +44,7 @@ function App({ call }) {
     if (r.view === 'list' && loc.route.view === 'list' && loc.screen === screen) history.replaceState(null, '', next); else history.pushState(null, '', next);
     setLoc(parseHash());
   };
-  return h('div', { className: 'vd-app' },
+  return h('div', { className: 'vd-app' }, h(ScreenStyles),
     h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử')),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
