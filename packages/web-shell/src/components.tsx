@@ -100,7 +100,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
               {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
               {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{c.ref ? String(r[`${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
             </tr>;
           })}</tbody>
         </table>

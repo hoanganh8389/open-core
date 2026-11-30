@@ -24,7 +24,8 @@ export interface ScreenMeta {
     /** Bộ lọc cố định của màn (vd f.doc_type.eq) — luôn gửi kèm, không hiện chip. */
     fixed?: Record<string, string>;
     // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn giá trị enum (lõi #133); thiếu nhãn ⇒ hiện mã
-    columns: { name: string; label: string; type: string; sort?: boolean; valueLabels?: Record<string, string> }[];
+    // [2026-11-30 10:35 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — cột tham chiếu: lõi trả nhãn trong dòng (<trường>__display, hợp đồng lane T)
+    columns: { name: string; label: string; type: string; sort?: boolean; valueLabels?: Record<string, string>; ref?: { entity: string; display: string } }[];
     search: string[];
     filters: { name: string; label: string; type: string; ops: string[]; values?: string[]; valueLabels?: Record<string, string> }[];
     defaultSort: { field: string; dir: 'asc' | 'desc' }[];

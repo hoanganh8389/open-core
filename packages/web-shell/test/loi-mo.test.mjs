@@ -77,3 +77,10 @@ test('L-37: form sửa điền sẵn giá trị của bản ghi; ScreenRenderer 
   // chưa đọc xong ⇒ trạng thái đang tải, không phải form trống
   assert.match(renderToStaticMarkup(h(W.EditForm, { meta, call: () => new Promise(() => {}), id: '7' })), /bz-loading/);
 });
+
+// [2026-11-30 10:35 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — cột tham chiếu hiện <trường>__display của lõi (một truy vấn, không N+1); rỗng (không đọc được đích) ⇒ mã
+test('L-36: cột tham chiếu hiện nhãn __display; rỗng hoặc chưa có ⇒ mã', () => {
+  const meta = { key: 'ts', entity: 'x', class: 'x', label: 'Tài sản', views: ['list'], list: { action: 'x.list', columns: [{ name: 'nguoi_giu', label: 'Người giữ', type: 'ref', ref: { entity: 'vidu.nhan-vien', display: 'name' } }], search: [], filters: [], defaultSort: [], archived: false }, form: null, detail: null, actions: [], bulk: [], import: null, export: null };
+  const out = renderToStaticMarkup(h(W.ListScreen, { meta, call: async () => ({}), search: '', onSearch() {}, initial: { rows: [{ id: '1', nguoi_giu: '2', nguoi_giu__display: 'Trần Minh' }, { id: '2', nguoi_giu: '3', nguoi_giu__display: '' }, { id: '3', nguoi_giu: '4' }] } }));
+  assert.ok(out.includes('data-l="Người giữ">Trần Minh</td>') && out.includes('data-l="Người giữ">3</td>') && out.includes('data-l="Người giữ">4</td>'));
+});
