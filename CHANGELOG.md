@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-2 — hai app mẫu: sổ tài sản, đơn xin nghỉ)
+- 2026-11-30 — <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `examples/so-tai-san` (23 dòng mã) và `examples/don-xin-nghi` (44 dòng, có action Duyệt) — mỗi app một tệp khai báo + một migration; web-shell vẽ màn từ metadata máy chủ. Test `app-mau.test.mjs` chạy thật trên Postgres. Đo được hai lỗ hổng của lõi (báo lane T): dòng danh sách không có `id` (bấm dòng không mở được chi tiết), tiền trong danh sách là số JSON thay vì chuỗi thập phân.
+
 ### Thêm (S007-V-2 bước 2 — ô tham chiếu, ô che / chỉ xem)
 - 2026-11-30 — <!-- [2026-11-30 07:17 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Theo hợp đồng PHASE-005 · 40 §2b (lane T, PR #122): kiểu `ref` ⇒ `RefPicker` tải lười khi mở, gọi `ref.list` với `q` + `cursor`, "Tải thêm"; `RefLabel` đọc nhãn qua `ref.get` (chưa có ⇒ hiện mã). Cờ `masked` / `readOnly` theo người xem ⇒ ô khoá + nhãn "đã che" / "chỉ xem"; `formInput` KHÔNG gửi lại ô chỉ đọc / bị che (gửi lại giá trị đã che thì máy chủ từ chối cả lệnh — FORBIDDEN; lane T xác nhận); `validateForm` bỏ qua ô chỉ đọc. Giao diện không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
 
