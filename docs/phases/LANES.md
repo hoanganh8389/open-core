@@ -252,6 +252,10 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:59 PM · lane T · HOTFIX-LIST-ID dòng danh sách có id <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+- PR: `fix/list-tra-id` (mở). Không migration. Tệp: `packages/platform/src/core/list.ts`, test mới.
+- **Lane I cần biết:** lỗ hổng 1 ở §9.4 (dòng danh sách thiếu `id`) đã sửa — bỏ skip ca "LỖ HỔNG (lane T)" ở `web-shell/test/app-mau.test.mjs` sau khi PR merge. Lỗ hổng 2 (tiền là số JSON ở list): không phải lỗi — `.get` và `.list` cùng trả số JSON (`decimalFromDb`); đổi sang chuỗi chờ ADR-0009.
+
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.
 - Tệp chung đã chạm: `README.md` (thêm một khối ảnh dưới khẩu hiệu), CHANGELOG khối riêng. Tệp mới: `docs/brand/opensilk-ba-tru-cot.svg`.

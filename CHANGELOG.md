@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (dòng danh sách có `id`; lane T — lane I đo ở app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+  - Dòng của action danh sách (`defineListAction`, gồm `<thực thể>.list` sinh từ `defineEntity`) nay có `id` (chuỗi, cùng khoá dùng cho con trỏ). Trước đây `id` chỉ dùng làm con trỏ rồi bị bỏ khỏi dòng ⇒ màn danh sách bấm dòng không mở được chi tiết, ở mọi thực thể. Danh sách tự khai cột `id` thì giữ cột đó. Chỉ **thêm** trường (`bizcity_list@1` không đổi khuôn hiện có).
+  - Xuất (CSV / JSON / NDJSON) vẫn chỉ ghi cột đã khai — `bizcity_list_export@1` không đổi.
+  - **Kiểm:** `list-id.test.mjs` 2 / 2; bỏ phần sửa ⇒ ca 1 hỏng.
+
 ### Thêm (S007-V-2 bước 2 — ô tham chiếu, ô che / chỉ xem)
 - 2026-11-30 — <!-- [2026-11-30 07:17 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Theo hợp đồng PHASE-005 · 40 §2b (lane T, PR #122): kiểu `ref` ⇒ `RefPicker` tải lười khi mở, gọi `ref.list` với `q` + `cursor`, "Tải thêm"; `RefLabel` đọc nhãn qua `ref.get` (chưa có ⇒ hiện mã). Cờ `masked` / `readOnly` theo người xem ⇒ ô khoá + nhãn "đã che" / "chỉ xem"; `formInput` KHÔNG gửi lại ô chỉ đọc / bị che (gửi lại giá trị đã che thì máy chủ từ chối cả lệnh — FORBIDDEN; lane T xác nhận); `validateForm` bỏ qua ô chỉ đọc. Giao diện không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
 
