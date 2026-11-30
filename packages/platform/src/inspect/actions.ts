@@ -26,6 +26,8 @@ import { listCaches } from '../cache/cache.js';
 import { BUILD_VERSION } from '../core/version.js';
 import { writeAudit } from '../core/audit.js';
 import { buildTracePack, scanTracePack } from './pack.js';
+// [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường của thanh Bàn soi (mockup #i1)
+import { readAbout } from '../core/about.js';
 
 const TRACE_ID = z.string().regex(/^[0-9a-f]{32}$/, 'traceId là 32 ký tự hex');
 
@@ -39,6 +41,8 @@ export const inspectTracesAction = defineAction({
     // [2026-11-29 09:30 PM Johnny Chu - Chu Hoàng Anh] S006-I6-1 — báo chế độ và cờ lấy mẫu (màn hiện "đang lấy mẫu 5 % tới 22:10")
     mode: z.enum(['dev', 'sampled']).optional(),
     sampling: z.object({ rate: z.number(), until: z.number() }).nullable().optional(),
+    // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — Môi trường: lõi, app, module đã cài, migration cuối, đơn vị (che)
+    env: z.object({ openSilk: z.string(), app: z.string().nullable(), modules: z.array(z.object({ key: z.string(), version: z.string() })), lastMigration: z.string().nullable(), tenant: z.string() }).optional(),
     sinkErrors: z.number(),
     traces: z.array(z.record(z.unknown())),
   }),
@@ -47,9 +51,23 @@ export const inspectTracesAction = defineAction({
     const stats = inspectorStats();
     if (!stats.enabled) return { enabled: false, sinkErrors: stats.sinkErrors, traces: [] };
     const traces = listInspectorTraces({ tenantId: ctx.tenant.id }).slice(0, limit);
-    return { enabled: true, mode: stats.mode, sampling: stats.sampling, sinkErrors: stats.sinkErrors, traces: traces as unknown as Record<string, unknown>[] };
+    return { enabled: true, mode: stats.mode, sampling: stats.sampling, sinkErrors: stats.sinkErrors, env: await readEnv(ctx), traces: traces as unknown as Record<string, unknown>[] };
   },
 });
+
+// [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — Môi trường cho ô #i1: chỉ phiên bản + tên, không dữ liệu nghiệp vụ; đơn vị che còn 2 ký tự cuối.
+//   Bảng chưa có (CSDL dựng dở) ⇒ trường đó rỗng / null, không làm hỏng danh sách lượt.
+let aboutCache: ReturnType<typeof readAbout> | undefined;
+export const maskTenant = (id: string): string => (id.length > 2 ? `t-•••${id.slice(-2)}` : 't-•••');
+async function readEnv(ctx: ActionContext): Promise<{ openSilk: string; app: string | null; modules: { key: string; version: string }[]; lastMigration: string | null; tenant: string }> {
+  aboutCache ??= readAbout();
+  const tx = ctx.data.tx;
+  // câu lỗi trong giao dịch Postgres làm hỏng cả giao dịch ⇒ kiểm bảng có + được quyền đọc trước, không dùng catch
+  const has = (await sql<{ m: boolean; s: boolean }>`SELECT coalesce(has_table_privilege(to_regclass('module_registry'), 'SELECT'), false) AS m, coalesce(has_table_privilege(to_regclass('schema_migrations'), 'SELECT'), false) AS s`.execute(tx)).rows[0];
+  const modules = has?.m ? (await sql<{ key: string; version: string }>`SELECT key, version FROM module_registry ORDER BY key LIMIT 50`.execute(tx)).rows : [];
+  const lastMigration = has?.s ? (await sql<{ name: string | null }>`SELECT max(name) AS name FROM schema_migrations`.execute(tx)).rows[0]?.name ?? null : null;
+  return { openSilk: aboutCache.openSilk.version, app: aboutCache.app ? `${aboutCache.app.id} ${aboutCache.app.version}` : null, modules, lastMigration, tenant: maskTenant(String(ctx.tenant.id)) };
+}
 
 export const inspectTraceAction = defineAction({
   id: 'core.inspect.trace', title: 'Bàn soi: một yêu cầu', permission: 'devtools:read', effect: 'read', idempotency: 'natural',
