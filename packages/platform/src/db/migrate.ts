@@ -83,7 +83,13 @@ export function planMigrations(o: MigrationSet = {}): PlannedMigration[] {
   const seen = new Map<string, string>();
   const out: PlannedMigration[] = [];
   for (const s of sourcesOf(o)) {
+    // [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] R-DB-3 — trùng SỐ trong MỘT nguồn (hai nhánh song song cùng lấy 0012, khác tên) ⇒ dừng trước khi chạm DB.
+    //   Trước đây chỉ chặn trùng tên ⇒ hai tệp cùng số đều chạy, theo thứ tự chữ cái, lệch sổ giữ số. Giữa các nguồn trùng số là bình thường (lõi 0001… cạnh app 0001_goc…).
+    const soCua = new Map<string, string>();
     for (const file of readdirSync(s.dir).filter((f) => FILE_RE.test(f))) {
+      const so = file.slice(0, 4), truoc = soCua.get(so);
+      if (truoc !== undefined) throw new Error(`Nguồn "${s.name}" có hai migration cùng số ${so}: ${truoc} và ${file} — đổi số tệp mới hơn (R-DB-3).`);
+      soCua.set(so, file);
       const other = seen.get(file);
       if (other !== undefined) throw new Error(`Migration ${file} có ở cả nguồn "${other}" và "${s.name}" — mỗi app một dải số (D-PLAT-5).`);
       seen.set(file, s.name);

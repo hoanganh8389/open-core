@@ -88,6 +88,23 @@ for (const pkg of readdirSync(pkgRoot)) {
     if (/-ketoan-/.test(path.basename(f))) (measured[rel] ??= {})['R-TEP'] = 1; // tệp chuyển tiếp *-ketoan-* (xoá sau B4, S004-W2-7)
   }
 }
+// [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 (G-8, PHASE-004 · 40) — QUÉT SQL MIGRATION: trước đây chỉ quét src/*.ts ⇒ vai / quyền kế toán viết vào CHECK
+//   hay giá trị mặc định của migration lõi lọt qua. Migration ĐÃ PHÁT HÀNH (≤ 0011, tới 0.7.1) không sửa được (đã chạy ở bản cài) ⇒ không đếm; G-8 còn trong 0001 xử lý bằng
+//   migration nới ràng buộc ở đợt C của 0.8 (PHASE-004 · 50). Mọi migration lõi MỚI (≥ SQL_TU) bị đếm như mã: sổ nợ chỉ được giảm, nên migration mới chứa tên vai kế toán ⇒ --check chặn.
+const SQL_TU = 12;
+const VAI_SQL = /\b(?:chief_accountant|cashier|ketoan_truong)\b|'(?:ledger|catalog|payments|invoices|inventory):[a-z-]+'/g;
+for (const pkg of readdirSync(pkgRoot)) {
+  for (const sub of ['db/migrations', 'migrations']) {
+    const dir = path.join(pkgRoot, pkg, sub);
+    if (!existsSync(dir)) continue;
+    for (const n of readdirSync(dir).filter((x) => /^\d{4}_.+\.sql$/.test(x) && Number(x.slice(0, 4)) >= SQL_TU)) {
+      const sql = readFileSync(path.join(dir, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '');
+      const k = (sql.match(VAI_SQL) ?? []).length;
+      if (k) (measured[`packages/${pkg}/${sub}/${n}`] ??= {})['R-SQL'] = k;
+    }
+  }
+}
+RULES['R-SQL'] = { label: `vai / quyền kế toán trong migration lõi mới (≥ ${String(SQL_TU).padStart(4, '0')})` };
 RULES['R-TEP'] = { label: 'tệp chuyển tiếp *-ketoan-* (xoá sau B4)' };
 RULES['R-CACH-LY'] = { label: 'khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)' };
 

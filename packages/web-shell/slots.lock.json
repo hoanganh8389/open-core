@@ -1,0 +1,14 @@
+{
+  "$comment": "[2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe CÔNG KHAI đã công bố. Chỉ được THÊM; bỏ / đổi tên một dòng là phá vỡ (test slots.test.mjs chặn). Khe theo màn: <view>:<screen key>:<vị trí>.",
+  "shell": [
+    { "slot": "shell:header:trailing", "since": "0.8.0" },
+    { "slot": "shell:footer:before", "since": "0.8.0" }
+  ],
+  "screen": [
+    { "view": "list", "position": "toolbar-trailing", "since": "0.8.0" },
+    { "view": "list", "position": "before-table", "since": "0.8.0" },
+    { "view": "form", "position": "after-fields", "since": "0.8.0" },
+    { "view": "detail", "position": "header-trailing", "since": "0.8.0" },
+    { "view": "detail", "position": "after-info", "since": "0.8.0" }
+  ]
+}

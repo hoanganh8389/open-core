@@ -64,7 +64,7 @@ test('ListScreen vẽ từ metadata thật: cột, tìm, chip, nút theo quyền
 
 test('FormSheet: ô theo kiểu, bắt buộc *, mặc định, enum; không quyền ⇒ báo, nút khoá', () => {
   const out = html(h(W.FormSheet, { meta: full, call, mode: 'create' }));
-  for (const s of ['Thêm nhóm khách', 'Mã nhóm *', 'Tên nhóm *', 'maxLength="120"', 'type="number"', 'value="0"', '<option value="zalo">', 'Esc để đóng']) assert.ok(out.includes(s), s);
+  for (const s of ['Thêm nhóm khách', 'Mã nhóm *', 'Tên nhóm *', 'maxLength="120"', 'inputMode="decimal"' /* [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô số là ô chữ thập phân, không type=number */, 'value="0"', '<option value="zalo">', 'Esc để đóng']) assert.ok(out.includes(s), s);
   const ro = html(h(W.FormSheet, { meta: readOnly, call, mode: 'create' }));
   assert.match(ro, /chưa có quyền thêm/);
   assert.match(ro, /disabled=""/);

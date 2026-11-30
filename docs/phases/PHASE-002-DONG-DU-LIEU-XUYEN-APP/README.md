@@ -26,7 +26,7 @@ mỗi mũi tên = outbox bên gửi + document_links bên nhận · sửa trư�
 | # | Thiếu | Phương án ở open-core |
 |---|---|---|
 | G-1 | ~~Bốn bảng chứng từ chỉ ở open-ketoan~~ **Sửa 2026-11-28 (S002-1):** đo lại — bốn bảng chứng từ, `document_sequences`, `document_signatures`, `mcp_confirm_tokens`, `event_outbox` **đã có trong `0001` lõi** và khớp từng cột với open-ketoan <!-- [2026-11-28 05:34 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-1 --> | không cần migration 0005; giữ khớp bằng `tools/kiem-luoc-do.mjs` (so cột · ràng buộc · trigger · RLS của mọi bảng lõi, khác có chủ ý ghi lý do) — chạy cùng ma trận mỗi PR lõi |
-| G-2 | Gửi / nhận chứng từ sang app khác: mỗi app tự viết outbox → HTTP, kiểm `Idempotency-Key`, ghi liên kết | `@bizcity/platform`: **`registerDocumentPeer`** (app đích, URL, khoá) + bộ gửi từ outbox (thử lại có giãn, cùng khoá) + **đầu nhận chung** `POST /api/v1/documents/inbound` (kiểm chữ ký, `<doc_ref>@<version>` đã nhận ⇒ trả lại kết quả cũ, ghi `document_links` vai `source`); app chỉ khai loại nhận và hàm xử lý |
+| G-2 | Gửi / nhận chứng từ sang app khác: mỗi app tự viết outbox → HTTP, kiểm `Idempotency-Key`, ghi liên kết | `@bizcity/platform`: **`registerDocumentPeer`** (app đích, URL, khoá) + bộ gửi từ outbox (thử lại có giãn, cùng khoá) + **đầu nhận chung** `POST /api/v1/documents/inbound` (kiểm chữ ký, `<doc_ref>@<version>` đã nhận ⇒ trả lại kết quả cũ, ghi `document_links` vai `source`); app chỉ khai loại nhận và hàm xử lý. <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> **Bổ sung 2026-11-30 ([ADR-0003](../../adr/ADR-0003-dong-bo-giao-nhan.md)):** gửi tới app khác không chạy trong giao dịch giữ khoá — nhận việc, gửi, chốt là ba bước; một đường nhận + một sổ nhận cho cả sự kiện và chứng từ (route trên chỉ là bí danh nếu giữ); 2xx chỉ là *đã nhận*, kết quả nghiệp vụ về bằng biên nhận riêng |
 | G-3 | Changefeed: chỉ open-ketoan (`/api/v1/sync/:axis` cho `items`, `partners`, `branches`; con trỏ `<updated_at>|<id>`, `digest`) | **khung chung** `registerSyncFeed(axis, { table, permission, project })` + route `/api/v1/sync/:axis` và `/digest` ở lõi, cùng con trỏ; open-cake mở `contacts`, HRM mở `employees` (khi có); open-ketoan chuyển ba trục sang khung (C6) |
 | G-4 | Truy nguồn chỉ trong một CSDL | **`core.trace.lookup`** (action, quyền đọc): nhận `doc_ref` / `traceId` / `requestId`, trả chuỗi `document_links` + phiên bản + lần gửi **trong CSDL này** và **gợi ý app kế** (`doc_ref` của app khác ⇒ app nào); bàn điều tra web-shell gọi lần lượt các app cùng Workspace (registry open-setup) |
 | G-5 | Kiểu TS cho định danh chung | `@bizcity/contracts`: `ContactRef`, `PartnerRef`, `ItemRef`, `BranchRef`, `DocRef`, `DocLink`, `QtyLine` (zod, khớp `schema/spine/refs.schema.json` 1.2 — vector dùng chung làm test) |
@@ -49,10 +49,13 @@ mỗi mũi tên = outbox bên gửi + document_links bên nhận · sửa trư�
 | S002-1 | ~~migration lõi 0005~~ ⇒ `tools/kiem-luoc-do.mjs`: giữ lược đồ bảng lõi khớp giữa mọi CSDL |
 | S002-2 | `@bizcity/contracts`: kiểu `*Ref`, `DocLink`, `QtyLine` (zod) + test bằng vector `refs.vectors.json` của open-platform |
 | S002-3 | khung changefeed `registerSyncFeed` + `/api/v1/sync/:axis` (+ `digest`) |
-| S002-4 | gửi / nhận chứng từ: `registerDocumentPeer`, bộ gửi outbox, `POST /api/v1/documents/inbound` (sau khi chốt Q-DD-1…3) |
+| S002-4 | gửi / nhận chứng từ: `registerDocumentPeer`, bộ gửi outbox, `POST /api/v1/documents/inbound` (sau khi chốt Q-DD-1…3). Chia theo ADR-0003: **4a** bộ ca đặc tả Event Engine · **4b** bộ giao nhận – gửi – chốt (0012) · **4c** điểm nhận + sổ nhận (0013) · **4d** khung hai bản cài / hai CSDL · **4e** đệm, cách ly, biên nhận nghiệp vụ |
 | S002-5 | `core.trace.lookup` + gợi ý app kế; màn bàn điều tra dùng ở web-shell (cùng PHASE web-shell) |
 | S002-6 | `tools/kiem-doc-ref.mjs` + chạy trên bản sao open-ketoan |
 | S002-7 | open-cake dùng S002-1…3 (đơn yêu cầu → POS bằng đường chung thay mã riêng; mở `contacts` changefeed) — ma trận xanh |
+| S002-7b | app mẫu khai phát / nhận qua SDK, không tự viết transport (T20) |
+
+Ma trận nghiệm thu T01–T23: [CHECKLIST](CHECKLIST.md) mục "Mã nghiệm thu".
 
 ## 4. Xong khi
 
@@ -64,3 +67,4 @@ Một chuỗi mẫu cake → POS → kho → kế toán chạy trên bốn CSDL 
 - 2026-11-28: <!-- [2026-11-28 05:21 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 — chủ (2026-11-28): "Q-DD không cần hỏi sâu, xuyên suốt để thống nhất api, quy tắc, nguyên tắc là ok" ⇒ chốt theo đề xuất --> Q-DD-1…4 chốt theo đề xuất; S002-4 hết chặn.
 - 2026-11-28: <!-- [2026-11-28 05:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-2 --> **S002-2 ☑** — `packages/contracts/src/spine.ts`: zod một bản cho mọi app; test bằng vector spine 1.2 của open-platform (một nguồn sự thật); `qtyMatchesUnits` kiểm `qty = unitQty × unitRatio` bằng số nguyên. Khuôn `doc_ref` trên dây là tập con của khuôn lưu open-ketoan ⇒ không phá CSDL đang chạy. Test 22 / 22; ma trận không lỗi mới.
 - 2026-11-28: <!-- [2026-11-28 05:34 PM Johnny Chu - Chu Hoàng Anh] PHASE-002 S002-1 --> **S002-1 ☑** — đo lại G-1: bảng chứng từ đã ở `0001` lõi (ghi sai lúc mở phase). `tools/kiem-luoc-do.mjs`: 28 bảng, 547 mục, 12 khác có chủ ý, 0 khác lạ.
+- 2026-11-30: <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> chủ duyệt phương án giao nhận xuyên app: **ADR-0003** (Đề xuất — chấp nhận khi `bizcity_sync@1` 0.1 merge và có bằng chứng chạy); S002-4 chia 4a…4e, thêm S002-7b, ma trận nghiệm thu T01–T23. Giữ migration 0012, 0013. Đọc mã ở `c8550a8`: webhook app ngoài gọi mạng trong giao dịch giữ khoá dòng giao; vòng giao tuần tự; 2xx = xong; giãn nhịp không jitter — bốn điểm S002-4b sửa. S002-4a mở ở PR #123.

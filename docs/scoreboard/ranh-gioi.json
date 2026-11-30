@@ -7,6 +7,7 @@
     "R-VAI": "vai / vai ký / quyền kế toán cứng",
     "R-THANG": "bậc cài đặt kế toán cứng (accounting_unit)",
     "R-ENV": "cấu hình sổ cứng (BOOK_MODE)",
+    "R-SQL": "vai / quyền kế toán trong migration lõi mới (≥ 0012)",
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
