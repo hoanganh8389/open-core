@@ -5,6 +5,9 @@
 ### Thêm (S006-I5-3 — thanh Bàn soi trong `@bizcity/web-shell`)
 - 2026-11-30 — <!-- [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> `InspectorBar` (`@bizcity/web-shell/inspector-bar`) + `InspectorStyles` (`/inspector-css`): thanh một dòng ở chân app (lượt · thời gian · SQL · câu trùng · đệm · lỗi · ◀ ▶ các lượt gần nhất) và bảng 6 thẻ (Tổng quan, Lỗi, SQL, Action, Sự kiện, Đệm) đọc từ `core.inspect.*`; đủ 4 trạng thái, Esc / Ctrl+`, nhớ thu gọn, sheet đáy trên điện thoại. Bàn soi tắt ⇒ không vẽ gì. Màu chỉ token. Theo mockup `ban-soi.html` #i1…#i5.
 
+### Sửa (HOTFIX-TEST — hai nguồn test chập chờn khi nhiều lane chạy cùng máy Postgres thử)
+- 2026-11-30 — <!-- [2026-11-30 05:46 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> (1) `migrate`, `nen-tang`, `roles` dựng lược đồ ngay trên CSDL quản trị chung (`TEST_DATABASE_URL`) ⇒ hai lane cùng lúc tạo cùng bảng ⇒ "duplicate key … pg_type_typname_nsp_index"; nay mỗi tệp một CSDL trống riêng của worktree (`csdlTrong`). (2) `CREATE ROLE oc_app` của `csdlMoi` đua giữa các lane (vai là của cả máy chủ) ⇒ tệp hỏng lúc nạp, không dòng lỗi — tái hiện: 3 tiến trình × 10 lượt ⇒ 18 lỗi 23505; nay trùng vai = đã có.
+
 ### Thêm (S004-W1-13 — bắt trôi nền riêng của open-ketoan)
 - 2026-11-30 — <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> open-ketoan còn sửa nền riêng sau khi tách (146 commit tới c60e027, 2 tệp): **kiểu bảng hợp đồng (0188 / 0193), thời hạn sử dụng (0194) và `vouchers.ts` đã chép sang lõi** (khu cách ly / gói kế toán). Công cụ `tools/doi-nguon/bat-troi.mjs` (`--do`, `--kieu-bang --ghi`); ma trận báo trôi theo `docs/scoreboard/troi-ketoan.json`, `--strict` chặn.
 
