@@ -259,6 +259,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 09:34 PM · lane T · S007-T-11 chuyển chủ dữ liệu <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
+- PR: `feat/s007-t11-chuyen-chu` (mở). Không migration.
+- Tệp chung đã chạm: `packages/platform/src/core/master-data.ts` (thêm `freeze / cancel / activate`), `packages/contracts/src/identity-authority.ts`, vector, CHANGELOG khối riêng.
+- **S002-4 cần biết:** bên nhận feed / sổ nhận dùng `decideIncomingChange` sẵn — sau khi kích hoạt, thay đổi mang epoch cũ ⇒ `STALE_EPOCH`. Kích hoạt đòi outbox của trục giao hết (`eventPrefix`).
+- **Lane I cần biết:** màn chuyển chủ (đóng băng → bảng ánh xạ từ `proposeMapping` → duyệt → kích hoạt) chưa có action công khai; lane T thêm action khi có màn.
+
 ### 2026-11-30 07:30 PM · lane T · S007-T-10 phần 2 sổ nhận đồng bộ (migration 0014) <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0014 + syncReceiver -->
 - PR: `feat/s007-t10-2-so-nhan` (mở, xếp trên #124). **Migration 0012** (số kế tiếp trống: 0015).
 - Tệp chung đã chạm: `packages/platform/db/migrations/0012_*` (mới), `src/db/migrate-ketoan-legacy.ts` (0014 hoãn cho kế toán), `test/nen-tang.test.mjs` (thêm 3 bảng), `docs/phases/CLAIMS.md`, CHANGELOG khối riêng. Không đổi `db/types.ts`.

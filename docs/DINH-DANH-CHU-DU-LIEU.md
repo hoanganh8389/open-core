@@ -42,14 +42,28 @@ Ba hàm ở `@bizcity/contracts` (`identity-authority.ts`), không chạm CSDL:
 - `resolve` của Common Catalog (mặt hàng, đơn vị, kho, đối tác) dùng `resolveCodeAt`.
 - `decideIncomingChange` là hợp đồng cho sổ nhận (S007-T-10) và chuyển chủ (S007-T-11). Hai việc đó dùng hàm này, không viết luật thứ hai.
 
+## 2b. Chuyển chủ (S004-DB-4) <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
+
+| Bước | Ở đâu | Luật |
+|---|---|---|
+| ① Đóng băng | `dataAuthority.freeze(tx, tenant, axis, { instance, to, actor, reason? })` | chỉ chủ hiện tại, `local ⇒ transferring`; ghi trục bị chặn (`AXIS_TRANSFERRING`) |
+| ② Đề xuất ánh xạ | `proposeMapping(local, remote)` (thuần) | chỉ `(kind, code)` khớp chính xác; trùng ⇒ mơ hồ, người duyệt chọn; **không** ghép theo tên / mã số thuế / barcode |
+| ③ Kích hoạt | `dataAuthority.activate(tx, …, { to, eventPrefix, mapping })` | outbox của trục phải giao hết (`OUTBOX_NOT_DRAINED`); ghi `entity_links` canonical; `transferring ⇒ replica`, chủ = `to` (phải đúng chủ đã ghi lúc đóng băng), `epoch + 1` — một giao dịch |
+| ✕ Huỷ | `dataAuthority.cancel` | `transferring ⇒ local`, epoch giữ |
+| Sau đó | `decideLocalWrite` / `decideIncomingChange` | chủ cũ ghi ⇒ `AXIS_READ_ONLY`; thay đổi mang epoch cũ ⇒ `STALE_EPOCH`; `replica` không quay lại (`REPLICA_FINAL`) |
+
+Mỗi bước thêm một mục vào `data_authority.history` (ai, lúc nào, từ chủ / trạng thái / epoch nào, tới đâu). Luật bước đi là `decideTransition` (vector `transition`); trigger 0007 là lưới cuối.
+
 ## 3. Vector chung
 
 - **Tệp:** [`packages/contracts/vectors/identity-authority.vectors.json`](../packages/contracts/vectors/identity-authority.vectors.json) (`bizcity_identity_vectors@1`), đặt cạnh `ulid.vectors.json`.
-- **Bốn phần:**
+- **Sáu phần:**
   - `wireRef`: tham chiếu nào hợp lệ trên dây, trường nào bị báo;
   - `codeAt`;
   - `localWrite`;
-  - `incoming`.
+  - `incoming`;
+  - `transition`: chuyển chủ đi một chiều;
+  - `mapping`: đề xuất ánh xạ theo `(kind, code)`.
 - **Chạy ở lõi:** `packages/platform/test/identity-vectors.test.mjs`.
 - **App PHP / SQL:** đọc cùng tệp, chạy cùng các ca. Thêm ca mới thì sửa tệp này, **không** viết vector riêng ở app.
 
@@ -60,5 +74,5 @@ Ba hàm ở `@bizcity/contracts` (`identity-authority.ts`), không chạm CSDL:
 | 1 | Kho và nút tổ chức không phải chi nhánh chưa có khuôn spine riêng (đang dùng khuôn mã của catalog) | thêm `WarehouseRef` / `OrgUnitRef` vào spine khi có app đầu tiên gửi kho qua dây |
 | 2 | Khách: chủ khi nối nhiều app (CRM ↔ kế toán) chưa có ADR | ADR mới trước khi đồng bộ khách |
 | 3 | `decideIncomingChange` chưa có nơi gọi ở sổ nhận — luật phía nhận đã có (`decideApply` gọi nó, [DONG-BO-PHIA-NHAN.md](DONG-BO-PHIA-NHAN.md)) <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector --> | S007-T-10 phần 2 (sổ nhận) |
-| 4 | Chưa có hàm chuyển chủ `local → transferring → replica` | S007-T-11 (S004-DB-4) |
+| 4 | ~~Chưa có hàm chuyển chủ~~ — **có** <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->: `decideTransition` + `proposeMapping` (hàm thuần, vector) và `dataAuthority.freeze / cancel / activate` (lõi). Còn: action + màn duyệt ánh xạ | S007-T-11 xong phần lõi |
 | 5 | Bộ sinh ULID của app chưa chạy vector chung (PHASE-005 · 36 §1) | bàn giao cho repo app |
