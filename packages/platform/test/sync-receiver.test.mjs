@@ -1,4 +1,4 @@
-// [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ chạy thật trên Postgres (0012): trang áp đúng (thêm / sửa / bia mộ),
+// [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ chạy thật trên Postgres (0014): trang áp đúng (thêm / sửa / bia mộ),
 // gửi lặp và sai thứ tự không áp hai lần, dòng cũ không hồi sinh bản ghi đã xoá, sai chủ / epoch ⇒ cách ly một lần, trang sai khuôn bị chặn,
 // lỗi ở onApply ⇒ cả trang huỷ và con trỏ đứng yên, trang rỗng giữ con trỏ, đơn vị khác không thấy.
 import { test, before, after } from 'node:test';
@@ -54,12 +54,15 @@ test('áp trang: thêm / sửa / bia mộ; lặp và sai thứ tự không áp h
 
 test('sai chủ / sai epoch ⇒ cách ly một lần, không ghi bản chiếu; feed chưa có owner ⇒ áp nhưng đánh dấu', { skip }, async () => {
   const s = { peer: 'ketoan-1', axis: 'items' };
-  const r1 = await tx((trx) => syncReceiver.applyPage(trx, t2, s, page([row('X', 5)], 'q1', false, { instance: 'ketoan-1', epoch: 1 })));
+  // [2026-11-30 09:15 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — ADR-0003 §2.6: dừng tại dòng cách ly đầu tiên, dòng sau không xử lý, con trỏ không tiến
+  const r1 = await tx((trx) => syncReceiver.applyPage(trx, t2, s, page([row('X', 5), row('X2', 5)], 'q1', false, { instance: 'ketoan-1', epoch: 1 })));
+  assert.deepEqual([r1.blockedAt, r1.quarantined, r1.cursor, r1.done], ['X', 1, null, false], 'dừng ở X, không chạm X2, con trỏ không tiến');
+  assert.equal(await cur(t2), undefined, 'chưa có con trỏ');
   const r2 = await tx((trx) => syncReceiver.applyPage(trx, t2, s, page([row('X', 5)], 'q1', false, { instance: 'ketoan-1', epoch: 1 })));
   const r3 = await tx((trx) => syncReceiver.applyPage(trx, t2, s, page([row('Y', 5)], 'q2', false, { instance: 'kiot-1', epoch: 2 })));
   assert.deepEqual([r1.quarantined, r2.quarantined, r3.quarantined], [1, 1, 1]);
   const q = await tx((trx) => syncReceiver.quarantine(trx, t2, s));
-  assert.deepEqual(q.map((x) => [x.remoteId, x.reason]), [['X', 'STALE_EPOCH'], ['Y', 'NOT_OWNER']], 'gửi lại không tạo dòng cách ly thứ hai');
+  assert.deepEqual(q.map((x) => [x.remoteId, x.reason]), [['X', 'STALE_EPOCH'], ['Y', 'NOT_OWNER']], 'gửi lại không tạo dòng cách ly thứ hai; X2 chưa bị xét');
   assert.equal((await inbox(t2)).length, 0, 'dòng cách ly không vào bản chiếu');
   const u = await tx((trx) => syncReceiver.applyPage(trx, t2, s, page([row('Z', 7)], 'q3', false, null)));
   assert.equal(u.ownerUnverified, true);

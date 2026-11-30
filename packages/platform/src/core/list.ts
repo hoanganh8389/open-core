@@ -225,8 +225,11 @@ export const listEngine = {
     }
     const masked = viewer ? def.columns.filter((c) => c.permission && !viewer.can(c.permission)).map((c) => c.field) : [];
     if (masked.length) meta.masked = masked;
+    // [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — mỗi dòng mang `id` (chuỗi, cùng khoá dùng cho con trỏ) để màn mở được chi tiết (lane I đo ở app mẫu: bấm dòng không mở được, mọi thực thể).
+    // Danh sách tự khai cột `id` thì giữ cột đó. Xuất (export) chỉ ghi cột đã khai — hợp đồng bizcity_list_export@1 không đổi.
+    const hasIdCol = def.columns.some((c) => c.field === 'id');
     const data = page.map((r) => {
-      const out: ListRow = {};
+      const out: ListRow = hasIdCol ? {} : { id: String(r.__id) };
       for (const c of def.columns) {
         // [2026-11-29 10:08 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-12 — đổi số TRƯỚC khi che: chuỗi số mà che sẽ lộ chữ số đầu / cuối của số tiền; số bị che thành rỗng như trước
         const raw = r[alias(c.field)];
@@ -244,7 +247,8 @@ export const listEngine = {
     const q: ListQuery = { ...query, cursor: undefined, limit: 200, sums: false, count: 'none' };
     for (;;) {
       const p = await listEngine.run(tx, tenantId, def, { ...q, ...(cursor ? { cursor } : {}) }, scope, viewer);
-      rows.push(...p.data); masked = p.meta.masked;
+      // [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — xuất chỉ ghi cột đã khai (dòng danh sách có thêm `id` cho màn)
+      rows.push(...p.data.map((r) => Object.fromEntries(def.columns.map((c) => [c.field, r[c.field]])) as ListRow)); masked = p.meta.masked;
       if (rows.length > EXPORT_MAX_ROWS) throw Errors.notReady(`Danh sách có hơn ${EXPORT_MAX_ROWS} dòng — thu hẹp bộ lọc; xuất nền cho tệp lớn chưa có (S003-11)`, { reason: 'EXPORT_TOO_LARGE', max: EXPORT_MAX_ROWS });
       if (!p.meta.nextCursor) break;
       cursor = p.meta.nextCursor;

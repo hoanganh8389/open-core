@@ -1,0 +1,366 @@
+<!doctype html>
+<!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 — mockup điều khiển kết nối giữa các OpenSilk Node (chủ 2026-11-30: "vẽ mockup shots để điều khiển cách kết nối, thông số kết nối, mở được các gói kết nối (như mở mail)"). Năm khung k1…k5, 1800 × 1100, mở #k1…#k5. Đi tiếp từ d5 (dashboard.html, chủ đã duyệt): cùng tokens.css, cùng lớp ds-*; lớp mới tiền tố kn-. Bám bizcity_sync@1 0.1 (bizcity-platform #48) và ADR-0003; thông số = trường Lane của core/peer-delivery.ts. Dữ liệu MINH HOẠ (fixture), không dữ liệu thật. -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kết nối giữa các ứng dụng — mockup k1…k5</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: #c9ced8; margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: var(--foreground); }
+  .ds-frame { width: 1800px; height: 1100px; margin: 24px auto; background: var(--background); position: relative; overflow: hidden; display: grid; grid-template-rows: 56px 1fr 24px; }
+  body.one .ds-frame { margin: 0; } body.one .ds-frame:not(:target) { display: none; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .titlebar .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; } .titlebar .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--primary); }
+  .ds-pick { height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .ds-search { flex: 1; max-width: 520px; margin: 0 auto; height: 38px; border: 1px solid var(--input); border-radius: 8px; display: flex; align-items: center; padding: 0 12px; color: var(--subtle-foreground); font-size: 14px; }
+  .ds-av { width: 32px; height: 32px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 700; }
+  .ds-body { display: grid; grid-template-columns: 248px 1fr; min-height: 0; }
+  .ds-nav { background: var(--sidebar); border-right: 1px solid var(--border); padding: 14px 10px; }
+  .ds-nav h6 { margin: 14px 10px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--subtle-foreground); }
+  .ds-nav a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 8px; color: var(--sidebar-foreground); font-size: 15px; }
+  .ds-nav a.on { background: var(--card); color: var(--primary); font-weight: 700; border: 1px solid var(--border); }
+  .ds-nav a em { margin-left: auto; font-style: normal; font-size: 12px; }
+  .ds-main { padding: 46px 28px 18px; display: grid; gap: 16px; align-content: start; overflow: hidden; }
+  .ds-head { display: flex; align-items: center; gap: 12px; } .ds-head h1 { margin: 0; font-size: 26px; } .ds-head .sp { flex: 1; }
+  .ds-crumb { font-size: 14px; color: var(--muted-foreground); }
+  .ds-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .ds-card h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; } .ds-card h3 small { margin-left: auto; font-weight: 500; color: var(--muted-foreground); font-size: 13px; }
+  .ds-pad { padding: 16px 18px; display: grid; gap: 12px; }
+  .ds-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .ds-kpi small { color: var(--muted-foreground); font-size: 14px; } .ds-kpi .v { font-size: 28px; font-weight: 800; margin-top: 6px; } .ds-kpi .d { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+  .ds-tag { height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; background: var(--muted); color: var(--muted-foreground); white-space: nowrap; }
+  .ds-tag.w { background: var(--warning-soft); color: var(--warning); } .ds-tag.ok { background: var(--success-soft); color: var(--success); } .ds-tag.r { background: var(--destructive-soft); color: var(--destructive); } .ds-tag.p { background: var(--primary-soft); color: var(--primary); }
+  .ds-foot { display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12px; color: var(--muted-foreground); background: var(--background); }
+  .ds-btn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .ds-btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; } .ds-btn.sm { height: 28px; font-size: 13px; padding: 0 9px; } .ds-btn.off { opacity: .45; }
+  .ds-demo { position: absolute; right: 16px; top: 66px; font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid #ecd9a3; border-radius: 6px; padding: 2px 8px; z-index: 5; }
+  .ds-cap { position: absolute; left: 270px; top: 64px; font-size: 13px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; z-index: 5; }
+  .ds-cell { display: inline-flex; height: 24px; align-items: center; padding: 0 10px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+  .ds-cell.own { background: #E6040E; color: #fff; } .ds-cell.rep { background: var(--primary-soft); color: var(--primary); } .ds-cell.out { background: var(--warning-soft); color: var(--warning); } .ds-cell.na { background: var(--muted); color: var(--subtle-foreground); }
+  .ds-mx { width: 100%; border-collapse: collapse; font-size: 14px; } .ds-mx th, .ds-mx td { padding: 10px 14px; border-top: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
+  .ds-mx th { font-size: 12px; color: var(--muted-foreground); background: var(--muted); font-weight: 600; }
+  .ds-mx td small { color: var(--muted-foreground); font-size: 12px; display: block; } .ds-mx tr.sel td { background: var(--primary-soft); }
+  .ds-in { height: 38px; border: 1px solid var(--input); border-radius: 8px; padding: 0 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--foreground); background: var(--card); }
+  .ds-in.bad { border-color: var(--destructive); }
+  .ds-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .note { font-size: 14px; color: var(--muted-foreground); }
+  /* ── lớp mới của khung kết nối (kn-) ───────────────────────────────── */
+  .kn-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .kn-dot.ok { background: var(--success); } .kn-dot.w { background: var(--warning); } .kn-dot.r { background: var(--destructive); } .kn-dot.na { background: var(--border-strong, #b9c0cc); }
+  .kn-app { display: flex; align-items: center; gap: 10px; } .kn-app i { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+  .kn-app b { display: block; } .kn-app span { font-size: 12px; color: var(--muted-foreground); }
+  .kn-acts { display: flex; gap: 6px; }
+  .kn-banner { border: 1px solid #ecd9a3; background: var(--warning-soft); color: var(--warning); border-radius: 10px; padding: 10px 14px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
+  .kn-banner b { color: var(--foreground); }
+  .kn-banner.info { border-color: var(--border); background: var(--primary-soft); color: var(--primary); }
+  /* k2 — các bước ghép cặp */
+  .kn-wiz { display: grid; grid-template-columns: 330px 1fr 420px; gap: 16px; align-items: start; }
+  .kn-steps { display: grid; gap: 2px; padding: 10px; }
+  .kn-step { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; font-size: 14px; }
+  .kn-step i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; background: var(--muted); color: var(--muted-foreground); }
+  .kn-step.done i { background: var(--success-soft); color: var(--success); } .kn-step.cur { background: var(--primary-soft); } .kn-step.cur i { background: var(--primary); color: #fff; }
+  .kn-step small { display: block; color: var(--muted-foreground); font-size: 12px; }
+  .kn-form { display: grid; gap: 14px; } .kn-form label { display: grid; gap: 6px; font-size: 13px; color: var(--muted-foreground); }
+  .kn-form label > em { font-style: normal; font-size: 12px; color: var(--subtle-foreground); }
+  .kn-keys { width: 100%; border-collapse: collapse; font-size: 14px; } .kn-keys td, .kn-keys th { padding: 9px 12px; border-top: 1px solid var(--border); text-align: left; } .kn-keys th { font-size: 12px; color: var(--muted-foreground); background: var(--muted); font-weight: 600; }
+  .kn-secret { border: 1px dashed var(--border-strong, #b9c0cc); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: grid; gap: 6px; background: var(--background); }
+  .kn-check { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; } .kn-check:last-child { border: 0; } .kn-check .m { margin-left: auto; font-size: 12px; color: var(--muted-foreground); }
+  /* k3 — thông số */
+  .kn-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .kn-row { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; } .kn-row:last-child { border: 0; }
+  .kn-row > span { color: var(--muted-foreground); } .kn-row > span code { display: block; font-size: 11px; color: var(--subtle-foreground); }
+  .kn-row .hint { grid-column: 2; font-size: 12px; color: var(--muted-foreground); margin-top: -4px; }
+  .kn-row .err { grid-column: 2; font-size: 12px; color: var(--destructive); margin-top: -4px; }
+  .kn-unit { display: flex; gap: 8px; align-items: center; } .kn-unit .ds-in { width: 140px; } .kn-unit small { color: var(--muted-foreground); }
+  .kn-switch { width: 38px; height: 22px; border-radius: 11px; background: var(--primary); position: relative; display: inline-block; flex: none; } .kn-switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  /* k4 / k5 — hộp thư */
+  .kn-mail { display: grid; grid-template-columns: 230px 1fr; gap: 16px; min-height: 0; }
+  .kn-box { display: grid; gap: 2px; padding: 10px; align-content: start; }
+  .kn-box a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 8px; font-size: 15px; color: var(--foreground); }
+  .kn-box a.on { background: var(--primary-soft); color: var(--primary); font-weight: 700; } .kn-box a em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; }
+  .kn-box a em.r { color: var(--destructive); } .kn-box a em.w { color: var(--warning); }
+  .kn-box h6 { margin: 12px 10px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--subtle-foreground); }
+  .kn-filters { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .kn-filters .ds-in { height: 32px; font-size: 13px; }
+  .kn-list td:first-child { width: 28px; } .kn-list tr.unread td { font-weight: 700; } .kn-list td .sub { font-weight: 400; }
+  .kn-dir { font-weight: 800; font-size: 13px; } .kn-dir.in { color: var(--primary); } .kn-dir.out { color: #b45309; }
+  .kn-two { display: grid; gap: 2px; } .kn-two small { font-size: 11px; color: var(--subtle-foreground); text-transform: uppercase; letter-spacing: .04em; }
+  .kn-read { display: grid; grid-template-columns: 1fr 470px; gap: 16px; align-items: start; }
+  .kn-hdr { width: 100%; border-collapse: collapse; font-size: 14px; } .kn-hdr td { padding: 7px 0; vertical-align: top; } .kn-hdr td:first-child { width: 190px; color: var(--muted-foreground); }
+  .kn-body { background: var(--background); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.6; white-space: pre; overflow: hidden; }
+  .kn-mask { background: var(--muted); color: var(--subtle-foreground); border-radius: 4px; padding: 0 6px; }
+  .kn-rc { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; font-size: 14px; }
+  .kn-rc h4 { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; } .kn-rc h4 .ds-tag { margin-left: auto; }
+  .kn-rc dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 4px 10px; font-size: 13px; } .kn-rc dt { color: var(--muted-foreground); } .kn-rc dd { margin: 0; }
+  .kn-tl { display: grid; gap: 0; position: relative; padding-left: 6px; } .kn-tl::before { content: ""; position: absolute; left: 13px; top: 12px; bottom: 12px; width: 2px; background: var(--border); }
+  .kn-tl div { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 7px 0; font-size: 13px; } .kn-tl div i { width: 14px; height: 14px; border-radius: 50%; margin-top: 3px; border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--border); background: var(--card); }
+  .kn-tl div i.ok { background: var(--success); box-shadow: 0 0 0 2px var(--success); } .kn-tl div i.w { background: var(--warning); box-shadow: 0 0 0 2px var(--warning); } .kn-tl div i.r { background: var(--destructive); box-shadow: 0 0 0 2px var(--destructive); }
+  .kn-tl small { display: block; color: var(--muted-foreground); }
+  .kn-reason { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; font-size: 13px; background: var(--card); }
+</style>
+</head>
+<body>
+<script>if (location.hash) document.body.classList.add('one');</script>
+
+<template id="t-top"><div class="titlebar"><div class="logo"><i></i>Open Cake</div><div class="ds-pick">Tiệm bánh A ▾</div><div class="ds-pick">Cửa hàng Quận 1 ▾</div><div class="ds-search">🔍 Tìm màn, bản ghi, số chứng từ… <span class="kbd" style="margin-left:auto">Ctrl K</span></div><span class="ib">🔔<span class="n">3</span></span><span class="ib">?</span><div class="ds-av">L</div>Lan ▾</div></template>
+<template id="t-nav"><nav class="ds-nav"><a>🏠 Tổng quan</a><h6>Bán hàng</h6><a>🧾 Đơn đặt bánh</a><a>👥 Khách hàng</a><h6>Kho</h6><a>📦 Mặt hàng</a><h6>Kết nối</h6><a data-k="lien-ket">🔗 Liên kết ứng dụng</a><a data-k="hop-thu">📨 Hộp thư kết nối <em>7</em></a><h6>Hệ thống</h6><a>⚙️ Cài đặt hệ thống</a></nav></template>
+<template id="t-foot"><footer class="ds-foot"><small>Open Silk phiên bản 0.7.1</small></footer></template>
+
+<!-- K1 — Liên kết ứng dụng: danh sách kết nối -->
+<section class="ds-frame" id="k1">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="lien-ket"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Kết nối › <b>Liên kết ứng dụng</b></div>
+      <div class="ds-head"><h1>Liên kết ứng dụng</h1><span class="ds-tag p mono">bản cài này: cake-tiem-banh-a</span><span class="sp"></span><span class="ds-btn">⟳ Đối soát tất cả</span><span class="ds-btn">📨 Mở hộp thư</span><span class="ds-btn pri">＋ Thêm kết nối</span></div>
+      <div class="ds-kpis">
+        <div class="ds-card ds-pad ds-kpi"><small>Ứng dụng đang nối</small><div class="v mono">2 / 4</div><span class="d">1 tạm dừng · 1 chờ ghép cặp</span></div>
+        <div class="ds-card ds-pad ds-kpi"><small>Chờ gửi</small><div class="v mono">14</div><span class="d">cũ nhất 6 phút</span></div>
+        <div class="ds-card ds-pad ds-kpi"><small>Đang thử lại</small><div class="v mono">3</div><span class="d">Open Kiot · lần tới 10:42</span></div>
+        <div class="ds-card ds-pad ds-kpi"><small>Cần người xem</small><div class="v mono" style="color:var(--destructive)">2</div><span class="d">1 gửi không được · 1 cách ly</span></div>
+        <div class="ds-card ds-pad ds-kpi"><small>Đối soát gần nhất</small><div class="v mono" style="font-size:22px">khớp 5 / 6 trục</div><span class="d">lệch: Khách (2 dòng)</span></div>
+      </div>
+      <div class="ds-card">
+        <table class="ds-mx">
+          <thead><tr><th>Ứng dụng (bản cài đích)</th><th>Trạng thái</th><th>Lần gửi cuối</th><th>Chờ gửi</th><th>Lỗi</th><th>Bản cài này: chủ / bản chiếu</th><th>Sự kiện gửi · nhận</th><th></th></tr></thead>
+          <tbody>
+            <tr class="sel"><td><div class="kn-app"><i style="background:#0f8a6a"></i><div><b>Open Kế Toán</b><span class="mono">kt-tiem-banh-a · ketoan.tiembanha.vn</span></div></div></td>
+              <td><span class="ds-tag ok"><span class="kn-dot ok"></span>&nbsp;Đang nối</span></td><td>10:39 · <small>2 phút trước, biên nhận khớp</small></td><td class="mono">0</td><td class="mono">0</td>
+              <td><div class="ds-chips"><span class="ds-cell rep">Mặt hàng</span><span class="ds-cell rep">Đơn vị tính</span><span class="ds-cell own">Khách</span></div></td><td><small>gửi 3 loại · nhận 2 loại</small></td>
+              <td><div class="kn-acts"><span class="ds-btn sm">Thử kết nối</span><span class="ds-btn sm">Tạm dừng</span><span class="ds-btn sm">Đối soát ngay</span><span class="ds-btn sm">⚙</span></div></td></tr>
+            <tr><td><div class="kn-app"><i style="background:#d97706"></i><div><b>Open Kiot</b><span class="mono">kiot-q1 · kiot.tiembanha.vn</span></div></div></td>
+              <td><span class="ds-tag r"><span class="kn-dot r"></span>&nbsp;Lỗi</span><small class="mono">401 · chữ ký không hợp lệ</small></td><td>10:21 · <small>20 phút trước</small></td><td class="mono">14</td><td class="mono">3</td>
+              <td><div class="ds-chips"><span class="ds-cell rep">Mặt hàng</span><span class="ds-cell own">Khách</span></div></td><td><small>gửi 2 loại · nhận 1 loại</small></td>
+              <td><div class="kn-acts"><span class="ds-btn sm">Thử kết nối</span><span class="ds-btn sm">Tạm dừng</span><span class="ds-btn sm">Đối soát ngay</span><span class="ds-btn sm">⚙</span></div></td></tr>
+            <tr><td><div class="kn-app"><i style="background:#7c3aed"></i><div><b>Open MRP</b><span class="mono">mrp-xuong-1 · mrp.tiembanha.vn</span></div></div></td>
+              <td><span class="ds-tag w"><span class="kn-dot w"></span>&nbsp;Tạm dừng</span><small>bởi Lan, 08:15 — "bảo trì xưởng"</small></td><td>hôm qua 17:02</td><td class="mono">0</td><td class="mono">0</td>
+              <td><div class="ds-chips"><span class="ds-cell rep">Mặt hàng</span><span class="ds-cell na">Định mức</span></div></td><td><small>gửi 1 loại · nhận 0</small></td>
+              <td><div class="kn-acts"><span class="ds-btn sm pri">Chạy lại</span><span class="ds-btn sm off">Đối soát ngay</span><span class="ds-btn sm">⚙</span></div></td></tr>
+            <tr><td><div class="kn-app"><i style="background:#9aa3b2"></i><div><b>Open HRM</b><span class="mono">hrm-tiem-banh-a · chưa có điểm nhận</span></div></div></td>
+              <td><span class="ds-tag"><span class="kn-dot na"></span>&nbsp;Chờ ghép cặp</span><small>bước 3 / 6: cấp khoá</small></td><td>—</td><td class="mono">—</td><td class="mono">—</td>
+              <td><div class="ds-chips"><span class="ds-cell na">Nhân viên</span></div></td><td><small>chưa chọn</small></td>
+              <td><div class="kn-acts"><span class="ds-btn sm pri">Tiếp tục ghép cặp</span><span class="ds-btn sm">Huỷ</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="kn-banner info">ℹ️ <span><b>Đang nối</b> = lần gửi gần nhất có <b>biên nhận khớp</b> từ bên kia (không phải chỉ "gọi được"). Tạm dừng ⇒ gói xếp hàng "Chờ gửi", không mất; chạy lại thì tự gửi theo thứ tự. Một ứng dụng lỗi không làm chậm ứng dụng khác.</span></div>
+      <div class="note">Thử kết nối = gửi một gói thử có chữ ký, đọc biên nhận · Tạm dừng / Chạy lại cần quyền <span class="mono">sync:manage</span> và ghi nhật ký · Đối soát ngay = so dấu băm từng trục với bên kia, chỉ báo lệch, không ghi đè.</div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">k1 · Kết nối › Liên kết ứng dụng — danh sách kết nối, trạng thái theo biên nhận</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- K2 — Thêm kết nối: các bước ghép cặp (đang ở bước 3 · cấp khoá) -->
+<section class="ds-frame" id="k2">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="lien-ket"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Kết nối › Liên kết ứng dụng › <b>Thêm kết nối: Open HRM</b></div>
+      <div class="ds-head"><h1>Ghép cặp với Open HRM</h1><span class="ds-tag">bước 3 / 6</span><span class="sp"></span><span class="ds-btn">Lưu nháp</span><span class="ds-btn">Huỷ</span></div>
+      <div class="kn-banner">⚠️ <span><b>Workspace chưa bật ghép cặp tự động.</b> Khoá máy–máy đang nhập tay ở cả hai bản cài (tạm thời). Khi Workspace hỗ trợ, khoá sẽ được cấp và xoay tự động — kết nối này không phải làm lại.</span></div>
+      <div class="kn-wiz">
+        <div class="ds-card kn-steps">
+          <div class="kn-step done"><i>✓</i><div>Chọn bản cài<small>từ danh bạ Workspace · Open HRM</small></div></div>
+          <div class="kn-step done"><i>✓</i><div>Xác nhận định danh<small class="mono">hrm-tiem-banh-a · đơn vị tiem-banh-a</small></div></div>
+          <div class="kn-step cur"><i>3</i><div><b>Khoá kết nối</b><small>mã khoá, vân tay, xoay khoá</small></div></div>
+          <div class="kn-step"><i>4</i><div>Sự kiện gửi · nhận<small>chọn loại gói hai chiều</small></div></div>
+          <div class="kn-step"><i>5</i><div>Dữ liệu chủ<small>trục nào ai làm chủ</small></div></div>
+          <div class="kn-step"><i>6</i><div>Kiểm thử<small>gói thử có chữ ký + biên nhận</small></div></div>
+        </div>
+        <div class="ds-card ds-pad">
+          <h3>Khoá kết nối giữa <span class="mono">cake-tiem-banh-a</span> ⇄ <span class="mono">hrm-tiem-banh-a</span><small>mỗi cặp bản cài một khoá riêng</small></h3>
+          <div class="kn-form">
+            <label>Mã khoá (Key-Id) — gửi kèm mỗi gói<div class="ds-in mono">k-2026-11-30-a</div></label>
+            <div class="kn-secret"><b>Bí mật khoá</b><span>Bí mật <b>chỉ hiện một lần</b> lúc tạo, để dán vào bản cài bên kia. Sau đó chỉ còn vân tay; không ai đọc lại được — kể cả quản trị.</span><div class="ds-in mono" style="justify-content:space-between">•••••••••••••••••••••••••••••••• <span class="ds-btn sm">Sao chép một lần</span></div></div>
+            <label>Vân tay (để hai bên đối chiếu qua điện thoại)<div class="ds-in mono">SHA-256 · 7F2A 91C0 4E13 B8D2</div></label>
+            <table class="kn-keys">
+              <thead><tr><th>Mã khoá</th><th>Vân tay</th><th>Trạng thái</th><th>Hiệu lực</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">k-2026-11-30-a</td><td class="mono">7F2A…B8D2</td><td><span class="ds-tag ok">Đang dùng để ký</span></td><td>từ 30/11/2026</td></tr>
+                <tr><td class="mono">k-2026-09-01-a</td><td class="mono">03BE…11AF</td><td><span class="ds-tag w">Còn nhận</span></td><td>tới 07/12/2026 · xoay khoá: hai khoá song song 7 ngày</td></tr>
+              </tbody>
+            </table>
+            <div class="note">Xoay khoá: khoá mới ký ngay; khoá cũ <b>chỉ còn được nhận</b> tới hết hạn chuyển tiếp rồi tự thu hồi. Thu hồi khẩn ⇒ từ chối ngay mọi gói ký bằng khoá đó.</div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">⟲ Xoay khoá</span><span class="ds-btn" style="color:var(--destructive)">Thu hồi khẩn</span><span class="ds-btn">← Bước 2</span><span class="ds-btn pri">Tiếp: Sự kiện gửi · nhận →</span></div>
+        </div>
+        <div class="ds-card ds-pad">
+          <h3>Bước 6 sẽ kiểm <small>xem trước</small></h3>
+          <div>
+            <div class="kn-check"><span class="ds-tag ok">Đạt</span> Định danh hai bên khớp danh bạ<span class="m">bước 2</span></div>
+            <div class="kn-check"><span class="ds-tag">Chờ</span> Chữ ký hợp lệ ở bên kia<span class="m">gói thử</span></div>
+            <div class="kn-check"><span class="ds-tag">Chờ</span> Biên nhận khớp mã gói + đích<span class="m">≤ 10 giây</span></div>
+            <div class="kn-check"><span class="ds-tag">Chờ</span> Gửi lại cùng mã ⇒ biên nhận cũ (không nhân đôi)<span class="m">gói thử lần 2</span></div>
+            <div class="kn-check"><span class="ds-tag">Chờ</span> Bên kia hiểu loại sự kiện + phiên bản đã chọn<span class="m">bước 4</span></div>
+            <div class="kn-check"><span class="ds-tag">Chờ</span> Không trùng chủ dữ liệu trên một trục<span class="m">bước 5</span></div>
+          </div>
+          <div class="note">Gói thử không đụng dữ liệu nghiệp vụ. Một mục không đạt ⇒ kết nối không bật, nêu cách sửa.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">k2 · Thêm kết nối — sáu bước ghép cặp, đang ở bước 3: khoá (chỉ Key-Id + vân tay; bí mật hiện một lần)</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- K3 — Thông số kết nối -->
+<section class="ds-frame" id="k3">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="lien-ket"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Kết nối › Liên kết ứng dụng › Open Kế Toán › <b>Thông số</b></div>
+      <div class="ds-head"><h1>Thông số kết nối: Open Kế Toán</h1><span class="ds-tag ok">Đang nối</span><span class="sp"></span><span class="ds-btn">Về mặc định</span><span class="ds-btn">Thử kết nối</span><span class="ds-btn pri">Lưu</span></div>
+      <div class="kn-cols">
+        <div style="display:grid;gap:16px">
+          <div class="ds-card ds-pad"><h3>Định danh và điểm nhận</h3>
+            <div>
+              <div class="kn-row"><span>Bản cài này (nguồn)<code>from</code></span><div class="ds-in mono" style="background:var(--muted)">cake-tiem-banh-a</div></div>
+              <div class="kn-row"><span>Bản cài đích<code>instance</code></span><div class="ds-in mono" style="background:var(--muted)">kt-tiem-banh-a</div><div class="hint">Định danh ổn định — đổi là mất lịch sử gửi. Đổi địa chỉ thì sửa điểm nhận bên dưới.</div></div>
+              <div class="kn-row"><span>Đơn vị đích<code>target.tenant</code></span><div class="ds-in mono">tiem-banh-a</div></div>
+              <div class="kn-row"><span>Điểm nhận<code>url</code></span><div class="ds-in mono">https://ketoan.tiembanha.vn/api/v1/sync/inbound</div><div class="hint">Chỉ HTTPS. Không đi theo chuyển hướng. Địa chỉ không bao giờ lấy từ nội dung gói.</div></div>
+            </div>
+          </div>
+          <div class="ds-card ds-pad"><h3>Khoá <small>chỉ hiện mã khoá và vân tay — không hiện bí mật</small></h3>
+            <div>
+              <div class="kn-row"><span>Khoá đang ký<code>Bizcity-Key-Id</code></span><div class="ds-in mono">k-2026-09-01-a · vân tay 03BE…11AF</div></div>
+              <div class="kn-row"><span>Khoá còn nhận</span><div class="ds-in mono" style="color:var(--muted-foreground)">— không có</div></div>
+              <div class="kn-row"><span>Tạo lúc</span><div>01/09/2026 · bởi Lan · nhập tay (tạm)</div></div>
+            </div>
+            <div style="display:flex;gap:8px"><span class="ds-btn">⟲ Xoay khoá</span><span class="ds-btn" style="color:var(--destructive)">Thu hồi khẩn</span></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:16px">
+          <div class="ds-card ds-pad"><h3>Nhịp gửi <small>mặc định hợp cho hầu hết doanh nghiệp</small></h3>
+            <div>
+              <div class="kn-row"><span>Gửi song song tối đa<code>concurrency</code></span><div class="kn-unit"><div class="ds-in mono">4</div><small>gói cùng lúc tới ứng dụng này</small></div></div>
+              <div class="kn-row"><span>Giữ chỗ một gói<code>leaseMs</code></span><div class="kn-unit"><div class="ds-in mono">30</div><small>giây — quá hạn mà chưa xong thì gói được nhận lại</small></div></div>
+              <div class="kn-row"><span>Chờ trả lời tối đa<code>timeoutMs</code></span><div class="kn-unit"><div class="ds-in mono bad">30</div><small>giây</small></div><div class="err">Phải nhỏ hơn "Giữ chỗ một gói" (30 giây) — không thì hai nơi có thể cùng gửi một gói.</div></div>
+              <div class="kn-row"><span>Số lần thử tối đa<code>maxAttempts</code></span><div class="kn-unit"><div class="ds-in mono">12</div><small>lần — hết lượt thì gói vào "Lỗi", cần người xem</small></div></div>
+              <div class="kn-row"><span>Chờ trước lần thử lại<code>baseDelayMs · maxDelayMs</code></span><div class="kn-unit"><div class="ds-in mono" style="width:90px">5</div><small>giây, gấp đôi mỗi lần, tối đa</small><div class="ds-in mono" style="width:90px">60</div><small>phút (có độ lệch ngẫu nhiên)</small></div></div>
+              <div class="kn-row"><span>Bên kia xin chờ tối đa<code>maxRetryAfterSec</code></span><div class="kn-unit"><div class="ds-in mono">60</div><small>phút — tôn trọng "Retry-After" nhưng không quá mức này</small></div></div>
+              <div class="kn-row"><span>Dừng khi bị gián đoạn liên tiếp<code>maxCrashes</code></span><div class="kn-unit"><div class="ds-in mono">3</div><small>lần nhận mà không chốt ⇒ gói vào "Lỗi"</small></div></div>
+            </div>
+          </div>
+          <div class="ds-card ds-pad"><h3>Thứ tự</h3>
+            <div class="kn-row"><span>Gói đầu của một chứng từ hỏng hẳn ⇒ dừng các gói sau của chứng từ đó</span><div style="display:flex;gap:10px;align-items:center"><span class="kn-switch"></span><small style="color:var(--muted-foreground)">Bật (bắt buộc khi gửi tới ứng dụng OpenSilk) — bên kia không bao giờ nhận bản 2 khi chưa có bản 1</small></div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">k3 · Thông số kết nối — nhãn dễ hiểu, tên trường kỹ thuật nhỏ bên dưới; kiểm "chờ trả lời &lt; giữ chỗ" ngay trên form</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- K4 — Hộp thư kết nối (như hộp thư mail) -->
+<section class="ds-frame" id="k4">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="hop-thu"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Kết nối › <b>Hộp thư kết nối</b></div>
+      <div class="ds-head"><h1>Hộp thư kết nối</h1><span class="sp"></span><span class="ds-btn">⟳ Nạp</span></div>
+      <div class="kn-mail">
+        <div class="ds-card kn-box">
+          <a class="on">📥 Hộp đến <em>4</em></a>
+          <a>📤 Đã gửi</a>
+          <a>⏳ Chờ gửi <em class="w">14</em></a>
+          <h6>Cần người xem</h6>
+          <a>🧩 Đệm <em class="w">1</em></a>
+          <a>🚧 Cách ly <em class="r">1</em></a>
+          <a>⛔ Lỗi <em class="r">1</em></a>
+          <h6>Theo ứng dụng</h6>
+          <a><span class="kn-dot ok"></span> Open Kế Toán</a>
+          <a><span class="kn-dot r"></span> Open Kiot</a>
+          <a><span class="kn-dot w"></span> Open MRP</a>
+        </div>
+        <div class="ds-card" style="overflow:hidden">
+          <div class="kn-filters"><div class="ds-in" style="width:340px">🔍 Mã chứng từ, mã gói, loại sự kiện…</div><span class="ds-in">Ứng dụng: tất cả ▾</span><span class="ds-in">Vận chuyển: tất cả ▾</span><span class="ds-in">Nghiệp vụ: tất cả ▾</span><span class="ds-in">Hôm nay ▾</span><span class="ds-in">Mã truy vết…</span></div>
+          <table class="ds-mx kn-list">
+            <thead><tr><th></th><th>Thời gian</th><th>Chiều</th><th>Ứng dụng</th><th>Loại sự kiện</th><th>Chứng từ</th><th><div class="kn-two"><small>Vận chuyển</small></div></th><th><div class="kn-two"><small>Nghiệp vụ</small></div></th><th>Lần thử</th></tr></thead>
+            <tbody>
+              <tr class="unread sel"><td>●</td><td>10:39</td><td><span class="kn-dir in">← đến</span></td><td>Open Kế Toán</td><td class="mono sub">bizcity.ledger.entry.posted</td><td class="mono sub">cake.order_request:01JD7Z</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag ok">Đã ghi sổ</span></td><td class="mono">1</td></tr>
+              <tr class="unread"><td>●</td><td>10:37</td><td><span class="kn-dir in">← đến</span></td><td>Open Kế Toán</td><td class="mono sub">catalog.item.changed</td><td class="mono sub">item 01JD7ZK5…0F · bản 5</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag ok">Đã xử lý</span></td><td class="mono">1</td></tr>
+              <tr><td></td><td>10:36</td><td><span class="kn-dir out">đi →</span></td><td>Open Kế Toán</td><td class="mono sub">cake.order-request.submitted</td><td class="mono sub">cake.order_request:01JD7Z</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag w">Chờ duyệt</span></td><td class="mono">2</td></tr>
+              <tr class="unread"><td>●</td><td>10:33</td><td><span class="kn-dir in">← đến</span></td><td>Open Kiot</td><td class="mono sub">kiot.sale.posted</td><td class="mono sub">kiot.sale:Q1-8812</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag w">Đệm</span><small>chờ mặt hàng 01JD8A…</small></td><td class="mono">1</td></tr>
+              <tr><td></td><td>10:30</td><td><span class="kn-dir out">đi →</span></td><td>Open Kiot</td><td class="mono sub">cake.contact.changed</td><td class="mono sub">contact 01JD7X…Q2</td><td><span class="ds-tag w">Thử lại</span><small>401 · lần tới 10:42</small></td><td><span class="ds-tag">—</span></td><td class="mono">3</td></tr>
+              <tr class="unread"><td>●</td><td>10:12</td><td><span class="kn-dir in">← đến</span></td><td>Open Kiot</td><td class="mono sub">kiot.sale.posted</td><td class="mono sub">kiot.sale:Q1-8790</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag r">Cách ly</span><small>cùng mã, nội dung khác</small></td><td class="mono">2</td></tr>
+              <tr><td></td><td>09:58</td><td><span class="kn-dir out">đi →</span></td><td>Open Kế Toán</td><td class="mono sub">cake.order-request.cancelled</td><td class="mono sub">cake.order_request:01JD6R</td><td><span class="ds-tag ok">Đã nhận</span></td><td><span class="ds-tag r">Từ chối</span><small>kỳ 11/2026 đã khoá</small></td><td class="mono">1</td></tr>
+              <tr><td></td><td>09:41</td><td><span class="kn-dir out">đi →</span></td><td>Open MRP</td><td class="mono sub">cake.order-request.submitted</td><td class="mono sub">cake.order_request:01JD5M</td><td><span class="ds-tag r">Gửi không được</span><small>hết 12 lần thử</small></td><td><span class="ds-tag">—</span></td><td class="mono">12</td></tr>
+              <tr><td></td><td>09:40</td><td><span class="kn-dir out">đi →</span></td><td>Open Kế Toán</td><td class="mono sub">cake.payment.received</td><td class="mono sub">cake.payment:01JD5K</td><td><span class="ds-tag">Chờ gửi</span><small>đang xếp hàng · thứ 3</small></td><td><span class="ds-tag">—</span></td><td class="mono">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="note"><b>Hai cột trạng thái tách nhau:</b> <i>Vận chuyển</i> = gói đã tới bên kia chưa (chờ gửi · thử lại · đã nhận · gửi không được). <i>Nghiệp vụ</i> = bên kia đã làm gì với nó (đã xử lý · chờ duyệt · đã ghi sổ · từ chối · đệm · cách ly). "Đã nhận" không có nghĩa là "đã ghi sổ".</div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">k4 · Hộp thư kết nối — như hộp thư mail: thư mục trái, danh sách gói, vận chuyển ≠ nghiệp vụ</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- K5 — Mở một gói (như mở thư) -->
+<section class="ds-frame" id="k5">
+  <div data-slot="t-top"></div>
+  <div class="ds-body"><div data-slot="t-nav" data-nav="hop-thu"></div>
+    <main class="ds-main">
+      <div class="ds-crumb">Kết nối › Hộp thư kết nối › Cách ly › <b>kiot.sale.posted · kiot.sale:Q1-8790</b></div>
+      <div class="ds-head"><h1>Bán hàng Q1-8790 từ Open Kiot · 1.250.000 ₫</h1><span class="ds-tag ok">Vận chuyển: đã nhận</span><span class="ds-tag r">Nghiệp vụ: cách ly</span><span class="sp"></span><span class="ds-btn">← Hộp thư</span><span class="ds-btn">🧭 Lần theo sợi chỉ</span><span class="ds-btn">Mở chứng từ</span></div>
+      <div class="kn-read">
+        <div style="display:grid;gap:16px">
+          <div class="ds-card ds-pad">
+            <table class="kn-hdr">
+              <tr><td>Từ</td><td><b>Open Kiot</b> · <span class="mono">kiot-q1</span> · đơn vị <span class="mono">tiem-banh-a</span></td></tr>
+              <tr><td>Tới</td><td><b>Open Cake</b> (bản cài này) · <span class="mono">cake-tiem-banh-a</span></td></tr>
+              <tr><td>Mã gói</td><td class="mono">0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e</td></tr>
+              <tr><td>Idempotency-Key</td><td class="mono">0193a4b2-7c1e-7b4a-9d2e-5f6a7b8c9d0e</td></tr>
+              <tr><td>Loại · phiên bản</td><td class="mono">kiot.sale.posted · v1 · bizcity_sync@1</td></tr>
+              <tr><td>Chứng từ</td><td class="mono">kiot.sale:Q1-8790</td></tr>
+              <tr><td>Băm nội dung</td><td class="mono">sha256:9d39…6385 <span class="ds-tag r" style="margin-left:6px">khác bản đã nhận lúc 10:05 (sha256:41c0…7a2e)</span></td></tr>
+              <tr><td>Chữ ký</td><td><span class="ds-tag ok">Hợp lệ</span> <span class="mono">k-2026-09-01-a</span> · lệch giờ 2 giây</td></tr>
+              <tr><td>Truy vết</td><td class="mono">trace 4bf92f3577b34da6a3ce929d0e0e4736 · <a>mở trong Bàn soi</a></td></tr>
+            </table>
+          </div>
+          <div class="ds-card ds-pad"><h3>Nội dung <small>đã che dữ liệu nhạy cảm theo quyền · chỉ đọc</small></h3>
+<div class="kn-body mono">{
+  "type": "kiot.sale.posted",  "subject": "kiot.sale:Q1-8790",
+  "tenant": "tiem-banh-a",  "occurredAt": "2026-11-30T03:12:04Z",
+  "data": {
+    "lines": [ { "itemId": "01JD7ZK5QX3N8M2V4B6C9D1E0F", "qty": "24", "unit": "hop" } ],
+    "total": "1250000.00",  "customer": { "name": <span class="kn-mask">đã che</span>, "phone": <span class="kn-mask">đã che</span> }
+  }
+}</div>
+            <div class="note">Không có nút sửa nội dung: gói gốc là bằng chứng. Sai ở nguồn thì sửa ở Open Kiot và gửi bản mới.</div>
+          </div>
+        </div>
+        <div style="display:grid;gap:16px">
+          <div class="kn-rc"><h4>📬 Biên nhận giao nhận <span class="ds-tag ok">đã trả</span></h4>
+            <dl><dt>Nhận lúc</dt><dd>10:12:06 · 30/11/2026</dd><dt>Sổ nhận</dt><dd><span class="ds-tag r">cách ly</span></dd><dt>Trả lời</dt><dd class="mono">409 · CONFLICT · SYNC_CONTENT_MISMATCH</dd></dl></div>
+          <div class="kn-rc"><h4>📒 Biên nhận nghiệp vụ <span class="ds-tag r">cách ly</span></h4>
+            <dl><dt>Lý do</dt><dd>Cùng mã gói nhưng nội dung khác bản đã nhận lúc 10:05 — có thể Open Kiot sửa phiếu sau khi gửi. Bản cũ được giữ nguyên, không ghi đè.</dd><dt>Cách sửa</dt><dd>Bên Open Kiot gửi bản sửa thành <b>phiên bản mới</b> (mã gói mới). Nếu chắc bản cũ đúng: bỏ qua gói này.</dd><dt>Chứng từ tạo ra</dt><dd>— chưa có</dd></dl></div>
+          <div class="ds-card ds-pad"><h3>Dòng thời gian</h3>
+            <div class="kn-tl">
+              <div><i class="ok"></i><span><b>10:05</b> nhận bản 1 · băm 41c0…7a2e<small>đã xử lý · tạo phiếu bán chiếu <span class="mono">cake.sale_mirror:Q1-8790</span></small></span></div>
+              <div><i class="w"></i><span><b>10:11</b> nhận lần 2 cùng mã · mạng ngắt trước khi trả lời<small>bên gửi sẽ thử lại</small></span></div>
+              <div><i class="r"></i><span><b>10:12</b> lần 3 cùng mã · nội dung khác<small>409 · đưa vào cách ly · báo người xem</small></span></div>
+              <div><i></i><span><b>—</b> chờ người xem<small>quyền: <span class="mono">sync:quarantine</span></small></span></div>
+            </div>
+          </div>
+          <div class="kn-reason"><b>Mở lại từ cách ly</b><span>Chỉ chạy lại kiểm tra với nội dung gốc (không sửa). Bắt buộc ghi lý do; ghi vào nhật ký với tên người làm.</span><div class="ds-in" style="color:var(--subtle-foreground)">Lý do (bắt buộc)…</div><div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Bỏ qua gói này</span><span class="ds-btn off">⟳ Thử lại</span><span class="ds-btn pri off">Mở lại từ cách ly</span></div><small style="color:var(--muted-foreground)">"Thử lại" chỉ có ở gói đang chờ gửi / thử lại / gửi không được.</small></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div data-slot="t-foot"></div>
+  <span class="ds-cap">k5 · Mở một gói — đầu thư, nội dung đã che, hai biên nhận, dòng thời gian; không có nút sửa nội dung</span><span class="ds-demo">Dữ liệu minh hoạ</span>
+</section>
+
+<script>
+  document.querySelectorAll('[data-slot]').forEach((el) => {
+    const frag = document.getElementById(el.dataset.slot).content.cloneNode(true);
+    if (el.dataset.nav) frag.querySelectorAll('.ds-nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === el.dataset.nav));
+    el.replaceWith(frag);
+  });
+</script>
+</body>
+</html>

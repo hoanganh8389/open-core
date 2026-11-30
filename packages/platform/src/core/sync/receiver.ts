@@ -1,10 +1,10 @@
 // @bizcity-layer P master-data
-// [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu (migration 0012, docs/DONG-BO-PHIA-NHAN.md).
+// [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu (migration 0014, docs/DONG-BO-PHIA-NHAN.md).
 /**
  * syncReceiver — áp MỘT trang feed bizcity_sync@1 trong giao dịch của người gọi:
  *   kiểm khuôn trang (changePageSchema) → đọc chủ của trục (data_authority) → khoá các dòng bản chiếu liên quan (FOR UPDATE, chống hai lượt kéo song song)
  *   → mỗi dòng: decideApply (hàm thuần, vector chung) ⇒ ghi sync_inbox (insert / update / bia mộ) · bỏ (STALE / DUPLICATE) · cách ly (sync_quarantine)
- *   → con trỏ tiến CÙNG giao dịch (nextCursor). Lỗi ở bất kỳ đâu (kể cả onApply của app) ⇒ cả trang huỷ, con trỏ đứng yên, lượt sau kéo lại đúng trang đó.
+ *   → con trỏ tiến CÙNG giao dịch (nextCursor); gặp dòng cách ly thì DỪNG trước nó, con trỏ giữ nguyên (ADR-0003 §2.6). Lỗi ở bất kỳ đâu (kể cả onApply của app) ⇒ cả trang huỷ, con trỏ đứng yên, lượt sau kéo lại đúng trang đó.
  * `onApply` cho app chiếu dòng vào bảng của mình trong cùng giao dịch (tuỳ chọn). Không có luật áp dòng nào ở đây ngoài decideApply.
  */
 import { changePageSchema, decideApply, nextCursor, type ChangeRow, type LocalVersion } from '@bizcity/contracts';
@@ -29,6 +29,9 @@ export interface ApplyPageResult {
   ownerUnverified: boolean;
   cursor: string | null;
   done: boolean;
+  // [2026-11-30 09:15 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — ADR-0003 §2.6: dòng lỗi vào cách ly và con trỏ DỪNG TRƯỚC nó
+  /** id bên phát của dòng cách ly đầu tiên: trang dừng ở đó, con trỏ không tiến; lượt sau kéo lại trang (dòng đã áp ⇒ DUPLICATE) tới khi dòng được xử lý */
+  blockedAt: string | null;
 }
 
 function checkSource(src: SyncSource): void {
@@ -61,7 +64,7 @@ export const syncReceiver = {
         .where('peer_instance', '=', src.peer).where('axis', '=', src.axis).where('remote_id', 'in', ids).forUpdate().execute();
       for (const r of rows as { remote_id: string; version: string | number; deleted: boolean }[]) local.set(r.remote_id, { version: Number(r.version), deleted: r.deleted });
     }
-    const out: ApplyPageResult = { rows: page.data.length, applied: { insert: 0, update: 0, tombstone: 0 }, skipped: { STALE: 0, DUPLICATE: 0 }, quarantined: 0, ownerUnverified: !page.meta.owner, cursor: null, done: false };
+    const out: ApplyPageResult = { rows: page.data.length, applied: { insert: 0, update: 0, tombstone: 0 }, skipped: { STALE: 0, DUPLICATE: 0 }, quarantined: 0, ownerUnverified: !page.meta.owner, cursor: null, done: false, blockedAt: null };
     for (const row of page.data) {
       const d = decideApply(authority, page.meta.owner, local.get(row.id), row);
       if (d.action === 'skip') { out.skipped[d.reason as 'STALE' | 'DUPLICATE']++; continue; }
@@ -71,7 +74,9 @@ export const syncReceiver = {
           page_owner: page.meta.owner ? JSON.stringify(page.meta.owner) : null, row_data: JSON.stringify(row),
         }).onConflict((oc) => oc.constraint('sync_quarantine_once').doNothing()).execute();
         out.quarantined++;
-        continue;
+        // [2026-11-30 09:15 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — ADR-0003 §2.6: dừng trang tại dòng cách ly đầu tiên (không áp dòng sau nó, không vượt con trỏ)
+        out.blockedAt = row.id;
+        break;
       }
       const v = {
         version: row.version, deleted: row.deleted, data: JSON.stringify(row.data), remote_updated_at: row.updated_at,
@@ -86,8 +91,8 @@ export const syncReceiver = {
       if (opts.onApply) await opts.onApply(tx, tenantId, row, act);
     }
     const prev = await syncReceiver.cursor(tx, tenantId, src);
-    const nxt = nextCursor(prev, page);
-    if (nxt.cursor !== null) {
+    const nxt = out.blockedAt !== null ? { cursor: prev, done: false } : nextCursor(prev, page);
+    if (nxt.cursor !== null && out.blockedAt === null) {
       await any(tx).insertInto('sync_cursors').values({ tenant_id: tenantId, peer_instance: src.peer, axis: src.axis, cursor: nxt.cursor, pages: 1 })
         .onConflict((oc) => oc.columns(['tenant_id', 'peer_instance', 'axis']).doUpdateSet((eb) => ({ cursor: nxt.cursor!, pages: eb('sync_cursors.pages', '+', 1), updated_at: new Date().toISOString() }))).execute();
     }

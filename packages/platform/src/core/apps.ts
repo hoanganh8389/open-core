@@ -20,9 +20,11 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import { sql } from 'kysely';
 import { env } from '../config/env.js';
-import type { Db } from '../db/client.js';
+import { db, type Db } from '../db/client.js';
 import { currentSiteId, ticketSiteAccepted } from '../db/site.js';
-import { defineSubscriber, registerSubscribers, type EventEnvelope, type SubscriberDef } from './events.js';
+import { disabledModules } from './module-registry.js';
+import { legacyEnvelope, registerOutboundChannel, type OutboundChannel } from './peer-delivery.js';
+import { signHmac } from './sync-wire.js';
 import { SECRETS_READ_RE } from './auth.js';
 
 /** Quyền Core cấp được cho khoá app. Quyền quản trị / duyệt / khoá kỳ / sửa phiếu người khác: không bao giờ (risk high). */
@@ -106,7 +108,7 @@ export function registerAppManifests(list: AppManifest[], taken: Iterable<string
     if (bad.length) throw new Error(`Manifest app ${m.key}: ${bad.join('; ')}`);
     if (cur) continue;
     registry.set(m.key, m);
-    if (m.app.webhook?.url && appEventTypes(m).length) registerSubscribers([webhookSubscriber(m)]);
+    if (m.app.webhook?.url && appEventTypes(m).length) registerOutboundChannel(webhookChannel(m));
   }
 }
 
@@ -124,9 +126,8 @@ export function webhookSecret(tenantId: string, appKey: string, salt: string): s
 }
 
 /** Chữ ký webhook: `t=<giây>,v1=<hex>`; v1 = HMAC-SHA256(bí mật, "<t>.<thân>"). App so trong thời gian hằng và từ chối t quá 5 phút. */
-export function signWebhook(secret: string, body: string, at = Math.floor(Date.now() / 1000)): string {
-  return `t=${at},v1=${createHmac('sha256', secret).update(`${at}.${body}`).digest('hex')}`;
-}
+// [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 — cùng một hàm với giao tới bản cài khác (sync-wire.signHmac); tên cũ giữ nguyên (R-CORE-2)
+export const signWebhook = (secret: string, body: string, at = Math.floor(Date.now() / 1000)): string => signHmac(secret, body, at);
 
 export interface AppTicketClaims { tenantId: string; app: string; userId: string; name: string; role: string }
 
@@ -161,46 +162,36 @@ async function activeInstallation(trx: Db, tenantId: string, appKey: string, typ
     .executeTakeFirst();
 }
 
-function webhookSubscriber(m: AppManifest): SubscriberDef {
+// [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 (ADR-0003 D-4) — webhook app ngoài chạy trên bộ gửi ra ngoài (nhận – gửi – chốt): không còn
+//   gọi mạng trong giao dịch giữ khoá dòng giao. Hợp đồng với app KHÔNG đổi: consumer `<app>.webhook`, thân = phong bì 1.3, cùng header + chữ ký,
+//   2xx = xong, mọi lỗi khác = thử lại (tối đa 10 lần, 10 giây → 1 giờ, nay có jitter), dead KHÔNG chặn sự kiện sau. Kết nối tắt sau lúc phát ⇒ xong không
+//   gửi; phân hệ của app tắt ở đơn vị ⇒ skipped (như dispatcher nội bộ). Khoá cũ: app-webhook.test.mjs chạy được trên cả mã cũ lẫn mã mới.
+function webhookChannel(m: AppManifest): OutboundChannel {
   const url = m.app.webhook!.url;
-  return defineSubscriber({
+  return {
     id: `${m.key}.webhook`,
     module: m.key,
     on: appEventTypes(m),
-    retry: { maxAttempts: 10, baseDelayMs: 10_000, maxDelayMs: 3_600_000 },
+    blockSubjectOnDead: false,
+    lane: { maxAttempts: 10, baseDelayMs: 10_000, maxDelayMs: 3_600_000, timeoutMs: WEBHOOK_TIMEOUT_MS, leaseMs: 30_000 },
     accepts: async (trx, tenantId, type) => Boolean(await activeInstallation(trx, tenantId, m.key, type)),
-    // Kết nối tắt / bỏ loại sự kiện sau lúc phát: không gửi, việc giao xong (bật lại không tự gửi bù — `events replay`).
-    handle: async (ctx, evt) => {
-      const inst = await activeInstallation(ctx.tx, ctx.tenantId, m.key, evt.type);
-      if (!inst) return;
-      await postWebhook(url, webhookSecret(ctx.tenantId, m.key, inst.webhook_salt), evt);
+    async prepare(c) {
+      if ((await disabledModules(c.tenant_id)).has(m.key)) return { skip: 'skipped' };
+      // Kết nối tắt / bỏ loại sự kiện sau lúc phát: không gửi, việc giao xong (bật lại không tự gửi bù — `events replay`).
+      // Đọc ngoài giao dịch, trong ngữ cảnh không có đơn vị ⇒ lọc đơn vị tường minh ở câu truy vấn.
+      const inst = await activeInstallation(db, c.tenant_id, m.key, c.type);
+      if (!inst) return { skip: 'done' };
+      const body = JSON.stringify(legacyEnvelope(c));
+      return {
+        url, body,
+        headers: {
+          'content-type': 'application/json', 'user-agent': 'bizcity-webhook/1', 'idempotency-key': c.event_id,
+          'bizcity-event-id': c.event_id, 'bizcity-event-type': c.type,
+          'bizcity-signature': signWebhook(webhookSecret(c.tenant_id, m.key, inst.webhook_salt), body),
+        },
+      };
     },
-  });
-}
-
-async function postWebhook(url: string, secret: string, evt: EventEnvelope): Promise<void> {
-  const body = JSON.stringify(evt);
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
-      headers: {
-        'content-type': 'application/json',
-        'user-agent': 'bizcity-webhook/1',
-        'idempotency-key': evt.id,
-        'bizcity-event-id': evt.id,
-        'bizcity-event-type': evt.type,
-        'bizcity-signature': signWebhook(secret, body),
-      },
-      body,
-    });
-  } catch (err) {
-    throw new Error(`webhook ${new URL(url).host}: ${(err as Error).name === 'TimeoutError' ? `quá ${WEBHOOK_TIMEOUT_MS} ms` : (err as Error).message}`);
-  }
-  // Chỉ đọc mã trạng thái; thân trả về của app không vào nhật ký (có thể chứa dữ liệu của app).
-  // nuot-loi: huỷ đọc thân trả về; lỗi huỷ không đổi kết quả (chỉ xét mã trạng thái ở dòng dưới)
-  await res.body?.cancel().catch(() => {});
-  if (res.status < 200 || res.status >= 300) throw new Error(`webhook ${new URL(url).host}: HTTP ${res.status}`);
+    // App ngoài không trả biên nhận bizcity_sync@1: 2xx = xong; mọi phản hồi khác (gồm 4xx, 3xx, mất mạng) = tạm thời, như trước.
+    classify: (resp) => ('status' in resp && resp.status >= 200 && resp.status < 300 ? { class: 'done' } : { class: 'retry', reason: 'status' in resp ? `http:${resp.status}` : `network:${resp.network}` }),
+  };
 }

@@ -20,6 +20,7 @@ Một app giữ **bản chiếu** của một trục danh mục (mặt hàng, đ
 - **Dòng cũ đến muộn không hồi sinh bản ghi đã xoá.** Bên nhận giữ bia mộ có `version`.
 - **Không hứa "đúng một lần".** Lặp và sai thứ tự được hấp thụ nhờ `version` đơn điệu theo từng dòng.
 - **Không tự sửa bất thường.** `ahead`, `EPOCH_AHEAD`, `deletedMismatch` vào khu cách ly chờ đối soát.
+- **Con trỏ dừng trước dòng cách ly** (ADR-0003 §2.6) <!-- [2026-11-30 09:17 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ chốt: theo ADR-0003, feed + đối soát gom về S002-4; phía nhận dừng trước dòng cách ly -->: `syncReceiver.applyPage` áp các dòng trước nó, ghi dòng cách ly, rồi dừng trang — con trỏ giữ nguyên, `blockedAt` nêu id; lượt sau kéo lại trang (dòng đã áp ⇒ `DUPLICATE`) cho tới khi dòng được xử lý.
 
 ## 2. Vector chung
 
@@ -47,6 +48,6 @@ Cả hai đều chỉ thêm trường, không phá bên đang đọc.
 
 | Phần | Việc | Migration |
 |---|---|---|
-| 2 | **có** <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->: `syncReceiver.applyPage` (`core/sync/receiver.ts`) áp một trang trong giao dịch của người gọi — khoá dòng bản chiếu, `decideApply` từng dòng, con trỏ tiến cùng giao dịch, `onApply` cho app chiếu vào bảng của mình; `cursor()`, `quarantine()` | **0012**: `sync_cursors`, `sync_inbox` (bia mộ có version), `sync_quarantine` (một lần / dòng · version · lý do) |
-| 3 | feed + digest cho trục của Common Catalog (lõi làm bên phát) | không |
-| 4 | đối soát theo `diffDigest` ⇒ việc cần sửa + dòng Hoạt động | không |
+| 2 | **có** <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0014 + syncReceiver -->: `syncReceiver.applyPage` (`core/sync/receiver.ts`) áp một trang trong giao dịch của người gọi — khoá dòng bản chiếu, `decideApply` từng dòng, con trỏ tiến cùng giao dịch, `onApply` cho app chiếu vào bảng của mình; `cursor()`, `quarantine()` | **0014**: `sync_cursors`, `sync_inbox` (bia mộ có version), `sync_quarantine` (một lần / dòng · version · lý do) |
+| 3 | feed + digest bên phát — **giao S002-4** theo [ADR-0003](adr/ADR-0003-dong-bo-giao-nhan.md) §2.6 (nhật ký thay đổi có `xid`, con trỏ snapshot giao dịch, không mốc thời gian) <!-- [2026-11-30 09:17 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ chốt: theo ADR-0003, feed + đối soát gom về S002-4; phía nhận dừng trước dòng cách ly -->. PR #129 (con trỏ theo `updated_at`) đã đóng | của S002-4 |
+| 4 | đối soát (băm theo vùng) — **giao S002-4** theo ADR-0003 §2.6; `diffDigest` (#124) dùng lại được | của S002-4 |

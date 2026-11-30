@@ -2,12 +2,22 @@
 
 ## [Chưa phát hành]
 
-### Thêm (S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu; lane T) — **migration 0012**
-- 2026-11-30 — <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->
-  - Migration **0012** (ba bảng cơ chế, RLS FORCE): `sync_cursors` (con trỏ theo đơn vị · bên phát · trục), `sync_inbox` (bản chiếu: version cao nhất đã áp, cờ xoá = **bia mộ có version**, `ref {code, as_of}`, epoch chủ, `owner_unverified`), `sync_quarantine` (dòng cách ly + lý do, một lần / dòng · version · lý do; người duyệt chọn applied / discarded).
+### Thêm (S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu; lane T) — **migration 0014**
+- 2026-11-30 — <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0014 + syncReceiver -->
+  - Migration **0014** (ba bảng cơ chế, RLS FORCE): `sync_cursors` (con trỏ theo đơn vị · bên phát · trục), `sync_inbox` (bản chiếu: version cao nhất đã áp, cờ xoá = **bia mộ có version**, `ref {code, as_of}`, epoch chủ, `owner_unverified`), `sync_quarantine` (dòng cách ly + lý do, một lần / dòng · version · lý do; người duyệt chọn applied / discarded).
   - `syncReceiver` (`core/sync/receiver.ts`): `applyPage(tx, tenant, {peer, axis}, page, { onApply? })` — kiểm khuôn trang, đọc chủ trục, khoá dòng bản chiếu (FOR UPDATE), `decideApply` từng dòng, con trỏ tiến **cùng giao dịch**; lỗi ở bất kỳ đâu (cả `onApply` của app) ⇒ cả trang huỷ, con trỏ đứng yên. `cursor()`, `quarantine()`.
-  - Nâng cấp: open-ketoan hoãn 0012 (kế toán là chủ trục danh mục, không là bản chiếu) — ghi trong `migrate-ketoan-legacy.ts`.
+  - <!-- [2026-11-30 09:17 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ chốt: theo ADR-0003, feed + đối soát gom về S002-4; phía nhận dừng trước dòng cách ly --> Theo ADR-0003 §2.6: gặp dòng cách ly ⇒ dừng trang, con trỏ không tiến (`blockedAt`). Đổi số migration **0012 ⇒ 0014** (0012 là S002-4b đã merge, 0013 giữ cho sổ nhận sự kiện S002-4c). Bảng ở đây là phía nhận FEED (bản chiếu + con trỏ), không phải sổ nhận sự kiện / chứng từ của §2.4. Bỏ `break` (đi tiếp qua dòng cách ly) ⇒ ca cách ly hỏng.
+  - Nâng cấp: open-ketoan hoãn 0014 (kế toán là chủ trục danh mục, không là bản chiếu) — ghi trong `migrate-ketoan-legacy.ts`.
   - **Kiểm:** `sync-receiver.test.mjs` 3 / 3 trên Postgres (thêm / sửa / bia mộ; gửi lại nguyên trang ⇒ 0 áp; dòng cũ sau bia mộ ⇒ bỏ; sai epoch / sai chủ ⇒ cách ly một lần; feed chưa có owner ⇒ áp + đánh dấu; lỗi ở onApply ⇒ huỷ cả trang, con trỏ đứng yên; trang sai khuôn ⇒ `VALIDATION_ERROR` nêu trường). Cho bộ nhận "quên" bản đã áp ⇒ ca 1 hỏng (gửi lặp bị áp lại).
+
+### Tài liệu (S007-I-5 — mockup điều khiển kết nối giữa các bản cài)
+- 2026-11-30 — <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 --> `docs/ui/mockup-src/ket-noi.html` + năm ảnh `docs/ui/mockup-shots/k1…k5-*.png` (1800 × 1100, Edge headless, dữ liệu minh hoạ): k1 danh sách kết nối (trạng thái theo biên nhận, chờ gửi, lỗi, chủ / bản chiếu, Thử kết nối · Tạm dừng · Đối soát ngay) · k2 ghép cặp sáu bước (đang ở bước khoá: Key-Id + vân tay, bí mật hiện một lần, hai khoá song song khi xoay, cảnh báo khoá nhập tay tạm khi Workspace chưa ghép cặp tự động) · k3 thông số kết nối (trường `Lane` của `core/peer-delivery.ts` với nhãn dễ hiểu; kiểm "chờ trả lời < giữ chỗ" ngay trên form) · k4 hộp thư kết nối như mail (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi; trạng thái vận chuyển tách trạng thái nghiệp vụ) · k5 mở một gói (đầu thư, nội dung đã che, biên nhận giao nhận + nghiệp vụ, dòng thời gian, mở lại từ cách ly có lý do; không có nút sửa nội dung). Đi tiếp từ d5 (cùng token, cùng lớp `ds-*`). Chỉ mockup, không mã.
+
+### Sửa (dòng danh sách có `id`; lane T — lane I đo ở app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+  - Dòng của action danh sách (`defineListAction`, gồm `<thực thể>.list` sinh từ `defineEntity`) nay có `id` (chuỗi, cùng khoá dùng cho con trỏ). Trước đây `id` chỉ dùng làm con trỏ rồi bị bỏ khỏi dòng ⇒ màn danh sách bấm dòng không mở được chi tiết, ở mọi thực thể. Danh sách tự khai cột `id` thì giữ cột đó. Chỉ **thêm** trường (`bizcity_list@1` không đổi khuôn hiện có).
+  - Xuất (CSV / JSON / NDJSON) vẫn chỉ ghi cột đã khai — `bizcity_list_export@1` không đổi.
+  - **Kiểm:** `list-id.test.mjs` 2 / 2; bỏ phần sửa ⇒ ca 1 hỏng.
 
 ### Thêm (S007-T-10 phần 1 — hợp đồng phía nhận của đồng bộ `bizcity_sync@1`; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
@@ -15,6 +25,84 @@
   - Vector chung `packages/contracts/vectors/sync.vectors.json` (`bizcity_sync_vectors@1`): 30 ca. Gửi lặp không áp hai lần; dòng cũ đến muộn không hồi sinh bản ghi đã xoá; sai chủ / sai epoch ⇒ cách ly. Feed chưa có `owner` ⇒ nhận khi trục là bản chiếu nhưng đánh dấu `ownerUnverified`.
   - <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> Chủ duyệt: `meta.owner { instance, epoch }` và `ChangeRow.ref { code, as_of }` vào `bizcity_master_data@1` **1.2.0** (bizcity-platform #49) — chỉ thêm trường.
   - **Kiểm:** `sync-vectors.test.mjs` 4 / 4. Một bên nhận "ngây thơ" (có bản ghi rồi thì luôn ghi đè, không xét version) hỏng 3 / 14 ca áp dòng (lặp, dòng cũ sau bia mộ).
+
+### Thêm (S005-F1-2c — nhãn cho giá trị enum; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+  - `field.enum(nhãn, giá trị, { valueLabels: { 'may-tinh': 'Máy tính' } })`: khai sai (khoá không phải giá trị đã khai, nhãn rỗng / trùng, dùng trên kiểu khác enum) ⇒ lỗi lúc nạp. `core.meta.screens` mang `valueLabels` ở `form.fields[]`, `list.columns[]`, `list.filters[]` — web-shell hiện nhãn thay vì mã thô.
+  - API vẫn chỉ nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) và lưu mã.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (4 / 4); tắt đổi nhãn ⇒ mã khi nhập ⇒ ca hỏng.
+
+## [0.7.2] — 2026-11-30
+<!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.7.1**
+> - **Sửa lỗi chạy thật:** nhiều site (nhiều CSDL) cùng máy chủ cài cùng module một lúc không còn lỗi trùng vai `23505` (`ensureModuleDb`).
+> - **Migration lõi mới: 0012** (`0012_platform_giao_ban_cai_khac.sql` — giao tới bản cài khác, ADR-0003; lane T). Chỉ thêm. Trên CSDL open-ketoan: **hoãn** (`CORE_COVERED_BY_KETOAN`).
+> - **Trình chạy migration chặn hai tệp cùng số trong một nguồn** (R-DB-3) — app có trùng số sẽ dừng trước khi chạm CSDL; đổi số tệp mới hơn.
+> - **Kiểu bảng kế toán bắt kịp open-ketoan** tới `dev` 6acfd6f: bảng hợp đồng (0188 / 0193), thời hạn sử dụng mặt hàng (0194), `vouchers.ts` (khu cách ly / gói kế toán).
+> - **open-ketoan đổi nguồn:** dùng 0.7.2 (`--ban 0.7.2`), theo PHASE-004 · 10 §7.1 (bước 0: bắt trôi tới commit đổi nguồn).
+> - open-cake: không phải sửa gì.
+
+### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
+- 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
+
+### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
+- 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+  - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
+  - Metadata form (`core.meta.screens`): mỗi trường thêm `scale` (tiền mặc định 2), `ref: { entity, list, get, value, display }` và hai cờ tính **theo người xem**: `masked`, `readOnly`. Hợp đồng ở [PHASE-005 · 40 §2b](docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/40-VIEW-FRAMEWORK.md).
+  - **Kiểm:** `entity-ref.test.mjs` 3 / 3 trên CSDL thật. Bỏ lệnh kiểm ref ở action thêm ⇒ ca 2 hỏng (`OK` thay vì `VALIDATION_ERROR`).
+
+### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
+- 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
+
+### Thêm (S004-W2-8 · G-8 — kiểm ranh giới quét SQL migration; R-DB-3 trùng số)
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Luật R-SQL** ở `tools/kiem-ranh-gioi.mjs`: migration lõi **mới** (≥ 0012 — sau 0.7.1) chứa vai / quyền kế toán (`chief_accountant`, `cashier`, `'ledger:…'`…) bị đếm vào sổ nợ ⇒ `--check` chặn. Migration đã phát hành không sửa được nên không đếm; G-8 còn trong 0001 xử lý ở đợt C của 0.8 (PHASE-004 · 50).
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] R-DB-3 --> **`planMigrations` chặn trùng SỐ trong một nguồn** (hai nhánh cùng lấy 0012, khác tên) — trước đây chỉ chặn trùng tên, hai tệp cùng số đều chạy theo thứ tự chữ cái. Giữa các nguồn trùng số vẫn được. Đo: open-ketoan, open-cake, lõi hiện không có trùng số.
+
+### Thêm (S007-V-2 — action-client HTTP + app mẫu chạy trên trình duyệt)
+- 2026-11-30 — <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `@bizcity/web-shell/action-client` (`createHttpCall`, `buildRequest`): gọi action theo mã qua REST của lõi từ bảng tuyến của app, trả đầu ra action, ném phong bì lỗi của lõi, `Idempotency-Key` mới mỗi lần ghi. `examples/server.mjs` + `examples/web/`: hai app mẫu chạy thật trên trình duyệt (ảnh ở `examples/anh/`). Sửa app mẫu: quyền Duyệt là quyền module `vidu:duyet-nghi` (bản trước dùng nhầm `payments:approve` — không có trong lõi); migration đổi số `9001`/`9002` (bộ chạy gộp mọi nguồn theo tên, phải sau lõi).
+
+### Thêm (S007-V-2 — hai app mẫu: sổ tài sản, đơn xin nghỉ)
+- 2026-11-30 — <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `examples/so-tai-san` (23 dòng mã) và `examples/don-xin-nghi` (44 dòng, có action Duyệt) — mỗi app một tệp khai báo + một migration; web-shell vẽ màn từ metadata máy chủ. Test `app-mau.test.mjs` chạy thật trên Postgres. Đo được một lỗ hổng của lõi (báo lane T): dòng danh sách không có `id` (bấm dòng không mở được chi tiết).
+
+### Sửa (S002-4b phần 2 — webhook app ngoài không còn gọi mạng trong giao dịch; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 --> ADR-0003 D-4. Trước đây subscriber `<app>.webhook` gọi `fetch` **trong** giao dịch của dispatcher, giữ khoá dòng giao tới 5 giây, và một app chậm làm chậm mọi subscriber trong lượt.
+  - `core/peer-delivery.ts` tổng quát thành **kênh gửi ra ngoài** (`registerOutboundChannel`): `registerPeer` và webhook app ngoài dùng chung bộ nhận – gửi – chốt; mỗi kênh tự dựng yêu cầu (`prepare`) và đọc phản hồi (`classify`), chọn có chặn subject khi việc đầu chết hay không.
+  - `core/apps.ts`: webhook thành một kênh. **Hợp đồng với app không đổi:** consumer `<app>.webhook` (việc giao đang chờ chạy tiếp), thân phong bì 1.3, cùng header (`idempotency-key`, `bizcity-event-id`, `bizcity-event-type`, `bizcity-signature`, `user-agent: bizcity-webhook/1`), 2xx = xong, mọi lỗi khác = thử lại tối đa 10 lần, `dead` không chặn sự kiện sau, kết nối tắt sau lúc phát ⇒ xong không gửi, phân hệ tắt ⇒ `skipped`. Khác bên trong: giãn nhịp nay có jitter; thân trả về của app được đọc (trần 64 KB) thay vì huỷ.
+  - `signWebhook` gọi `sync-wire.signHmac` (một khuôn chữ ký); tên cũ giữ nguyên.
+  - **Kiểm:** `app-webhook.test.mjs` — 5 ca khoá hành vi chạy **đạt trên mã cũ trước khi chuyển** và đạt lại trên mã mới (mỗi lượt gọi cả `dispatchOnce` lẫn `dispatchPeersOnce`) + 2 ca chỉ đúng sau chuyển (lúc app chậm: dòng giao khoá được bằng `NOWAIT`, 0 giao dịch mở; `dead` không chặn subject). Đột biến: cho webhook chặn subject ⇒ ca cuối hỏng. `pnpm test` 317 / 317, mã thoát 0.
+
+### Thêm (S002-4b phần 1 — giao tới bản cài khác: nhận – gửi – chốt; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b --> ADR-0003 §2.3, chuẩn `bizcity_sync@1` 0.1 (bizcity-platform #48). Không phụ thuộc mới.
+  - **`core/peer-delivery.ts`** (mới): `registerPeer({ instance, from, url, on, key, accepts?, targetTenant?, lane? })` khai một bản cài đích ⇒ consumer `peer.<instance>` trong sổ subscriber, nên `emitEvent` tạo việc giao **cùng giao dịch** với dữ liệu như mọi subscriber. `dispatchPeersOnce()` giao theo ba bước: **① nhận** (giao dịch ngắn, `FOR UPDATE SKIP LOCKED`, đặt hạn giữ chỗ + mã giữ chỗ, chỉ việc đầu của subject) · **② gửi** (không giao dịch; phong bì `bizcity_sync@1`, chữ ký `Bizcity-Signature` theo khuôn webhook đang có + `Bizcity-Key-Id`, `Idempotency-Key = event.id`, không theo chuyển hướng) · **③ chốt** (giao dịch ngắn, chỉ khi mã giữ chỗ còn khớp). Song song giữa các đích; mỗi đích tối đa `concurrency` việc.
+  - 2xx chỉ xong khi có biên nhận khớp (`eventId`, `target`) — lưu ở `receipt`. Lỗi tạm thời (mạng, 5xx, 429, 503) ⇒ hẹn lại theo giãn nhịp **có jitter**, tôn trọng `Retry-After` có trần; lỗi vĩnh viễn (4xx, 3xx) ⇒ `dead`. Việc đầu của một subject `dead` ⇒ việc sau cùng subject **không** được gửi tới đích đó (ADR-0003 D-3). Nhận nhiều lần mà chốt ít (`started_attempts − attempts` > ngưỡng) ⇒ `dead` lớp `crash`.
+  - **Bất biến lúc khai:** hạn gọi < hạn giữ chỗ; điểm nhận HTTPS (http chỉ cho máy cục bộ); khai trùng ⇒ lỗi.
+  - **`core/sync-wire.ts`** (mới, hàm thuần): `canonicalJson`, `bodyHash`, `classifyResponse` + kiểu `SyncEvent`, `DeliveryEnvelope`, `DeliveryReceipt`.
+  - **`core/events.ts`** (chỉ thêm): `SubscriberDef.external` — dispatcher nội bộ bỏ qua; `registerEventLoop` — vòng giao tới bản cài khác chạy trong `startEventRuntime` với cờ bận riêng (đích chậm không làm chậm subscriber nội bộ). Hành vi subscriber nội bộ không đổi.
+  - **Migration lõi 0012** (chỉ thêm cột vào `event_deliveries`): `locked_until`, `lease_token`, `started_attempts`, `error_class`, `receipt`, `receipt_at`. CSDL open-ketoan: **chờ** lên lõi (R-FLOW) — `CORE_COVERED_BY_KETOAN`.
+  - **Kiểm:** `peer-delivery.test.mjs` 10 / 10 trên Postgres thật + máy chủ HTTP cục bộ đóng vai bản cài đích (*fixture*): vector chung (băm, phân lớp 15 ca, chữ ký) · T22 (lúc đích chậm đang treo: dòng giao khoá được bằng `NOWAIT`, 0 giao dịch mở, đích nhanh đã xong) · T09 · T03 (mất phản hồi ⇒ gửi lại cùng mã, thân giống từng byte) · 2xx không biên nhận ⇒ chưa xong · T21 cho đích · `Retry-After` 120 · T07 giữ chỗ · T23 · bất biến. Đột biến bản dựng: việc đầu dead không chặn ⇒ T21 hỏng · bỏ kiểm giữ chỗ ⇒ T07 hỏng · bỏ kiểm crash ⇒ T23 hỏng · giao tuần tự giữa các đích ⇒ T22 hỏng · coi 2xx là xong ⇒ ca biên nhận + vector hỏng. `pnpm test` 310 / 310, mã thoát 0.
+  - **Chưa có (S002-4b phần 2):** webhook app ngoài vẫn gọi mạng trong giao dịch — chuyển sang bộ giao này ở PR kế tiếp. Ngắt tạm đích lỗi liên tiếp: chưa làm (giãn nhịp từng việc đã giới hạn tải).
+
+### Thêm (S007-V-2 bước 2 — ô tham chiếu, ô che / chỉ xem)
+- 2026-11-30 — <!-- [2026-11-30 07:17 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Theo hợp đồng PHASE-005 · 40 §2b (lane T, PR #122): kiểu `ref` ⇒ `RefPicker` tải lười khi mở, gọi `ref.list` với `q` + `cursor`, "Tải thêm"; `RefLabel` đọc nhãn qua `ref.get` (chưa có ⇒ hiện mã). Cờ `masked` / `readOnly` theo người xem ⇒ ô khoá + nhãn "đã che" / "chỉ xem"; `formInput` KHÔNG gửi lại ô chỉ đọc / bị che (gửi lại giá trị đã che thì máy chủ từ chối cả lệnh — FORBIDDEN; lane T xác nhận); `validateForm` bỏ qua ô chỉ đọc. Giao diện không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
+
+### Sửa + Thêm (S007-V-2 bước 1 — sổ kiểu trường của renderer)
+- 2026-11-30 — <!-- [2026-11-30 07:05 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> **Sửa:** web-shell hiện số / tiền bằng `Number(v)` (sai với số lớn, ví dụ 9007199254740993) và ô số là `type="number"`. Nay số / tiền giữ CHUỖI thập phân: hiện nhóm nghìn kiểu Việt bằng thao tác chuỗi, ô nhập là ô chữ `inputMode="decimal"`, kiểm cùng luật `checkDecimal` của lõi (test so khớp từng ca), `min` / `max` so bằng số nguyên lớn, nhận `scale` khi lõi gửi. **Thêm:** `@bizcity/web-shell/field-kinds` — `fieldKind`, `registerFieldKind` (thêm kiểu không sửa renderer, không ghi đè kiểu của lõi; kiểu lạ hiện như chữ).
+
+### Thêm (S007-V-6 + V-4 — khe mở rộng công khai của `@bizcity/web-shell`)
+- 2026-11-30 — <!-- [2026-11-30 06:56 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 --> `@bizcity/web-shell/slots`: app / module chèn khối vào màn mà không sửa web-shell. Khe của khung `shell:header:trailing`, `shell:footer:before` + khe theo màn `list|form|detail:<key>:<vị trí>` (danh sách công bố ở `slots.lock.json`, chỉ thêm). Thứ tự theo `priority` rồi mã; trùng mã, khe lạ, hai khối cùng thay một khối ⇒ `SlotError`; khối `guard` không bị thay / tắt; không chèn HTML thô; khối lỗi chỉ hỏng khối đó. Màn danh sách / form / chi tiết đã có khe; thanh Bàn soi cắm vào `shell:footer:before` bằng `registerInspectorBar()`.
+
+### Thêm (S006-I5-3 — thanh Bàn soi trong `@bizcity/web-shell`)
+- 2026-11-30 — <!-- [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> `InspectorBar` (`@bizcity/web-shell/inspector-bar`) + `InspectorStyles` (`/inspector-css`): thanh một dòng ở chân app (lượt · thời gian · SQL · câu trùng · đệm · lỗi · ◀ ▶ các lượt gần nhất) và bảng 6 thẻ (Tổng quan, Lỗi, SQL, Action, Sự kiện, Đệm) đọc từ `core.inspect.*`; đủ 4 trạng thái, Esc / Ctrl+`, nhớ thu gọn, sheet đáy trên điện thoại. Bàn soi tắt ⇒ không vẽ gì. Màu chỉ token. Theo mockup `ban-soi.html` #i1…#i5.
+
+### Tài liệu (S002-4 — ADR-0003 giao nhận xuyên app; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> **ADR-0003** (Đề xuất; hướng đi chủ duyệt 2026-11-30): mỗi app một CSDL, HTTPS trực tiếp, không broker / WAL; subscriber nội bộ giữ một giao dịch, giao tới app khác theo nhận – gửi – chốt; một điểm nhận + một sổ nhận chống trùng theo (nguồn, mã, băm); biên nhận giao nhận tách biên nhận nghiệp vụ; không phụ thuộc mới. PHASE-002: S002-4 chia 4a…4e, thêm S002-7b, ma trận nghiệm thu T01–T23. CLAIMS giữ migration 0014, 0013. Không đổi mã.
+
+### Thêm (S002-4a — bộ ca đặc tả Event Engine; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4a --> `event-engine-spec.test.mjs`: khoá hành vi giao dịch của outbox / việc giao **trước** khi thêm bộ giao tới app khác (S002-4b) và sổ nhận (S002-4c). Chỉ test, không đổi mã.
+  - **5 ca, Postgres thật:** T01 huỷ giao dịch ⇒ không sự kiện ma, không việc giao · T02 commit rồi không chạy dispatcher ⇒ sự kiện còn, giao sau đúng một lần · T06 handler lỗi giữa chừng ⇒ ghi bảng và sự kiện con qua `ctx` cùng bị huỷ, thử lại ra đúng một hiệu ứng, `causation_id` đúng · T07 hai `dispatchOnce` cùng lúc ⇒ handler chạy một lần · T21 subscriber **nội bộ**: việc đầu `dead` thì việc sau cùng subject vẫn được giao — giữ có chủ ý; bộ giao tới app khác sẽ làm ngược lại (ADR-0003).
+  - **Kiểm ca có bắt lỗi:** bỏ `FOR UPDATE SKIP LOCKED` trong bản dựng ⇒ T07 hỏng; đưa handler kết nối ngoài giao dịch ⇒ T06 hỏng.
+  - **Kiểm:** `pnpm test` trên Postgres 16 thật — 300 / 300 đạt, 0 bỏ qua, mã thoát 0; riêng tệp mới chạy ba lần liền 5 / 5.
 
 ### Thêm (BRAND — sơ đồ ba trụ cột trên README)
 - 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->

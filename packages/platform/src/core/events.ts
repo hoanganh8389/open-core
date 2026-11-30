@@ -102,6 +102,9 @@ export interface SubscriberDef {
    * phải tự kiểm lại lúc giao (trạng thái có thể đổi giữa lúc phát và lúc giao).
    */
   accepts?(trx: Db, tenantId: string, type: string): Promise<boolean>;
+  // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — việc giao tới bản cài khác (core/peer-delivery.ts) không chạy trong dispatcher nội bộ
+  /** Việc giao do bộ giao khác xử lý (giao tới bản cài khác — ADR-0003): emitEvent vẫn tạo việc giao, dispatchOnce bỏ qua. */
+  external?: boolean;
   handle(ctx: SubscriberContext, event: EventEnvelope): Promise<void>;
 }
 
@@ -193,7 +196,8 @@ export interface DispatchResult { done: number; duplicate: number; failed: numbe
 /** Một lượt giao: tối đa `limit` việc đến hạn của các subscriber đăng ký trong tiến trình này (lọc thêm theo consumer / đơn vị). */
 export async function dispatchOnce(opts: { limit?: number; consumers?: string[]; tenantId?: string } = {}): Promise<DispatchResult> {
   const out: DispatchResult = { done: 0, duplicate: 0, failed: 0, dead: 0, skipped: 0 };
-  const consumers = (opts.consumers ?? [...registry.keys()]).filter((c) => registry.has(c));
+  // S002-4b: consumer `external` (giao tới bản cài khác) do core/peer-delivery.ts giao theo nhận – gửi – chốt, không trong giao dịch ở đây.
+  const consumers = (opts.consumers ?? [...registry.keys()]).filter((c) => registry.has(c) && !registry.get(c)!.external);
   if (!consumers.length) return out;
   // Việc đến hạn, bỏ việc còn việc cũ hơn (cùng consumer, đơn vị, subject) chưa xong — giữ thứ tự trong một subject.
   const due = await sql<{ consumer: string; event_id: string; tenant_id: string; type: string; trace_parent: string | null }>`
@@ -455,11 +459,40 @@ export function startEventRuntime(log: RuntimeLog): () => Promise<void> {
   const clock = setInterval(guard('đồng hồ sự kiện', () => eachSite(async () => { await tickClock(); }, siteFail('đồng hồ sự kiện'))), 60_000);
   dispatch.unref();
   clock.unref();
+  // S002-4b: vòng đăng ký thêm (giao tới bản cài khác) — mỗi vòng một cờ bận riêng, để gọi mạng chậm không chặn dispatcher nội bộ.
+  const extra = [...loops].map((l) => {
+    l.setLogger?.(log);
+    let lbusy = false;
+    let lrun: Promise<unknown> = Promise.resolve();
+    const t = setInterval(() => {
+      if (lbusy || stopped) return;
+      lbusy = true;
+      lrun = l.run(siteFail(l.name))
+        .catch((err: unknown) => logError(log, err, { evt: 'bizcity.event.runtime_failed', job: l.name }, `${l.name}: lỗi`))
+        .finally(() => { lbusy = false; });
+    }, l.everyMs);
+    t.unref();
+    return { t, wait: () => lrun, l };
+  });
   return async () => {
     stopped = true;
     clearInterval(dispatch);
     clearInterval(clock);
+    for (const x of extra) clearInterval(x.t);
     await running;
+    await Promise.all(extra.map((x) => x.wait()));
+    for (const x of extra) x.l.setLogger?.(null);
     if (deliveryLog === log) setEventLogger(null);
   };
 }
+
+// [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — vòng thêm của runtime sự kiện (vd giao tới bản cài khác); vẫn là chỗ hẹn giờ duy nhất (SC-EVT-1)
+export interface EventLoop {
+  name: string;
+  everyMs: number;
+  run(onSiteError: (siteId: string, err: unknown) => void): Promise<void>;
+  setLogger?(log: RuntimeLog | null): void;
+}
+const loops = new Set<EventLoop>();
+/** Thêm một vòng chạy cùng startEventRuntime (gọi lúc nạp mô-đun, trước khi runtime khởi động). */
+export function registerEventLoop(l: EventLoop): void { loops.add(l); }
