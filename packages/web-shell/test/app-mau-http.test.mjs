@@ -48,13 +48,17 @@ test('qua HTTP: thêm / danh sách / sửa / Duyệt bằng action-client; lỗi
   await assert.rejects(call('vidu.don-nghi.duyet', { id: dn.id }), (e) => e.code === 'CONFLICT');
 });
 
-// L-01 — lỗi lõi (lane R): route lõi tự gắn cho action 'public' không đọc phiên ⇒ menu rỗng qua HTTP. Ca này mô tả hành vi ĐÚNG; bỏ skip khi lõi sửa.
-test('L-01 (lane R): route lõi tự gắn cho core.meta.menu đọc phiên khi có khoá', { skip: skip || 'chờ lane R — LOI-DA-GAP L-01 (authPlugin bỏ qua phiên trên route công khai)' }, async () => {
-  const thuan = await buildViDuApp({ workaround: false, tenantCode: 'vi-du-l01' });
-  try {
-    const r = await thuan.app.inject({ method: 'GET', url: '/api/v1/meta/menu', headers: { 'x-api-key': thuan.key } });
-    assert.ok(r.json().data.groups.length > 0);
-  } finally { await thuan.app.close(); }
+// [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — đã sửa ở lõi (authPlugin đọc phiên tuỳ chọn trên route công khai): bỏ skip, thêm ca khoá sai / không khoá
+test('L-01: route lõi tự gắn cho action public đọc phiên khi có khoá; khoá sai / không khoá ⇒ như khách, không 401', { skip }, async () => {
+  const goi = (url, headers) => built.app.inject({ method: 'GET', url, headers }); // app mẫu nay gắn đúng như lõi tự gắn (không còn đường vòng)
+  const co = await goi('/api/v1/meta/menu', { 'x-api-key': built.key });
+  assert.ok(co.json().data.groups.length > 0, 'có khoá ⇒ menu theo quyền');
+  assert.ok((await goi('/api/v1/meta/screens', { 'x-api-key': built.key })).json().data.screens.length > 0);
+  for (const h of [{}, { 'x-api-key': 'vidu_khoa-sai-khong-ton-tai-0000' }, { authorization: 'Bearer khong-phai-jwt' }]) {
+    const r = await goi('/api/v1/meta/menu', h);
+    assert.equal(r.statusCode, 200, 'route công khai không bao giờ 401');
+    assert.equal(r.json().data.groups.length, 0, 'khách ⇒ menu rỗng');
+  }
 });
 
 // [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — trường tham chiếu QUA HTTP: metadata có ref, ô chọn gọi đúng list (q + cursor),

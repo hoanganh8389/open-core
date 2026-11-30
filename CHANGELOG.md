@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Sửa (LOI-DA-GAP L-01 · L-02 · L-11 · L-12 — bốn lỗi lõi mở)
+- 2026-12-01 — <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) -->
+  - **L-01 route công khai đọc phiên tuỳ chọn** (`core/auth.ts`): có khoá / phiên hợp lệ ⇒ gắn `req.auth`, nên `core.meta.menu` / `screens` / `about` qua HTTP trả đúng theo người xem; không có, sai, hết hạn ⇒ như khách, **không 401**. App đang tự gắn các route này bằng `runAction` (đường vòng) có thể bỏ.
+  - **L-02 `redactSecrets`** chỉ che giá trị chuỗi / số: đầu ra có object tên `key` (vd `{ keyId, prefix }`) gửi lặp trả lại đúng khuôn, bí mật bên trong vẫn che.
+  - **L-11 `ctx.afterCommit(fn)`** — móc chạy sau khi giao dịch của action commit; huỷ, chạy thử, gửi lặp ⇒ không chạy; móc lỗi không làm hỏng kết quả.
+  - **L-12 `BUILD_VERSION.kernel`** = phiên bản gói `@bizcity/platform` đang chạy (trước: `package.json` gốc app).
+  - Test: `packages/platform/test/loi-core-0-7-4.test.mjs`, `packages/web-shell/test/app-mau-http.test.mjs` (ca L-01 hết skip).
+
 ### Thêm (M2 S003-12 — ui-kit; lane I)
 - 2026-12-01 — <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **`@bizcity/web-shell/ui-kit`**: token một nguồn của `bizcity_ux@1` (`TOKENS_CSS`, `TOKEN_NAMES`; giá trị chép từ token open-cake đã duyệt + `--brand` + phông / thang khoảng cách của chuẩn; chế độ tối chưa có giá trị duyệt nên chưa khai) và thành phần chung: `Btn`, `Locked` (nút khoá nói vì sao + cách mở, R-UX-8), `Badge`, `Chip`, `Search`, `Tabs`, `Card`, `Pager`, `State` (bốn trạng thái, lỗi có "Cách sửa" + mã, R-UX-5/6), `Toast`, `Sheet` (Esc đóng, khoá khi lưu), `Confirm` (nói hậu quả, rủi ro cao phải gõ lại, R-UX-7), `UiKitStyles`. Thành phần chỉ đọc `var(--tên)`, mã màu chỉ ở `ui-kit-tokens.ts` (SC-UX-1, có test). Test `ui-kit.test.mjs` 6 / 6; ảnh thật `docs/ui/mockup-shots/that-uk1-bo-thanh-phan.png`, `that-uk2-dien-thoai.png` (`test/chup/chup-ui-kit.mjs`). Gói riêng `@bizcity/ui-kit` (PHASE-005 10-GOI) chờ lane R (LANES §9.4).
 
