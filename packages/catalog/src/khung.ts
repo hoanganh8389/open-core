@@ -11,6 +11,7 @@ import { defineModule, CORE_VERSION, type ModuleDef, type AnyActionDef } from '@
 import { registerModulePermissions, type Permission } from '@bizcity/platform/core/auth';
 import { Errors } from '@bizcity/platform/core/errors';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
+import { instanceOrUndefined } from '@bizcity/platform/core/instance';
 import { disabledModules } from '@bizcity/platform/core/module-registry';
 import type { MigrationSource } from '@bizcity/platform/db/migrate';
 
@@ -101,10 +102,12 @@ let enabledParts = new Set<string>();
  * Bật Common Catalog cho instance này: chọn module con, khai instance (chủ dữ liệu khi chạy độc lập). Trả ModuleDef (module-sdk) để app đưa vào
  * danh sách module + nguồn migration. Gọi một lần lúc khởi động; gọi lại thay cấu hình (test).
  */
-export function catalogModule(opts: { instance: string; parts: readonly string[] }): { module: ModuleDef; sources: MigrationSource[]; parts: string[] } {
-  if (!opts.instance?.trim()) throw new Error('catalog: cần instance (định danh bản cài, ghi vào data_authority khi chạy độc lập)');
+// [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — `instance` bỏ trống ⇒ mã bản cài của lõi (BIZCITY_INSTANCE / configureInstance): một mã cho chủ dữ liệu và giao nhận
+export function catalogModule(opts: { instance?: string; parts: readonly string[] }): { module: ModuleDef; sources: MigrationSource[]; parts: string[] } {
+  const id = opts.instance?.trim() || instanceOrUndefined();
+  if (!id) throw new Error('catalog: cần mã bản cài (truyền instance, hoặc đặt BIZCITY_INSTANCE / configureInstance()) — ghi vào data_authority khi chạy độc lập');
   const chosen = resolveCatalogParts(opts.parts);
-  instance = opts.instance.trim();
+  instance = id;
   enabledParts = new Set(chosen.map((p) => p.part));
   registerModulePermissions(CATALOG_KEY, [
     { key: CATALOG_READ, label: 'Xem danh mục chung', roles: ['owner', 'staff', 'viewer'] },

@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-0 — mã bản cài ổn định: Node Identity; lane T)
+- 2026-11-30 — <!-- [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 --> bizcity-platform NC-009 #1 (chủ chốt Q-SP-5): ba chỗ trước đây để app tự đặt chuỗi — `registerPeer({ from })`, `event.source.instance`, chủ dữ liệu `data_authority.owner_instance` qua `@bizcity/catalog` — nay đọc chung một mã.
+  - `core/instance.ts` (mới): `selfInstance()` (chưa có ⇒ lỗi nêu cách đặt), `instanceOrUndefined()`, `configureInstance(id)` (đặt lúc khởi động; đổi sang giá trị khác khi đang chạy ⇒ lỗi), khuôn `[a-z0-9][a-z0-9-]{1,62}`.
+  - Biến môi trường **`BIZCITY_INSTANCE`** (tuỳ chọn, kiểm khuôn; chế độ một site). **Chế độ nhiều site:** không tự ghép mã từ slug — báo "chờ open-setup cấp theo site (C7)"; `configureInstance()` vẫn dùng được.
+  - `registerPeer`: `from` bỏ trống ⇒ mã bản cài của lõi; một site mà chưa có mã ⇒ báo lỗi **ngay lúc khai**. Header `Bizcity-Source-Instance` lấy đúng giá trị trong phong bì.
+  - `@bizcity/catalog` `catalogModule({ instance? })`: bỏ trống ⇒ mã bản cài của lõi. Câu báo lỗi đổi "cần instance" ⇒ "cần mã bản cài (…)".
+  - **Kiểm:** `instance.test.mjs` 4 / 4 (khuôn biến, chưa đặt, không đổi khi chạy, nhiều site) · `peer-delivery.test.mjs` +1 ca (đích không truyền `from` ⇒ mã từ `BIZCITY_INSTANCE` trong phong bì + header) · `catalog.test.mjs` +1 ca (bỏ trống ⇒ mã của lõi). `pnpm test` 357: 356 đạt, 1 bỏ qua có sẵn trên `main` (lane I, LANES §9.4), mã thoát 0.
+
 ### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
 - 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
 
