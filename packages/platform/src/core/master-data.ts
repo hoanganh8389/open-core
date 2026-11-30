@@ -15,7 +15,7 @@
  *   Giao thức chuyển local → ketoan (transferring, replica, tăng epoch) là S004-DB-4 (lane T): ở đây chưa có hàm chuyển.
  * Hàm nhận giao dịch của người gọi (như documents.*): trong action là ctx.data.tx, ngoài action là trx của service.
  */
-import { AXIS_KEY_RE, ENTITY_LINK_KINDS, decideLocalWrite, type DataAuthority, type EntityLink, type EntityLinkKind } from '@bizcity/contracts';
+import { AXIS_KEY_RE, ENTITY_LINK_KINDS, decideLocalWrite, decideTransition, type DataAuthority, type EntityLink, type EntityLinkKind, type TransitionOp } from '@bizcity/contracts';
 import { sql } from 'kysely';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
@@ -174,4 +174,60 @@ export const dataAuthority = {
     }
     throw Errors.conflict(`Danh mục ${axis} do ${a.ownerInstance} quản lý: gửi đề xuất, không sửa ở đây`, { reason: 'AXIS_READ_ONLY', axis, owner: a.ownerInstance, epoch: a.epoch });
   },
+
+  // [2026-11-30 09:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ (S004-DB-4, NC-008 ADR-P3 §3): đóng băng → xả outbox → ánh xạ (người duyệt) → entity_links canonical → epoch + 1, replica → chặn chủ cũ.
+  // Luật bước đi ở decideTransition (@bizcity/contracts, vector chung); trigger 0007 là lưới cuối. Mỗi bước thêm một mục vào history (ai, lúc nào, từ / tới).
+  /** Đóng băng trục để chuyển sang `to`: ghi trục bị chặn (AXIS_TRANSFERRING) cho tới khi kích hoạt hoặc huỷ. */
+  async freeze(tx: Db, tenantId: string, axis: string, x: { instance: string; to: string; actor: string; reason?: string }): Promise<DataAuthority> {
+    return transition(tx, tenantId, axis, { op: 'freeze', instance: x.instance, to: x.to }, x.actor, { to: x.to, ...(x.reason ? { reason: x.reason } : {}) });
+  },
+  /** Huỷ chuyển: transferring ⇒ local, epoch giữ nguyên, ghi lại được. */
+  async cancel(tx: Db, tenantId: string, axis: string, x: { instance: string; actor: string; reason?: string }): Promise<DataAuthority> {
+    return transition(tx, tenantId, axis, { op: 'cancel', instance: x.instance }, x.actor, x.reason ? { reason: x.reason } : {});
+  },
+  /**
+   * Kích hoạt chủ mới: (1) outbox của trục phải đã giao hết (`eventPrefix` = tiền tố loại sự kiện của trục, vd `catalog.item.`; null = trục không phát
+   * sự kiện — phải nói rõ); (2) ghi entity_links canonical cho các cặp người duyệt đã chọn (local ⇒ id / mã của chủ mới); (3) transferring ⇒ replica,
+   * owner = to, epoch + 1. Cùng một giao dịch: hỏng ở đâu ⇒ không đổi gì. Từ đây chủ cũ bị chặn: ghi ⇒ AXIS_READ_ONLY, thay đổi mang epoch cũ ⇒ STALE_EPOCH.
+   */
+  async activate(tx: Db, tenantId: string, axis: string, x: {
+    instance: string; to: string; actor: string; eventPrefix: string | null;
+    mapping: { entityType: string; pairs: readonly { localId: string; remoteId?: string; remoteCode?: string }[] };
+  }): Promise<DataAuthority> {
+    if (x.eventPrefix !== null) {
+      if (!/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/.test(x.eventPrefix)) throw Errors.validation('eventPrefix dạng <module>.<thực-thể>. (kết thúc bằng dấu chấm) hoặc null', { field: 'eventPrefix' });
+      const r = await sql<{ n: string }>`SELECT count(*) AS n FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
+        WHERE d.tenant_id = ${tenantId} AND d.status = 'pending' AND o.type LIKE ${x.eventPrefix + '%'}`.execute(tx);
+      const n = Number(r.rows[0]!.n);
+      if (n > 0) throw Errors.conflict(`Trục ${axis} còn ${n} lần giao sự kiện chưa xong — chờ giao hết (hoặc xử lý dòng dead) rồi kích hoạt`, { reason: 'OUTBOX_NOT_DRAINED', axis, pending: n });
+    }
+    for (const p of x.mapping.pairs) {
+      await entityLinks.link(tx, tenantId, {
+        entityType: x.mapping.entityType, localId: p.localId, peerInstance: x.to, kind: 'canonical', evidenceRef: `handover:${axis}`,
+        ...(p.remoteId ? { remoteId: p.remoteId } : {}), ...(p.remoteCode ? { remoteCode: p.remoteCode } : {}),
+      }, x.actor);
+    }
+    return transition(tx, tenantId, axis, { op: 'activate', instance: x.instance, to: x.to }, x.actor, { to: x.to, links: x.mapping.pairs.length });
+  },
 };
+
+const OP_LABEL: Record<TransitionOp['op'], string> = { freeze: 'đóng băng', cancel: 'huỷ chuyển', activate: 'kích hoạt chủ mới cho' };
+async function transition(tx: Db, tenantId: string, axis: string, op: TransitionOp, actor: string, note: Record<string, unknown>): Promise<DataAuthority> {
+  assertKey(axis, 'axis');
+  assertText(actor, 'actor');
+  const row = await tx.selectFrom('data_authority').select([...AUTH_COLS, 'history']).where('tenant_id', '=', tenantId).where('axis', '=', axis)
+    .forUpdate().executeTakeFirst() as (AuthorityRow & { history: unknown }) | undefined;
+  const cur = row ? toAuthority(row) : undefined;
+  const hist = (Array.isArray(row?.history) ? row!.history : []) as { op?: string; to?: string }[];
+  const target = [...hist].reverse().find((h) => h.op === 'freeze')?.to ?? null;
+  const d = decideTransition(cur, op, op.op === 'activate' ? target : undefined);
+  if (!d.ok) {
+    throw Errors.conflict(`Không ${OP_LABEL[op.op]} trục ${axis} được: ${d.reason}`, { reason: d.reason, axis, ...(cur ? { owner: cur.ownerInstance, state: cur.state, epoch: cur.epoch } : {}) });
+  }
+  const entry = { op: op.op, at: new Date().toISOString(), actor, from: { owner: cur!.ownerInstance, state: cur!.state, epoch: cur!.epoch }, ...note };
+  const up = await tx.updateTable('data_authority').set({
+    owner_instance: d.next.ownerInstance, state: d.next.state, epoch: d.next.epoch, since: sql`now()` as never,
+    history: sql`history || ${JSON.stringify([entry])}::jsonb` as never,
+  }).where('tenant_id', '=', tenantId).where('axis', '=', axis).returning(AUTH_COLS).executeTakeFirstOrThrow();
+  return toAuthority(up as AuthorityRow);
+}

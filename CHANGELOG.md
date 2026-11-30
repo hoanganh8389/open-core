@@ -10,6 +10,20 @@
   - `kysely` 0.27.4 (GHSA-wmrf-hv6w-mr66: SQL injection qua khoá JSON path): **lõi không dùng API JSON path** (quét `$jsonPath` / `ref('…->…')`: 0 chỗ) ⇒ không khai thác được qua lõi. Bản vá 0.28.17 có thay đổi phá vỡ và app import `sql` của chính mình ⇒ nâng **cùng lúc với app** ở 0.8 (PHASE-004 · 50).
   - `zod` 3 → 4 (major), `fastify-type-provider-zod` 4 → 7 (major): ở 0.8, có kế hoạch test.
 
+### Thêm (L-36 — nhãn cột tham chiếu trong danh sách; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
+  - Dòng danh sách của thực thể có trường `ref` mang thêm `<trường>__display` (theo `display` của `field.ref`, mặc định trường mã của đích). Lấy theo lô: **một truy vấn cho mỗi cột ref mỗi trang** — giao diện không phải gọi `.get` từng dòng (N+1).
+  - Không lộ: người xem không đọc được thực thể đích, hoặc trường hiển thị là trường nhạy cảm của đích ⇒ `null`. Xuất CSV / JSON / NDJSON vẫn chỉ ghi cột đã khai.
+  - `ListDef.decorate` (móc sau truy vấn trang, chỉ thêm khoá) — chỗ chung cho các trường suy ra kiểu này. `core.meta.screens` → `list.columns[]` của cột ref có `ref { entity, display, field }`.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (5 / 5). Bỏ kiểm quyền xem thực thể đích ⇒ ca hỏng (nhãn bị lộ).
+
+### Thêm (S007-T-11 — chuyển chủ dữ liệu S004-DB-4; lane T)
+- 2026-11-30 — <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
+  - `@bizcity/contracts`: `decideTransition` (đóng băng / huỷ / kích hoạt — đi một chiều, chỉ chủ hiện tại, kích hoạt đúng chủ đã ghi lúc đóng băng, `epoch + 1`, replica không quay lại) và `proposeMapping` (ánh xạ chỉ theo `(kind, code)` khớp chính xác; trùng ⇒ mơ hồ cho người duyệt; không ghép theo tên). Vector `transition` (11 ca) + `mapping` (3 ca) trong `identity-authority.vectors.json`.
+  - Lõi `dataAuthority.freeze / cancel / activate`: kích hoạt chặn khi outbox của trục còn lần giao chờ (`OUTBOX_NOT_DRAINED`), ghi `entity_links` canonical + replica + epoch + 1 trong **một** giao dịch; mỗi bước thêm một mục `history`. Không migration (dùng `data_authority` 0007).
+  - Tài liệu: [docs/DINH-DANH-CHU-DU-LIEU.md](docs/DINH-DANH-CHU-DU-LIEU.md) §2b.
+  - **Kiểm:** `handover.test.mjs` 3 / 3 trên Postgres + vector 5 / 5. Bỏ bước kiểm outbox ⇒ ca kích hoạt hỏng.
+
 ### Thêm (S002-4e phần 1 — xử lý nghiệp vụ từ sổ nhận + biên nhận nghiệp vụ; lane T)
 - 2026-11-30 — <!-- [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e --> ADR-0003 §2.4 bước 4–5 + §2.5, `bizcity_sync@1` 0.1 §7.
   - **`core/sync-inbox.ts`** (mới): `registerInboxHandler({ type, module, axis?, handle })` — một handler / loại; chạy cùng mẫu subscriber nội bộ: khoá dòng sổ nhận → (khai `axis` ⇒ kiểm chủ dữ liệu + epoch bằng `decideIncomingChange`; sai ⇒ cách ly, handler KHÔNG chạy) → handler với `ctx.tx` → trạng thái + biên nhận nghiệp vụ, **một giao dịch**. Handler trả `processed` · `pending_approval` · `posted` · `rejected` (+ lý do) ⇒ `processed`; `buffered` (+ lý do, hẹn kiểm lại) ⇒ `buffered`; `quarantined` ⇒ `quarantined`. Handler lỗi ⇒ huỷ cả giao dịch, ghi lần thử + `last_error` riêng, hẹn lại có jitter; quá 8 lần ⇒ `failed` (vận hành, khác cách ly). Loại được phép mà chưa có handler ⇒ cách ly `SYNC_SCHEMA_UNSUPPORTED`. `processInboxOnce()` theo thứ tự trong (đơn vị, nguồn, subject): gói trước chưa xong ⇒ gói sau chờ. Vòng riêng trong runtime sự kiện.
