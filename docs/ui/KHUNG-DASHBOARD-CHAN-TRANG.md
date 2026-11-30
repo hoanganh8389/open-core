@@ -55,7 +55,10 @@ Khi lane T có API đọc: lane I dựng `LinkedAppsScreen` (tệp mới trong w
 d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn soi đã có `core.inspect.links` cho phần trong một app.
 
 <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 — mockup k1…k5 (chờ chủ duyệt) -->
-**Điều khiển kết nối (k1…k5, đề xuất — chờ chủ duyệt):** [`mockup-src/ket-noi.html`](mockup-src/ket-noi.html) · ảnh `mockup-shots/k1-ket-noi-danh-sach.png`, `k2-ket-noi-ghep-cap.png`, `k3-ket-noi-thong-so.png`, `k4-hop-thu-ket-noi.png`, `k5-mo-mot-goi.png`. Đi tiếp từ d5 theo `bizcity_sync@1` 0.1 và ADR-0003: trạng thái "đang nối" tính theo **biên nhận khớp**, thông số là trường `Lane` của `core/peer-delivery.ts`, hộp thư tách **vận chuyển** với **nghiệp vụ**, không có nút sửa nội dung gói. Dữ liệu cho k4 / k5 cần sổ nhận + biên nhận nghiệp vụ (S002-4c, 4e); k2 cần ghép cặp ở open-setup (C7) — tới lúc đó khoá nhập tay.
+**Điều khiển kết nối (k1…k5, **chủ duyệt 2026-11-30**):** [`mockup-src/ket-noi.html`](mockup-src/ket-noi.html) · ảnh `mockup-shots/k1-ket-noi-danh-sach.png`, `k2-ket-noi-ghep-cap.png`, `k3-ket-noi-thong-so.png`, `k4-hop-thu-ket-noi.png`, `k5-mo-mot-goi.png`. Đi tiếp từ d5 theo `bizcity_sync@1` 0.1 và ADR-0003: trạng thái "đang nối" tính theo **biên nhận khớp**, thông số là trường `Lane` của `core/peer-delivery.ts`, hộp thư tách **vận chuyển** với **nghiệp vụ**, không có nút sửa nội dung gói. Dữ liệu cho k4 / k5 cần sổ nhận + biên nhận nghiệp vụ (S002-4c, 4e); k2 cần ghép cặp ở open-setup (C7) — tới lúc đó khoá nhập tay.
+
+<!-- [2026-11-30 09:13 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 — chủ: "duyệt mockup" ⇒ năm giả định chốt theo mockup -->
+**Chốt cùng mockup (2026-11-30):** ① menu có mục **Kết nối** riêng (Liên kết ứng dụng + Hộp thư kết nối) — thay chỗ đặt Liên kết ứng dụng dưới Cài đặt của d5 · ② tên gọi trên màn: **gói**, **Hộp thư kết nối**, **Đệm**, **Cách ly** · ③ hai quyền mới **`sync:manage`** (tạm dừng / chạy lại) và **`sync:quarantine`** (mở lại từ cách ly) — thêm ở lõi cùng S002-4e · ④ với đích OpenSilk, "dừng các gói sau khi gói đầu hỏng hẳn" bật cố định (ADR-0003 D-3) · ⑤ thời gian hai khoá song song khi xoay: **minh hoạ**, con số thật chốt khi open-setup có ghép cặp (C7). Màn k4 / k5 có dữ liệu thật sau S002-4e; k2 sau open-setup C7; Đối soát sau S004-W5-4.
 
 ## Checklist A — giao diện theo mockup
 

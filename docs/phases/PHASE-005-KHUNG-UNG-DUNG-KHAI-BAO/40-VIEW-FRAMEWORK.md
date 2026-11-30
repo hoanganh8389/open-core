@@ -57,6 +57,23 @@ Web-shell tự vẽ đúng các màn đã duyệt. Không viết React cho màn 
 | `menu` | mục trong thanh trái theo nhóm, có số đếm | mọi ảnh |
 | — (luôn có) | bốn trạng thái: đang tải · rỗng · lỗi có cách sửa · không có quyền; che dữ liệu nhạy cảm theo quyền (`0909•••567`); nhãn "Dữ liệu minh hoạ" khi tenant mẫu | `bizcity_ux@1` |
 
+### 2b. Trường trong metadata form — hợp đồng cho bộ vẽ <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+
+Mỗi phần tử `form.fields[]` của `core.meta.screens`:
+
+| Khoá | Khi nào có | Nghĩa |
+|---|---|---|
+| `name`, `kind`, `label`, `required` | luôn | `kind` ∈ `text · code · number · money · bool · enum · date · ref` |
+| `values`, `min`, `max`, `default`, `storage` | khi khai | như khai báo |
+| `valueLabels` <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c --> | enum có khai nhãn | `{ <giá trị>: <nhãn> }` — hiện nhãn ở bảng, chi tiết, ô chọn; thiếu nhãn ⇒ hiện mã. Cũng có ở `list.columns[]` và `list.filters[]`. API nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) |
+| `scale` | `money` (mặc định 2) · `number` có khai | số chữ số lẻ tối đa. Tiền đi dây hiện là **số JSON** ở cả `.get` lẫn `.list` (trần 15 chữ số có nghĩa; đổi sang chuỗi chờ ADR-0009); gửi lên dạng số hoặc chuỗi thập phân đều được, máy chủ kiểm bằng `checkDecimal` — giao diện không `parseFloat` (R-MONEY) |
+| `ref` | `kind = ref` | `{ entity, list: '<entity>.list', get: '<entity>.get', value: 'id', display }` — ô chọn gọi đúng `list` với `q` + `cursor` (tải lười, phân trang; quyền do action kiểm) |
+| `masked` | luôn (trường của chủ) | người xem thiếu quyền xem trường nhạy cảm ⇒ giá trị trả về đã che |
+| `readOnly` | luôn (trường của chủ) | người xem không ghi được: thiếu quyền ghi, trường bị che, hoặc `ref` tới thực thể người xem không đọc được |
+
+- **Máy chủ tính, giao diện chỉ làm theo.** Ghi lách cờ vẫn bị máy chủ chặn: ref tới bản ghi không có / khác đơn vị / đã lưu trữ ⇒ `VALIDATION_ERROR` có `details.field`; không xem được thực thể đích ⇒ `FORBIDDEN` (cả thêm, sửa, nhập theo dòng).
+- Trường của **phần mở rộng** (`extension.fields`) chưa có `masked` / `readOnly` (quyền nằm ở `<key>.ext.<app>.*`) và chưa nhận `kind: 'ref'` — khai quan hệ bằng `registerRelation`.
+
 ## 3. Cách chạy
 
 ```text
