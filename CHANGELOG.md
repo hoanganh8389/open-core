@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
+- 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
+
 ### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
 - 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
 
