@@ -36,7 +36,7 @@ Mỗi cột mốc kết thúc bằng **một thứ nhìn thấy được và ki�
 | **M2** | **Khai báo là có màn** | Một danh mục + một chứng từ: khai xong có API, danh sách, form, chi tiết, nhập / xuất, hoạt động — không viết React | S005-F1…F3, F7 | T | ◐ module mẫu chạy; còn `ui-kit`, `action-client`, open-cake chuyển một màn thật (F5-1) |
 | **M3** | **Một lệnh là có app** | `bizcity create-app` ⇒ app chạy, đăng nhập được, có module mẫu | S004-W3-1 (`@bizcity/server`), S005-ML-2…4 (CLI, testing) | R | ☐ |
 | **M4** | **App đứng riêng có danh mục** | open-cake chạy không cần kế toán mà vẫn có hàng, ĐVT, kho, đối tác từ `@bizcity/catalog`; tiền / số lượng không sai số | S005-CC-1…3, trường `decimal` / `qty` | T | ◐ PR #63 |
-| **M5** | **Sợi chỉ chạy thật** | Đơn từ Cake ⇒ phiếu bán ở POS ⇒ sổ ở Kế toán, trên các CSDL riêng; tắt một app rồi bật lại không nhân đôi; bấm một mã ra cả chuỗi | PHASE-002, S004-W5, S004-DB, S004-CT, S005-CC-4 | T | ☐ |
+| **M5** | **Sợi chỉ chạy thật** | Đơn từ Cake ⇒ phiếu bán ở POS ⇒ sổ ở Kế toán, trên các CSDL riêng; tắt một app rồi bật lại không nhân đôi; bấm một mã ra cả chuỗi | PHASE-002 (S002-4a…e, ADR-0003 <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 -->), S004-W5, S004-DB, S004-CT, S005-CC-4 | T | ☐ |
 | **M6** | **Mọi app trên cùng một nhân** | open-ketoan chạy trên bản phát hành của lõi, sổ không đổi một dòng; khu cách ly kế toán rời khỏi nhân | PHASE-001, 0.8 | R | ◐ phía lõi xong phần lớn |
 | **M7** | **1.0 — lời hứa ổn định** | API công khai đóng băng; báo cáo tương thích máy đọc kèm mỗi bản; tài liệu "bắt đầu trong 15 phút"; Bàn soi có giao diện | S005-UC-1…2, PHASE-006 I-3…I-6, tài liệu developer | R, T, I | ☐ |
 

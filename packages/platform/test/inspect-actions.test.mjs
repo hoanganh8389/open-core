@@ -63,6 +63,26 @@ test('danh sách + chi tiết: chỉ trace của đơn vị người gọi; nhó
   await assert.rejects(goi(inspectTraceAction, { traceId: r.traces[0].traceId }, nguoi(t2, 9, 'devtools:read')), (e) => e.code === 'NOT_FOUND');
 });
 
+// [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường (#i1): phiên bản lõi thật, migration cuối thật, đơn vị bị che
+test('danh sách kèm Môi trường: lõi đang chạy, migration cuối, đơn vị che còn 2 ký tự', { skip }, async () => {
+  const r = (await goi(inspectTracesAction, {}, devA())).data;
+  const { readAbout } = await import('../dist/core/about.js');
+  assert.equal(r.env.openSilk, readAbout().openSilk.version);
+  const last = (await sql`SELECT max(name) AS name FROM schema_migrations`.execute(db)).rows[0].name;
+  assert.ok(last, 'CSDL thử có migration');
+  assert.equal(r.env.lastMigration, last);
+  assert.ok(Array.isArray(r.env.modules));
+  // mã ≤ 2 ký tự ⇒ không lộ ký tự nào; dài hơn ⇒ chỉ 2 ký tự cuối
+  const id = String(t1);
+  assert.equal(r.env.tenant, id.length > 2 ? `t-•••${id.slice(-2)}` : 't-•••');
+  const { maskTenant } = await import('../dist/inspect/actions.js');
+  assert.equal(maskTenant('1234567'), 't-•••67');
+  assert.equal(maskTenant('7'), 't-•••');
+  // Bàn soi tắt ⇒ không có env (không đọc CSDL)
+  ins.disableInspector();
+  assert.equal((await goi(inspectTracesAction, {}, devA())).data.env, undefined);
+});
+
 test('không có devtools:read ⇒ từ chối', { skip }, async () => {
   await assert.rejects(goi(inspectTracesAction, {}, nhanVien(t1)), (e) => e.code === 'FORBIDDEN');
 });
