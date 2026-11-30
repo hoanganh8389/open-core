@@ -147,6 +147,10 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 |---|---|---|---|
 | 2026-11-29 | T → R | <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) --> NC-008 ADR-P2 §1 ghi trục đối tác / chi nhánh / kho / nút tổ chức khoá bằng "`code` có phiên bản + `uid` ổn định" nhưng không nêu định dạng `uid`. Gói catalog dùng ULID (`ulidFrom`, không qua `newId` vì `newId` cố ý từ chối các trục này). Lane R xác nhận định dạng trước CC-4, để feed kế toán mang cùng `uid`. | chờ R |
 | 2026-11-29 | T → R | CC-4 cần mẫu feed thật (đã ẩn dữ liệu) của `product_units`, `org_units`, `warehouses`, `partners` để viết vector hợp đồng chung. | chờ R |
+| 2026-11-30 | T → R | <!-- [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S007 — chủ chốt: chưa mở lane V / A, việc giao cho R · I · T; viết liền "OpenSilk" --> **Chủ chốt:** chưa mở hai lane mới (giao diện, agent / tài liệu). Lane R nhận phần agent + tài liệu, theo thứ tự: **S007-A-2** thương hiệu (viết liền **OpenSilk** trong câu văn — chủ chốt; không đổi tên gói / repo / ID trên dây) → **A-3** AGENTS gốc gọn + AGENTS theo thư mục → **A-4** ba skill đầu (tra lõi trước, tạo module, kiểm conformance) → **A-8** đo có / không skill trên bài "đơn xin nghỉ" → **A-6** một trang đánh giá điều phối agent → **A-9** tài liệu developer + demo. | báo R |
+| 2026-11-30 | T → I | Lane I nhận phần giao diện, theo thứ tự: **S007-V-6** khe mở rộng công khai ở web-shell (gồm khe cho Bàn soi — S006-I5-2) + **V-4** lớp phủ / chèn khối (cùng chủ đề) → **V-2** đường vàng: `action-client`, renderer, sổ kiểu trường, ô chọn tham chiếu có phân trang theo quyền; **hai app mẫu = sổ tài sản + đơn xin nghỉ ở `examples/`** (chủ chốt) → **V-1** đối chiếu form / kiểu trường với API web-shell đã phát hành → **V-3** view đã lưu + thao tác hàng loạt qua action + màn Cài đặt từ registry. Quyền theo trường + truy vấn có kiểu lấy từ lõi (lane T), giao diện không tự viết phép kiểm quyền. | báo I |
+| 2026-11-30 | T → I | <!-- [2026-11-30 06:26 PM Johnny Chu - Chu Hoàng Anh] S007 — chuyển chủ packages/web-shell sang lane I (chủ chốt Q-P7-1: việc giao diện ⇒ lane I) --> Chuyển chủ `packages/web-shell/**` sang lane I (gồm `index.ts`, `components.tsx`, `model.ts` lane T viết — V-2 cần sửa chính renderer); lane I gỡ `packages/web-shell/**` khỏi danh sách "không chạm" (§9). `package.json` của gói vẫn là tệp chung. Lane T không sửa `packages/web-shell` nữa; cần đổi gì ở đó thì gửi yêu cầu cho lane I. | báo I |
+| 2026-11-30 | T (ghi) | Lane T giữ: S007-T-*, cùng **A-5** (link chết + bộ kiểm liên kết vào `pnpm test` — chạm `package.json` gốc, báo R) và hai việc nghiên cứu nội bộ. | — |
 
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
@@ -591,7 +595,7 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 | `contracts/src/errors.ts` | chỉ thêm lý do (`INSPECTOR_OFF`), theo §4 |
 | `CHANGELOG.md` | khối riêng `### Thêm (S006-… , lane I)` đặt **cuối** phần `[Chưa phát hành]` |
 
-**Lane I không chạm:** `package.json`, `packages/*/package.json`, `pnpm-lock.yaml`, `dist-release/`, `contracts/src/index.ts`, `db/types.ts`, `migrations/`, `migrate-ketoan-legacy.ts`, `core/actions.ts`, `core/ports.ts`, `core/document-spine.ts`, `core/documents.ts`, `core/events.ts`, `ketoan-legacy/**`, `masterdata/**`, `src/entity/**`, `packages/web-shell/**`, `packages/accounting-contracts/**`, `tools/**`, `docs/scoreboard/**`, `AGENTS.md`, `docs/ARCHITECTURE.md`. Cần đổi một trong các tệp này ⇒ ghi yêu cầu ở §9.4, lane chủ làm.
+**Lane I không chạm:** `package.json`, `packages/*/package.json`, `pnpm-lock.yaml`, `dist-release/`, `contracts/src/index.ts`, `db/types.ts`, `migrations/`, `migrate-ketoan-legacy.ts`, `core/actions.ts`, `core/ports.ts`, `core/document-spine.ts`, `core/documents.ts`, `core/events.ts`, `ketoan-legacy/**`, `masterdata/**`, `src/entity/**`, `packages/accounting-contracts/**`, `tools/**`, `docs/scoreboard/**`, `AGENTS.md`, `docs/ARCHITECTURE.md`. Cần đổi một trong các tệp này ⇒ ghi yêu cầu ở §9.4, lane chủ làm.
 
 Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ: **0006**.
 
@@ -603,7 +607,7 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | Bàn soi vs `registerDiagnostics` | `registerDiagnostics` là sổ phép kiểm toàn vẹn; lane I không dùng làm đường ống, không sửa `system/diagnostics.ts` | PHASE-006 §2 |
 | Bàn soi vs `core.trace.lookup` (S004-W4-4, lane T) | tra chuỗi chứng từ xuyên app là của lane T; Bàn soi chỉ đặt link | PHASE-002 G-4 |
 | Sổ nhận, feed, đối soát | lane T dựng bảng và API; lane I chỉ **đọc** sau khi có, không viết bản tạm | S004-W5, S004-DB |
-| Khối giao diện trong web-shell | lane T là chủ `packages/web-shell`; lane I viết khối của mình sau khi lane T mở khe gắn | S005-F3-2 |
+| Khối giao diện trong web-shell | <!-- [2026-11-30 06:26 PM Johnny Chu - Chu Hoàng Anh] S007 — chuyển chủ packages/web-shell sang lane I (chủ chốt Q-P7-1: việc giao diện ⇒ lane I) --> **Từ 2026-11-30 lane I là chủ `packages/web-shell/**`** (trừ `packages/web-shell/package.json` — tệp chung, theo §4). Lane T giữ phía máy chủ mà web-shell đọc: `defineScreen` / metadata màn, action, quyền theo trường, truy vấn có kiểu; đổi hợp đồng đó ⇒ báo lane I. Giao diện không tự viết phép kiểm quyền. | S005-F3-2 · S007-V-* |
 | Span yêu cầu HTTP | máy chủ lõi là của lane R (S004-W3-1); lane I không dựng máy chủ thử riêng trong `src/` | PHASE-004 W3 |
 | `bizcity doctor`, `bizcity_app_build@1`, màn "Tình trạng nền tảng" | thuộc lane R (S005-UC, S005-BX-2, S005-ML-3); lane I không làm | bản thiết kế 2026-11-29 §8 |
 
