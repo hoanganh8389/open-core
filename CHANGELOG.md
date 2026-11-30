@@ -5,6 +5,12 @@
 ### Thêm (S004-W1-13 — bắt trôi nền riêng của open-ketoan)
 - 2026-11-30 — <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> open-ketoan còn sửa nền riêng sau khi tách (146 commit tới c60e027, 2 tệp): **kiểu bảng hợp đồng (0188 / 0193), thời hạn sử dụng (0194) và `vouchers.ts` đã chép sang lõi** (khu cách ly / gói kế toán). Công cụ `tools/doi-nguon/bat-troi.mjs` (`--do`, `--kieu-bang --ghi`); ma trận báo trôi theo `docs/scoreboard/troi-ketoan.json`, `--strict` chặn.
 
+### Thêm (S007-T-8 — bộ test âm cho một đường action; lane T)
+- 2026-11-30 — <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
+  - `action-negative.test.mjs`: REST / MCP / giao diện / nhập đều đi `runAction`, nên mỗi ca chặn cho mọi đường vào. **7 ca:** hai lệnh "gửi" đồng thời ⇒ đúng một thắng (`CONFLICT` cho lệnh thua, một dòng hoạt động) · cùng khoá idempotency ở đơn vị khác chạy riêng · thu quyền rồi gửi lại khoá cũ ⇒ `FORBIDDEN` (không phát lại kết quả đã lưu) · chèn SQL qua danh sách: cột sắp / lọc lạ ⇒ `VALIDATION_ERROR`, giá trị lạ chỉ là dữ liệu, bảng còn nguyên · `tenantId` trong thân bị bỏ, chứng từ của đơn vị khác ⇒ `NOT_FOUND` · gọi qua MCP: cùng quyền, cùng khuôn, quyền rủi ro cao trợ lý không làm thay, bằng chứng ghi `actor_kind = ai` + `on_behalf_of`.
+  - Không lặp ca đã có: huỷ giao dịch ⇒ không lọt outbox và cùng khoá khác nội dung (`actions-runtime.test.mjs`), RLS ở tầng CSDL (`document-spine.test.mjs`).
+  - **Sửa (chủ chốt 2026-11-30)** <!-- [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — khác người gọi ⇒ IDEMPOTENCY_CONFLICT -->: trước đây người 2 cùng đơn vị dùng trùng khoá của người 1 ⇒ nhận lại phản hồi của người 1, lệnh của người 2 không chạy (cột `action_requests.actor` có lưu nhưng không so). Nay: phạm vi khoá giữ `(đơn vị, action, khoá)` như chuẩn §8; gửi lặp mà **khác người gọi** ⇒ `409 IDEMPOTENCY_CONFLICT` "khoá đã được người khác dùng — tạo khoá mới". Chính người đó gửi lại vẫn phát lại. Không migration. Bỏ dòng so người gọi ⇒ ca 7 hỏng.
+
 ### Sửa (S004-W1-6 — diễn tập nâng cấp trên CSDL dev)
 - 2026-11-30 — <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> Diễn tập open-ketoan 0.1 → lõi Release 0.7.1 trên CSDL dev: **ĐẠT** (PHASE-004 · 20 §5b). Bộ đo bất biến: S-2 chịu được CSDL chưa có cột `source`; mục W gắn migration (`mig`) — migration hoãn ⇒ mục "hoãn". Ma trận: không xoá CSDL mốc khi dùng lại bản ghi.
 
