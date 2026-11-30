@@ -227,6 +227,9 @@ export const ERROR_REASONS = {
   SYNC_TARGET_UNKNOWN: 'Bản cài hoặc đơn vị đích không có ở điểm nhận này — kiểm danh bạ kết nối',
   SYNC_CONTENT_MISMATCH: 'Cùng mã gói nhưng nội dung khác bản đã nhận — gói mới đã vào cách ly, bản cũ giữ nguyên; bên gửi phải gửi mã mới',
   SYNC_BUSY: 'Điểm nhận đang quá tải — chờ theo Retry-After rồi gửi lại',
+  // [2026-11-30 10:05 PM Johnny Chu - Chu Hoàng Anh] S002-4e phần 2 — hộp thư kết nối
+  SYNC_NOT_RETRYABLE: 'Gói không ở trạng thái thử lại được: gói đến phải đang lỗi xử lý; gói đi phải hết lượt vì lỗi tạm — lỗi vĩnh viễn sửa ở nguồn',
+  SYNC_NOT_QUARANTINED: 'Gói không ở cách ly nên không mở lại được',
 } as const;
 export type ErrorReason = keyof typeof ERROR_REASONS;
 
