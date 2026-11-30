@@ -216,6 +216,13 @@ export interface EventDeliveriesTable {
   done_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   /** 0161: thời điểm subscriber đã xử lý (dấu chống xử lý lặp, thay event_consumptions). */
   consumed_at: Timestamp | null;
+  // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — S004-DB: cột giao tới bản cài khác (lõi 0012)
+  locked_until: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  lease_token: string | null;
+  started_attempts: Generated<number>;
+  error_class: 'transient' | 'permanent' | 'crash' | null;
+  receipt: unknown | null;
+  receipt_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 
