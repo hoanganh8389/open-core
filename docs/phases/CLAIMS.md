@@ -9,7 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
-| T | S002-4a…e giao nhận xuyên app + ADR-0003 <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003, chủ duyệt 2026-11-30 --> | `core/events.ts`, `core/apps.ts` (webhook), `core/sync/*` (mới), migration 0012 / 0013, `test/event-engine-spec.test.mjs` | #123 (4a, đã merge) · #125 (ADR) | 4a, 4b xong (#123, #128, #130); S002-0 #137, 4c mở PR; 4d…4e giữ chỗ | 2026-11-30 |
+| T | S002-4a…e giao nhận xuyên app + ADR-0003 <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003, chủ duyệt 2026-11-30 --> | `core/events.ts`, `core/apps.ts` (webhook), `core/sync/*` (mới), migration 0012 / 0013, `test/event-engine-spec.test.mjs` | #123 (4a, đã merge) · #125 (ADR) | 4a, 4b xong (#123, #128, #130); S002-0 #137, 4c #139 xong; 4e phần 1 mở PR; 4d giữ chỗ | 2026-11-30 |
 | T | S005-CC-3 cây đơn vị, kho, đối tác <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) --> | `packages/catalog/src/{ma,organization,warehouse,partner}.ts`, migration gói 0900, 0931, 0941, 0951 | `feat/s005-cc-3-don-vi-kho-doi-tac` (chồng #60) | mở PR | 2026-11-29 |
 | T | S005-CC-2 mặt hàng + ĐVT quy đổi <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) --> | `packages/catalog/src/{item,uom}.ts`, migration gói 0911, 0921 | `feat/s005-cc-2-mat-hang-dvt` (chồng #58) | mở PR | 2026-11-29 |
 | T | S005-CC-1 gói `@bizcity/catalog` + khung module con + Phân loại <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | `packages/catalog/**`, `package.json` (build + test: chỉ thêm) | `feat/s005-cc-1-khung-danh-muc` | mở PR | 2026-11-29 |
@@ -66,7 +66,8 @@
 | migration lõi | 0012 | T | S002-4b cột giữ chỗ / bộ đếm / lớp lỗi / biên nhận trên `event_deliveries` <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> | PR 4b-1 `feat/s002-4b-giao-app-khac` |
 | migration lõi | 0013 | T | S002-4c sổ nhận <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> | PR #139 |
 | migration lõi | 0014 | T | S007-T-10 phần 2 `sync_cursors` + `sync_inbox` + `sync_quarantine` — phía nhận FEED (ADR-0003 §2.6) <!-- [2026-11-30 09:15 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — đổi số 0012 ⇒ 0014 (0012 thuộc S002-4b đã merge); theo ADR-0003 §2.6 --> | PR #126 |
-| migration lõi | 0015 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0015 | T | S002-4e hẹn kiểm lại + biên nhận nghiệp vụ trên `event_inbox`, `event_deliveries` <!-- [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e --> | PR `feat/s002-4e-xu-ly-so-nhan` |
+| migration lõi | 0016 | — | — | **trống** — giữ ở đây trước khi viết |
 | migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units` · 0900 `cc_code_history` · 0931 `cc_org_units` · 0941 `cc_warehouses` · 0951 `cc_partners`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |

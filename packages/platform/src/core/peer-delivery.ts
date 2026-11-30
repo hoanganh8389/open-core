@@ -23,7 +23,7 @@ import { metrics } from './metrics.js';
 import { logError } from './logger.js';
 import { instanceOrUndefined, selfInstance } from './instance.js';
 import { siteMode } from '../db/site.js';
-import { SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
+import { RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
 
 export interface Lane { concurrency: number; leaseMs: number; timeoutMs: number; maxAttempts: number; baseDelayMs: number; maxDelayMs: number; maxRetryAfterSec: number; maxCrashes: number }
 const LANE: Lane = { concurrency: 4, leaseMs: 30_000, timeoutMs: 10_000, maxAttempts: 12, baseDelayMs: 5_000, maxDelayMs: 3_600_000, maxRetryAfterSec: 3_600, maxCrashes: 3 };
@@ -124,6 +124,8 @@ export function registerPeer(def: PeerDef): SubscriberDef {
   const sub = registerOutboundChannel({
     id: peerConsumer(def.instance), module: 'bizcity.platform', on: def.on, accepts: def.accepts, blockSubjectOnDead: true, lane: def.lane,
     async prepare(c) {
+      // [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — biên nhận nghiệp vụ chỉ về ĐÚNG bản cài đã gửi gói gốc; đích khác ⇒ xong, không gửi
+      if (c.type === RECEIPT_EVENT_TYPE && (c.data as { source?: unknown }).source !== def.instance) return { skip: 'done' };
       const { env, target } = syncEnvelope(def, c);
       const body = JSON.stringify(env);
       const k = await def.key(c.tenant_id);
