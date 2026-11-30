@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (BRAND — sơ đồ ba trụ cột trên README)
+- 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
+  - `docs/brand/opensilk-ba-tru-cot.svg`: **Vibe nhanh** (Build Fast — ít code, ít token, tập trung nghiệp vụ) · **Tin cậy** (Trust — toàn vẹn, kiểm chuẩn, truy vết được) · **Kết nối** (Connect — ứng dụng độc lập, nghiệp vụ xuyên suốt), sợi chỉ đỏ `#E6040E` nối về **OpenSilk** — *Business Continuity by Design · One Thread. Infinite Apps.* Nền tối nằm sẵn trong ảnh nên hiện giống nhau ở giao diện sáng và tối của GitHub; chữ là văn bản SVG, có `title` / `desc` và `alt` đầy đủ.
+  - README: sơ đồ đặt ngay dưới khẩu hiệu. Chủ chốt viết liền **OpenSilk** (Q-P7-2); phần chữ còn lại của README / BRAND đổi một lần ở việc S007-A-2 (lane R).
+
 ### Thêm (S007-T-6 — định danh + chủ dữ liệu: ma trận và vector chung; lane T)
 - 2026-11-30 — <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung -->
   - [`docs/DINH-DANH-CHU-DU-LIEU.md`](docs/DINH-DANH-CHU-DU-LIEU.md): mỗi trục — ID trong bản cài, cái gì đi trên dây, chủ khi đứng riêng / khi nối kế toán, bản chiếu sửa bằng gì, tra ngược bằng gì; 5 chỗ trống đã biết.
