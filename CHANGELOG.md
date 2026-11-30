@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (L-36 — nhãn cột tham chiếu trong danh sách; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
+  - Dòng danh sách của thực thể có trường `ref` mang thêm `<trường>__display` (theo `display` của `field.ref`, mặc định trường mã của đích). Lấy theo lô: **một truy vấn cho mỗi cột ref mỗi trang** — giao diện không phải gọi `.get` từng dòng (N+1).
+  - Không lộ: người xem không đọc được thực thể đích, hoặc trường hiển thị là trường nhạy cảm của đích ⇒ `null`. Xuất CSV / JSON / NDJSON vẫn chỉ ghi cột đã khai.
+  - `ListDef.decorate` (móc sau truy vấn trang, chỉ thêm khoá) — chỗ chung cho các trường suy ra kiểu này. `core.meta.screens` → `list.columns[]` của cột ref có `ref { entity, display, field }`.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (5 / 5). Bỏ kiểm quyền xem thực thể đích ⇒ ca hỏng (nhãn bị lộ).
+
 ### Thêm (S007-T-11 — chuyển chủ dữ liệu S004-DB-4; lane T)
 - 2026-11-30 — <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
   - `@bizcity/contracts`: `decideTransition` (đóng băng / huỷ / kích hoạt — đi một chiều, chỉ chủ hiện tại, kích hoạt đúng chủ đã ghi lúc đóng băng, `epoch + 1`, replica không quay lại) và `proposeMapping` (ánh xạ chỉ theo `(kind, code)` khớp chính xác; trùng ⇒ mơ hồ cho người duyệt; không ghép theo tên). Vector `transition` (11 ca) + `mapping` (3 ca) trong `identity-authority.vectors.json`.
