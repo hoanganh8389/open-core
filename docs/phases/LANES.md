@@ -232,6 +232,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-30 08:26 PM · lane R · phát hành 0.7.2
+- PR: (mở) nhánh `release/0.7.2` <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — bàn giao -->.
+- Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.1 → 0.7.2, `bizcity.app.json`, `scoreboard.json`, README, `docs/scoreboard/troi-ketoan.json` (đã bắt trôi tới open-ketoan `dev` 6acfd6f).
+- **Lane kia cần biết:** (1) trình chạy migration nay **chặn trùng số trong một nguồn** (#132) — #126 (lane T) đang dùng 0012 trùng #128 đã merge ⇒ đổi sang 0013; (2) migration lõi mới phải sạch luật **R-SQL** (không vai / quyền kế toán); (3) lane I/T: test catalog không còn "hỏng lúc nạp" do đua vai module (#132).
+- Việc kế tiếp của lane: tag v0.7.2 + Release; open-cake lên 0.7.2; đổi nguồn open-ketoan chờ hai dòng CLAIMS (HD, NT-BH-061).
+
 ### 2026-11-29 11:39 PM · lane R · phát hành 0.7.1
 - PR: (mở) nhánh `release/0.7.1` <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.0 → 0.7.1, `bizcity.app.json`, `scoreboard.json`, README (trạng thái + ví dụ cài), `tools/dong-goi.mjs` (thêm `catalog`).
