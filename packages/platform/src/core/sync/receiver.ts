@@ -1,0 +1,107 @@
+// @bizcity-layer P master-data
+// [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu (migration 0012, docs/DONG-BO-PHIA-NHAN.md).
+/**
+ * syncReceiver — áp MỘT trang feed bizcity_sync@1 trong giao dịch của người gọi:
+ *   kiểm khuôn trang (changePageSchema) → đọc chủ của trục (data_authority) → khoá các dòng bản chiếu liên quan (FOR UPDATE, chống hai lượt kéo song song)
+ *   → mỗi dòng: decideApply (hàm thuần, vector chung) ⇒ ghi sync_inbox (insert / update / bia mộ) · bỏ (STALE / DUPLICATE) · cách ly (sync_quarantine)
+ *   → con trỏ tiến CÙNG giao dịch (nextCursor). Lỗi ở bất kỳ đâu (kể cả onApply của app) ⇒ cả trang huỷ, con trỏ đứng yên, lượt sau kéo lại đúng trang đó.
+ * `onApply` cho app chiếu dòng vào bảng của mình trong cùng giao dịch (tuỳ chọn). Không có luật áp dòng nào ở đây ngoài decideApply.
+ */
+import { changePageSchema, decideApply, nextCursor, type ChangeRow, type LocalVersion } from '@bizcity/contracts';
+import type { Kysely } from 'kysely';
+import type { Db } from '../../db/client.js';
+import { Errors } from '../errors.js';
+import { dataAuthority } from '../master-data.js';
+
+const any = (tx: unknown) => tx as Kysely<any>;
+const PEER_RE = /^[a-z0-9][a-z0-9._-]{0,119}$/;
+const AXIS_RE = /^[a-z][a-z0-9_-]{0,39}$/;
+
+export interface SyncSource { peer: string; axis: string }
+export type AppliedAction = 'insert' | 'update' | 'tombstone';
+export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction) => Promise<void>;
+export interface ApplyPageResult {
+  rows: number;
+  applied: Record<AppliedAction, number>;
+  skipped: { STALE: number; DUPLICATE: number };
+  quarantined: number;
+  /** trang chưa mang meta.owner ⇒ các dòng áp mang owner_unverified, đối soát phải soát lại */
+  ownerUnverified: boolean;
+  cursor: string | null;
+  done: boolean;
+}
+
+function checkSource(src: SyncSource): void {
+  if (!PEER_RE.test(src.peer)) throw Errors.validation(`Bên phát "${src.peer}" không hợp lệ (chữ thường, số, . _ -)`, { field: 'peer' });
+  if (!AXIS_RE.test(src.axis)) throw Errors.validation(`Trục "${src.axis}" không hợp lệ`, { field: 'axis' });
+}
+
+export const syncReceiver = {
+  /** Con trỏ đã áp tới đâu (null = chưa kéo lần nào ⇒ gửi `since` rỗng, bên phát trả con trỏ bắt đầu). */
+  async cursor(tx: Db, tenantId: string, src: SyncSource): Promise<string | null> {
+    checkSource(src);
+    const r = await any(tx).selectFrom('sync_cursors').select('cursor').where('tenant_id', '=', tenantId)
+      .where('peer_instance', '=', src.peer).where('axis', '=', src.axis).executeTakeFirst();
+    return r ? String(r.cursor) : null;
+  },
+
+  async applyPage(tx: Db, tenantId: string, src: SyncSource, rawPage: unknown, opts: { onApply?: OnApply } = {}): Promise<ApplyPageResult> {
+    checkSource(src);
+    const parsed = changePageSchema.safeParse(rawPage);
+    if (!parsed.success) {
+      const i = parsed.error.issues[0]!;
+      throw Errors.validation(`Trang feed ${src.peer}/${src.axis} sai khuôn ở ${i.path.join('.') || '(trang)'}: ${i.message}`, { field: i.path.join('.') });
+    }
+    const page = parsed.data;
+    const authority = await dataAuthority.get(tx, tenantId, src.axis);
+    const ids = [...new Set(page.data.map((r) => r.id))];
+    const local = new Map<string, LocalVersion>();
+    if (ids.length) {
+      const rows = await any(tx).selectFrom('sync_inbox').select(['remote_id', 'version', 'deleted']).where('tenant_id', '=', tenantId)
+        .where('peer_instance', '=', src.peer).where('axis', '=', src.axis).where('remote_id', 'in', ids).forUpdate().execute();
+      for (const r of rows as { remote_id: string; version: string | number; deleted: boolean }[]) local.set(r.remote_id, { version: Number(r.version), deleted: r.deleted });
+    }
+    const out: ApplyPageResult = { rows: page.data.length, applied: { insert: 0, update: 0, tombstone: 0 }, skipped: { STALE: 0, DUPLICATE: 0 }, quarantined: 0, ownerUnverified: !page.meta.owner, cursor: null, done: false };
+    for (const row of page.data) {
+      const d = decideApply(authority, page.meta.owner, local.get(row.id), row);
+      if (d.action === 'skip') { out.skipped[d.reason as 'STALE' | 'DUPLICATE']++; continue; }
+      if (d.action === 'quarantine') {
+        await any(tx).insertInto('sync_quarantine').values({
+          tenant_id: tenantId, peer_instance: src.peer, axis: src.axis, remote_id: row.id, version: row.version, reason: d.reason,
+          page_owner: page.meta.owner ? JSON.stringify(page.meta.owner) : null, row_data: JSON.stringify(row),
+        }).onConflict((oc) => oc.constraint('sync_quarantine_once').doNothing()).execute();
+        out.quarantined++;
+        continue;
+      }
+      const v = {
+        version: row.version, deleted: row.deleted, data: JSON.stringify(row.data), remote_updated_at: row.updated_at,
+        ref_code: row.ref?.code ?? null, ref_as_of: row.ref?.as_of ?? null,
+        owner_epoch: page.meta.owner?.epoch ?? null, owner_unverified: !!d.ownerUnverified, applied_at: new Date().toISOString(),
+      };
+      await any(tx).insertInto('sync_inbox').values({ tenant_id: tenantId, peer_instance: src.peer, axis: src.axis, remote_id: row.id, ...v })
+        .onConflict((oc) => oc.columns(['tenant_id', 'peer_instance', 'axis', 'remote_id']).doUpdateSet(v)).execute();
+      local.set(row.id, { version: row.version, deleted: row.deleted });
+      const act = d.action as AppliedAction;
+      out.applied[act]++;
+      if (opts.onApply) await opts.onApply(tx, tenantId, row, act);
+    }
+    const prev = await syncReceiver.cursor(tx, tenantId, src);
+    const nxt = nextCursor(prev, page);
+    if (nxt.cursor !== null) {
+      await any(tx).insertInto('sync_cursors').values({ tenant_id: tenantId, peer_instance: src.peer, axis: src.axis, cursor: nxt.cursor, pages: 1 })
+        .onConflict((oc) => oc.columns(['tenant_id', 'peer_instance', 'axis']).doUpdateSet((eb) => ({ cursor: nxt.cursor!, pages: eb('sync_cursors.pages', '+', 1), updated_at: new Date().toISOString() }))).execute();
+    }
+    out.cursor = nxt.cursor;
+    out.done = nxt.done;
+    return out;
+  },
+
+  /** Dòng đang cách ly (chưa xử lý) của một nguồn — cho màn đối soát / Bàn soi. */
+  async quarantine(tx: Db, tenantId: string, src: SyncSource) {
+    checkSource(src);
+    const rows = await any(tx).selectFrom('sync_quarantine').select(['id', 'remote_id', 'version', 'reason', 'page_owner', 'created_at'])
+      .where('tenant_id', '=', tenantId).where('peer_instance', '=', src.peer).where('axis', '=', src.axis).where('resolved_at', 'is', null).orderBy('id').execute();
+    return (rows as { id: string | number; remote_id: string; version: string | number; reason: string; page_owner: unknown; created_at: unknown }[])
+      .map((r) => ({ id: String(r.id), remoteId: r.remote_id, version: Number(r.version), reason: r.reason, pageOwner: r.page_owner ?? null, at: new Date(r.created_at as string).toISOString() }));
+  },
+};

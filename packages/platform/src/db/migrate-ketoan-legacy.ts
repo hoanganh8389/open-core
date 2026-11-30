@@ -63,6 +63,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0010_platform_viec_co_han.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng việc có hạn của lõi',
   '0009_platform_hoat_dong_thuc_the.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán có nhật ký thao tác riêng, chưa dùng entity_activities',
   // [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — notification_deliveries / notification_prefs: kế toán gửi thông báo bằng sendNotification; nhận quy tắc + kênh ngoài khi lên lõi qua R-FLOW (LANES §7 T-2).
+  // [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sync_cursors / sync_inbox / sync_quarantine: kế toán là CHỦ các trục danh mục, không nhận feed của ai ⇒ chưa dùng
+  '0012_platform_so_nhan_dong_bo.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán là chủ trục danh mục, không là bản chiếu nên chưa dùng sổ nhận đồng bộ',
   '0011_platform_quy_tac_thong_bao.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng quy tắc thông báo / kênh ngoài của lõi',
 };
 

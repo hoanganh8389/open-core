@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu; lane T) — **migration 0012**
+- 2026-11-30 — <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->
+  - Migration **0012** (ba bảng cơ chế, RLS FORCE): `sync_cursors` (con trỏ theo đơn vị · bên phát · trục), `sync_inbox` (bản chiếu: version cao nhất đã áp, cờ xoá = **bia mộ có version**, `ref {code, as_of}`, epoch chủ, `owner_unverified`), `sync_quarantine` (dòng cách ly + lý do, một lần / dòng · version · lý do; người duyệt chọn applied / discarded).
+  - `syncReceiver` (`core/sync/receiver.ts`): `applyPage(tx, tenant, {peer, axis}, page, { onApply? })` — kiểm khuôn trang, đọc chủ trục, khoá dòng bản chiếu (FOR UPDATE), `decideApply` từng dòng, con trỏ tiến **cùng giao dịch**; lỗi ở bất kỳ đâu (cả `onApply` của app) ⇒ cả trang huỷ, con trỏ đứng yên. `cursor()`, `quarantine()`.
+  - Nâng cấp: open-ketoan hoãn 0012 (kế toán là chủ trục danh mục, không là bản chiếu) — ghi trong `migrate-ketoan-legacy.ts`.
+  - **Kiểm:** `sync-receiver.test.mjs` 3 / 3 trên Postgres (thêm / sửa / bia mộ; gửi lại nguyên trang ⇒ 0 áp; dòng cũ sau bia mộ ⇒ bỏ; sai epoch / sai chủ ⇒ cách ly một lần; feed chưa có owner ⇒ áp + đánh dấu; lỗi ở onApply ⇒ huỷ cả trang, con trỏ đứng yên; trang sai khuôn ⇒ `VALIDATION_ERROR` nêu trường). Cho bộ nhận "quên" bản đã áp ⇒ ca 1 hỏng (gửi lặp bị áp lại).
+
 ### Thêm (S007-T-10 phần 1 — hợp đồng phía nhận của đồng bộ `bizcity_sync@1`; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
   - `@bizcity/contracts` (`sync.ts`): `changePageSchema` (khuôn trang feed), `decideApply` (cổng chủ rồi phiên bản ⇒ `insert · update · tombstone · skip STALE / DUPLICATE · quarantine`), `nextCursor` (trang rỗng giữ con trỏ cũ), `diffDigest` (thiếu · thừa · cũ · mới hơn bất thường · lệch trạng thái xoá). Tài liệu: [docs/DONG-BO-PHIA-NHAN.md](docs/DONG-BO-PHIA-NHAN.md).
