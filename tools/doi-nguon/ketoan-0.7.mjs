@@ -108,13 +108,24 @@ export function doiNguon(dir, { dry = false, ban = null, spec = null } = {}) {
     }
   }
   if (ban || spec) {
+    const chung = sharedVersions();
     for (const p of walkPkg(dir)) {
       const j = JSON.parse(readFileSync(p, 'utf8')); let n = 0;
       for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) for (const dep of Object.keys(TGZ)) if (j[field]?.[dep] !== undefined) { j[field][dep] = specOf(dep); n++; }
+      // [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT (fastify 5.12.8) — phụ thuộc DÙNG CHUNG với lõi phải CÙNG BẢN: app ghim fastify 5.1.0 còn lõi 5.12.8
+      //   ⇒ hai bản fastify, kiểu FastifyRequest / FastifyInstance không gán được cho nhau (đo ở open-cake: 25 lỗi kiểu). Chỉ đổi gói app đã khai; peer giữ nguyên.
+      for (const field of ['dependencies', 'devDependencies']) for (const [dep, v] of Object.entries(chung)) if (j[field]?.[dep] !== undefined && j[field][dep] !== v) { j[field][dep] = v; n++; }
       if (n) put(p, JSON.stringify(j, null, 2) + '\n');
     }
   }
   return { changed, created };
+}
+
+/** Phụ thuộc lõi và app dùng CHUNG (kiểu đi qua ranh giới) — bản ghim ở package.json của @bizcity/platform đang đổi nguồn. */
+export const CHUNG = ['fastify', 'fastify-plugin', 'fastify-type-provider-zod', 'kysely', 'zod', 'pg'];
+export function sharedVersions() {
+  const p = JSON.parse(readFileSync(path.join(CORE, 'packages/platform/package.json'), 'utf8'));
+  return Object.fromEntries(CHUNG.filter((d) => p.dependencies?.[d]).map((d) => [d, p.dependencies[d]]));
 }
 
 /** package.json của mọi gói (bỏ node_modules và nền riêng sắp bỏ: packages/{platform, contracts, module-sdk}). */
