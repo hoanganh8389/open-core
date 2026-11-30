@@ -12,7 +12,20 @@
  * (bizcity_remedy@1). requestId / traceId do lớp HTTP gắn vào mọi phản hồi lỗi. Nhiều dòng sai ⇒ báo từng dòng.
  */
 import { checkDecimal, type Remedy } from '@bizcity/contracts';
+import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
+
+// [2026-11-29 11:33 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — nguồn dòng tiền của từng loại chứng từ (bảng dòng là của app): để đối soát chứng từ ĐÃ ghi
+/** Trả thành tiền các dòng của từng chứng từ (theo tiền của chứng từ). Chứng từ không có trong Map = không có dòng để kiểm. */
+export type DocumentLinesProvider = (tx: Db, tenantId: string, docRefs: readonly string[]) => Promise<Map<string, MoneyLine[]>>;
+const lineProviders = new Map<string, DocumentLinesProvider>();
+/** App khai nguồn dòng cho một loại chứng từ (`<module>.<loại>`). Một loại một nguồn; khai lại cùng hàm thì bỏ qua. */
+export function registerDocumentLines(type: string, provider: DocumentLinesProvider): void {
+  const cur = lineProviders.get(type);
+  if (cur && cur !== provider) throw new Error(`Loại chứng từ ${type} đã có nguồn dòng`);
+  lineProviders.set(type, provider);
+}
+export const documentLinesProvider = (type: string): DocumentLinesProvider | undefined => lineProviders.get(type);
 
 /** Chứng từ đang kiểm: mã ổn định + số người đọc được + nhãn loại. */
 export interface DocTarget { docRef?: string; docNo?: string; label?: string; link?: string }

@@ -248,6 +248,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-29 11:37 PM · lane T · R-MONEY-11 đối soát chứng từ đã ghi <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
+- PR: `feat/r-money-11c-doi-soat` (mở, xếp trên #104). Không migration, không bảng mới.
+- Tệp chung đã chạm: `packages/module-sdk/src/index.ts` (thêm `registerDocumentLines`, `DocumentLinesProvider`), CHANGELOG khối riêng.
+- **App cần biết:** muốn lõi đối soát được loại chứng từ của mình, gọi `registerDocumentLines('<module>.<loại>', (tx, tenantId, docRefs) => Map<docRef, MoneyLine[]>)` lúc nạp module.
+
 ### 2026-11-29 06:36 PM · lane T · S005-F7-3 quy tắc thông báo + kênh + chuông <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
 - PR: `feat/s005-f7-3-quy-tac-thong-bao` (mở), tạo từ `origin/main` sau #71.
 - Tệp chung đã chạm:

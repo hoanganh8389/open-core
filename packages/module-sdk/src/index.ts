@@ -57,7 +57,9 @@ export { toCents, fromCents, sumMoney, roundDong, moneyEquals } from '@bizcity/c
 export { roundMoney, allocate, schedule } from '@bizcity/contracts';
 // [2026-11-29 10:47 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 / 11 — kiểm số thập phân + bất biến tiền truy được tới chứng từ / dòng (docs/R-MONEY.md §3b)
 export { checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
-export { assertLinesTotal, assertBalanced, assertAllocation, docLink } from '@bizcity/platform/core/money-invariants';
+export { assertLinesTotal, assertBalanced, assertAllocation, docLink, registerDocumentLines } from '@bizcity/platform/core/money-invariants';
+// [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — app khai nguồn dòng tiền để lõi đối soát chứng từ đã ghi
+export type { DocumentLinesProvider } from '@bizcity/platform/core/money-invariants';
 export type { DocTarget, MoneyLine, LedgerLine, MoneyRule } from '@bizcity/platform/core/money-invariants';
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 (R-CORE-8) — bỏ IngestResult / LedgerQuery / LedgerQueryRow khỏi mặt tiền chung: kiểu SỔ của kế toán
 //   (gói cổng sổ / @bizcity/accounting-contracts). Đo open-ketoan @ 0237a4d: không module nào lấy ba kiểu này từ @bizcity/module-sdk (Kernel lấy từ @ketoan/contracts).
