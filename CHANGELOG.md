@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Sửa (S002-4b phần 2 — webhook app ngoài không còn gọi mạng trong giao dịch; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 --> ADR-0003 D-4. Trước đây subscriber `<app>.webhook` gọi `fetch` **trong** giao dịch của dispatcher, giữ khoá dòng giao tới 5 giây, và một app chậm làm chậm mọi subscriber trong lượt.
+  - `core/peer-delivery.ts` tổng quát thành **kênh gửi ra ngoài** (`registerOutboundChannel`): `registerPeer` và webhook app ngoài dùng chung bộ nhận – gửi – chốt; mỗi kênh tự dựng yêu cầu (`prepare`) và đọc phản hồi (`classify`), chọn có chặn subject khi việc đầu chết hay không.
+  - `core/apps.ts`: webhook thành một kênh. **Hợp đồng với app không đổi:** consumer `<app>.webhook` (việc giao đang chờ chạy tiếp), thân phong bì 1.3, cùng header (`idempotency-key`, `bizcity-event-id`, `bizcity-event-type`, `bizcity-signature`, `user-agent: bizcity-webhook/1`), 2xx = xong, mọi lỗi khác = thử lại tối đa 10 lần, `dead` không chặn sự kiện sau, kết nối tắt sau lúc phát ⇒ xong không gửi, phân hệ tắt ⇒ `skipped`. Khác bên trong: giãn nhịp nay có jitter; thân trả về của app được đọc (trần 64 KB) thay vì huỷ.
+  - `signWebhook` gọi `sync-wire.signHmac` (một khuôn chữ ký); tên cũ giữ nguyên.
+  - **Kiểm:** `app-webhook.test.mjs` — 5 ca khoá hành vi chạy **đạt trên mã cũ trước khi chuyển** và đạt lại trên mã mới (mỗi lượt gọi cả `dispatchOnce` lẫn `dispatchPeersOnce`) + 2 ca chỉ đúng sau chuyển (lúc app chậm: dòng giao khoá được bằng `NOWAIT`, 0 giao dịch mở; `dead` không chặn subject). Đột biến: cho webhook chặn subject ⇒ ca cuối hỏng. `pnpm test` 317 / 317, mã thoát 0.
+
 ### Thêm (S002-4b phần 1 — giao tới bản cài khác: nhận – gửi – chốt; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b --> ADR-0003 §2.3, chuẩn `bizcity_sync@1` 0.1 (bizcity-platform #48). Không phụ thuộc mới.
   - **`core/peer-delivery.ts`** (mới): `registerPeer({ instance, from, url, on, key, accepts?, targetTenant?, lane? })` khai một bản cài đích ⇒ consumer `peer.<instance>` trong sổ subscriber, nên `emitEvent` tạo việc giao **cùng giao dịch** với dữ liệu như mọi subscriber. `dispatchPeersOnce()` giao theo ba bước: **① nhận** (giao dịch ngắn, `FOR UPDATE SKIP LOCKED`, đặt hạn giữ chỗ + mã giữ chỗ, chỉ việc đầu của subject) · **② gửi** (không giao dịch; phong bì `bizcity_sync@1`, chữ ký `Bizcity-Signature` theo khuôn webhook đang có + `Bizcity-Key-Id`, `Idempotency-Key = event.id`, không theo chuyển hướng) · **③ chốt** (giao dịch ngắn, chỉ khi mã giữ chỗ còn khớp). Song song giữa các đích; mỗi đích tối đa `concurrency` việc.
