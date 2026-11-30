@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (dòng danh sách có `id`; lane T — lane I đo ở app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+  - Dòng của action danh sách (`defineListAction`, gồm `<thực thể>.list` sinh từ `defineEntity`) nay có `id` (chuỗi, cùng khoá dùng cho con trỏ). Trước đây `id` chỉ dùng làm con trỏ rồi bị bỏ khỏi dòng ⇒ màn danh sách bấm dòng không mở được chi tiết, ở mọi thực thể. Danh sách tự khai cột `id` thì giữ cột đó. Chỉ **thêm** trường (`bizcity_list@1` không đổi khuôn hiện có).
+  - Xuất (CSV / JSON / NDJSON) vẫn chỉ ghi cột đã khai — `bizcity_list_export@1` không đổi.
+  - **Kiểm:** `list-id.test.mjs` 2 / 2; bỏ phần sửa ⇒ ca 1 hỏng.
+
 ### Thêm (S007-T-10 phần 1 — hợp đồng phía nhận của đồng bộ `bizcity_sync@1`; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
   - `@bizcity/contracts` (`sync.ts`): `changePageSchema` (khuôn trang feed), `decideApply` (cổng chủ rồi phiên bản ⇒ `insert · update · tombstone · skip STALE / DUPLICATE · quarantine`), `nextCursor` (trang rỗng giữ con trỏ cũ), `diffDigest` (thiếu · thừa · cũ · mới hơn bất thường · lệch trạng thái xoá). Tài liệu: [docs/DONG-BO-PHIA-NHAN.md](docs/DONG-BO-PHIA-NHAN.md).
