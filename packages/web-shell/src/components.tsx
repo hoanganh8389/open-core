@@ -2,6 +2,8 @@
 // defineScreen (mockup f1 danh sách, f3 tấm form, f2 chi tiết). Mọi đọc / ghi qua `call(actionId, input)` của app; không fetch, không router riêng — trạng thái
 // danh sách nằm trên URL (`search`, `onSearch`). className tiền tố `bz-` để app gắn CSS / token bizcity_ux@1.
 import { useEffect, useState, type ReactElement } from 'react';
+// [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
+import { Slot, slotId } from './slots.js';
 import { filterChips, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -53,6 +55,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>Xuất {f.toUpperCase()}</button>
         ))}
         {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
+        <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
       </header>
       <div className="bz-chips">
         {filterChips(meta, st).map((c) => (
@@ -64,6 +67,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           <button key={b.id} type="button" onClick={() => Promise.all(picked.map((id) => call(b.id, { id }))).then(() => { setPicked([]); onSearch(listUrl({ ...st, cursor: '' })); }, setError)}>{b.label}</button>
         ))}</div>
       )}
+      <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       <StateBox state={state} error={error} empty={`Chưa có ${meta.label.toLowerCase()}`} />
       {state === 'ready' && (
         <table className="bz-table">
@@ -130,6 +134,7 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
           {errors[f.name] && <p className="bz-field-error" role="alert">{errors[f.name]}</p>}
         </div>
       ))}</div>
+      <Slot name={slotId('form', meta.key, 'after-fields')} ctx={{ call, screen: meta, record: values }} />
       <footer><button type="button" onClick={() => onClose?.()}>Huỷ</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
     </aside>
   );
@@ -154,8 +159,10 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
       <header><h1>{String(row!.code ?? row!.name ?? id)}</h1>{row!.archived ? <span className="bz-badge">Đã lưu trữ</span> : null}
         {edit && !row!.archived && <button type="button" onClick={() => onEdit?.()}>{edit.label}</button>}
         {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" onClick={() => call(a.id, { id }).then(setRow, setError)}>{a.label}</button>)}
+        <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
       <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{show(row![f.name], f.kind)}</dd></div>)}</dl>
+      <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>
   );

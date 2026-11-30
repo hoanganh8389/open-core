@@ -13,10 +13,11 @@
  *   - thanh hiện mặc định, thu gọn được, nhớ lựa chọn trong máy (Q-I5-2); Esc đóng bảng, Ctrl+` mở / đóng;
  *   - điện thoại: bảng thành sheet đáy, bảng biểu thành thẻ (Q-I5-4, CSS của inspector-css);
  *   - không hiện giá trị khách: lõi đã chuẩn hoá câu SQL, đệm chỉ có số đếm.
- * Khe gắn khối chung của web-shell (S006-I5-2) chưa có ⇒ app tự đặt thanh; khi lane T mở khe, thanh này cắm vào khe không đổi mã.
+ * Khe: gọi `registerInspectorBar()` để thanh cắm vào khe công khai `shell:footer:before` (S007-V-6, slots.tsx); app chỉ đặt `<Slot name="shell:footer:before" ctx={{ call }} />`.
  */
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
+import { slots, type SlotRegistry } from './slots.js';
 import {
   barItems, COLLAPSE_KEY, dupInfo, errorSpans, errorView, fmtMs, httpStatus, panelState, shortTrace, spanTree, sqlRows, stepTrace, tabBadges, TABS,
   type InspectorError, type LinksLike, type TabKey, type TraceDetailLike, type TraceSummaryLike,
@@ -41,6 +42,12 @@ export interface InspectorInitial {
   open?: boolean;
   tab?: TabKey;
   collapsed?: boolean;
+}
+
+// [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 / S006-I5-2 — thanh Bàn soi cắm vào khe công khai shell:footer:before (app không tự đặt thanh nữa)
+/** Đăng ký thanh Bàn soi vào khe `shell:footer:before`. App đặt `<Slot name="shell:footer:before" ctx={{ call }} />` ngay trên chân trang. */
+export function registerInspectorBar(reg: SlotRegistry = slots): void {
+  reg.register({ id: 'core.inspector-bar', slot: 'shell:footer:before', priority: 0, render: ({ call }) => (call ? <InspectorBar call={call} /> : null) });
 }
 
 const readCollapsed = (): boolean => { try { return globalThis.localStorage?.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } };

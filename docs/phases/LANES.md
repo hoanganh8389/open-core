@@ -649,6 +649,13 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-30 06:58 PM · lane I · S007-V-6 + V-4 khe mở rộng công khai
+- Chủ xác nhận trong phiên lane I: lane I nhận giao diện PHASE-007 và làm chủ `packages/web-shell/**` (trừ `package.json` của gói — tệp chung).
+- `web-shell/src/slots.tsx`: `SHELL_SLOTS`, `SCREEN_SLOT_POSITIONS`, `SlotRegistry` (`register`, `disable`, `widgetsFor`, `check`), `<Slot>`; `slots.lock.json` ghi khe đã công bố. Màn danh sách / form / chi tiết đã đặt khe. Thanh Bàn soi: `registerInspectorBar()` ⇒ khe `shell:footer:before`.
+- Test `slots.test.mjs` 7 / 7 (khoá khe, thứ tự, xung đột, guard, HTML thô, khe trên màn, Bàn soi); `pnpm test` 304 / 304.
+- Tệp chung đã chạm: không. Lane T: khi thêm loại màn / vị trí mới, khe mới thêm vào `SCREEN_SLOT_POSITIONS` + `slots.lock.json` (chỉ thêm).
+- Việc kế tiếp của lane I: S007-V-2 đường vàng (action-client, renderer, sổ kiểu trường, ô chọn tham chiếu) + hai app mẫu sổ tài sản, đơn xin nghỉ ở `examples/`.
+
 ### 2026-11-30 05:56 PM · lane I · open-cake B2 tệp + B3 chân trang + S006-I5-3 thanh Bàn soi
 - open-cake: #13 (đọc qua lõi), #14 (tải tệp nhị phân qua lõi), #15 (`GET /api/v1/meta/about` + chân trang "Open Silk phiên bản 0.7.1") **đã merge**; cả bộ 207 / 207 (cờ tắt và `reads`), ảnh chạy thật API + web.
 - S006-I5-3: Q-C-3 và khe web-shell (I5-2) quá 24 giờ chưa trả lời ⇒ theo luật chủ chốt, lane I làm ở **tệp mới** `web-shell/src/inspector-model.ts`, `inspector-bar.tsx`, `inspector-css.tsx` (không sửa `index.ts` / `components.tsx`). App gắn `<InspectorStyles /><InspectorBar call={call} />` ngay trên chân trang; Bàn soi tắt ⇒ không vẽ gì. Test 6 / 6, `pnpm test` 294 / 294; ảnh `that-i1/i2/i4/i5`.
