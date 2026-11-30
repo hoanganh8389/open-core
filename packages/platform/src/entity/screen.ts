@@ -12,7 +12,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
-import { entityExtensions, getEntity, type EntityDef, type FieldDef } from './entity.js';
+import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
 export type ScreenView = 'list' | 'form' | 'detail';
 export type ExportFormat = 'csv' | 'json' | 'ndjson' | 'xlsx';
@@ -137,7 +137,8 @@ export const resetScreens = (): void => { screens.clear(); };
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
 // không xem được thực thể đích của ref); scale cho number / money (tiền đi dây hiện là SỐ JSON, trần 15 chữ số có nghĩa — đổi sang chuỗi chờ ADR-0009; gửi lên dạng số hoặc chuỗi thập phân, máy chủ kiểm bằng checkDecimal); ref: thực thể đích + action danh sách cho ô chọn.
 interface Viewer { can: (p: Permission) => boolean; write?: Permission; seeing?: Permission | null }
-const displayOf = (t: EntityDef | undefined, f: FieldDef) => f.display ?? (t ? Object.entries(t.fields).find(([, x]) => x.kind === 'code')?.[0] ?? Object.entries(t.fields).find(([, x]) => x.kind === 'text')?.[0] : undefined) ?? 'id';
+// [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — chọn trường hiển thị dùng chung với dòng danh sách (refDisplayOf ở entity.ts)
+const displayOf = (_t: EntityDef | undefined, f: FieldDef) => refDisplayOf(f);
 const fieldUi = (name: string, f: FieldDef & { storage?: string }, v?: Viewer) => {
   const masked = !!(v && v.seeing && !v.can(v.seeing));
   const target = f.kind === 'ref' ? getEntity(f.to!) : undefined;
@@ -167,7 +168,9 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
     list: s.views.includes('list') ? {
       action: e.actions.list.id,
       // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — cột / bộ lọc enum mang nhãn giá trị
-      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),
+      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}),
+        // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — cột tham chiếu: nhãn nằm sẵn trong dòng ở `field`
+        ...(e.fields[n]?.kind === 'ref' ? { ref: { entity: e.fields[n]!.to!, display: refDisplayOf(e.fields[n]!), field: `${n}__display` } } : {}) })),
       search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),
       defaultSort: lj.defaultSort, archived: e.lifecycle === 'archive',
     } : null,

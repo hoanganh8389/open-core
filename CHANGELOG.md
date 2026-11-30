@@ -12,6 +12,13 @@
   - `ERROR_REASONS`: `SYNC_NOT_RETRYABLE`, `SYNC_NOT_QUARANTINED`.
   - **Kiểm:** `sync-mailbox.test.mjs` 5 / 5 trên Postgres thật (gói vào sổ qua đúng điểm nhận đã ký): quyền module + rủi ro cao + action gác đúng quyền + che dữ liệu · thư mục k4 + thiếu quyền ⇒ FORBIDDEN + đơn vị khác không thấy · mở gói k5 không lộ số điện thoại ở đâu, đơn vị khác ⇒ NOT_FOUND · mở lại: thiếu `sync:quarantine` ⇒ FORBIDDEN, lý do ngắn ⇒ lỗi kiểm, xử lý lại với nội dung gốc (băm + nội dung không đổi), bằng chứng có người + lý do, không ở cách ly ⇒ CONFLICT · bản khác nội dung không mở lại được + thử lại chỉ cho gói lỗi. Đột biến: bỏ lọc đơn vị / tắt che / cho mở lại bản khác nội dung ⇒ mỗi lần ca tương ứng hỏng. `pnpm test` 392: 391 đạt, 1 bỏ qua có sẵn, mã thoát 0.
 
+### Thêm (L-36 — nhãn cột tham chiếu trong danh sách; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
+  - Dòng danh sách của thực thể có trường `ref` mang thêm `<trường>__display` (theo `display` của `field.ref`, mặc định trường mã của đích). Lấy theo lô: **một truy vấn cho mỗi cột ref mỗi trang** — giao diện không phải gọi `.get` từng dòng (N+1).
+  - Không lộ: người xem không đọc được thực thể đích, hoặc trường hiển thị là trường nhạy cảm của đích ⇒ `null`. Xuất CSV / JSON / NDJSON vẫn chỉ ghi cột đã khai.
+  - `ListDef.decorate` (móc sau truy vấn trang, chỉ thêm khoá) — chỗ chung cho các trường suy ra kiểu này. `core.meta.screens` → `list.columns[]` của cột ref có `ref { entity, display, field }`.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (5 / 5). Bỏ kiểm quyền xem thực thể đích ⇒ ca hỏng (nhãn bị lộ).
+
 ### Thêm (S007-T-11 — chuyển chủ dữ liệu S004-DB-4; lane T)
 - 2026-11-30 — <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
   - `@bizcity/contracts`: `decideTransition` (đóng băng / huỷ / kích hoạt — đi một chiều, chỉ chủ hiện tại, kích hoạt đúng chủ đã ghi lúc đóng băng, `epoch + 1`, replica không quay lại) và `proposeMapping` (ánh xạ chỉ theo `(kind, code)` khớp chính xác; trùng ⇒ mơ hồ cho người duyệt; không ghép theo tên). Vector `transition` (11 ca) + `mapping` (3 ca) trong `identity-authority.vectors.json`.

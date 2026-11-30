@@ -43,6 +43,9 @@ export interface ListDef {
   scope?: Record<string, string>;
   exportFormats?: ('csv' | 'json' | 'ndjson')[];
   http?: { path: string };
+  // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — móc chạy SAU truy vấn trang: gắn thêm trường suy ra theo lô (vd nhãn của cột tham chiếu, một truy vấn / cột / trang — không N+1).
+  /** Chỉ thêm khoá mới vào dòng (không sửa cột đã khai); xuất (export) chỉ ghi cột đã khai nên không mang các khoá này. */
+  decorate?: (tx: Db, tenantId: string, rows: ListRow[], viewer: Viewer | undefined) => Promise<void>;
 }
 export type ListScope = Record<string, readonly string[] | null | undefined>;
 export interface Viewer { can(p: Permission): boolean }
@@ -238,6 +241,8 @@ export const listEngine = {
       }
       return out;
     });
+    // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — gắn trường suy ra (nhãn tham chiếu …) sau khi dòng đã đủ id
+    if (def.decorate && data.length) await def.decorate(tx, tenantId, data, viewer);
     return { data, meta };
   },
 
