@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+## [0.7.2] — 2026-11-30
+<!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.7.1**
+> - **Sửa lỗi chạy thật:** nhiều site (nhiều CSDL) cùng máy chủ cài cùng module một lúc không còn lỗi trùng vai `23505` (`ensureModuleDb`).
+> - **Migration lõi mới: 0012** (`0012_platform_giao_ban_cai_khac.sql` — giao tới bản cài khác, ADR-0003; lane T). Chỉ thêm. Trên CSDL open-ketoan: **hoãn** (`CORE_COVERED_BY_KETOAN`).
+> - **Trình chạy migration chặn hai tệp cùng số trong một nguồn** (R-DB-3) — app có trùng số sẽ dừng trước khi chạm CSDL; đổi số tệp mới hơn.
+> - **Kiểu bảng kế toán bắt kịp open-ketoan** tới `dev` 6acfd6f: bảng hợp đồng (0188 / 0193), thời hạn sử dụng mặt hàng (0194), `vouchers.ts` (khu cách ly / gói kế toán).
+> - **open-ketoan đổi nguồn:** dùng 0.7.2 (`--ban 0.7.2`), theo PHASE-004 · 10 §7.1 (bước 0: bắt trôi tới commit đổi nguồn).
+> - open-cake: không phải sửa gì.
+
 ### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
 - 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
 
