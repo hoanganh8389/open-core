@@ -234,6 +234,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-01 12:37 AM · lane I · phát hành 0.7.4 (chủ chỉ đạo)
+- PR: nhánh `release/0.7.4` <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 -->.
+- Tệp chung đã chạm (của lane R, theo chỉ đạo của chủ): `package.json` (gốc + 6 gói) 0.7.3 → 0.7.4, `bizcity.app.json`, `scoreboard.json` (chỉ số phiên bản), README, `doi-nguon.test.mjs` không đổi.
+- Gồm: #150 (state machine tường minh, L-96), #152 (ui-kit), #153 (máy kiểm bảo mật), #149 (test 55006), #156 (L-01 · L-02 · L-11 · L-12).
+- **Lane kia cần biết:** không migration mới; hợp đồng chuyển chủ đổi (accept + ownerEpoch); app có thể bỏ đường vòng L-01.
+- Việc kế tiếp: open-cake lên 0.7.4 và bỏ `core-reads.ts` phần about / inspect nếu chuyển sang `mountActions` (còn chặn bởi L-05).
+
 ### 2026-11-30 11:13 PM · lane R · phát hành 0.7.3 (bảo mật)
 - PR: (mở) nhánh `release/0.7.3` <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.2 → 0.7.3, `bizcity.app.json`, `scoreboard.json`, README, `tools/ma-tran-app.mjs` (mốc kiểu làn tgz).
