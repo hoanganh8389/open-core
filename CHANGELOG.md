@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S004-W1-13 — bắt trôi nền riêng của open-ketoan)
+- 2026-11-30 — <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> open-ketoan còn sửa nền riêng sau khi tách (146 commit tới c60e027, 2 tệp): **kiểu bảng hợp đồng (0188 / 0193), thời hạn sử dụng (0194) và `vouchers.ts` đã chép sang lõi** (khu cách ly / gói kế toán). Công cụ `tools/doi-nguon/bat-troi.mjs` (`--do`, `--kieu-bang --ghi`); ma trận báo trôi theo `docs/scoreboard/troi-ketoan.json`, `--strict` chặn.
+
 ### Sửa (S004-W1-6 — diễn tập nâng cấp trên CSDL dev)
 - 2026-11-30 — <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> Diễn tập open-ketoan 0.1 → lõi Release 0.7.1 trên CSDL dev: **ĐẠT** (PHASE-004 · 20 §5b). Bộ đo bất biến: S-2 chịu được CSDL chưa có cột `source`; mục W gắn migration (`mig`) — migration hoãn ⇒ mục "hoãn". Ma trận: không xoá CSDL mốc khi dùng lại bản ghi.
 
