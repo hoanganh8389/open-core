@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
-import { bulkSummary, filterChips, formInput, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -100,7 +100,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
               {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
               {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{show(r[c.name], c.type)}</td>)}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
             </tr>;
           })}</tbody>
         </table>
@@ -170,7 +170,8 @@ function Input({ f, value, onChange, call }: { f: FieldMeta; value: unknown; onC
   // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chỉ đọc / bị che (máy chủ tính theo người xem): khoá, không gửi lại khi lưu (formInput)
   const ro = !!(f.readOnly || f.masked);
   if (kind === 'ref' && f.ref) return <RefPicker id={`bz-f-${f.name}`} target={f.ref} value={value} call={call} disabled={ro} onChange={onChange} />;
-  if (kind === 'select') return <select id={`bz-f-${f.name}`} disabled={ro} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{v}</option>)}</select>;
+  // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — ô chọn hiện nhãn, giá trị vẫn là mã
+  if (kind === 'select') return <select id={`bz-f-${f.name}`} disabled={ro} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{labelOf(v, f.valueLabels)}</option>)}</select>;
   if (kind === 'checkbox') return <input id={`bz-f-${f.name}`} type="checkbox" disabled={ro} checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
   if (kind === 'decimal') return <input id={`bz-f-${f.name}`} type="text" inputMode="decimal" autoComplete="off" readOnly={ro} value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value)} />;
   return <input id={`bz-f-${f.name}`} type={kind === 'date' ? 'date' : 'text'} readOnly={ro} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
@@ -244,7 +245,7 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
       {actErr && <StateBox state="error" error={actErr} />}
-      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
+      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : (f as FieldMeta).valueLabels ? labelOf(row![f.name], (f as FieldMeta).valueLabels) : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>

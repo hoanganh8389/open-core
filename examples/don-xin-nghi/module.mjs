@@ -24,12 +24,13 @@ export const DonNghi = defineEntity({
   fields: {
     code: field.code('Số đơn', { upper: true, unique: true, pattern: /^DN-[0-9]{4,8}$/, patternMessage: 'Số đơn dạng DN-0001' }),
     nhan_vien: field.text('Nhân viên', { max: 200, search: true }),
-    loai: field.enum('Loại nghỉ', LOAI_NGHI),
+    // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn giá trị enum (lõi #133)
+    loai: field.enum('Loại nghỉ', LOAI_NGHI, { valueLabels: { 'phep-nam': 'Phép năm', om: 'Ốm', 'viec-rieng': 'Việc riêng', 'khong-luong': 'Không lương' } }),
     tu_ngay: field.date('Từ ngày'),
     den_ngay: field.date('Đến ngày'),
     so_ngay: field.number('Số ngày', { min: 0.5, max: 60, scale: 1 }),
     ly_do: field.text('Lý do', { max: 1000, default: '', list: false }),
-    trang_thai: field.enum('Trạng thái', TRANG_THAI, { default: 'cho-duyet' }),
+    trang_thai: field.enum('Trạng thái', TRANG_THAI, { default: 'cho-duyet', valueLabels: { 'cho-duyet': 'Chờ duyệt', 'da-duyet': 'Đã duyệt', 'tu-choi': 'Từ chối' } }),
     nguoi_duyet: field.text('Người duyệt', { max: 200, default: '' }),
   },
 });

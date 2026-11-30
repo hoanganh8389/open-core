@@ -46,3 +46,20 @@ test('L-30: SCREEN_CSS chỉ token, có bản điện thoại, phủ các lớp 
   assert.match(SCREEN_CSS, /@media \(max-width:640px\)/);
   for (const c of ['.bz-table', '.bz-sheet', '.bz-info', '.bz-bulk', '.bz-ok', '.bz-error', '.bz-ref-pop', 'button:disabled']) assert.ok(SCREEN_CSS.includes(c), c);
 });
+
+// [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn giá trị enum: bảng, chi tiết, ô chọn, chip lọc hiện nhãn; gửi lên vẫn là mã; thiếu nhãn ⇒ mã
+test('L-13: nhãn enum ở bảng, chi tiết, ô chọn, chip lọc; giá trị gửi lên vẫn là mã', () => {
+  const vl = { 'may-tinh': 'Máy tính', xe: 'Xe cộ' };
+  const meta = { key: 'ts', entity: 'x', class: 'x', label: 'Tài sản', views: ['list', 'form', 'detail'],
+    list: { action: 'x.list', columns: [{ name: 'loai', label: 'Loại', type: 'enum', valueLabels: vl }], search: [], filters: [{ name: 'loai', label: 'Loại', type: 'enum', ops: ['eq', 'in'], values: ['may-tinh', 'xe', 'khac'], valueLabels: vl }], defaultSort: [], archived: false },
+    form: { fields: [{ name: 'loai', kind: 'enum', label: 'Loại', required: true, values: ['may-tinh', 'xe', 'khac'], valueLabels: vl }] },
+    detail: { action: 'x.get', activities: false }, actions: [{ id: 'x.update', verb: 'update', label: 'Sửa' }], bulk: [], import: null, export: null };
+  const call = async () => ({});
+  const list = renderToStaticMarkup(h(W.ListScreen, { meta, call, search: 'f.loai.in=xe,khac', onSearch() {}, initial: { rows: [{ id: '1', loai: 'may-tinh' }, { id: '2', loai: 'khac' }] } }));
+  assert.ok(list.includes('data-l="Loại">Máy tính</td>') && list.includes('data-l="Loại">khac</td>'), 'bảng: nhãn; thiếu nhãn ⇒ mã');
+  assert.match(list, /Loại [^<]*Xe cộ, khac/, 'chip lọc dùng nhãn');
+  assert.ok(renderToStaticMarkup(h(W.DetailScreen, { meta, call, id: '1', initial: { id: '1', loai: 'xe' } })).includes('<dd>Xe cộ</dd>'));
+  const form = renderToStaticMarkup(h(W.FormSheet, { meta, call, mode: 'edit', id: '1', initialValues: { loai: 'xe' } }));
+  assert.ok(form.includes('<option value="xe" selected="">Xe cộ</option>') && form.includes('<option value="khac">khac</option>'), 'ô chọn: value là mã, chữ là nhãn');
+  assert.equal(W.labelOf('xe', vl), 'Xe cộ');
+});
