@@ -8,7 +8,7 @@
  *   defineEntity  khai thực thể trên BẢNG CỦA APP (storage: { table }). Bảng phải có cột id (identity), tenant_id, created_by, updated_at,
  *                 và archived_at khi lifecycle = 'archive'. Lõi không tạo bảng (ADR-0001 D2): migration là của app.
  *   Chưa có ở bản này: extendEntity / registerField / registerRelation / registerValidator (F1-2), storage 'meta' / 'extension' (F1-3),
- *                      field.ref + bộ chọn (F1-2), che 'sensitive' ở API chi tiết (đã có: S005-F4-1).
+ *                      che 'sensitive' ở API chi tiết (đã có: S005-F4-1). field.ref: có (S005-F1-2, 2026-11-30).
  */
 import { z } from 'zod';
 import { checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
@@ -19,7 +19,8 @@ import { Errors } from '../core/errors.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { notifyMentions } from './mentions.js';
 
-export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
+// [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
+export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date' | 'ref';
 export interface FieldDef {
   kind: FieldKind;
   label: string;
@@ -48,8 +49,13 @@ export interface FieldDef {
    * Người thiếu quyền thấy giá trị đã che (`09…567`) ở danh sách, xuất, xem chi tiết, kết quả thêm / sửa và nhật ký sửa; không ghi được trường này.
    */
   sensitive?: boolean | Permission;
+  // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — đích của trường 'ref'
+  /** ref: khoá thực thể đích `<module>.<thực-thể>`. */
+  to?: string;
+  /** ref: trường của thực thể đích để hiện trong ô chọn; mặc định trường mã đầu tiên, rồi trường chữ đầu tiên. */
+  display?: string;
 }
-type Opts = Omit<FieldDef, 'kind' | 'label' | 'values'>;
+type Opts = Omit<FieldDef, 'kind' | 'label' | 'values' | 'to'>;
 export const field = {
   text: (label: string, o: Opts = {}): FieldDef => ({ kind: 'text', label, ...o }),
   code: (label: string, o: Opts = {}): FieldDef => ({ kind: 'code', label, sort: true, search: true, ...o }),
@@ -58,6 +64,8 @@ export const field = {
   bool: (label: string, o: Opts = {}): FieldDef => ({ kind: 'bool', label, ...o }),
   enum: (label: string, values: readonly string[], o: Opts = {}): FieldDef => ({ kind: 'enum', label, values, ...o }),
   date: (label: string, o: Opts = {}): FieldDef => ({ kind: 'date', label, ...o }),
+  /** Tham chiếu tới bản ghi của thực thể `to` (lưu id). Ghi ⇒ máy chủ kiểm bản ghi có thật, cùng đơn vị, chưa lưu trữ, người ghi có quyền xem. */
+  ref: (label: string, to: string, o: Opts = {}): FieldDef => ({ kind: 'ref', label, to, ...o }),
 };
 
 /** Sáu lớp thực thể (PHASE-005 · 20 §4). Ghi sinh tự động chỉ cho config / record (Q-P5-4). */
@@ -119,15 +127,17 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
     case 'bool': s = coerce ? z.preprocess((v) => (typeof v === 'string' ? ['1', 'true', 'có', 'x'].includes(v.trim().toLowerCase()) : v), z.boolean()) : z.boolean(); break;
     case 'enum': s = z.enum(f.values as [string, ...string[]]); break;
     case 'date': s = z.string().date(); break;
+    case 'ref': s = z.string().trim().min(1).max(64); break;
   }
   // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — số tuỳ chọn / có mặc định: ô trống ("" / khoảng trắng / null) = không nhập (lấy mặc định), không phải số 0
   const blank = (v: unknown) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v);
-  const numeric = f.kind === 'number' || f.kind === 'money';
+  // ref tuỳ chọn: ô chọn để trống = không gắn (như số)
+  const numeric = f.kind === 'number' || f.kind === 'money' || f.kind === 'ref';
   if (f.default !== undefined) return numeric ? z.preprocess(blank, s.default(f.default)) : s.default(f.default);
   if (f.optional) return numeric ? z.preprocess(blank, s.optional()) : s.optional();
   return s;
 }
-const colType = (f: FieldDef): ColType => (f.kind === 'code' ? 'text' : f.kind);
+const colType = (f: FieldDef): ColType => (f.kind === 'code' || f.kind === 'ref' ? 'text' : f.kind);
 const any = (tx: unknown) => tx as Kysely<any>; // bảng của app: tên khai lúc chạy, kiểu không biết trước
 
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên bản ghi (entity_activities, lõi 0009): ghi sinh ra tự ghi; sửa ghi trường đổi (trước → sau)
@@ -157,6 +167,9 @@ export function defineEntity(input: EntityInput): EntityDef {
     if (!COL_RE.test(n) || ['id', 'tenant_id', 'archived_at', 'created_by', 'created_at', 'updated_at'].includes(n)) bad.push(`trường "${n}" không hợp lệ hoặc trùng cột hệ thống`);
     const f = input.fields[n]!;
     if (f.kind === 'enum' && !f.values?.length) bad.push(`trường ${n}: enum cần values`);
+    // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — ref phải nêu thực thể đích đúng khuôn; đích có thể khai sau (kiểm lúc ghi / lúc dựng màn)
+    if (f.kind === 'ref' && (!f.to || !KEY_RE.test(f.to))) bad.push(`trường ${n}: ref cần to dạng <module>.<thực-thể>`);
+    if (f.kind !== 'ref' && (f.to !== undefined || f.display !== undefined)) bad.push(`trường ${n}: to / display chỉ dùng cho ref`);
     // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17)
     if (f.sensitive === true && !input.permissions.write) bad.push(`trường ${n}: sensitive: true cần permissions.write — thực thể chỉ đọc phải nêu tên quyền xem`);
     if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) bad.push(`trường ${n}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
@@ -225,6 +238,23 @@ export function defineEntity(input: EntityInput): EntityDef {
     }
   }
 
+  // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — tham chiếu phải trỏ tới bản ghi có thật, cùng đơn vị, chưa lưu trữ; người ghi phải có quyền xem thực thể đích (không dò được bản ghi mình không được thấy)
+  const refNames = names.filter((n) => F[n]!.kind === 'ref');
+  async function assertRefs(tx: unknown, tenantId: string, values: Record<string, unknown>, can: (p: Permission) => boolean) {
+    for (const n of refNames) {
+      const id = values[n];
+      if (id === undefined || id === null) continue;
+      const f = F[n]!;
+      const t = registry.get(f.to!);
+      if (!t) throw Errors.validation(`${f.label}: thực thể ${f.to} chưa khai — app chủ của ${f.to} phải nạp trước`, { field: n });
+      if (!can(t.permissions.read)) throw Errors.forbidden(`Chưa có quyền xem ${t.label.toLowerCase()} — không gắn được vào ${f.label.toLowerCase()}`);
+      const r = await any(tx).selectFrom(t.storage.table).select(t.lifecycle === 'archive' ? ['id', 'archived_at'] : ['id'])
+        .where('tenant_id', '=', tenantId).where('id', '=', String(id)).executeTakeFirst() as { archived_at?: unknown } | undefined;
+      if (!r) throw Errors.validation(`${f.label}: không có ${t.label.toLowerCase()} ${String(id)} — chọn lại trong danh sách`, { field: n });
+      if (r.archived_at) throw Errors.validation(`${f.label}: ${t.label.toLowerCase()} ${String(id)} đã lưu trữ — khôi phục hoặc chọn bản ghi khác`, { field: n });
+    }
+  }
+
   const get = defineAction({
     id: `${input.key}.get`, title: `Xem ${input.label.toLowerCase()}`, permission: input.permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }), output, expose: { http: { method: 'GET', path: `${path}/:id` }, mcp: true, ai: 'read' },
@@ -258,6 +288,7 @@ export function defineEntity(input: EntityInput): EntityDef {
       async handler(ctx, v) {
         assertMayWrite(v, ctx.can);
         await assertUnique(ctx.data.tx, ctx.tenant.id, v);
+        await assertRefs(ctx.data.tx, ctx.tenant.id, v, ctx.can);
         await runValidators(input.key, owner, v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
         const r = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
         await changed(ctx, String(r.id), 'create');
@@ -276,6 +307,7 @@ export function defineEntity(input: EntityInput): EntityDef {
         const cur = await findById(ctx.data.tx, ctx.tenant.id, id);
         if (archive && cur.archived_at) throw Errors.conflict(`${input.label} đã lưu trữ: khôi phục trước khi sửa`);
         await assertUnique(ctx.data.tx, ctx.tenant.id, v, id);
+        await assertRefs(ctx.data.tx, ctx.tenant.id, v, ctx.can);
         await runValidators(input.key, owner, { ...toOut(cur), ...v }, { tenantId: ctx.tenant.id, op: 'update', tx: ctx.data.tx });
         const r = await any(ctx.data.tx).updateTable(table).set({ ...v, updated_at: sql`now()` }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id)
           .returning(COLS).executeTakeFirstOrThrow();
@@ -328,6 +360,7 @@ export function defineEntity(input: EntityInput): EntityDef {
           for (const n of names) if (F[n]!.unique) seen[n]!.add(p.data[n]);
           try {
             await assertUnique(ctx.data.tx, ctx.tenant.id, p.data);
+            await assertRefs(ctx.data.tx, ctx.tenant.id, p.data, ctx.can);
             await runValidators(input.key, owner, p.data, { tenantId: ctx.tenant.id, op: 'import', tx: ctx.data.tx });
             good.push(p.data);
           } catch (e) {
@@ -414,6 +447,8 @@ export function extendEntity(key: string, x: { app: string; table?: string; fiel
 }
 
 export function registerField(key: string, name: string, f: ExtField): void {
+  // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — ref chỉ cho trường của chủ ở bản này (phần mở rộng tham chiếu: dùng registerRelation)
+  if (f.kind === 'ref') throw new Error(`registerField ${key}.${name}: kind 'ref' chưa hỗ trợ ở phần mở rộng — khai quan hệ bằng registerRelation`);
   const e = mustEntity(key, 'registerField');
   const app = name.split('.')[0]!;
   if (app === key.split('.')[0]) throw new Error(`registerField ${key}: chủ khai trường trong defineEntity`);

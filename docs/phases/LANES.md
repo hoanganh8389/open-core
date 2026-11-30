@@ -252,6 +252,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+- PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
+- Tệp chung đã chạm: CHANGELOG khối riêng. Không chạm `packages/web-shell` (của lane I).
+- **Lane I cần biết (S007-V-2):** `form.fields[]` có thêm `kind: 'ref'` + `ref {entity, list, get, value, display}`, `scale`, `masked`, `readOnly` — hợp đồng PHASE-005 · 40 §2b. Bộ vẽ hiện tại gặp `kind: 'ref'` lạ thì cần nhánh mới (ô chọn gọi `ref.list`).
+
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.
 - Tệp chung đã chạm: `README.md` (thêm một khối ảnh dưới khẩu hiệu), CHANGELOG khối riêng. Tệp mới: `docs/brand/opensilk-ba-tru-cot.svg`.
