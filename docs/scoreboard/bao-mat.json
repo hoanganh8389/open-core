@@ -1,0 +1,293 @@
+{
+  "$comment": "[2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — sổ nợ bảo mật tĩnh của lõi (tools/kiem-bao-mat.mjs): chỗ đã biết, CHỈ ĐƯỢC GIẢM. Sinh bằng --ghi.",
+  "debts": [
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 109,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constcol=sql.raw(`(${c.sql})`);"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 196,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constk=keys[i]!;constcol=sql.raw(`(${k.expr})`);constv=vals[i];"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 205,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constorder=sql.join(keys.map((k)=>sql`${sql.raw(`(${k.expr})`)}${sql.raw(k.dir==='asc'?'ASCNULLSLAST':'DESCNULLSLAST')}`));"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 225,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constr=(awaitsql<Record<string,string|null>>`SELECT${sql.join(sumCols.map((c)=>sql.raw(`(sum(${c.sql}))::numeric::textAS\"${c.field}\"`)))}FROM${sql.raw(def.from)}WHERE${base}`.execute(tx)).rows[0]!;"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 211,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constrows=(awaitsql<Record<string,unknown>>`SELECT${select}FROM${sql.raw(def.from)}WHERE${where}ORDERBY${order}LIMIT${limit+1}`.execute(tx)).rows;"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 210,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|constselect=sql.join([sql.raw(`(${idSql})::textAS\"__id\"`),...def.columns.map((c)=>sql.raw(`${sel(c)}AS\"${alias(c.field)}\"`))]);"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 165,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|consttenantCol=sql.raw(def.tenantSql??'tenant_id');"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 172,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|for(constdofdef.defaultWhere??[])if(!filters.some((f)=>f.field===d.unlessField))wheres.push(sql<boolean>`${sql.raw(d.sql)}`);"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 169,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|if(allowed)wheres.push(allowed.length?sql<boolean>`${sql.raw(col)}IN(${sql.join([...allowed])})`:sql<boolean>`false`);"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 220,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|if(query.count==='exact')meta.total=Number((awaitsql<{n:string}>`SELECTcount(*)ASnFROM${sql.raw(def.from)}WHERE${base}`.execute(tx)).rows[0]!.n);"
+    },
+    {
+      "rule": "SEC-1.sql-raw",
+      "file": "packages/platform/src/core/list.ts",
+      "line": 177,
+      "fp": "SEC-1.sql-raw|packages/platform/src/core/list.ts|wheres.push(sql<boolean>`(${sql.join(searchCols.map((c)=>sql<boolean>`(${sql.raw(c.sql)})ILIKE${like}`),sql`OR`)})`);"
+    },
+    {
+      "rule": "SEC-3.html",
+      "file": "packages/web-shell/src/dashboard-css.tsx",
+      "line": 72,
+      "fp": "SEC-3.html|packages/web-shell/src/dashboard-css.tsx|returncreateElement('style',{'data-bz':'dashboard',dangerouslySetInnerHTML:{__html:DASHBOARD_CSS}});"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/category.ts",
+      "line": 137,
+      "fp": "SEC-6.action-ai|packages/catalog/src/category.ts|defineAction`${KEY}.archive`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/category.ts",
+      "line": 82,
+      "fp": "SEC-6.action-ai|packages/catalog/src/category.ts|defineAction`${KEY}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/category.ts",
+      "line": 105,
+      "fp": "SEC-6.action-ai|packages/catalog/src/category.ts|defineAction`${KEY}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 201,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.code-add`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 219,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.code-close`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 93,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 147,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.recode`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 167,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.status`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/item.ts",
+      "line": 119,
+      "fp": "SEC-6.action-ai|packages/catalog/src/item.ts|defineAction`${KEY}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/organization.ts",
+      "line": 133,
+      "fp": "SEC-6.action-ai|packages/catalog/src/organization.ts|defineAction`${KEY}.archive`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/organization.ts",
+      "line": 77,
+      "fp": "SEC-6.action-ai|packages/catalog/src/organization.ts|defineAction`${KEY}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/organization.ts",
+      "line": 118,
+      "fp": "SEC-6.action-ai|packages/catalog/src/organization.ts|defineAction`${KEY}.recode`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/organization.ts",
+      "line": 98,
+      "fp": "SEC-6.action-ai|packages/catalog/src/organization.ts|defineAction`${KEY}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/partner.ts",
+      "line": 112,
+      "fp": "SEC-6.action-ai|packages/catalog/src/partner.ts|defineAction`${KEY}.archive`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/partner.ts",
+      "line": 63,
+      "fp": "SEC-6.action-ai|packages/catalog/src/partner.ts|defineAction`${KEY}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/partner.ts",
+      "line": 98,
+      "fp": "SEC-6.action-ai|packages/catalog/src/partner.ts|defineAction`${KEY}.recode`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/partner.ts",
+      "line": 80,
+      "fp": "SEC-6.action-ai|packages/catalog/src/partner.ts|defineAction`${KEY}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/uom.ts",
+      "line": 71,
+      "fp": "SEC-6.action-ai|packages/catalog/src/uom.ts|defineAction'catalog.uom.retire'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/uom.ts",
+      "line": 42,
+      "fp": "SEC-6.action-ai|packages/catalog/src/uom.ts|defineAction'catalog.uom.set'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/warehouse.ts",
+      "line": 140,
+      "fp": "SEC-6.action-ai|packages/catalog/src/warehouse.ts|defineAction`${KEY}.archive`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/warehouse.ts",
+      "line": 73,
+      "fp": "SEC-6.action-ai|packages/catalog/src/warehouse.ts|defineAction`${KEY}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/warehouse.ts",
+      "line": 126,
+      "fp": "SEC-6.action-ai|packages/catalog/src/warehouse.ts|defineAction`${KEY}.recode`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/catalog/src/warehouse.ts",
+      "line": 96,
+      "fp": "SEC-6.action-ai|packages/catalog/src/warehouse.ts|defineAction`${KEY}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/core/module-lifecycle.ts",
+      "line": 159,
+      "fp": "SEC-6.action-ai|packages/platform/src/core/module-lifecycle.ts|defineActiondòng159"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/core/notify-rules.ts",
+      "line": 226,
+      "fp": "SEC-6.action-ai|packages/platform/src/core/notify-rules.ts|defineAction'core.notify.prefs-set'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/core/notify-rules.ts",
+      "line": 201,
+      "fp": "SEC-6.action-ai|packages/platform/src/core/notify-rules.ts|defineAction'core.notify.read'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/collab.ts",
+      "line": 67,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/collab.ts|defineAction'core.task.complete'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/collab.ts",
+      "line": 47,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/collab.ts|defineAction'core.task.create'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/document-screen.ts",
+      "line": 105,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/document-screen.ts|defineAction'core.document.note'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/document-screen.ts",
+      "line": 94,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/document-screen.ts|defineAction'core.document.transition'"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/entity.ts",
+      "line": 653,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/entity.ts|defineAction`${base}.set`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/entity.ts",
+      "line": 366,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/entity.ts|defineAction`${input.key}.archive`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/entity.ts",
+      "line": 329,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/entity.ts|defineAction`${input.key}.create`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/entity.ts",
+      "line": 314,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/entity.ts|defineAction`${input.key}.note`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/entity.ts",
+      "line": 343,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/entity.ts|defineAction`${input.key}.update`"
+    },
+    {
+      "rule": "SEC-6.action-ai",
+      "file": "packages/platform/src/entity/money-audit.ts",
+      "line": 80,
+      "fp": "SEC-6.action-ai|packages/platform/src/entity/money-audit.ts|defineAction'core.money.audit-record'"
+    }
+  ]
+}

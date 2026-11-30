@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét; lane T, chủ duyệt)
+- 2026-12-01 — <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
+  - `tools/kiem-bao-mat.mjs` trong `pnpm test` (`--check`): SEC-1 `sql.raw` · SEC-2 `eval` / `new Function` / `node:vm` · SEC-3 `dangerouslySetInnerHTML` · SEC-4 chuỗi giống bí mật trong mọi tệp git theo dõi (che khi in, không bỏ qua được) · SEC-5 `.query()` ghép chuỗi · SEC-6 action ghi mở MCP chưa khai `ai`. Sổ nợ `docs/scoreboard/bao-mat.json` (48 mục mốc đầu, không mục nào là lỗ hổng đã biết) chỉ được giảm.
+  - `--phu-thuoc`: thêm `pnpm audit --prod --audit-level=high` cho lúc phát hành.
+  - Chính sách: [docs/BAO-MAT.md](docs/BAO-MAT.md) — mỗi PR gì, lúc phát hành gì, gì chưa có (SBOM, giấy phép).
+  - **Kiểm:** `kiem-bao-mat.test.mjs` 2 / 2 trên repo giả (bắt đủ sáu luật, không báo nhầm, bí mật không bỏ qua được).
+
 ### Thêm (R-PLAT-6 — state machine tường minh + mô hình trạng thái; lane T) · Sửa: L-96 epoch chuyển chủ
 - 2026-11-30 — <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
   - **Luật R-PLAT-6** (AGENTS.md): tìm hết state machine ngầm, viết tập trạng thái / bước / bất biến, luật chuyển là hàm thuần có vector; trục nhiều bên ghi có mô hình. Sổ lỗi `docs/LOI-DA-GAP.md` thêm mục 8–9 ở "Phép kiểm trước khi báo xong" và 17 dòng của lane T (L-80…L-96), mỗi dòng trỏ tới test chặn tái phát.
