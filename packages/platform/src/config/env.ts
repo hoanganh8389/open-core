@@ -172,6 +172,12 @@ const envSchema = z.object({
   BIZCITY_SECRETS_KEY: z.string().optional()
     .transform((v) => (v?.trim() ? v.trim() : undefined))
     .refine((v) => v === undefined || decodeSecretsKey(v) !== null, 'BIZCITY_SECRETS_KEY phải là hex hoặc base64 giải ra ít nhất 32 byte'),
+  // [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — mã bản cài ổn định (NC-009 #1 Node Identity): một giá trị cho source.instance,
+  //   registerPeer.from, data_authority.owner_instance. Do open-setup cấp khi có C7; tới lúc đó đặt tay. Trống = bản cài chưa nối node nào.
+  /** Mã bản cài (`[a-z0-9][a-z0-9-]{1,62}`), ổn định suốt đời bản cài, duy nhất trong Workspace. Chỉ dùng ở chế độ một site. */
+  BIZCITY_INSTANCE: z.string().optional()
+    .transform((v) => (v?.trim() ? v.trim() : undefined))
+    .refine((v) => v === undefined || /^[a-z0-9][a-z0-9-]{1,62}$/.test(v), 'BIZCITY_INSTANCE phải dạng [a-z0-9][a-z0-9-]{1,62}'),
 });
 
 export type Env = z.infer<typeof envSchema>;

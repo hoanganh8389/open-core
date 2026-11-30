@@ -1,7 +1,8 @@
 // @bizcity-layer P events
 // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — hình trên dây bizcity_sync@1 0.1 (bizcity-platform #48): JSON chuẩn hoá, băm nội dung,
 //   phân lớp phản hồi của điểm nhận. Hàm thuần; test bằng vector chung (test/fixtures/sync-delivery.vectors.json, chép nguyên từ bizcity-platform d559874).
-import { createHash, createHmac } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
 
 // [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 — chữ ký dời về đây (apps.signWebhook gọi lại hàm này): một khuôn cho webhook app ngoài
 //   và giao tới bản cài khác (BIZCITY-SYNC §4); peer-delivery không phải import apps.ts.
@@ -90,4 +91,73 @@ export function classifyResponse(response: SendResponse, expect: { eventId: stri
   }
   if (s >= 500) return { class: 'retry', reason: `http:${s}` };
   return { class: 'permanent', reason: `http:${s}` };
+}
+
+// [2026-11-30 08:58 PM Johnny Chu - Chu Hoàng Anh] S002-4c — phía NHẬN: kiểm chữ ký, kiểm phong bì, quyết định của sổ nhận (bizcity_sync@1 §4, §5)
+export type SignatureReason = 'SYNC_SIGNATURE_INVALID' | 'SYNC_SIGNATURE_EXPIRED' | 'SYNC_KEY_REVOKED';
+
+/**
+ * Kiểm `Bizcity-Signature` trên thân THÔ. `keys` = khoá đang hiệu lực của bản cài gửi theo Key-Id (hai khoá song song khi xoay).
+ * Trả null nếu đạt, hoặc lý do. So trong thời gian hằng; cửa sổ thời gian mặc định 300 giây hai phía.
+ */
+export function verifySignature(a: { header: string | undefined; keyId: string | undefined; rawBody: string; now: number; keys: Record<string, string>; revoked?: readonly string[]; windowSec?: number }): SignatureReason | null {
+  if (a.keyId && a.revoked?.includes(a.keyId)) return 'SYNC_KEY_REVOKED';
+  const key = a.keyId ? a.keys[a.keyId] : undefined;
+  if (!key) return 'SYNC_SIGNATURE_INVALID';
+  const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(a.header ?? '');
+  if (!m) return 'SYNC_SIGNATURE_INVALID';
+  const t = Number(m[1]);
+  if (Math.abs(a.now - t) > (a.windowSec ?? 300)) return 'SYNC_SIGNATURE_EXPIRED';
+  const want = Buffer.from(signHmac(key, a.rawBody, t).slice(-64), 'hex');
+  const got = Buffer.from(m[2]!, 'hex');
+  return want.length === got.length && timingSafeEqual(want, got) ? null : 'SYNC_SIGNATURE_INVALID';
+}
+
+const INSTANCE = z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/);
+const TENANT = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
+const UUID = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+/** `DeliveryEnvelope` (schema/sync/delivery.schema.json của bizcity-platform) — kiểm ở điểm nhận; trường lạ ⇒ sai. */
+export const deliveryEnvelopeSchema = z.object({
+  contract: z.literal(SYNC_CONTRACT),
+  event: z.object({
+    id: UUID,
+    type: z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z0-9-]+){2,}$/),
+    version: z.number().int().min(1),
+    tenant: TENANT,
+    occurredAt: z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$/),
+    source: z.object({ module: z.string().min(1).max(80), instance: INSTANCE }).strict(),
+    subject: z.string().min(1).max(200),
+    actor: z.object({ kind: z.enum(['user', 'apikey', 'ai', 'system']), id: z.string().min(1).max(120) }).strict(),
+    correlationId: z.string().max(120).nullable().optional(),
+    causationId: UUID.nullable().optional(),
+    entity: z.object({ ref: z.string().min(1).max(200), version: z.number().int().min(1) }).strict().optional(),
+    authorityEpoch: z.number().int().min(1).optional(),
+    docRef: z.string().max(200).regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:[A-Za-z0-9._/-]{1,160}$/).optional(),
+    data: z.record(z.unknown()),
+  }).strict(),
+  target: z.object({ instance: INSTANCE, tenant: TENANT }).strict(),
+}).strict();
+
+export type InboxDecision = { outcome: 'accepted'; http: 202 } | { outcome: 'duplicate'; http: 200 } | { outcome: 'conflict'; http: 409 };
+/** Quyết định của sổ nhận cho một khoá (nguồn, mã, đơn vị đích): chưa có ⇒ nhận; cùng băm ⇒ trùng; khác băm ⇒ xung đột (cách ly, không ghi đè). */
+export function inboxDecision(existingHash: string | undefined, incomingHash: string): InboxDecision {
+  if (existingHash === undefined) return { outcome: 'accepted', http: 202 };
+  return existingHash === incomingHash ? { outcome: 'duplicate', http: 200 } : { outcome: 'conflict', http: 409 };
+}
+
+// [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — biên nhận nghiệp vụ (bizcity_sync@1 §7) + loại sự kiện mang nó về bản cài nguồn
+/** Loại sự kiện mang biên nhận nghiệp vụ về bản cài nguồn; kênh gửi chỉ đưa tới bản cài có mã = `data.source`. */
+export const RECEIPT_EVENT_TYPE = 'bizcity.sync.receipt.issued';
+/** `BusinessReceipt`: kết quả nghiệp vụ ở bản cài nhận — khác `DeliveryReceipt` (chỉ là đã nhận). `posted` chỉ sau khi Accounting Kernel ghi sổ. */
+export interface BusinessReceipt {
+  contract: typeof SYNC_CONTRACT;
+  kind: 'business';
+  eventId: string;
+  /** Bản cài đã gửi gói gốc (= nơi biên nhận phải về). */
+  source: string;
+  target: SyncTarget;
+  outcome: 'processed' | 'pending_approval' | 'posted' | 'rejected' | 'buffered' | 'quarantined';
+  reason?: string;
+  produced?: string[];
+  at: string;
 }

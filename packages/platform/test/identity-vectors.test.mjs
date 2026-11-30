@@ -8,9 +8,9 @@ const C = await import('@bizcity/contracts');
 const V = JSON.parse(readFileSync(new URL('../../contracts/vectors/identity-authority.vectors.json', import.meta.url), 'utf8'));
 const SCHEMA = { item: C.itemRefSchema, partner: C.partnerRefSchema, contact: C.contactRefSchema, branch: C.branchRefSchema };
 
-test('vector: đúng tên khuôn và đủ bốn phần', () => {
+test('vector: đúng tên khuôn và đủ các phần', () => {
   assert.equal(V.schema, 'bizcity_identity_vectors@1');
-  for (const k of ['wireRef', 'codeAt', 'localWrite', 'incoming']) assert.ok(V[k].cases.length > 0, k);
+  for (const k of ['wireRef', 'codeAt', 'localWrite', 'incoming', 'transition', 'mapping']) assert.ok(V[k].cases.length > 0, k);
 });
 
 test('vector wireRef: tham chiếu trên dây theo spine (ID nào được đi, ID nào bị cấm)', () => {
@@ -33,4 +33,11 @@ test('vector codeAt: tra (mã, ngày) ra đúng một khoảng hiệu lực', ()
 test('vector localWrite + incoming: ai được ghi, thay đổi nào bản chiếu nhận', () => {
   for (const c of V.localWrite.cases) assert.deepEqual(C.decideLocalWrite(c.authority ?? undefined, c.instance), c.expect, c.name);
   for (const c of V.incoming.cases) assert.deepEqual(C.decideIncomingChange(c.authority ?? undefined, c.change), c.expect, c.name);
+});
+
+// [2026-11-30 09:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — vector chuyển chủ + đề xuất ánh xạ
+test('vector transition + mapping: chuyển chủ đi một chiều, ánh xạ chỉ theo (kind, code) khớp chính xác', () => {
+  assert.ok(V.transition.cases.length >= 10 && V.mapping.cases.length >= 3);
+  for (const c of V.transition.cases) assert.deepEqual(C.decideTransition(c.authority ?? undefined, c.op, c.target), c.expect, c.name);
+  for (const c of V.mapping.cases) assert.deepEqual(C.proposeMapping(c.local, c.remote), c.expect, c.name);
 });

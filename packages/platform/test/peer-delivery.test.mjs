@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { csdlMoi, themDonVi, skip } from './_csdl.mjs';
 
+// [2026-11-30 08:36 PM Johnny Chu - Chu Hoàng Anh] S002-0 — mã bản cài lấy từ cấu hình cho đích không truyền from
+process.env.BIZCITY_INSTANCE = 'oc-tu-cau-hinh';
 const url = await csdlMoi('oc_t_peer');
 const { emitEvent, dispatchOnce } = await import('../dist/core/events.js');
 const P = await import('../dist/core/peer-delivery.js');
@@ -44,6 +46,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const peer = (instance, on, lane) => P.registerPeer({ instance, from: 'oc-thu', url: `${base}/${instance}`, on, lane, key: async () => ({ keyId: 'k1', secret: KEY }) });
 // Mọi peer khai TRƯỚC khi phát (việc giao tạo lúc phát).
 peer('p-ok', ['thu.ok.da-tao']);
+P.registerPeer({ instance: 'p-mac-dinh', url: `${base}/p-mac-dinh`, on: ['thu.md.da-tao'], key: async () => ({ keyId: 'k1', secret: KEY }) });
 peer('p-cham', ['thu.t22.da-tao']);
 peer('p-nhanh', ['thu.t22.da-tao']);
 peer('p-hong', ['thu.t22.da-tao']);
@@ -210,4 +213,13 @@ test('T23 việc làm tiến trình chết lặp lại (nhận nhiều, chốt �
   const d = await dong('peer.p-sap', id);
   assert.deepEqual([d.status, d.error_class], ['dead', 'crash']);
   assert.match(d.last_error, /dừng giữa chừng/);
+});
+
+test('S002-0: đích không truyền from ⇒ event.source.instance + Bizcity-Source-Instance = mã bản cài từ BIZCITY_INSTANCE', { skip }, async () => {
+  const id = await phat('thu.md.da-tao', 'thu.doc:md');
+  const r = await P.dispatchPeersOnce({ instances: ['p-mac-dinh'] });
+  assert.equal(r.done, 1);
+  const [k] = goi('p-mac-dinh', id);
+  assert.equal(k.env.event.source.instance, 'oc-tu-cau-hinh');
+  assert.equal(k.headers['bizcity-source-instance'], 'oc-tu-cau-hinh');
 });

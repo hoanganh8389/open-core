@@ -151,6 +151,7 @@ Lane nào sửa tệp chung cũng theo đúng luật dưới. Xung đột merge 
 | 2026-11-30 | T → I | Lane I nhận phần giao diện, theo thứ tự: **S007-V-6** khe mở rộng công khai ở web-shell (gồm khe cho Bàn soi — S006-I5-2) + **V-4** lớp phủ / chèn khối (cùng chủ đề) → **V-2** đường vàng: `action-client`, renderer, sổ kiểu trường, ô chọn tham chiếu có phân trang theo quyền; **hai app mẫu = sổ tài sản + đơn xin nghỉ ở `examples/`** (chủ chốt) → **V-1** đối chiếu form / kiểu trường với API web-shell đã phát hành → **V-3** view đã lưu + thao tác hàng loạt qua action + màn Cài đặt từ registry. Quyền theo trường + truy vấn có kiểu lấy từ lõi (lane T), giao diện không tự viết phép kiểm quyền. | báo I |
 | 2026-11-30 | T → I | <!-- [2026-11-30 06:26 PM Johnny Chu - Chu Hoàng Anh] S007 — chuyển chủ packages/web-shell sang lane I (chủ chốt Q-P7-1: việc giao diện ⇒ lane I) --> Chuyển chủ `packages/web-shell/**` sang lane I (gồm `index.ts`, `components.tsx`, `model.ts` lane T viết — V-2 cần sửa chính renderer); lane I gỡ `packages/web-shell/**` khỏi danh sách "không chạm" (§9). `package.json` của gói vẫn là tệp chung. Lane T không sửa `packages/web-shell` nữa; cần đổi gì ở đó thì gửi yêu cầu cho lane I. | báo I |
 | 2026-11-30 | T (ghi) | Lane T giữ: S007-T-*, cùng **A-5** (link chết + bộ kiểm liên kết vào `pnpm test` — chạm `package.json` gốc, báo R) và hai việc nghiên cứu nội bộ. | — |
+| 2026-11-30 | T (S007-T-10) → T (S002-4) | <!-- [2026-11-30 09:17 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ chốt: theo ADR-0003, feed + đối soát gom về S002-4; phía nhận dừng trước dòng cách ly --> Chủ chốt: theo ADR-0003, **feed bên phát + đối soát là việc của S002-4** (#129 đã đóng). Lane T (S007) đã có và S002-4 dùng lại, không viết bản thứ hai: (1) `@bizcity/contracts` `sync.ts` — `decideApply` (gọi `decideIncomingChange`), `nextCursor`, `diffDigest`, `changePageSchema` + vector `sync.vectors.json` (#124, đã merge); (2) `identity-authority.ts` + vector (#116); (3) phía nhận FEED `syncReceiver` + migration **0014** `sync_cursors` / `sync_inbox` / `sync_quarantine` (#126) — con trỏ dừng trước dòng cách ly theo §2.6; đây là bản chiếu dữ liệu feed, KHÔNG phải sổ nhận sự kiện của §2.4 (0013). Nếu S002-4 muốn gộp khu cách ly feed vào sổ nhận 0013 thì báo trước khi #126 merge. Ý có thể dùng lại cho feed theo §2.6 (nhánh `feat/s007-t10-3-feed-catalog`): trigger "updated_at luôn tăng ≥ 1 ms", bảng con chạm bản ghi cha, action `catalog.sync.page` / `digest` có `meta.owner` + `ref`, test vòng kín feed ⇒ syncReceiver. | báo S002-4 |
 
 ## 7. Đường bắt kịp của open-ketoan — tách khỏi kế toán mà không vấp mã mới của lõi
 
@@ -257,6 +258,18 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Số đã giữ / nhả: không.
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
+
+### 2026-11-30 09:34 PM · lane T · S007-T-11 chuyển chủ dữ liệu <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
+- PR: `feat/s007-t11-chuyen-chu` (mở). Không migration.
+- Tệp chung đã chạm: `packages/platform/src/core/master-data.ts` (thêm `freeze / cancel / activate`), `packages/contracts/src/identity-authority.ts`, vector, CHANGELOG khối riêng.
+- **S002-4 cần biết:** bên nhận feed / sổ nhận dùng `decideIncomingChange` sẵn — sau khi kích hoạt, thay đổi mang epoch cũ ⇒ `STALE_EPOCH`. Kích hoạt đòi outbox của trục giao hết (`eventPrefix`).
+- **Lane I cần biết:** màn chuyển chủ (đóng băng → bảng ánh xạ từ `proposeMapping` → duyệt → kích hoạt) chưa có action công khai; lane T thêm action khi có màn.
+
+### 2026-11-30 07:30 PM · lane T · S007-T-10 phần 2 sổ nhận đồng bộ (migration 0014) <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0014 + syncReceiver -->
+- PR: `feat/s007-t10-2-so-nhan` (mở, xếp trên #124). **Migration 0012** (số kế tiếp trống: 0015).
+- Tệp chung đã chạm: `packages/platform/db/migrations/0012_*` (mới), `src/db/migrate-ketoan-legacy.ts` (0014 hoãn cho kế toán), `test/nen-tang.test.mjs` (thêm 3 bảng), `docs/phases/CLAIMS.md`, CHANGELOG khối riêng. Không đổi `db/types.ts`.
+- **Lane R cần biết:** bản phát hành kế tiếp mang 0014 — ghi vào lưu ý nâng cấp; bộ đo bất biến có thể thêm mục "con trỏ không tiến khi trang lỗi".
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ đọc được `sync_cursors` (đã tới đâu, bao nhiêu trang), `sync_inbox.owner_unverified`, `sync_quarantine` (lý do, chưa xử lý) qua `syncReceiver.cursor()` / `.quarantine()`; action đọc công khai sẽ có ở phần 4.
 
 ### 2026-11-30 07:59 PM · lane T · HOTFIX-LIST-ID dòng danh sách có id <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
 - PR: `fix/list-tra-id` (mở). Không migration. Tệp: `packages/platform/src/core/list.ts`, test mới.
