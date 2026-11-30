@@ -26,6 +26,8 @@ export const TaiSan = defineEntity({
     nguyen_gia: field.money('Nguyên giá', { min: 0, scale: 0 }),
     trang_thai: field.enum('Trạng thái', TRANG_THAI, { default: 'dang-dung', valueLabels: { 'dang-dung': 'Đang dùng', 'sua-chua': 'Sửa chữa', 'thanh-ly': 'Thanh lý' } }),
     vi_tri: field.text('Vị trí', { max: 200, default: '', list: false }),
+    // [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — tham chiếu nhân viên (field.ref, lõi #122); cột thêm ở migration 9004
+    nguoi_giu: field.ref('Người giữ', 'vidu.nhan-vien', { optional: true, display: 'name' }), // hiện họ tên (mặc định lõi lấy trường code)
   },
 });
 

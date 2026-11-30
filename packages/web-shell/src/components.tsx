@@ -252,12 +252,32 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
   );
 }
 
+// [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form sửa: đọc bản ghi qua detail.action rồi mới vẽ FormSheet với giá trị hiện có; bốn trạng thái khi đang đọc / lỗi
+export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown>; onClose?: () => void; onDone?: (row: Record<string, unknown>) => void }): ReactElement {
+  const [row, setRow] = useState<Record<string, unknown> | null>(initial ?? null);
+  const [error, setError] = useState<Err>(null);
+  useEffect(() => {
+    if (initial) return;
+    let live = true;
+    call(meta.detail!.action, { id }).then((r) => { if (live) setRow(r); }, (e) => { if (live) setError(e); });
+    return () => { live = false; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const state = viewState({ rows: row ? [row] : null, error });
+  if (state !== 'ready') return <StateBox state={state} error={error} />;
+  const fields = meta.form?.fields ?? [];
+  const values = Object.fromEntries(fields.filter((f) => row![f.name] !== undefined && row![f.name] !== null).map((f) => [f.name, row![f.name]]));
+  return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} />;
+}
+
 /** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
 export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
   if (route.view === 'form' && meta.form) {
-    return <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={(r) => onRoute({ view: 'detail', id: String(r.id), search: route.search })} />;
+    const done = (r: Record<string, unknown>) => onRoute({ view: 'detail', id: String(r.id ?? route.id), search: route.search });
+    // [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form SỬA phải nạp bản ghi trước (trước: mở form trống ⇒ phải gõ lại mọi trường bắt buộc)
+    if (route.id && meta.detail) return <EditForm meta={meta} call={call} id={route.id} onClose={back} onDone={done} />;
+    return <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={done} />;
   }
   if (route.view === 'detail' && meta.detail?.document && route.id) return <DocumentDetail meta={meta} call={call} docRef={route.id} />;
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;

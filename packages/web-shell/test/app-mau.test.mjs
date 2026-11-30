@@ -12,17 +12,19 @@ const url = await csdlMoi('oc_t_app_mau');
 if (url) {
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
-    for (const f of ['so-tai-san/migrations/9001_vidu_tai_san.sql', 'don-xin-nghi/migrations/9002_vidu_don_nghi.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['so-tai-san/migrations/9001_vidu_tai_san.sql', 'don-xin-nghi/migrations/9002_vidu_don_nghi.sql', 'nhan-vien/migrations/9003_vidu_nhan_vien.sql', 'so-tai-san/migrations/9004_vidu_tai_san_nguoi_giu.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
     await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app');
   } finally { await c.end(); }
 }
+// [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — tài sản tham chiếu nhân viên ⇒ nạp đích trước
+const { NhanVien } = await import('../../../examples/nhan-vien/module.mjs');
 const { TaiSan } = await import('../../../examples/so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('../../../examples/don-xin-nghi/module.mjs');
 const { runAction } = await import('../../platform/dist/core/actions.js');
 const { screensMetaAction } = await import('../../platform/dist/entity/screen.js');
 const { db } = await import('../../platform/dist/db/client.js');
 // action app gắn lên máy chủ (như mountActions của app): hai thực thể + Duyệt + metadata màn của lõi
-const ACTIONS = new Map([...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction].map((a) => [a.id, a]));
+const ACTIONS = new Map([...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction].map((a) => [a.id, a]));
 const W = await import('../dist/index.js');
 after(async () => { await db.destroy(); });
 

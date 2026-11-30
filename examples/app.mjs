@@ -24,10 +24,12 @@ const { authPlugin, registerApiKeyResolver, rolePermissions } = await import(P('
 const { mountActions, runAction } = await import(P('core/actions.js'));
 const { aboutMetaAction } = await import(P('core/about.js'));
 const { screensMetaAction, menuMetaAction } = await import(P('entity/screen.js'));
+// [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — danh mục nhân viên (đích tham chiếu) nạp TRƯỚC sổ tài sản (field.ref cần thực thể đích)
+const { NhanVien } = await import('./nhan-vien/module.mjs');
 const { TaiSan } = await import('./so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
 
-export const ACTIONS = [...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
+export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
 /** L-01 (lỗi lõi, lane R): hai action này khai 'public' ⇒ route công khai không đọc phiên ⇒ qua HTTP luôn rỗng. Gắn trên route CÓ xác thực tới khi lõi sửa. */
 export const AUTHED_META = [screensMetaAction, menuMetaAction];
 
@@ -37,6 +39,7 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', worka
     { name: 'core', dir: PLATFORM_MIGRATIONS_DIR },
     { name: 'vidu-tai-san', dir: path.join(here, 'so-tai-san', 'migrations') },
     { name: 'vidu-don-nghi', dir: path.join(here, 'don-xin-nghi', 'migrations') },
+    { name: 'vidu-nhan-vien', dir: path.join(here, 'nhan-vien', 'migrations') },
   ] });
   const t = await db.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst()
     ?? await db.insertInto('tenants').values({ id: Number((await db.selectFrom('tenants').select(db.fn.max('id').as('m')).executeTakeFirst())?.m ?? 0) + 1, code: tenantCode, name: 'Công ty ví dụ' }).returning('id').executeTakeFirstOrThrow();

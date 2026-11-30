@@ -63,3 +63,17 @@ test('L-13: nhãn enum ở bảng, chi tiết, ô chọn, chip lọc; giá trị
   assert.ok(form.includes('<option value="xe" selected="">Xe cộ</option>') && form.includes('<option value="khac">khac</option>'), 'ô chọn: value là mã, chữ là nhãn');
   assert.equal(W.labelOf('xe', vl), 'Xe cộ');
 });
+
+// [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form sửa nạp giá trị hiện có (trước: trống); ScreenRenderer dùng EditForm khi có id
+test('L-37: form sửa điền sẵn giá trị của bản ghi; ScreenRenderer mở EditForm khi route có id', async () => {
+  const meta = { key: 'ts', entity: 'x', class: 'x', label: 'Tài sản', views: ['form', 'detail'], list: null,
+    form: { fields: [{ name: 'code', kind: 'code', label: 'Mã', required: true }, { name: 'gia', kind: 'money', label: 'Giá', required: true }] },
+    detail: { action: 'x.get', activities: false }, actions: [{ id: 'x.update', verb: 'update', label: 'Sửa' }], bulk: [], import: null, export: null };
+  const out = renderToStaticMarkup(h(W.EditForm, { meta, call: async () => ({}), id: '7', initial: { id: '7', code: 'TS-0007', gia: 450000000, archived_at: null } }));
+  assert.match(out, /id="bz-f-code" type="text" value="TS-0007"/);
+  assert.match(out, /id="bz-f-gia" type="text" inputMode="decimal"[^>]*value="450000000"/);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8'), /if \(route\.id && meta\.detail\) return <EditForm/);
+  // chưa đọc xong ⇒ trạng thái đang tải, không phải form trống
+  assert.match(renderToStaticMarkup(h(W.EditForm, { meta, call: () => new Promise(() => {}), id: '7' })), /bz-loading/);
+});

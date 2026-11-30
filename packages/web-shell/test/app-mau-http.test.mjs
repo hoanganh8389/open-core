@@ -21,7 +21,7 @@ const ma = async (p) => { try { await p; return 'OK'; } catch (e) { return e.cod
 test('qua HTTP: menu + màn từ máy chủ (vai owner thật thấy nút Duyệt); không khoá ⇒ UNAUTHORIZED', { skip }, async () => {
   const call = callWith({ 'x-api-key': built.key });
   const menu = await call('core.meta.menu', {});
-  assert.deepEqual(menu.groups.flatMap((g) => g.items.map((i) => i.screen)), ['vidu.tai-san', 'vidu.don-nghi']);
+  assert.deepEqual(menu.groups.flatMap((g) => g.items.map((i) => i.screen)), ['vidu.tai-san', 'vidu.don-nghi', 'vidu.nhan-vien']);
   const man = (await call('core.meta.screens', { key: 'vidu.don-nghi' })).screens[0];
   assert.ok(man.actions.some((a) => a.id === 'vidu.don-nghi.duyet'), 'quyền module vidu:duyet-nghi có trong vai owner');
   assert.ok(man.bulk.some((a) => a.id === 'vidu.don-nghi.duyet'));
@@ -55,4 +55,31 @@ test('L-01 (lane R): route lõi tự gắn cho core.meta.menu đọc phiên khi 
     const r = await thuan.app.inject({ method: 'GET', url: '/api/v1/meta/menu', headers: { 'x-api-key': thuan.key } });
     assert.ok(r.json().data.groups.length > 0);
   } finally { await thuan.app.close(); }
+});
+
+// [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — trường tham chiếu QUA HTTP: metadata có ref, ô chọn gọi đúng list (q + cursor),
+//   nhãn đọc bằng get, tham chiếu sai bị máy chủ từ chối (giao diện không tự kiểm)
+test('L-33: tham chiếu "Người giữ" qua HTTP — metadata ref, ô chọn tìm + phân trang, nhãn qua get, tham chiếu sai bị từ chối', { skip }, async () => {
+  const call = callWith({ 'x-api-key': built.key });
+  const ids = [];
+  for (let i = 1; i <= 3; i++) ids.push((await call('vidu.nhan-vien.create', { code: `NV-00${i}`, name: ['Lan', 'Minh', 'Hùng'][i - 1], phong_ban: 'Kho' })).id);
+  const man = (await call('core.meta.screens', { key: 'vidu.tai-san' })).screens[0];
+  const f = man.form.fields.find((x) => x.name === 'nguoi_giu');
+  assert.equal(f.kind, 'ref');
+  assert.deepEqual({ list: f.ref.list, get: f.ref.get, value: f.ref.value }, { list: 'vidu.nhan-vien.list', get: 'vidu.nhan-vien.get', value: 'id' });
+  // ô chọn: đúng lời gọi RefPicker làm (q, rồi cursor của trang sau)
+  const timLan = await call(f.ref.list, { q: 'Lan' });
+  assert.deepEqual(timLan.data.map((r) => r[f.ref.display]), ['Lan']);
+  const trang1 = await call(f.ref.list, { limit: 2 });
+  assert.equal(trang1.data.length, 2);
+  assert.ok(trang1.meta.nextCursor, 'có trang sau');
+  const trang2 = await call(f.ref.list, { limit: 2, cursor: trang1.meta.nextCursor });
+  assert.equal(trang2.data.length, 1, 'trang sau đọc tiếp bằng cursor');
+  // ghi tham chiếu thật, đọc nhãn như RefLabel
+  const ts = await call('vidu.tai-san.create', { code: 'TS-0200', name: 'Máy quét', loai: 'may-tinh', ngay_mua: '2026-06-01', nguyen_gia: '9000000', nguoi_giu: ids[1] });
+  const lai = await call('vidu.tai-san.get', { id: ts.id });
+  assert.equal(lai.nguoi_giu, ids[1]);
+  assert.equal((await call(f.ref.get, { id: lai.nguoi_giu }))[f.ref.display], 'Minh');
+  // máy chủ chặn khi giao diện bị lách
+  await assert.rejects(call('vidu.tai-san.create', { code: 'TS-0201', name: 'Lách', loai: 'xe', ngay_mua: '2026-06-01', nguyen_gia: '1', nguoi_giu: '999999' }), (e) => e.code === 'VALIDATION_ERROR' && e.details?.field === 'nguoi_giu');
 });
