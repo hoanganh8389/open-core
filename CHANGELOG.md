@@ -20,6 +20,48 @@
   - `@bizcity/catalog` `catalogModule({ instance? })`: bỏ trống ⇒ mã bản cài của lõi. Câu báo lỗi đổi "cần instance" ⇒ "cần mã bản cài (…)".
   - **Kiểm:** `instance.test.mjs` 4 / 4 (khuôn biến, chưa đặt, không đổi khi chạy, nhiều site) · `peer-delivery.test.mjs` +1 ca (đích không truyền `from` ⇒ mã từ `BIZCITY_INSTANCE` trong phong bì + header) · `catalog.test.mjs` +1 ca (bỏ trống ⇒ mã của lõi). `pnpm test` 357: 356 đạt, 1 bỏ qua có sẵn trên `main` (lane I, LANES §9.4), mã thoát 0.
 
+### Tài liệu (S007-I-5 — mockup điều khiển kết nối giữa các bản cài)
+- 2026-11-30 — <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 --> `docs/ui/mockup-src/ket-noi.html` + năm ảnh `docs/ui/mockup-shots/k1…k5-*.png` (1800 × 1100, Edge headless, dữ liệu minh hoạ): k1 danh sách kết nối (trạng thái theo biên nhận, chờ gửi, lỗi, chủ / bản chiếu, Thử kết nối · Tạm dừng · Đối soát ngay) · k2 ghép cặp sáu bước (đang ở bước khoá: Key-Id + vân tay, bí mật hiện một lần, hai khoá song song khi xoay, cảnh báo khoá nhập tay tạm khi Workspace chưa ghép cặp tự động) · k3 thông số kết nối (trường `Lane` của `core/peer-delivery.ts` với nhãn dễ hiểu; kiểm "chờ trả lời < giữ chỗ" ngay trên form) · k4 hộp thư kết nối như mail (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi; trạng thái vận chuyển tách trạng thái nghiệp vụ) · k5 mở một gói (đầu thư, nội dung đã che, biên nhận giao nhận + nghiệp vụ, dòng thời gian, mở lại từ cách ly có lý do; không có nút sửa nội dung). Đi tiếp từ d5 (cùng token, cùng lớp `ds-*`). Chỉ mockup, không mã.
+
+### Sửa (dòng danh sách có `id`; lane T — lane I đo ở app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+  - Dòng của action danh sách (`defineListAction`, gồm `<thực thể>.list` sinh từ `defineEntity`) nay có `id` (chuỗi, cùng khoá dùng cho con trỏ). Trước đây `id` chỉ dùng làm con trỏ rồi bị bỏ khỏi dòng ⇒ màn danh sách bấm dòng không mở được chi tiết, ở mọi thực thể. Danh sách tự khai cột `id` thì giữ cột đó. Chỉ **thêm** trường (`bizcity_list@1` không đổi khuôn hiện có).
+  - Xuất (CSV / JSON / NDJSON) vẫn chỉ ghi cột đã khai — `bizcity_list_export@1` không đổi.
+  - **Kiểm:** `list-id.test.mjs` 2 / 2; bỏ phần sửa ⇒ ca 1 hỏng.
+
+### Thêm (S007-T-10 phần 1 — hợp đồng phía nhận của đồng bộ `bizcity_sync@1`; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+  - `@bizcity/contracts` (`sync.ts`): `changePageSchema` (khuôn trang feed), `decideApply` (cổng chủ rồi phiên bản ⇒ `insert · update · tombstone · skip STALE / DUPLICATE · quarantine`), `nextCursor` (trang rỗng giữ con trỏ cũ), `diffDigest` (thiếu · thừa · cũ · mới hơn bất thường · lệch trạng thái xoá). Tài liệu: [docs/DONG-BO-PHIA-NHAN.md](docs/DONG-BO-PHIA-NHAN.md).
+  - Vector chung `packages/contracts/vectors/sync.vectors.json` (`bizcity_sync_vectors@1`): 30 ca. Gửi lặp không áp hai lần; dòng cũ đến muộn không hồi sinh bản ghi đã xoá; sai chủ / sai epoch ⇒ cách ly. Feed chưa có `owner` ⇒ nhận khi trục là bản chiếu nhưng đánh dấu `ownerUnverified`.
+  - <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> Chủ duyệt: `meta.owner { instance, epoch }` và `ChangeRow.ref { code, as_of }` vào `bizcity_master_data@1` **1.2.0** (bizcity-platform #49) — chỉ thêm trường.
+  - **Kiểm:** `sync-vectors.test.mjs` 4 / 4. Một bên nhận "ngây thơ" (có bản ghi rồi thì luôn ghi đè, không xét version) hỏng 3 / 14 ca áp dòng (lặp, dòng cũ sau bia mộ).
+
+### Thêm (S005-F1-2c — nhãn cho giá trị enum; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+  - `field.enum(nhãn, giá trị, { valueLabels: { 'may-tinh': 'Máy tính' } })`: khai sai (khoá không phải giá trị đã khai, nhãn rỗng / trùng, dùng trên kiểu khác enum) ⇒ lỗi lúc nạp. `core.meta.screens` mang `valueLabels` ở `form.fields[]`, `list.columns[]`, `list.filters[]` — web-shell hiện nhãn thay vì mã thô.
+  - API vẫn chỉ nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) và lưu mã.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (4 / 4); tắt đổi nhãn ⇒ mã khi nhập ⇒ ca hỏng.
+
+## [0.7.2] — 2026-11-30
+<!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.7.1**
+> - **Sửa lỗi chạy thật:** nhiều site (nhiều CSDL) cùng máy chủ cài cùng module một lúc không còn lỗi trùng vai `23505` (`ensureModuleDb`).
+> - **Migration lõi mới: 0012** (`0012_platform_giao_ban_cai_khac.sql` — giao tới bản cài khác, ADR-0003; lane T). Chỉ thêm. Trên CSDL open-ketoan: **hoãn** (`CORE_COVERED_BY_KETOAN`).
+> - **Trình chạy migration chặn hai tệp cùng số trong một nguồn** (R-DB-3) — app có trùng số sẽ dừng trước khi chạm CSDL; đổi số tệp mới hơn.
+> - **Kiểu bảng kế toán bắt kịp open-ketoan** tới `dev` 6acfd6f: bảng hợp đồng (0188 / 0193), thời hạn sử dụng mặt hàng (0194), `vouchers.ts` (khu cách ly / gói kế toán).
+> - **open-ketoan đổi nguồn:** dùng 0.7.2 (`--ban 0.7.2`), theo PHASE-004 · 10 §7.1 (bước 0: bắt trôi tới commit đổi nguồn).
+> - open-cake: không phải sửa gì.
+
+### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
+- 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
+
+### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
+- 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+  - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
+  - Metadata form (`core.meta.screens`): mỗi trường thêm `scale` (tiền mặc định 2), `ref: { entity, list, get, value, display }` và hai cờ tính **theo người xem**: `masked`, `readOnly`. Hợp đồng ở [PHASE-005 · 40 §2b](docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/40-VIEW-FRAMEWORK.md).
+  - **Kiểm:** `entity-ref.test.mjs` 3 / 3 trên CSDL thật. Bỏ lệnh kiểm ref ở action thêm ⇒ ca 2 hỏng (`OK` thay vì `VALIDATION_ERROR`).
+
 ### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
 - 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
 

@@ -1,0 +1,68 @@
+{
+  "$comment": "[2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — vector chung phía nhận bizcity_sync@1 (khuôn trang, quyết định áp dòng, con trỏ, so digest). Mọi bên nhận (TS, PHP, SQL) chạy tệp này. 'owner' và 'ref' là trường tuỳ chọn từ bizcity_master_data@1 1.2.0 (chủ duyệt 2026-11-30).",
+  "schema": "bizcity_sync_vectors@1",
+  "page": {
+    "$comment": "changePageSchema. ok=false ⇒ 'path' là trường bị báo đầu tiên.",
+    "cases": [
+      { "name": "trang đủ, như open-ketoan phát hôm nay", "value": { "data": [{ "id": "01ARYZ6S41000G40R40M30E209", "version": 1764500000000, "updated_at": "2026-11-30T10:00:00.000Z", "deleted": false, "data": { "name": "Bánh mì" } }], "meta": { "cursor": "2026-11-30T10:00:00.000Z|01ARYZ6S41000G40R40M30E209", "as_of": "2026-11-30T10:00:01.000Z", "has_more": false } }, "ok": true },
+      { "name": "trang có owner + ref (đề xuất)", "value": { "data": [{ "id": "17", "version": 1764500000000, "updated_at": "2026-11-30T10:00:00+07:00", "deleted": false, "data": {}, "ref": { "code": "KH-01", "as_of": "2026-11-30" } }], "meta": { "cursor": "x|17", "as_of": "2026-11-30T10:00:01Z", "has_more": true, "owner": { "instance": "ketoan-1", "epoch": 2 } } }, "ok": true },
+      { "name": "trang rỗng vẫn có con trỏ", "value": { "data": [], "meta": { "cursor": "1970-01-01T00:00:00.000Z|", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": true },
+      { "name": "con trỏ rỗng bị chặn", "value": { "data": [], "meta": { "cursor": "", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": false, "path": "meta.cursor" },
+      { "name": "version âm", "value": { "data": [{ "id": "1", "version": -1, "updated_at": "2026-11-30T10:00:00Z", "deleted": false, "data": {} }], "meta": { "cursor": "c", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": false, "path": "data.0.version" },
+      { "name": "version không phải số nguyên", "value": { "data": [{ "id": "1", "version": 1.5, "updated_at": "2026-11-30T10:00:00Z", "deleted": false, "data": {} }], "meta": { "cursor": "c", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": false, "path": "data.0.version" },
+      { "name": "updated_at không có múi giờ", "value": { "data": [{ "id": "1", "version": 1, "updated_at": "2026-11-30 10:00:00", "deleted": false, "data": {} }], "meta": { "cursor": "c", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": false, "path": "data.0.updated_at" },
+      { "name": "trường lạ ở dòng bị chặn", "value": { "data": [{ "id": "1", "version": 1, "updated_at": "2026-11-30T10:00:00Z", "deleted": false, "data": {}, "uid": "x" }], "meta": { "cursor": "c", "as_of": "2026-11-30T10:00:01Z", "has_more": false } }, "ok": false, "path": "data.0" },
+      { "name": "owner epoch 0 bị chặn", "value": { "data": [], "meta": { "cursor": "c", "as_of": "2026-11-30T10:00:01Z", "has_more": false, "owner": { "instance": "ketoan-1", "epoch": 0 } } }, "ok": false, "path": "meta.owner.epoch" }
+    ]
+  },
+  "apply": {
+    "$comment": "decideApply(authority, owner, local, row). replica = { ownerInstance: 'ketoan-1', epoch: 2, state: 'replica' }.",
+    "replica": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" },
+    "cases": [
+      { "name": "chưa có ⇒ thêm", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "insert" } },
+      { "name": "chưa có mà dòng đã xoá ⇒ giữ bia mộ", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": null, "row": { "version": 10, "deleted": true }, "expect": { "action": "tombstone" } },
+      { "name": "mới hơn ⇒ sửa", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": { "version": 10, "deleted": false }, "row": { "version": 11, "deleted": false }, "expect": { "action": "update" } },
+      { "name": "mới hơn và là xoá ⇒ bia mộ", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": { "version": 10, "deleted": false }, "row": { "version": 11, "deleted": true }, "expect": { "action": "tombstone" } },
+      { "name": "dòng cũ đến muộn sau bia mộ ⇒ không hồi sinh", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": { "version": 11, "deleted": true }, "row": { "version": 10, "deleted": false }, "expect": { "action": "skip", "reason": "STALE" } },
+      { "name": "khôi phục sau xoá (bản mới hơn) ⇒ sửa", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": { "version": 11, "deleted": true }, "row": { "version": 12, "deleted": false }, "expect": { "action": "update" } },
+      { "name": "trùng (gửi lại) ⇒ bỏ, không áp hai lần", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 2 }, "local": { "version": 11, "deleted": false }, "row": { "version": 11, "deleted": false }, "expect": { "action": "skip", "reason": "DUPLICATE" } },
+      { "name": "chủ cũ, epoch cũ ⇒ cách ly", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 1 }, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "quarantine", "reason": "STALE_EPOCH" } },
+      { "name": "epoch mới hơn mình biết ⇒ cách ly", "authority": "replica", "owner": { "instance": "ketoan-1", "epoch": 3 }, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "quarantine", "reason": "EPOCH_AHEAD" } },
+      { "name": "bản cài khác đẩy ⇒ cách ly", "authority": "replica", "owner": { "instance": "kiot-1", "epoch": 2 }, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "quarantine", "reason": "NOT_OWNER" } },
+      { "name": "mình là chủ ⇒ không nhận feed", "authority": { "ownerInstance": "cake-1", "epoch": 1, "state": "local" }, "owner": { "instance": "ketoan-1", "epoch": 1 }, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "quarantine", "reason": "NOT_REPLICA" } },
+      { "name": "feed chưa có owner, trục là bản chiếu ⇒ nhận nhưng đánh dấu chưa kiểm chủ", "authority": "replica", "owner": null, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "insert", "ownerUnverified": true } },
+      { "name": "feed chưa có owner, trùng ⇒ bỏ, vẫn đánh dấu", "authority": "replica", "owner": null, "local": { "version": 10, "deleted": false }, "row": { "version": 10, "deleted": false }, "expect": { "action": "skip", "reason": "DUPLICATE", "ownerUnverified": true } },
+      { "name": "feed chưa có owner, trục không phải bản chiếu ⇒ cách ly", "authority": null, "owner": null, "local": null, "row": { "version": 10, "deleted": false }, "expect": { "action": "quarantine", "reason": "NOT_REPLICA" } }
+    ]
+  },
+  "cursor": {
+    "$comment": "nextCursor(prev, page).",
+    "cases": [
+      { "name": "trang có dòng ⇒ con trỏ của trang", "prev": "a|1", "rows": 2, "meta": { "cursor": "b|3", "has_more": true }, "expect": { "cursor": "b|3", "done": false } },
+      { "name": "trang rỗng ⇒ giữ con trỏ cũ", "prev": "b|3", "rows": 0, "meta": { "cursor": "b|3", "has_more": false }, "expect": { "cursor": "b|3", "done": true } },
+      { "name": "lần đầu, trang rỗng ⇒ lấy con trỏ bắt đầu bên phát trả", "prev": null, "rows": 0, "meta": { "cursor": "1970-01-01T00:00:00.000Z|", "has_more": false }, "expect": { "cursor": "1970-01-01T00:00:00.000Z|", "done": true } },
+      { "name": "trang rỗng mà bên phát trả con trỏ khác ⇒ vẫn giữ con trỏ cũ (không nhảy cóc)", "prev": "b|3", "rows": 0, "meta": { "cursor": "z|9", "has_more": false }, "expect": { "cursor": "b|3", "done": true } }
+    ]
+  },
+  "digest": {
+    "$comment": "diffDigest(local, remote) — kết quả sắp theo id.",
+    "cases": [
+      { "name": "khớp", "local": [{ "id": "a", "version": 1, "deleted": false }], "remote": [{ "id": "a", "version": 1, "deleted": false }], "expect": { "missing": [], "extra": [], "stale": [], "ahead": [], "deletedMismatch": [] } },
+      { "name": "đủ năm loại lệch", "local": [
+        { "id": "c", "version": 1, "deleted": false },
+        { "id": "d", "version": 5, "deleted": false },
+        { "id": "e", "version": 3, "deleted": false },
+        { "id": "f", "version": 2, "deleted": true },
+        { "id": "g", "version": 4, "deleted": false }
+      ], "remote": [
+        { "id": "b", "version": 1, "deleted": false },
+        { "id": "a", "version": 1, "deleted": false },
+        { "id": "c", "version": 2, "deleted": false },
+        { "id": "d", "version": 4, "deleted": false },
+        { "id": "g", "version": 4, "deleted": true },
+        { "id": "h", "version": 1, "deleted": true }
+      ], "expect": { "missing": ["a", "b"], "extra": ["e"], "stale": ["c"], "ahead": ["d"], "deletedMismatch": ["g"] } },
+      { "name": "bia mộ bên nhận, bên phát đã xoá vật lý ⇒ không phải thừa", "local": [{ "id": "x", "version": 2, "deleted": true }], "remote": [], "expect": { "missing": [], "extra": [], "stale": [], "ahead": [], "deletedMismatch": [] } }
+    ]
+  }
+}
