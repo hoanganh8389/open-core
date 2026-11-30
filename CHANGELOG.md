@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-8 — bộ test âm cho một đường action; lane T)
+- 2026-11-30 — <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
+  - `action-negative.test.mjs`: REST / MCP / giao diện / nhập đều đi `runAction`, nên mỗi ca chặn cho mọi đường vào. **6 ca qua:** hai lệnh "gửi" đồng thời ⇒ đúng một thắng (`CONFLICT` cho lệnh thua, một dòng hoạt động) · cùng khoá idempotency ở đơn vị khác chạy riêng · thu quyền rồi gửi lại khoá cũ ⇒ `FORBIDDEN` (không phát lại kết quả đã lưu) · chèn SQL qua danh sách: cột sắp / lọc lạ ⇒ `VALIDATION_ERROR`, giá trị lạ chỉ là dữ liệu, bảng còn nguyên · `tenantId` trong thân bị bỏ, chứng từ của đơn vị khác ⇒ `NOT_FOUND` · gọi qua MCP: cùng quyền, cùng khuôn, quyền rủi ro cao trợ lý không làm thay, bằng chứng ghi `actor_kind = ai` + `on_behalf_of`.
+  - Không lặp ca đã có: huỷ giao dịch ⇒ không lọt outbox và cùng khoá khác nội dung (`actions-runtime.test.mjs`), RLS ở tầng CSDL (`document-spine.test.mjs`).
+  - **Phát hiện, chờ chủ quyết (ca `todo`, không làm đỏ bộ test):** khoá idempotency theo `(đơn vị, action, khoá)` đúng chuẩn `bizcity_action@1` §5 / §8, **không** theo người gọi. Người 2 cùng đơn vị dùng trùng khoá của người 1 ⇒ nhận lại phản hồi của người 1, lệnh của người 2 không chạy. Cột `action_requests.actor` có lưu nhưng không so.
+
 ### Thêm (R-MONEY-11 §3b luật 3 — lỗi tiền phát hiện SAU khi ghi đi vào việc cần sửa; lane T)
 - 2026-11-29 — <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
   - `core.money.audit` (đọc, `documents:read`, `GET /api/v1/money/audit`, MCP): kiểm Σ dòng = tổng trên chứng từ đã ghi của một loại (bỏ chứng từ đã huỷ / lưu trữ), theo trang `after` / `limit`; mỗi lỗi có số chứng từ, link, luật, mong / thực / lệch (chuỗi thập phân đúng), cách sửa.
