@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4a — bộ ca đặc tả Event Engine; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4a --> `event-engine-spec.test.mjs`: khoá hành vi giao dịch của outbox / việc giao **trước** khi thêm bộ giao tới app khác (S002-4b) và sổ nhận (S002-4c). Chỉ test, không đổi mã.
+  - **5 ca, Postgres thật:** T01 huỷ giao dịch ⇒ không sự kiện ma, không việc giao · T02 commit rồi không chạy dispatcher ⇒ sự kiện còn, giao sau đúng một lần · T06 handler lỗi giữa chừng ⇒ ghi bảng và sự kiện con qua `ctx` cùng bị huỷ, thử lại ra đúng một hiệu ứng, `causation_id` đúng · T07 hai `dispatchOnce` cùng lúc ⇒ handler chạy một lần · T21 subscriber **nội bộ**: việc đầu `dead` thì việc sau cùng subject vẫn được giao — giữ có chủ ý; bộ giao tới app khác sẽ làm ngược lại (ADR-0003).
+  - **Kiểm ca có bắt lỗi:** bỏ `FOR UPDATE SKIP LOCKED` trong bản dựng ⇒ T07 hỏng; đưa handler kết nối ngoài giao dịch ⇒ T06 hỏng.
+  - **Kiểm:** `pnpm test` trên Postgres 16 thật — 300 / 300 đạt, 0 bỏ qua, mã thoát 0; riêng tệp mới chạy ba lần liền 5 / 5.
+
 ### Thêm (BRAND — sơ đồ ba trụ cột trên README)
 - 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
   - `docs/brand/opensilk-ba-tru-cot.svg`: **Vibe nhanh** (Build Fast — ít code, ít token, tập trung nghiệp vụ) · **Tin cậy** (Trust — toàn vẹn, kiểm chuẩn, truy vết được) · **Kết nối** (Connect — ứng dụng độc lập, nghiệp vụ xuyên suốt), sợi chỉ đỏ `#E6040E` nối về **OpenSilk** — *Business Continuity by Design · One Thread. Infinite Apps.* Nền tối nằm sẵn trong ảnh nên hiện giống nhau ở giao diện sáng và tối của GitHub; chữ là văn bản SVG, có `title` / `desc` và `alt` đầy đủ.
