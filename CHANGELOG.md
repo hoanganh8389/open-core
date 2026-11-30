@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4e phần 2 — hộp thư kết nối: xem, mở gói, thử lại, mở lại từ cách ly; lane T)
+- 2026-11-30 — <!-- [2026-11-30 10:05 PM Johnny Chu - Chu Hoàng Anh] S002-4e phần 2 --> Mockup k4, k5 (chủ duyệt 2026-11-30). `core/sync-mailbox.ts` (mới), app gắn bằng `mountActions(app, SYNC_MAILBOX_ACTIONS)`:
+  - `core.sync.mailbox.list` (`GET /api/v1/sync/mailbox`, đọc): thư mục `inbox` · `sent` · `outbox` · `buffered` · `quarantined` · `failed`; mỗi dòng tách **vận chuyển** (đã nhận / chờ gửi / thử lại / dead) với **nghiệp vụ** (processed / posted / pending_approval / rejected / buffered / quarantined) + lý do; đếm theo trạng thái. Gói đi: chỉ tới bản cài OpenSilk (`peer.*`).
+  - `core.sync.mailbox.open` (`GET /api/v1/sync/mailbox/:dir/:ref`, đọc): đầu thư (từ / tới, mã gói = Idempotency-Key, loại, chứng từ, băm, Key-Id, traceparent), nội dung **đã che trường nhạy cảm** theo tên khoá (tên, điện thoại, email, địa chỉ, MST, lương, tài khoản…; tiền / mã / số lượng giữ nguyên), biên nhận giao nhận + nghiệp vụ, dòng thời gian, các bản cách ly vì khác nội dung, `canRetry` / `canReopen`.
+  - `core.sync.mailbox.retry` (ghi, bắt buộc lý do): gói đến `failed` ⇒ xử lý lại; gói đi `dead` vì lỗi tạm / tiến trình dừng ⇒ gửi lại. Lỗi vĩnh viễn ⇒ `CONFLICT` / `SYNC_NOT_RETRYABLE` (sửa ở nguồn).
+  - `core.sync.mailbox.reopen` (ghi, bắt buộc lý do, `ai: deny`): gói `quarantined` ⇒ xử lý lại với **nội dung gốc**; bản cách ly vì khác nội dung ⇒ `SYNC_CONTENT_MISMATCH` (bên gửi phải gửi mã mới). Bằng chứng `audit_logs` ghi người làm + lý do, đối tượng `sync-package`.
+  - **Quyền:** `sync:manage` (xem, thử lại) và `sync:quarantine` (mở lại) là **quyền của module `sync`** (`registerModulePermissions`), không thêm vào quyền nền — thêm vào quyền nền sẽ đổi bảng vai đang chạy của open-ketoan (bất biến tương thích `roles.test` / `doi-nguon.test`). App gắn hộp thư mới có; chủ đơn vị có sẵn.
+  - `ERROR_REASONS`: `SYNC_NOT_RETRYABLE`, `SYNC_NOT_QUARANTINED`.
+  - **Kiểm:** `sync-mailbox.test.mjs` 5 / 5 trên Postgres thật (gói vào sổ qua đúng điểm nhận đã ký): quyền module + rủi ro cao + action gác đúng quyền + che dữ liệu · thư mục k4 + thiếu quyền ⇒ FORBIDDEN + đơn vị khác không thấy · mở gói k5 không lộ số điện thoại ở đâu, đơn vị khác ⇒ NOT_FOUND · mở lại: thiếu `sync:quarantine` ⇒ FORBIDDEN, lý do ngắn ⇒ lỗi kiểm, xử lý lại với nội dung gốc (băm + nội dung không đổi), bằng chứng có người + lý do, không ở cách ly ⇒ CONFLICT · bản khác nội dung không mở lại được + thử lại chỉ cho gói lỗi. Đột biến: bỏ lọc đơn vị / tắt che / cho mở lại bản khác nội dung ⇒ mỗi lần ca tương ứng hỏng. `pnpm test` 392: 391 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+
 ### Bảo mật (phụ thuộc — rà soát phát hành open-ketoan 2026-11-30)
 - 2026-11-30 — <!-- [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT --> **`fastify` 5.1.0 → 5.12.8** (`@bizcity/platform`): vá các lỗ hổng mức cao (phân tích content-type không hợp lệ, cấp phát bộ nhớ không giới hạn — GHSA-mg2h-6x62-wpwc, GHSA-mrq3-vjjr-p77c…), cùng major.
   - **App phải dùng cùng bản `fastify` với lõi**: app ghim 5.1.0 cạnh lõi 5.12.8 ⇒ hai bản, kiểu `FastifyRequest` / `FastifyInstance` không gán được (đo ở open-cake: 25 lỗi kiểu; chạy vẫn đúng). Nâng `fastify` của app lên **5.12.8** cùng lúc nâng lõi.
