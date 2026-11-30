@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-11 — action chuyển chủ dữ liệu; lane T) · Sửa bảo mật: trợ lý AI lách được action không mở cho trợ lý
+- 2026-11-30 — <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
+  - `core.authority.get` (đọc) và `core.authority.freeze / cancel / activate` (ghi, quyền `settings:write` — rủi ro cao, bắt buộc `Idempotency-Key`), chủ hiện tại = mã bản cài (`selfInstance`). Kích hoạt nhận các cặp ánh xạ đã duyệt (mỗi cặp cần `remoteId` hoặc `remoteCode`).
+  - **Sửa bảo mật (`runAction`):** gọi có `via` (kênh trợ lý MCP / Cell) mà action không khai `expose.mcp: true`, hoặc khai `ai: 'deny'`, ⇒ `FORBIDDEN`. Trước đây chỉ máy chủ MCP lọc danh sách công cụ; `runAction` — lớp chung của mọi đường vào — không chặn, nên một kênh gọi thẳng `runAction` với `via` chạy được cả action ghi không mở cho trợ lý (đo: đóng băng chủ dữ liệu ra `OK`). Bổ sung cho bộ test âm S007-T-8.
+  - **Kiểm:** `authority-actions.test.mjs` 3 / 3. Bỏ chốt ở `runAction` ⇒ ca "trợ lý không gọi được" hỏng.
+
 ### Thêm (L-36 — nhãn cột tham chiếu trong danh sách; lane T, yêu cầu lane I từ app mẫu)
 - 2026-11-30 — <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
   - Dòng danh sách của thực thể có trường `ref` mang thêm `<trường>__display` (theo `display` của `field.ref`, mặc định trường mã của đích). Lấy theo lô: **một truy vấn cho mỗi cột ref mỗi trang** — giao diện không phải gọi `.get` từng dòng (N+1).
