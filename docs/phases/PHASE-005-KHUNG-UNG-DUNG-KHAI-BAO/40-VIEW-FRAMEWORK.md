@@ -65,7 +65,7 @@ Mỗi phần tử `form.fields[]` của `core.meta.screens`:
 |---|---|---|
 | `name`, `kind`, `label`, `required` | luôn | `kind` ∈ `text · code · number · money · bool · enum · date · ref` |
 | `values`, `min`, `max`, `default`, `storage` | khi khai | như khai báo |
-| `scale` | `money` (mặc định 2) · `number` có khai | số chữ số lẻ tối đa; giá trị gửi lên kiểm bằng `checkDecimal`, không `parseFloat` (R-MONEY) |
+| `scale` | `money` (mặc định 2) · `number` có khai | số chữ số lẻ tối đa. Tiền đi dây hiện là **số JSON** ở cả `.get` lẫn `.list` (trần 15 chữ số có nghĩa; đổi sang chuỗi chờ ADR-0009); gửi lên dạng số hoặc chuỗi thập phân đều được, máy chủ kiểm bằng `checkDecimal` — giao diện không `parseFloat` (R-MONEY) |
 | `ref` | `kind = ref` | `{ entity, list: '<entity>.list', get: '<entity>.get', value: 'id', display }` — ô chọn gọi đúng `list` với `q` + `cursor` (tải lười, phân trang; quyền do action kiểm) |
 | `masked` | luôn (trường của chủ) | người xem thiếu quyền xem trường nhạy cảm ⇒ giá trị trả về đã che |
 | `readOnly` | luôn (trường của chủ) | người xem không ghi được: thiếu quyền ghi, trường bị che, hoặc `ref` tới thực thể người xem không đọc được |

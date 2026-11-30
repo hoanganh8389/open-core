@@ -135,7 +135,7 @@ export const listScreens = (): AnyScreenDef[] => [...screens.values()];
 export const resetScreens = (): void => { screens.clear(); };
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
-// không xem được thực thể đích của ref); scale cho number / money (tiền đi dây là chuỗi thập phân, R-MONEY); ref: thực thể đích + action danh sách cho ô chọn.
+// không xem được thực thể đích của ref); scale cho number / money (tiền đi dây hiện là SỐ JSON, trần 15 chữ số có nghĩa — đổi sang chuỗi chờ ADR-0009; gửi lên dạng số hoặc chuỗi thập phân, máy chủ kiểm bằng checkDecimal); ref: thực thể đích + action danh sách cho ô chọn.
 interface Viewer { can: (p: Permission) => boolean; write?: Permission; seeing?: Permission | null }
 const displayOf = (t: EntityDef | undefined, f: FieldDef) => f.display ?? (t ? Object.entries(t.fields).find(([, x]) => x.kind === 'code')?.[0] ?? Object.entries(t.fields).find(([, x]) => x.kind === 'text')?.[0] : undefined) ?? 'id';
 const fieldUi = (name: string, f: FieldDef & { storage?: string }, v?: Viewer) => {
