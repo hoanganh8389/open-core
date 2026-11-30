@@ -649,7 +649,7 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
-### 2026-11-30 06:58 PM · lane I · S007-V-6 + V-4 khe mở rộng công khai
+### 2026-11-30 06:56 PM · lane I · S007-V-6 + V-4 khe mở rộng công khai
 - Chủ xác nhận trong phiên lane I: lane I nhận giao diện PHASE-007 và làm chủ `packages/web-shell/**` (trừ `package.json` của gói — tệp chung).
 - `web-shell/src/slots.tsx`: `SHELL_SLOTS`, `SCREEN_SLOT_POSITIONS`, `SlotRegistry` (`register`, `disable`, `widgetsFor`, `check`), `<Slot>`; `slots.lock.json` ghi khe đã công bố. Màn danh sách / form / chi tiết đã đặt khe. Thanh Bàn soi: `registerInspectorBar()` ⇒ khe `shell:footer:before`.
 - Test `slots.test.mjs` 7 / 7 (khoá khe, thứ tự, xung đột, guard, HTML thô, khe trên màn, Bàn soi); `pnpm test` 304 / 304.
