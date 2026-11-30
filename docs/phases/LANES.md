@@ -234,6 +234,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-30 11:13 PM · lane R · phát hành 0.7.3 (bảo mật)
+- PR: (mở) nhánh `release/0.7.3` <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — bàn giao -->.
+- Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.2 → 0.7.3, `bizcity.app.json`, `scoreboard.json`, README, `tools/ma-tran-app.mjs` (mốc kiểu làn tgz).
+- **Lane kia cần biết:** `@bizcity/platform` ghim `fastify` **5.12.8** (#145) — gói / app nào khai `fastify` riêng phải cùng bản; `kysely` / `zod` giữ nguyên tới 0.8 (PHASE-004 · 50 §4b).
+- Việc kế tiếp của lane: tag v0.7.3 + Release; open-cake lên 0.7.3 + `fastify` 5.12.8.
+
 ### 2026-11-30 08:26 PM · lane R · phát hành 0.7.2
 - PR: (mở) nhánh `release/0.7.2` <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.1 → 0.7.2, `bizcity.app.json`, `scoreboard.json`, README, `docs/scoreboard/troi-ketoan.json` (đã bắt trôi tới open-ketoan `dev` 6acfd6f).
