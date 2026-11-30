@@ -130,6 +130,8 @@ Luật so: mục `bang` — trước = sau (số dòng + băm); mục `khong` (L
 - Mục W-1…W-8 gắn migration lõi tạo ra chúng (`mig`): migration chưa áp (hoãn) ⇒ mục **"hoãn"**, không ✗. Trước đây bộ đo đòi bảng của 0005 / 0007…0010 trên CSDL kế toán — mâu thuẫn với quyết định hoãn.
 - Ma trận: kiểm dùng lại bản ghi mốc **trước** khi xoá CSDL mốc (trước đây mỗi lần dùng lại là mất CSDL mốc — nguồn của diễn tập này).
 
+**Lần 2 — bản cài dev trên máy (đường nâng từ bản cũ)** <!-- [2026-11-30 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 -->: CSDL `ketoan` của bản cài dev (migration **0100**, 2 đơn vị) → `pg_dump` chỉ đọc (bản gốc đang có 3 kết nối, không đụng) → **bản A** = open-ketoan `dev` eace2f4 trên nền riêng nâng 0100 → **0194** (84 + 8 migration, 55 dòng nhật ký cũ ra JSONL) → **bản B** cùng commit đổi nguồn sang open-silk. **ĐẠT** cả bốn bước (B1 lệch 0 · B2 giống hệt · B3 giống hệt · B4 đạt). Tệp: [bien-ban/dien-tap-local-2026-11-30.json](bien-ban/dien-tap-local-2026-11-30.json). Phủ đường **bản cài cũ → bản A mới nhất → lõi** mà lần 1 không có.
+
 **Còn lại của W1-6:** diễn tập trên **bản sao CSDL chạy thật** (cần tệp `pg_dump` + `DATA_DIR` cùng thời điểm, người có quyền dữ liệu thật) và bước 7–9.
 
 ## 6. Việc phải làm để diễn tập chạy được
