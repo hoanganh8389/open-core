@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
 
-const url = process.env.TEST_DATABASE_URL;
+// [2026-11-30 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — CSDL trống riêng của worktree (không dùng CSDL quản trị chung)
+const { csdlTrong } = await import('./_csdl.mjs');
+const url = await csdlTrong('oc_t_migrate');
 process.env.DATABASE_URL ??= url ?? 'postgres://x@localhost/x';
 const { runMigrations, planMigrations, pendingMigrations, requiredSchemaVersion } = await import('../dist/db/migrate.js');
 

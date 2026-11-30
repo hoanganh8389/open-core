@@ -99,6 +99,7 @@ Ma trận app chạy codemod trên bản tạm trước khi đo (trả tệp g�
 
 ### 7.1 Các bước đổi nguồn thật ở open-ketoan (R-FLOW) — đúng thứ tự
 
+0. <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> **Bắt trôi** tới đúng commit sẽ đổi nguồn: `node tools/doi-nguon/bat-troi.mjs <open-ketoan> --do <troi-ketoan.json da_bat_toi> <commit>` = 0 tệp (nếu không: `--kieu-bang … --ghi` + chép tay phần còn lại, phát hành bản lõi mới). Ma trận `--strict` phải không báo trôi.
 1. `node <open-core>/tools/doi-nguon/ketoan-0.7.mjs . --ban <x.y.z>`: tệp nạp ở 7 điểm vào, kiểu bảng sang khu cách ly, `SYSTEM_ROLES` / `PERMISSIONS` sang khu cách ly, 16 `package.json` trỏ tgz của Release.
 2. Bỏ `packages/platform`, `packages/contracts`, `packages/module-sdk` khỏi repo (workspace `packages/*` tự hết).
 3. **Bỏ mọi mục của gói lõi trong `package-lock.json`** (`packages/{platform, contracts, module-sdk}`, `node_modules/@bizcity/{platform, contracts, module-sdk}`, `node_modules/@ketoan/contracts` và mọi bản lồng `…/node_modules/<gói>`), xoá các thư mục đó trong `node_modules` của gốc và từng workspace, rồi `npm install`. **Không làm bước này** ⇒ npm giữ cấu trúc khoá cũ, chép **một bản lõi vào mỗi workspace** (đo: 10+ bản `@bizcity/platform`) — sổ đăng ký trong bộ nhớ tách rời (Kernel đăng ký vào bản của nó, API đọc bản khác), lỗi lúc chạy khó lần. Kiểm sau cài: mỗi gói lõi **đúng 1** mục trong khoá.

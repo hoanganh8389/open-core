@@ -11,6 +11,18 @@
   - **Sửa kèm:** tra mã khi ngày rơi vào khoảng mã tạm ngừng rồi dùng lại — trước đây lấy dòng đầu / cuối theo thứ tự chèn (ra `not_yet` hoặc khoảng tương lai); nay ra `superseded` với khoảng đã qua gần nhất. Mã trỏ tới hai bản ghi cùng ngày (trái ADR-0008 D4) ⇒ `CONFLICT` thay vì chọn bừa.
   - **Kiểm:** `identity-vectors.test.mjs` 4 / 4; ca CSDL mới trong `catalog/test/don-vi-kho-doi-tac.test.mjs` — với `ma.ts` cũ hỏng (`not_yet`), với mã mới qua.
 
+### Thêm (S007-A-5 — máy kiểm liên kết trong tài liệu; lane T)
+- 2026-11-30 — <!-- [2026-11-30 06:16 PM Johnny Chu - Chu Hoàng Anh] S007-A-5 — máy kiểm liên kết trong pnpm test -->
+  - `tools/kiem-lien-ket.mjs`: mọi link tương đối trong `.md` (git theo dõi) phải trỏ tới tệp / thư mục có thật; báo `tệp:dòng → đích` + cách sửa; thoát 1 khi có link chết. Nằm trong `pnpm test` (bước thứ ba). Bỏ qua link ngoài, chỉ neo, khối mã, mã trong dòng, chú thích.
+  - Sửa 3 link chết có từ trước: `packages/contracts/README.md` (bảng trụ cột nay ở canon open-hub R-CANON-18 — ghi tên, không link chéo repo), `packages/platform/README.md` (module-sdk không có README ⇒ trỏ `src/index.ts`; lộ trình cũ ⇒ `docs/ROADMAP.md`).
+  - **Kiểm:** `kiem-lien-ket.test.mjs` 2 / 2 trên repo giả (bắt link chết đúng dòng; không báo nhầm 7 kiểu link hợp lệ). Bỏ phần sửa README ⇒ máy kiểm báo đủ 3 link, thoát 1.
+
+### Sửa (HOTFIX-TEST — hai nguồn test chập chờn khi nhiều lane chạy cùng máy Postgres thử)
+- 2026-11-30 — <!-- [2026-11-30 05:46 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> (1) `migrate`, `nen-tang`, `roles` dựng lược đồ ngay trên CSDL quản trị chung (`TEST_DATABASE_URL`) ⇒ hai lane cùng lúc tạo cùng bảng ⇒ "duplicate key … pg_type_typname_nsp_index"; nay mỗi tệp một CSDL trống riêng của worktree (`csdlTrong`). (2) `CREATE ROLE oc_app` của `csdlMoi` đua giữa các lane (vai là của cả máy chủ) ⇒ tệp hỏng lúc nạp, không dòng lỗi — tái hiện: 3 tiến trình × 10 lượt ⇒ 18 lỗi 23505; nay trùng vai = đã có.
+
+### Thêm (S004-W1-13 — bắt trôi nền riêng của open-ketoan)
+- 2026-11-30 — <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> open-ketoan còn sửa nền riêng sau khi tách (146 commit tới c60e027, 2 tệp): **kiểu bảng hợp đồng (0188 / 0193), thời hạn sử dụng (0194) và `vouchers.ts` đã chép sang lõi** (khu cách ly / gói kế toán). Công cụ `tools/doi-nguon/bat-troi.mjs` (`--do`, `--kieu-bang --ghi`); ma trận báo trôi theo `docs/scoreboard/troi-ketoan.json`, `--strict` chặn.
+
 ### Thêm (S007-T-8 — bộ test âm cho một đường action; lane T)
 - 2026-11-30 — <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
   - `action-negative.test.mjs`: REST / MCP / giao diện / nhập đều đi `runAction`, nên mỗi ca chặn cho mọi đường vào. **7 ca:** hai lệnh "gửi" đồng thời ⇒ đúng một thắng (`CONFLICT` cho lệnh thua, một dòng hoạt động) · cùng khoá idempotency ở đơn vị khác chạy riêng · thu quyền rồi gửi lại khoá cũ ⇒ `FORBIDDEN` (không phát lại kết quả đã lưu) · chèn SQL qua danh sách: cột sắp / lọc lạ ⇒ `VALIDATION_ERROR`, giá trị lạ chỉ là dữ liệu, bảng còn nguyên · `tenantId` trong thân bị bỏ, chứng từ của đơn vị khác ⇒ `NOT_FOUND` · gọi qua MCP: cùng quyền, cùng khuôn, quyền rủi ro cao trợ lý không làm thay, bằng chứng ghi `actor_kind = ai` + `on_behalf_of`.

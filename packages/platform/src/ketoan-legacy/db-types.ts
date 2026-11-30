@@ -457,6 +457,10 @@ export interface ProductsTable {
   /** Người sửa lần cuối (0120). */
   updated_by: Generated<string>;
   created_at: TimestampDefault;
+  // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194): cả 3 cùng có hoặc cùng trống (đóng góp)
+  shelf_life_value: number | null;
+  shelf_life_unit: string | null;
+  shelf_life_basis: string | null;
 }
 
 
@@ -609,6 +613,8 @@ export interface SupplierProductsTable {
   ncc_name: Generated<string>;
   /** 0163: thuộc hợp đồng mua (mã Danh mục hợp đồng), rỗng = không theo hợp đồng. */
   contract_code: Generated<string>;
+  /** [2026-11-30 09:00 AM Nguyễn Văn Thủy] HD — 0193: đơn vị khai giá; rỗng = Công ty (đóng góp) */
+  branch_code: Generated<string>;
 }
 
 
@@ -1051,7 +1057,7 @@ export interface LedgerLinesTable {
   branch_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Định danh kho kho_… (0121); không truyền = kho mặc định của chi nhánh (trigger). */
   warehouse_uid: ColumnType<string | null, string | null | undefined, string | null>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh phòng ban pb_… theo dims.department (0130, trigger) (đóng góp) */
   department_uid: ColumnType<string | null, string | null | undefined, string | null>;
   /** Mã kho chụp lúc ghi (0121). */
   warehouse_code: ColumnType<string | null, string | null | undefined, string | null>;
@@ -1420,7 +1426,7 @@ export interface DimensionsTable {
   note: Generated<string>;
   extra: JsonDefault;
   is_active: Generated<boolean>;
-  /** [2026-11-13 Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
+  /** [2026-11-13 12:00 AM Nguyễn Văn Thủy] Định danh bất biến pb_… / dm_… (0130, trigger) (đóng góp) */
   uid: Generated<string>;
 }
 
@@ -1437,6 +1443,10 @@ export interface ContractSchedulesTable {
   status: Generated<string>;
   paid_date: ColumnType<string | null, string | null | undefined, string | null>;
   paid_ref: Generated<string>;
+  accepted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  accepted_by: Generated<string>;
+  acceptance_note: Generated<string>;
+  recon: ColumnType<unknown, string | null | undefined, string | null>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }
@@ -1749,7 +1759,63 @@ export interface ItemClassificationTable {
 }
 
 /** Bảng + khung nhìn đọc của open-ketoan (migration của kế toán, không phải của lõi). */
+export interface ContractApplicationsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  branch_code: string;
+  allocated_value: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  credit_period: Generated<string>;
+  purchase_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  purchase_period: Generated<string>;
+  order_limit: ColumnType<string | null, string | number | null | undefined, string | number | null>;
+  payment_term_days: ColumnType<number | null, number | null | undefined, number | null>;
+  policy_codes: ColumnType<unknown, string | undefined, string>;
+  valid_from: ColumnType<string | null, string | null | undefined, string | null>;
+  valid_to: ColumnType<string | null, string | null | undefined, string | null>;
+  note: Generated<string>;
+  copied_from: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
+export interface ContractAppendicesTable {
+  id: Generated<string>;
+  tenant_id: string;
+  contract_code: string;
+  appendix_no: string;
+  kind: Generated<string>;
+  effective_date: DateOnly;
+  changes: ColumnType<unknown, string | undefined, string>;
+  reason: Generated<string>;
+  status: Generated<string>;
+  created_by: Generated<string>;
+  created_by_name: Generated<string>;
+  submitted_by: Generated<string>;
+  submitted_by_id: Generated<string>;
+  submitted_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  approved_by: Generated<string>;
+  approved_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  reject_reason: Generated<string>;
+  cancel_reason: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface KetoanLegacyTables {
+  contract_appendices: ContractAppendicesTable;
+  contract_applications: ContractApplicationsTable;
   items: ItemsTable;
   // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: khung nhìn sổ kho theo mã hiện hành, 0069 (đóng góp)
   inventory_movements_cur: InventoryMovementsTable & { snapshot_sku: string; root_item_id: string | null };
