@@ -13,7 +13,7 @@
 | S002-4 | gửi / nhận chứng từ xuyên app — chia năm việc dưới đây ([ADR-0003](../../adr/ADR-0003-dong-bo-giao-nhan.md)) <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — chia theo ADR-0003 --> | ☐ |
 | S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ☑ #123 `4c00d1f` (pnpm test 300 / 300) |
 | S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ☑ #128 `26f7307` + #130 `b3c0bfb` (pnpm test 341 / 341 trên main); ngắt tạm đích lỗi liên tiếp: chưa làm |
-| S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ☐ |
+| S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ◐ PR `feat/s002-4c-so-nhan` (nhận + chống trùng + biên nhận giao nhận; xử lý nghiệp vụ ở 4e) |
 | S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☐ |
 | S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ☐ |
 | S002-5 | `core.trace.lookup` | ☐ |
@@ -30,9 +30,9 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 |---|---|---|---|---|---|
 | T01 | nghiệp vụ bên gửi huỷ giao dịch | không sự kiện ma | — | S002-4a | ☑ #123 |
 | T02 | sập sau commit, trước khi giao | sự kiện còn, giao tiếp được | SYNC-03 | S002-4a | ☑ #123 |
-| T03 | bên nhận commit rồi mất phản hồi | gửi lại cùng mã; một dòng sổ nhận, một hiệu ứng | SYNC-03 | S002-4c, 4d | ☐ |
-| T04 | cùng sự kiện 100 lần đồng thời | một hiệu ứng; cùng biên nhận | SYNC-02 | S002-4c, 4d | ☐ |
-| T05 | cùng mã, khác nội dung | 409 + cách ly; không ghi đè | SYNC-05 | S002-4c | ☐ |
+| T03 | bên nhận commit rồi mất phản hồi | gửi lại cùng mã; một dòng sổ nhận, một hiệu ứng | SYNC-03 | S002-4c, 4d | ◐ PR 4c |
+| T04 | cùng sự kiện 100 lần đồng thời | một hiệu ứng; cùng biên nhận | SYNC-02 | S002-4c, 4d | ◐ PR 4c |
+| T05 | cùng mã, khác nội dung | 409 + cách ly; không ghi đè | SYNC-05 | S002-4c | ◐ PR 4c |
 | T06 | sập giữa giao dịch handler | huỷ hết hiệu ứng tại chỗ; chạy lại an toàn | SYNC-03 | S002-4a, 4e | ◐ nội bộ ☑ #123; phần app khác: S002-4e |
 | T07 | nhiều worker, hết hạn giữ chỗ, khởi động lại | không xử lý trùng; việc bỏ dở được nhận lại | SYNC-04 | S002-4a, 4b | ☑ #123 (hai dispatcher) + #128 (giữ chỗ hết hạn) |
 | T08 | app đích tắt 24 giờ mô phỏng, tồn 10 000 chứng từ | bên gửi vẫn làm việc; không mất trong hạn giữ; bắt kịp + đối soát đủ | SYNC-04 | đo tải | ☐ |
@@ -40,7 +40,7 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 | T10 | đến sai thứ tự / hổng phiên bản | phát hiện hổng; đệm / kéo bù | SYNC-02 | S002-4e, S002-3 | ☐ |
 | T11 | thiếu danh mục / chờ duyệt | đã nhận, chưa xử lý; phụ thuộc rõ; xử lý lại có kiểm soát | DOC-04 | S002-4e | ☐ |
 | T12 | sai schema / chính sách / xung đột chủ | không chạy nghiệp vụ; từ chối hoặc cách ly đúng lớp | SYNC-05 | S002-4c, 4e | ☐ |
-| T13 | giả mạo app, khoá hết hạn, vượt đơn vị | không nhận, không lộ; xoay / thu hồi khoá, chống phát lại | SYNC-06 | S002-4c | ☐ |
+| T13 | giả mạo app, khoá hết hạn, vượt đơn vị | không nhận, không lộ; xoay / thu hồi khoá, chống phát lại | SYNC-06 | S002-4c | ◐ PR 4c |
 | T14 | phát lại vào kế toán, kỳ khoá, chứng từ trùng | không ghi sổ hai lần; không vòng qua Accounting Kernel; biên nhận nghiệp vụ đúng | DOC-05 | S002-4e (kế toán giả) · open-ketoan (thật) | ☐ |
 | T15 | snapshot khi nguồn đang ghi + tiếp con trỏ | không mất thay đổi ở ranh giới | SYNC-01, SYNC-08 | S002-3 | ☐ |
 | T16 | dọn, lưu trữ rồi phát lại | chống trùng theo chính sách + định danh nghiệp vụ vẫn chặn | — | đo tải | ☐ |
