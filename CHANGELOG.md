@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
+- 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+  - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
+  - Metadata form (`core.meta.screens`): mỗi trường thêm `scale` (tiền mặc định 2), `ref: { entity, list, get, value, display }` và hai cờ tính **theo người xem**: `masked`, `readOnly`. Hợp đồng ở [PHASE-005 · 40 §2b](docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/40-VIEW-FRAMEWORK.md).
+  - **Kiểm:** `entity-ref.test.mjs` 3 / 3 trên CSDL thật. Bỏ lệnh kiểm ref ở action thêm ⇒ ca 2 hỏng (`OK` thay vì `VALIDATION_ERROR`).
+
 ### Thêm (BRAND — sơ đồ ba trụ cột trên README)
 - 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
   - `docs/brand/opensilk-ba-tru-cot.svg`: **Vibe nhanh** (Build Fast — ít code, ít token, tập trung nghiệp vụ) · **Tin cậy** (Trust — toàn vẹn, kiểm chuẩn, truy vết được) · **Kết nối** (Connect — ứng dụng độc lập, nghiệp vụ xuyên suốt), sợi chỉ đỏ `#E6040E` nối về **OpenSilk** — *Business Continuity by Design · One Thread. Infinite Apps.* Nền tối nằm sẵn trong ảnh nên hiện giống nhau ở giao diện sáng và tối của GitHub; chữ là văn bản SVG, có `title` / `desc` và `alt` đầy đủ.
