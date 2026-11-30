@@ -12,6 +12,14 @@
   - `ERROR_REASONS`: `SYNC_NOT_RETRYABLE`, `SYNC_NOT_QUARANTINED`.
   - **Kiểm:** `sync-mailbox.test.mjs` 5 / 5 trên Postgres thật (gói vào sổ qua đúng điểm nhận đã ký): quyền module + rủi ro cao + action gác đúng quyền + che dữ liệu · thư mục k4 + thiếu quyền ⇒ FORBIDDEN + đơn vị khác không thấy · mở gói k5 không lộ số điện thoại ở đâu, đơn vị khác ⇒ NOT_FOUND · mở lại: thiếu `sync:quarantine` ⇒ FORBIDDEN, lý do ngắn ⇒ lỗi kiểm, xử lý lại với nội dung gốc (băm + nội dung không đổi), bằng chứng có người + lý do, không ở cách ly ⇒ CONFLICT · bản khác nội dung không mở lại được + thử lại chỉ cho gói lỗi. Đột biến: bỏ lọc đơn vị / tắt che / cho mở lại bản khác nội dung ⇒ mỗi lần ca tương ứng hỏng. `pnpm test` 392: 391 đạt, 1 bỏ qua có sẵn, mã thoát 0.
 
+### Bảo mật (phụ thuộc — rà soát phát hành open-ketoan 2026-11-30)
+- 2026-11-30 — <!-- [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT --> **`fastify` 5.1.0 → 5.12.8** (`@bizcity/platform`): vá các lỗ hổng mức cao (phân tích content-type không hợp lệ, cấp phát bộ nhớ không giới hạn — GHSA-mg2h-6x62-wpwc, GHSA-mrq3-vjjr-p77c…), cùng major.
+  - **App phải dùng cùng bản `fastify` với lõi**: app ghim 5.1.0 cạnh lõi 5.12.8 ⇒ hai bản, kiểu `FastifyRequest` / `FastifyInstance` không gán được (đo ở open-cake: 25 lỗi kiểu; chạy vẫn đúng). Nâng `fastify` của app lên **5.12.8** cùng lúc nâng lõi.
+  - Codemod đổi nguồn (open-ketoan) nay **tự đưa phụ thuộc dùng chung** (`fastify`, `fastify-plugin`, `fastify-type-provider-zod`, `kysely`, `zod`, `pg`) về đúng bản lõi ghim. Đo làn tgz open-ketoan `dev`: hết lỗi kiểu fastify, còn đúng 3 lỗi có sẵn của nền riêng.
+- **Chưa nâng (có lý do):**
+  - `kysely` 0.27.4 (GHSA-wmrf-hv6w-mr66: SQL injection qua khoá JSON path): **lõi không dùng API JSON path** (quét `$jsonPath` / `ref('…->…')`: 0 chỗ) ⇒ không khai thác được qua lõi. Bản vá 0.28.17 có thay đổi phá vỡ và app import `sql` của chính mình ⇒ nâng **cùng lúc với app** ở 0.8 (PHASE-004 · 50).
+  - `zod` 3 → 4 (major), `fastify-type-provider-zod` 4 → 7 (major): ở 0.8, có kế hoạch test.
+
 ### Thêm (L-36 — nhãn cột tham chiếu trong danh sách; lane T, yêu cầu lane I từ app mẫu)
 - 2026-11-30 — <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
   - Dòng danh sách của thực thể có trường `ref` mang thêm `<trường>__display` (theo `display` của `field.ref`, mặc định trường mã của đích). Lấy theo lô: **một truy vấn cho mỗi cột ref mỗi trang** — giao diện không phải gọi `.get` từng dòng (N+1).
