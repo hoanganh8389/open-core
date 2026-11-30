@@ -9,6 +9,9 @@
   - **Sửa L-96 (mô hình tìm ra):** sau khi chuyển chủ, bản chiếu cách ly mọi thay đổi của chủ mới vì bên giao tự đặt epoch + 1 còn chủ mới vẫn phát epoch 1. Nay: chủ mới **nhận chủ** trước (`acceptOwnership` / `core.authority.accept`: epoch = max(mình, bên giao) + 1), bên giao **kích hoạt với `ownerEpoch` chủ mới công bố** (`EPOCH_NOT_AHEAD` nếu không lớn hơn). **Đổi hợp đồng:** `core.authority.activate` và `dataAuthority.activate` bắt buộc `ownerEpoch` (mới có trên `main` từ hôm nay, chưa phát hành).
   - **Kiểm:** `kiem-mo-hinh.test.mjs` (biến thể giao thức cũ bị bắt kèm vết 3 bước), `handover.test.mjs` ca L-96, vector `transition` +4 ca.
 
+### Tài liệu (README — One Business Document. One App.)
+- 2026-11-30 — <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> README khởi tạo lại theo bản chủ gửi: tầm nhìn "một tài liệu nghiệp vụ → một ứng dụng", ba trụ cột Vibe Fast · Build Trust · Connected by Design, mục mới "một tài liệu thành phần mềm kế toán — dữ liệu vẫn xuyên suốt" (năm thứ lõi giữ), trạng thái nói rõ luồng tài liệu → ứng dụng chưa phải kết quả đo. Ảnh tổng quan mới `docs/brand/opensilk-tong-quan.svg` (nền trắng, đỏ `#E6040E` + mực `#13171A`, theo docs/BRAND.md). Ảnh ba trụ cột cũ giữ lại trong `docs/brand/`.
+
 ## [0.7.3] — 2026-11-30
 <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — lane R phát hành (LANES §1); bản bảo mật. -->
 
