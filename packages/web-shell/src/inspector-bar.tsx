@@ -22,6 +22,8 @@ import {
   type InspectorError, type LinksLike, type TabKey, type TraceDetailLike, type TraceSummaryLike,
 } from './inspector-model.js';
 
+// [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường (#i1) từ core.inspect.traces.env
+export interface EnvLike { openSilk: string; app: string | null; modules: { key: string; version: string }[]; lastMigration: string | null; tenant: string }
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- phong bì action của app
 const unwrap = (r: Any) => (r && typeof r === 'object' && 'data' in r ? r.data : r);
 const errOf = (e: Any): InspectorError => ({ code: e?.code ?? e?.error?.code, message: e?.message ?? e?.error?.message, requestId: e?.requestId ?? e?.error?.requestId });
@@ -31,6 +33,7 @@ export interface InspectorInitial {
   traces?: TraceSummaryLike[];
   enabled?: boolean;
   mode?: string;
+  env?: EnvLike;
   error?: InspectorError;
   detail?: TraceDetailLike;
   links?: LinksLike;
@@ -47,6 +50,7 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
   const [traces, setTraces] = useState<TraceSummaryLike[] | undefined>(initial?.traces);
   const [enabled, setEnabled] = useState<boolean>(initial?.enabled ?? true);
   const [mode, setMode] = useState<string | undefined>(initial?.mode);
+  const [env, setEnv] = useState<EnvLike | undefined>(initial?.env);
   const [error, setError] = useState<InspectorError | undefined>(initial?.error);
   const [current, setCurrent] = useState<string | undefined>(initial?.detail?.traceId ?? initial?.traces?.[0]?.traceId);
   const [detail, setDetail] = useState<TraceDetailLike | undefined>(initial?.detail);
@@ -62,7 +66,7 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
     setError(undefined); setTraces(undefined);
     call('core.inspect.traces', { limit }).then((r) => {
       const d = unwrap(r) ?? {};
-      setEnabled(d.enabled !== false); setMode(d.mode);
+      setEnabled(d.enabled !== false); setMode(d.mode); setEnv(d.env);
       const ts: TraceSummaryLike[] = Array.isArray(d.traces) ? d.traces : [];
       setTraces(ts); setCurrent((c) => (c && ts.some((t) => t.traceId === c) ? c : ts[0]?.traceId));
     }).catch((e) => setError(errOf(e)));
@@ -114,7 +118,7 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
             {state !== 'ready' ? <PanelState state={state} error={error} onReload={load} />
               : detailErr ? <ErrorBox e={detailErr} onReload={() => setCurrent(ids[0])} action="Mở lượt mới nhất" />
               : !detail ? <PanelState state="loading" onReload={load} />
-              : <TabBody tab={tab} d={detail} links={links} caches={caches} onlyDup={onlyDup} setOnlyDup={setOnlyDup} />}
+              : <TabBody tab={tab} d={detail} links={links} caches={caches} env={env} onlyDup={onlyDup} setOnlyDup={setOnlyDup} />}
           </div>
         </div>
       ) : null}
@@ -219,7 +223,7 @@ function ErrorBox({ e, onReload, action }: { e?: InspectorError; onReload: () =>
   );
 }
 
-function TabBody({ tab, d, links, caches, onlyDup, setOnlyDup }: { tab: TabKey; d: TraceDetailLike; links?: LinksLike; caches?: Any[]; onlyDup: boolean; setOnlyDup: (v: boolean) => void }): ReactElement {
+function TabBody({ tab, d, links, caches, env, onlyDup, setOnlyDup }: { tab: TabKey; d: TraceDetailLike; links?: LinksLike; caches?: Any[]; env?: EnvLike; onlyDup: boolean; setOnlyDup: (v: boolean) => void }): ReactElement {
   if (tab === 'overview') {
     const dup = dupInfo(d), reads = d.cacheReads ?? 0, errs = errorSpans(d).length;
     const first = sqlRows(d, true)[0];
@@ -234,6 +238,7 @@ function TabBody({ tab, d, links, caches, onlyDup, setOnlyDup }: { tab: TabKey; 
           {kpi('Sự kiện ra hộp thư đi', links ? String(links.events?.length ?? 0) : '…')}
           {kpi('Lỗi', String(errs), errs ? 'bad' : undefined)}
         </div>
+        <div className="bz-ins-two">
         <div className="bz-ins-box">
           <h4>Cây span — trace <span className="bz-mono">{shortTrace(d.traceId)}</span></h4>
           <ul className="bz-ins-tree">
@@ -243,6 +248,20 @@ function TabBody({ tab, d, links, caches, onlyDup, setOnlyDup }: { tab: TabKey; 
               </li>
             ))}
           </ul>
+        </div>
+        {env ? (
+          <div className="bz-ins-box">
+            <h4>Môi trường</h4>
+            <dl className="bz-ins-env">
+              <dt>Lõi</dt><dd className="bz-mono">@bizcity/platform {env.openSilk}</dd>
+              {env.app ? <><dt>App</dt><dd className="bz-mono">{env.app}</dd></> : null}
+              <dt>Module</dt><dd className="bz-mono">{env.modules.length ? env.modules.map((m) => `${m.key} ${m.version}`).join(' · ') : '—'}</dd>
+              <dt>Migration cuối</dt><dd className="bz-mono">{env.lastMigration ?? '—'}</dd>
+              <dt>Đơn vị</dt><dd className="bz-mono">{env.tenant}</dd>
+              <dt>Người gọi</dt><dd>quyền <code>devtools:read</code></dd>
+            </dl>
+          </div>
+        ) : null}
         </div>
         {first ? <div className="bz-ins-hint">Câu lặp ×{first.count}{first.callers?.[0] ? <> ở <code>{first.callers[0].caller}</code></> : null} — gom thành một câu (vd <code>WHERE … = ANY(…)</code>). Mở thẻ SQL.</div> : null}
       </>

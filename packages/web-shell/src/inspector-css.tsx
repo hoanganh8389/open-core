@@ -61,6 +61,11 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
 .bz-ins-kpi.bz-bad{border-color:${bad};background:${badSoft}}
 .bz-ins-box{border:1px solid ${border};border-radius:10px;padding:12px 14px}
 .bz-ins-box h4{margin:0 0 8px;font-size:14px}
+.bz-ins-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:16px;align-items:start}
+.bz-ins-two>:only-child{grid-column:1 / -1}
+.bz-ins-env{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}
+.bz-ins-env dt{color:${mfg}}
+.bz-ins-env dd{margin:0;overflow-wrap:anywhere}
 .bz-ins-tree{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}
 .bz-ins-tree li.bz-bad{color:${bad}}
 .bz-ins-hint{font-size:13px;color:${mfg};border-left:3px solid ${primary};padding:4px 10px;background:${primarySoft};border-radius:0 6px 6px 0}
@@ -89,6 +94,7 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
   .bz-ins-tabs button[role=tab]{padding:6px 8px;font-size:13px}
   .bz-ins-body{padding:12px}
   .bz-ins-kpis{grid-template-columns:repeat(2,1fr)}
+  .bz-ins-two{grid-template-columns:minmax(0,1fr)}
   .bz-ins-table thead{display:none}
   .bz-ins-table,.bz-ins-table tbody,.bz-ins-table tr,.bz-ins-table td{display:block;width:auto}
   .bz-ins-table tr{border:1px solid ${border};border-radius:10px;padding:8px 10px;margin-bottom:8px}

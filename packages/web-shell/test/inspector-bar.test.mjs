@@ -93,6 +93,12 @@ test('vẽ: Bàn soi tắt ⇒ không có gì; có lượt ⇒ thanh đủ mục
   const empty = renderToStaticMarkup(h(InspectorBar, { call, initial: { traces: [], open: true } }));
   assert.ok(empty.includes('Chưa có lượt nào') && empty.includes('Đọc lại'));
 
+  // [2026-11-30 06:14 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — ô Môi trường (#i1)
+  const env = { openSilk: '0.7.1', app: 'open-cake 0.1.0', modules: [{ key: 'ban-hang', version: '0.3.1' }], lastMigration: '0011_platform_quy_tac_thong_bao.sql', tenant: 't-•••42' };
+  const ov = renderToStaticMarkup(h(InspectorBar, { call, initial: { traces: [summary], detail, env, open: true, tab: 'overview' } }));
+  for (const s of ['Môi trường', '@bizcity/platform 0.7.1', 'ban-hang 0.3.1', '0011_platform_quy_tac_thong_bao.sql', 't-•••42', 'devtools:read']) assert.ok(ov.includes(s), s);
+  assert.ok(!renderToStaticMarkup(h(InspectorBar, { call, initial: { traces: [summary], detail, open: true } })).includes('Môi trường'), 'không có env ⇒ không có ô');
+
   const collapsed = renderToStaticMarkup(h(InspectorBar, { call, initial: { traces: [summary], detail, collapsed: true } }));
   assert.ok(collapsed.includes('bz-ins-collapsed') && collapsed.includes('⚠ 1') && !collapsed.includes('lượt gần nhất'));
 });

@@ -49,7 +49,7 @@ const links = { events: [{ id: '1', type: 'ban-hang.don.duyet', deliveries: [{ c
 const call = async () => ({});
 const ve = (initial) => renderToStaticMarkup(h('div', { className: 'harness' },
   h('div', { className: 'app-gia' }, h('h1', null, 'Đơn bán hàng'), h('div', { className: 'ghost' }), h('div', { className: 'ghost', style: { height: 420 } })),
-  h(InspectorBar, { call, initial: { traces, mode: 'dev', detail, links, ...initial } }),
+  h(InspectorBar, { call, initial: { traces, mode: 'dev', detail, links, env: { openSilk: '0.7.1', app: 'open-cake 0.1.0', modules: [{ key: 'ban-hang', version: '0.3.1' }, { key: 'kho', version: '0.2.0' }], lastMigration: '0011_platform_quy_tac_thong_bao.sql', tenant: 't-•••42' }, ...initial } }),
   h(OpenSilkFooter, { call, initial: { openSilk: { version: '0.7.1' } } })));
 
 const trang = (w, body, nhan) => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${tokens}</style><style>${DASHBOARD_CSS}${INSPECTOR_CSS}
