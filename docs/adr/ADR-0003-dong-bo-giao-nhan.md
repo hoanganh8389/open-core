@@ -3,7 +3,7 @@
 <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] ADR-0003 — lane T, PHASE-002 S002-4: chủ duyệt phương án 2026-11-30 (D-1…D-7 theo đề xuất). Một ADR cho cả giao nhận HTTP và feed / con trỏ / sổ nhận / đối soát (số đã giữ ở CLAIMS). Trạng thái: Đề xuất. -->
 
 **Trạng thái:** **Đề xuất.** Hướng đi đã được chủ duyệt 2026-11-30 (§7). ADR chuyển sang *Chấp nhận* khi `bizcity_sync@1` 0.1 merge ở bizcity-platform và ca nghiệm thu của §6 có bằng chứng chạy.
-**Chuẩn phải khớp:** `bizcity_sync@1` (bizcity-platform, nháp 0.1 — PR song song) · [`bizcity_event@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-EVENT-v1.md) 1.3 → 1.4 · [SPINE 1.2](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-SPINE-v1.md) §4.1.
+**Chuẩn phải khớp:** `bizcity_sync@1` 0.1.0-draft (bizcity-platform #48, đã merge `d559874`) · [`bizcity_event@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-EVENT-v1.md) 1.3 → 1.4 · [SPINE 1.2](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-SPINE-v1.md) §4.1.
 **Đứng trên:** canon R-CANON-13 (mỗi app một CSDL) · [NC-008](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/research/NC-008-BA-TRU-COT-DU-LIEU/30-ADR-DE-XUAT.md) ADR-P5 (đã chốt ở mức nghiên cứu) · PHASE-002 Q-DD-1…4.
 **Liên quan:** [ADR-0002](ADR-0002-ba-lop-danh-muc.md) (chủ dữ liệu theo trục) · [ADR-0008](ADR-0008-dinh-danh-on-dinh.md) (định danh, epoch) · [ADR-0006](ADR-0006-ban-soi.md) (Bàn soi đọc trạng thái) · R-PLAT-5 (không phụ thuộc mới).
 

@@ -10,7 +10,7 @@
 | S002-2 | kiểu `*Ref`, `DocLink`, `QtyLine` ở `@bizcity/contracts` | ☑ |
 | S002-3 | khung changefeed `registerSyncFeed` | ☐ |
 | S002-4 | gửi / nhận chứng từ xuyên app — chia năm việc dưới đây ([ADR-0003](../../adr/ADR-0003-dong-bo-giao-nhan.md)) <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — chia theo ADR-0003 --> | ☐ |
-| S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ◐ PR #123 |
+| S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ☑ #123 `4c00d1f` (pnpm test 300 / 300) |
 | S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ☐ |
 | S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ☐ |
 | S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☐ |
@@ -27,13 +27,13 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 
 | Mã | Kịch bản | Bất biến | NC-008 | Việc | Trạng thái |
 |---|---|---|---|---|---|
-| T01 | nghiệp vụ bên gửi huỷ giao dịch | không sự kiện ma | — | S002-4a | ◐ PR #123 |
-| T02 | sập sau commit, trước khi giao | sự kiện còn, giao tiếp được | SYNC-03 | S002-4a | ◐ PR #123 |
+| T01 | nghiệp vụ bên gửi huỷ giao dịch | không sự kiện ma | — | S002-4a | ☑ #123 |
+| T02 | sập sau commit, trước khi giao | sự kiện còn, giao tiếp được | SYNC-03 | S002-4a | ☑ #123 |
 | T03 | bên nhận commit rồi mất phản hồi | gửi lại cùng mã; một dòng sổ nhận, một hiệu ứng | SYNC-03 | S002-4c, 4d | ☐ |
 | T04 | cùng sự kiện 100 lần đồng thời | một hiệu ứng; cùng biên nhận | SYNC-02 | S002-4c, 4d | ☐ |
 | T05 | cùng mã, khác nội dung | 409 + cách ly; không ghi đè | SYNC-05 | S002-4c | ☐ |
-| T06 | sập giữa giao dịch handler | huỷ hết hiệu ứng tại chỗ; chạy lại an toàn | SYNC-03 | S002-4a, 4e | ◐ PR #123 (subscriber nội bộ) |
-| T07 | nhiều worker, hết hạn giữ chỗ, khởi động lại | không xử lý trùng; việc bỏ dở được nhận lại | SYNC-04 | S002-4a, 4b | ◐ PR #123 (hai dispatcher) |
+| T06 | sập giữa giao dịch handler | huỷ hết hiệu ứng tại chỗ; chạy lại an toàn | SYNC-03 | S002-4a, 4e | ◐ nội bộ ☑ #123; phần app khác: S002-4e |
+| T07 | nhiều worker, hết hạn giữ chỗ, khởi động lại | không xử lý trùng; việc bỏ dở được nhận lại | SYNC-04 | S002-4a, 4b | ◐ hai dispatcher ☑ #123; giữ chỗ hết hạn: S002-4b |
 | T08 | app đích tắt 24 giờ mô phỏng, tồn 10 000 chứng từ | bên gửi vẫn làm việc; không mất trong hạn giữ; bắt kịp + đối soát đủ | SYNC-04 | đo tải | ☐ |
 | T09 | một sự kiện nhiều app đích, một app lỗi | trạng thái theo người nhận; app khoẻ vẫn nhận | — | S002-4b | ☐ |
 | T10 | đến sai thứ tự / hổng phiên bản | phát hiện hổng; đệm / kéo bù | SYNC-02 | S002-4e, S002-3 | ☐ |
@@ -47,6 +47,6 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 | T18 | ba app, ba CSDL, một app tắt | truy vết + đối soát đủ; không JOIN chéo; không broker | E2E-01…03 | S002-4d → S004-DB | ☐ |
 | T19 | nâng cấp N / N−1 | hỗ trợ hoặc từ chối an toàn; diễn tập migration | MIG-01, REL-01 | phát hành | ☐ |
 | T20 | app mới dùng SDK | khai module + handler; không tự dựng giao tiếp | — | S002-7b | ☐ |
-| T21 | việc đầu của một subject chết | subscriber nội bộ: việc sau vẫn giao (giữ); giao tới app khác: chặn subject của app đó | — | S002-4a (nội bộ), 4b | ◐ PR #123 (nội bộ) |
+| T21 | việc đầu của một subject chết | subscriber nội bộ: việc sau vẫn giao (giữ); giao tới app khác: chặn subject của app đó | — | S002-4a (nội bộ), 4b | ◐ nội bộ ☑ #123; app khác: S002-4b |
 | T22 | app đích trả lời chậm | không giao dịch nào mở, không dòng nào bị khoá trong lúc gọi mạng; đích khác không chậm theo | — | S002-4b | ☐ |
 | T23 | tiến trình chết giữa handler, lặp lại | bộ đếm bắt đầu tăng; quá ngưỡng ⇒ dừng, báo | — | S002-4b | ☐ |
