@@ -57,14 +57,26 @@ export const authorityActivateAction = defineAction({
   id: 'core.authority.activate', title: 'Kích hoạt chủ mới', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
   input: z.object({
     axis: Axis, to: Instance,
+    /** epoch chủ mới công bố (meta.owner.epoch của feed chủ mới, sau khi bên đó nhận chủ) — L-96 */
+    ownerEpoch: z.number().int().positive(),
     eventPrefix: z.string().max(80).nullable(),
     entityType: z.string().regex(/^[a-z][a-z0-9_.-]{0,62}$/),
     pairs: z.array(Pair).max(10_000),
   }),
   output: Authority.extend({ links: z.number().int() }),
   expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/activate' }, mcp: false, ai: 'deny' },
-  async handler(ctx, { axis, to, eventPrefix, entityType, pairs }) {
-    const a = await dataAuthority.activate(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, actor: ctx.actor.id, eventPrefix, mapping: { entityType, pairs } });
+  async handler(ctx, { axis, to, ownerEpoch, eventPrefix, entityType, pairs }) {
+    const a = await dataAuthority.activate(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, actor: ctx.actor.id, ownerEpoch, eventPrefix, mapping: { entityType, pairs } });
     return { ...out(a), links: pairs.length };
+  },
+});
+
+// [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía chủ mới: nhận chủ trục từ bản cài đang giao; trả epoch mới để bên giao kích hoạt đúng epoch này
+export const authorityAcceptAction = defineAction({
+  id: 'core.authority.accept', title: 'Nhận chủ trục từ bản cài khác', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
+  input: z.object({ axis: Axis, from: Instance, fromEpoch: z.number().int().positive() }), output: Authority,
+  expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/accept' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { axis, from, fromEpoch }) {
+    return out(await dataAuthority.acceptOwnership(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), from, fromEpoch, actor: ctx.actor.id }));
   },
 });
