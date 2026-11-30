@@ -10,6 +10,13 @@
   - **L-12 `BUILD_VERSION.kernel`** = phiên bản gói `@bizcity/platform` đang chạy (trước: `package.json` gốc app).
   - Test: `packages/platform/test/loi-core-0-7-4.test.mjs`, `packages/web-shell/test/app-mau-http.test.mjs` (ca L-01 hết skip).
 
+### Thêm (SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét; lane T, chủ duyệt)
+- 2026-12-01 — <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
+  - `tools/kiem-bao-mat.mjs` trong `pnpm test` (`--check`): SEC-1 `sql.raw` · SEC-2 `eval` / `new Function` / `node:vm` · SEC-3 `dangerouslySetInnerHTML` · SEC-4 chuỗi giống bí mật trong mọi tệp git theo dõi (che khi in, không bỏ qua được) · SEC-5 `.query()` ghép chuỗi · SEC-6 action ghi mở MCP chưa khai `ai`. Sổ nợ `docs/scoreboard/bao-mat.json` (48 mục mốc đầu, không mục nào là lỗ hổng đã biết) chỉ được giảm.
+  - `--phu-thuoc`: thêm `pnpm audit --prod --audit-level=high` cho lúc phát hành.
+  - Chính sách: [docs/BAO-MAT.md](docs/BAO-MAT.md) — mỗi PR gì, lúc phát hành gì, gì chưa có (SBOM, giấy phép).
+  - **Kiểm:** `kiem-bao-mat.test.mjs` 2 / 2 trên repo giả (bắt đủ sáu luật, không báo nhầm, bí mật không bỏ qua được).
+
 ### Thêm (M2 S003-12 — ui-kit; lane I)
 - 2026-12-01 — <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **`@bizcity/web-shell/ui-kit`**: token một nguồn của `bizcity_ux@1` (`TOKENS_CSS`, `TOKEN_NAMES`; giá trị chép từ token open-cake đã duyệt + `--brand` + phông / thang khoảng cách của chuẩn; chế độ tối chưa có giá trị duyệt nên chưa khai) và thành phần chung: `Btn`, `Locked` (nút khoá nói vì sao + cách mở, R-UX-8), `Badge`, `Chip`, `Search`, `Tabs`, `Card`, `Pager`, `State` (bốn trạng thái, lỗi có "Cách sửa" + mã, R-UX-5/6), `Toast`, `Sheet` (Esc đóng, khoá khi lưu), `Confirm` (nói hậu quả, rủi ro cao phải gõ lại, R-UX-7), `UiKitStyles`. Thành phần chỉ đọc `var(--tên)`, mã màu chỉ ở `ui-kit-tokens.ts` (SC-UX-1, có test). Test `ui-kit.test.mjs` 6 / 6; ảnh thật `docs/ui/mockup-shots/that-uk1-bo-thanh-phan.png`, `that-uk2-dien-thoai.png` (`test/chup/chup-ui-kit.mjs`). Gói riêng `@bizcity/ui-kit` (PHASE-005 10-GOI) chờ lane R (LANES §9.4).
 
