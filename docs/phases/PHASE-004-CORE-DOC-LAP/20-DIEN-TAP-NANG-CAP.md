@@ -110,6 +110,28 @@ Luật so: mục `bang` — trước = sau (số dòng + băm); mục `khong` (L
 - Lệch H-4 (quyền): thường là R-1 — kiểm `ketoanAuthzPreset()` được gọi trước `buildApp`.
 - Migration lỗi: lõi bổ sung `coveredBy` / `isApplied`, không sửa CSDL bằng tay.
 
+## 5b. Biên bản diễn tập trên CSDL dev — 2026-11-30 <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 -->
+
+**Kết luận: ĐẠT** (nâng cấp · chạy lại · quay lui · nâng cấp lại). Phần CSDL của bước 4–6b và 10; chưa làm bước 7–9 (khói qua API, ghi trên bản sao thứ hai — làn chạy thật đã phủ phần test, xem PHASE-004 · 40 §4).
+
+| Thứ | Giá trị |
+|---|---|
+| Nguồn | CSDL do **bộ test nghiệp vụ của bản A** tạo (16 tệp: mua hàng 25 tình huống, bán POS, phiếu thu chi, công nợ, khoá kỳ, giá vốn, bút toán tay, báo cáo tài chính, gói mẫu…) — 27 đơn vị, 518 dòng sổ, 221 chứng từ, 203 migration. **Không có dữ liệu thật.** |
+| Bản A | open-ketoan `origin/main` 25149f9, nền riêng 0.1 |
+| Bản B | cùng commit, **đổi nguồn thật theo 10 §7.1 với Release 0.7.1** (URL open-silk): codemod sửa 43 tệp; bỏ ba gói nền; bỏ 6 mục khoá; mỗi gói lõi **đúng 1** bản 0.7.1; build gói app đạt |
+| Lệnh | `node tools/dien-tap/dien-tap.mjs --server … --nguon ketoan_dt_test_nguon --lenh-migrate "npm run -s -w apps/api db:migrate" --ho-so open-ketoan --sao-luu template` (chạy trong thư mục bản B) |
+| Kết quả | B1 nâng cấp: lệch ngoài danh sách trắng **0** · B2 chạy lại: **giống hệt** · B3 quay lui: **giống hệt** trước nâng cấp · B4 nâng cấp lại: đạt + vân lược đồ bằng nhau |
+| Migration bản B | lõi 0001–0004, 0006 ghi nhận (đã có bản tương đương); **0005, 0007…0011 hoãn — không chạy, không ghi sổ** (đúng S004-W1-8); không tệp app cũ nào chạy lại ("Cơ sở dữ liệu đã mới nhất") |
+| Mốc có sẵn | L-4: 1307 chỗ sai **trước** nâng cấp (dữ liệu test cố ý sai) — ghi mốc, không đổi sau nâng cấp |
+| Tệp | [bien-ban/dien-tap-dev-2026-11-30.json](bien-ban/dien-tap-dev-2026-11-30.json) |
+
+**Sửa trong lúc diễn tập (bộ đo, không phải lõi):**
+- S-2 đọc `schema_migrations.source` / `module` qua `to_jsonb` — CSDL bản A chưa có cột `source` (lõi thêm khi chạy migration) ⇒ trước đây lỗi ngay bước đo đầu.
+- Mục W-1…W-8 gắn migration lõi tạo ra chúng (`mig`): migration chưa áp (hoãn) ⇒ mục **"hoãn"**, không ✗. Trước đây bộ đo đòi bảng của 0005 / 0007…0010 trên CSDL kế toán — mâu thuẫn với quyết định hoãn.
+- Ma trận: kiểm dùng lại bản ghi mốc **trước** khi xoá CSDL mốc (trước đây mỗi lần dùng lại là mất CSDL mốc — nguồn của diễn tập này).
+
+**Còn lại của W1-6:** diễn tập trên **bản sao CSDL chạy thật** (cần tệp `pg_dump` + `DATA_DIR` cùng thời điểm, người có quyền dữ liệu thật) và bước 7–9.
+
 ## 6. Việc phải làm để diễn tập chạy được
 
 | Mã | Việc | Ở đâu |

@@ -8,6 +8,9 @@
   - Không lặp ca đã có: huỷ giao dịch ⇒ không lọt outbox và cùng khoá khác nội dung (`actions-runtime.test.mjs`), RLS ở tầng CSDL (`document-spine.test.mjs`).
   - **Sửa (chủ chốt 2026-11-30)** <!-- [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — khác người gọi ⇒ IDEMPOTENCY_CONFLICT -->: trước đây người 2 cùng đơn vị dùng trùng khoá của người 1 ⇒ nhận lại phản hồi của người 1, lệnh của người 2 không chạy (cột `action_requests.actor` có lưu nhưng không so). Nay: phạm vi khoá giữ `(đơn vị, action, khoá)` như chuẩn §8; gửi lặp mà **khác người gọi** ⇒ `409 IDEMPOTENCY_CONFLICT` "khoá đã được người khác dùng — tạo khoá mới". Chính người đó gửi lại vẫn phát lại. Không migration. Bỏ dòng so người gọi ⇒ ca 7 hỏng.
 
+### Sửa (S004-W1-6 — diễn tập nâng cấp trên CSDL dev)
+- 2026-11-30 — <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> Diễn tập open-ketoan 0.1 → lõi Release 0.7.1 trên CSDL dev: **ĐẠT** (PHASE-004 · 20 §5b). Bộ đo bất biến: S-2 chịu được CSDL chưa có cột `source`; mục W gắn migration (`mig`) — migration hoãn ⇒ mục "hoãn". Ma trận: không xoá CSDL mốc khi dùng lại bản ghi.
+
 ### Thêm (R-MONEY-11 §3b luật 3 — lỗi tiền phát hiện SAU khi ghi đi vào việc cần sửa; lane T)
 - 2026-11-29 — <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
   - `core.money.audit` (đọc, `documents:read`, `GET /api/v1/money/audit`, MCP): kiểm Σ dòng = tổng trên chứng từ đã ghi của một loại (bỏ chứng từ đã huỷ / lưu trữ), theo trang `after` / `limit`; mỗi lỗi có số chứng từ, link, luật, mong / thực / lệch (chuỗi thập phân đúng), cách sửa.

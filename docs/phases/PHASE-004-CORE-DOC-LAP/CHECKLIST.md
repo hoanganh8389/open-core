@@ -17,7 +17,7 @@
 | S004-W1-5a | `dien-tap.mjs`: nâng cấp · chạy lại · quay lui · nâng cấp lại trên bản chép | open-core | ☑ 3 ca (`template`; `pg_dump` chưa chạy thử) |
 | S004-W1-4 | `0187_truc_chung_tu.sql` ở open-ketoan + `coveredBy` lõi 0005 | open-ketoan (R-FLOW) + open-core | ☐ |
 | S004-W1-5 | `scripts/dien-tap-nang-cap.sh` | open-ketoan | ☐ |
-| S004-W1-6 | diễn tập: bản sao CSDL dev → bản sao CSDL chạy thật; biên bản | open-ketoan | ☐ |
+| S004-W1-6 | diễn tập: bản sao CSDL dev → bản sao CSDL chạy thật; biên bản | open-ketoan | ◐ <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> **CSDL dev: ĐẠT** (bản B = đổi nguồn thật với Release 0.7.1; nâng cấp · chạy lại · quay lui · nâng cấp lại; lệch 0) — [20 §5b](20-DIEN-TAP-NANG-CAP.md). Còn: bản sao CSDL chạy thật |
 | S004-W1-7 | B2–B4 của PHASE-001 (sửa E-1…E-7 + R-1, đổi nguồn gói, đóng băng, xoá nền riêng) | open-ketoan | ⛔ claim NT-HT-003 / NT-MH-011 / HT20 |
 | S004-W1-7a | phía lõi của E-1…E-7 + R-1: `pendingMigrations(q?)`; codemod đổi nguồn thêm E-5…E-7; `installKetoanLegacy()` gọi `ketoanAuthzPreset()` | open-core | ☑ ma trận open-ketoan `--strict` ĐẠT (MỚI 0; còn 3 lỗi có sẵn của chính open-ketoan, cùng có trên nền riêng) |
 | S004-W1-8 | migration mặc định của app (`registerMigrationDefaults`) — G-1 ([40](40-KHOANG-TRONG-DOI-NGUON.md)) <!-- [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8…11 --> | open-core | ☑ <!-- [2026-11-29 04:05 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8/9 --> `registerMigrationDefaults` / `resetMigrationDefaults`; hook mới `deferred` (hoãn: không chạy, không ghi sổ); `installKetoanLegacy()` đăng ký nguồn lõi + app + `ketoanLegacyHooks`; mục "chờ" của `CORE_COVERED_BY_KETOAN` là hoãn. Test: CSDL kế toán cũ + lời gọi không tham số |
