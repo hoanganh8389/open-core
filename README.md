@@ -18,6 +18,9 @@
 
 > **Standalone by default. Connected by design.** — Chạy riêng được ngay. Nối lại thì thành một hệ thống.
 
+<!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk (chủ duyệt ảnh 2026-11-30) -->
+<p align="center"><img src="docs/brand/opensilk-ba-tru-cot.svg" alt="Ba trụ cột: Vibe nhanh (Build Fast) — ít code, ít token, tập trung nghiệp vụ; Tin cậy (Trust) — toàn vẹn, kiểm chuẩn, truy vết được; Kết nối (Connect) — ứng dụng độc lập, nghiệp vụ xuyên suốt. Sợi chỉ đỏ nối cả ba về OpenSilk: Business Continuity by Design — One Thread. Infinite Apps." width="760"></p>
+
 ## Open Silk là gì — nói cho dễ hiểu
 
 Bạn muốn có phần mềm quản lý cho công ty mình: bán hàng, kho, khách hàng, nhân sự, kế toán.
