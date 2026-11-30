@@ -117,7 +117,7 @@ Sứ mệnh: **dân chủ hoá việc xây dựng và làm chủ phần mềm qu
 Đây là tầm nhìn và kiến trúc đích, **không** phải cam kết rằng mọi tài liệu nghiệp vụ hôm nay đều tự sinh được ứng dụng production hoàn chỉnh. Khung khai báo đã có nền; luồng tài liệu → ứng dụng, kiểm chứng nghiệp vụ và liên thông nhiều app còn phải hoàn thiện và chứng minh bằng kịch bản chạy thật.
 
 <!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
-> **Bản hiện tại:** 🟢 **0.7.3** <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 --> — bản bảo mật: `fastify` 5.12.8 (app nâng cùng bản), sổ nhận đồng bộ 0013–0015. Trước đó **0.7.2** <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 --> — sửa đua vai module khi nhiều site cùng máy chủ cài một lúc, kiểu bảng bắt kịp open-ketoan, giao tới bản cài khác (0012). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). Lịch sử bản: [CHANGELOG.md](CHANGELOG.md).
+> **Bản hiện tại:** 🟢 **0.7.4** <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 --> — hết bốn lỗi lõi mở (route công khai đọc phiên, gửi lặp có đầu ra lồng, móc sau commit, phiên bản lõi), sửa epoch khi chuyển chủ dữ liệu, thêm `ui-kit`. Trước đó **0.7.3** <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 --> — bản bảo mật: `fastify` 5.12.8 (app nâng cùng bản), sổ nhận đồng bộ 0013–0015. Trước đó **0.7.2** <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 --> — sửa đua vai module khi nhiều site cùng máy chủ cài một lúc, kiểu bảng bắt kịp open-ketoan, giao tới bản cài khác (0012). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). Lịch sử bản: [CHANGELOG.md](CHANGELOG.md).
 
 | Muốn biết | Mở |
 |---|---|
@@ -130,11 +130,11 @@ Sứ mệnh: **dân chủ hoá việc xây dựng và làm chủ phần mềm qu
 ## Cài
 
 ```json
-"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.3/bizcity-contracts-0.7.3.tgz",
-"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.3/bizcity-platform-0.7.3.tgz",
-"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.3/bizcity-web-shell-0.7.3.tgz",
-"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.3/bizcity-module-sdk-0.7.3.tgz",
-"@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.3/bizcity-catalog-0.7.3.tgz"
+"@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-contracts-0.7.4.tgz",
+"@bizcity/platform":   "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-platform-0.7.4.tgz",
+"@bizcity/web-shell":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-web-shell-0.7.4.tgz",
+"@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-module-sdk-0.7.4.tgz",
+"@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-catalog-0.7.4.tgz"
 ```
 
 Test trên Postgres 16 thật: `docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua.

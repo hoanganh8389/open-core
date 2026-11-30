@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+## [0.7.4] — 2026-12-01
+<!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
+
+> **Lưu ý khi nâng từ 0.7.3**
+> - **Không có migration mới.** Phụ thuộc không đổi (`fastify` vẫn 5.12.8).
+> - **Route công khai nay đọc phiên tuỳ chọn** (L-01): app đang tự gắn `core.meta.menu` / `screens` bằng `runAction` trên route có xác thực có thể bỏ đường vòng. Route cần quyền không đổi.
+> - **Chuyển chủ dữ liệu đổi hợp đồng** (L-96): thêm bước `core.authority.accept` ở bản cài chủ mới; `core.authority.activate` **bắt buộc** `ownerEpoch` (lớn hơn epoch bên giao, không thì `CONFLICT EPOCH_NOT_AHEAD`). Chưa app nào dùng action này ở 0.7.3.
+> - `ctx.afterCommit(fn)` (mới) và `@bizcity/web-shell/ui-kit` (mới) — chỉ thêm.
+> - `BUILD_VERSION.kernel` nay là phiên bản gói lõi (trước: phiên bản app).
+
 ### Sửa (LOI-DA-GAP L-01 · L-02 · L-11 · L-12 — bốn lỗi lõi mở)
 - 2026-12-01 — <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) -->
   - **L-01 route công khai đọc phiên tuỳ chọn** (`core/auth.ts`): có khoá / phiên hợp lệ ⇒ gắn `req.auth`, nên `core.meta.menu` / `screens` / `about` qua HTTP trả đúng theo người xem; không có, sai, hết hạn ⇒ như khách, **không 401**. App đang tự gắn các route này bằng `runAction` (đường vòng) có thể bỏ.
