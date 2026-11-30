@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (R-PLAT-6 — state machine tường minh + mô hình trạng thái; lane T) · Sửa: L-96 epoch chuyển chủ
+- 2026-11-30 — <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
+  - **Luật R-PLAT-6** (AGENTS.md): tìm hết state machine ngầm, viết tập trạng thái / bước / bất biến, luật chuyển là hàm thuần có vector; trục nhiều bên ghi có mô hình. Sổ lỗi `docs/LOI-DA-GAP.md` thêm mục 8–9 ở "Phép kiểm trước khi báo xong" và 17 dòng của lane T (L-80…L-96), mỗi dòng trỏ tới test chặn tái phát.
+  - **Mô hình** `docs/models/`: TLA+ (`ChuDuLieu.tla`, `NhanFeed.tla`) + bộ duyệt mọi trạng thái tới được `tools/kiem-mo-hinh.mjs` (trong `pnpm test`, gọi hàm luật thật).
+  - **Sửa L-96 (mô hình tìm ra):** sau khi chuyển chủ, bản chiếu cách ly mọi thay đổi của chủ mới vì bên giao tự đặt epoch + 1 còn chủ mới vẫn phát epoch 1. Nay: chủ mới **nhận chủ** trước (`acceptOwnership` / `core.authority.accept`: epoch = max(mình, bên giao) + 1), bên giao **kích hoạt với `ownerEpoch` chủ mới công bố** (`EPOCH_NOT_AHEAD` nếu không lớn hơn). **Đổi hợp đồng:** `core.authority.activate` và `dataAuthority.activate` bắt buộc `ownerEpoch` (mới có trên `main` từ hôm nay, chưa phát hành).
+  - **Kiểm:** `kiem-mo-hinh.test.mjs` (biến thể giao thức cũ bị bắt kèm vết 3 bước), `handover.test.mjs` ca L-96, vector `transition` +4 ca.
+
 ### Thêm (S007-T-11 — action chuyển chủ dữ liệu; lane T) · Sửa bảo mật: trợ lý AI lách được action không mở cho trợ lý
 - 2026-11-30 — <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
   - `core.authority.get` (đọc) và `core.authority.freeze / cancel / activate` (ghi, quyền `settings:write` — rủi ro cao, bắt buộc `Idempotency-Key`), chủ hiện tại = mã bản cài (`selfInstance`). Kích hoạt nhận các cặp ánh xạ đã duyệt (mỗi cặp cần `remoteId` hoặc `remoteCode`).
