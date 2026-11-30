@@ -1,0 +1,73 @@
+{
+  "$comment": "[2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — vector chung định danh + chủ dữ liệu (ADR-0002, ADR-0008). Mọi hiện thực (TS @bizcity/contracts, PHP, SQL) chạy tệp này và phải ra đúng kết quả. Viết TRƯỚC sổ nhận / feed / chuyển chủ (T-10, T-11).",
+  "schema": "bizcity_identity_vectors@1",
+  "wireRef": {
+    "$comment": "Tham chiếu trên dây (spine 1.2). axis ∈ item · partner · contact · branch. ok=false ⇒ 'path' là trường bị báo đầu tiên ('' = cả đối tượng).",
+    "cases": [
+      { "name": "hàng bằng item_id ULID", "axis": "item", "value": { "id": "01ARYZ6S41000G40R40M30E209" }, "ok": true },
+      { "name": "hàng bằng mã + ngày", "axis": "item", "value": { "code": "SP-001/A", "as_of": "2026-11-30" }, "ok": true },
+      { "name": "hàng bằng khoá cục bộ (nền tảng số tự tăng)", "axis": "item", "value": { "local": "pos:item:8812", "code": "SP-001" }, "ok": true },
+      { "name": "hàng: id viết thường không phải ULID chuẩn", "axis": "item", "value": { "id": "01aryz6s41000g40r40m30e209" }, "ok": false, "path": "id" },
+      { "name": "hàng: id số tự tăng", "axis": "item", "value": { "id": "8812" }, "ok": false, "path": "id" },
+      { "name": "hàng: không có dạng nào", "axis": "item", "value": { "as_of": "2026-11-30" }, "ok": false, "path": "" },
+      { "name": "hàng: trường lạ (uid) bị chặn", "axis": "item", "value": { "code": "SP-001", "uid": "01ARYZ6S41000G40R40M30E209" }, "ok": false, "path": "" },
+      { "name": "đối tác bằng mã (giữ chữ thường)", "axis": "partner", "value": { "code": "Cake-01", "as_of": "2026-11-30" }, "ok": true },
+      { "name": "đối tác: gửi id bị cấm (D2)", "axis": "partner", "value": { "id": "01ARYZ6S41000G40R40M30E209", "code": "Cake-01" }, "ok": false, "path": "id" },
+      { "name": "đối tác: mã có khoảng trắng", "axis": "partner", "value": { "code": "KH 01" }, "ok": false, "path": "code" },
+      { "name": "khách bằng contact_id ULID", "axis": "contact", "value": { "id": "01ARYZ6S41000G40R40M30E209" }, "ok": true },
+      { "name": "khách bằng danh tính có bằng chứng", "axis": "contact", "value": { "identity": { "kind": "phone", "value": "0912345678", "proof": "otp" } }, "ok": true },
+      { "name": "khách: không gọi bằng mã", "axis": "contact", "value": { "code": "KH01" }, "ok": false, "path": "code" },
+      { "name": "chi nhánh bằng mã viết hoa", "axis": "branch", "value": { "code": "CN01", "as_of": "2026-11-30" }, "ok": true },
+      { "name": "chi nhánh: chữ thường", "axis": "branch", "value": { "code": "cn01" }, "ok": false, "path": "code" },
+      { "name": "chi nhánh: gửi uid bị cấm (D3)", "axis": "branch", "value": { "code": "CN01", "uid": "01ARYZ6S41000G40R40M30E209" }, "ok": false, "path": "" }
+    ]
+  },
+  "codeAt": {
+    "$comment": "resolveCodeAt(ranges, day). ref là bản ghi; validTo không gồm, null = đang dùng. expect.range là chỉ số trong ranges (null nếu không có).",
+    "cases": [
+      { "name": "không có lịch sử", "ranges": [], "day": "2026-11-30", "expect": { "status": "not_found", "range": null } },
+      { "name": "đang dùng", "ranges": [{ "ref": "A", "validFrom": "2026-01-01", "validTo": null }], "day": "2026-11-30", "expect": { "status": "current", "range": 0 } },
+      { "name": "ngày bắt đầu là ngày đầu tiên có hiệu lực", "ranges": [{ "ref": "A", "validFrom": "2026-11-30", "validTo": null }], "day": "2026-11-30", "expect": { "status": "current", "range": 0 } },
+      { "name": "validTo không gồm: đúng ngày kết thúc là đã thôi", "ranges": [{ "ref": "A", "validFrom": "2026-01-01", "validTo": "2026-11-30" }], "day": "2026-11-30", "expect": { "status": "superseded", "range": 0 } },
+      { "name": "chưa tới ngày hiệu lực", "ranges": [{ "ref": "A", "validFrom": "2026-12-01", "validTo": null }], "day": "2026-11-30", "expect": { "status": "not_yet", "range": 0 } },
+      { "name": "tạm ngừng rồi dùng lại: ngày rơi vào khoảng trống ⇒ khoảng đã qua gần nhất, không lấy khoảng tương lai", "ranges": [
+        { "ref": "A", "validFrom": "2026-01-01", "validTo": "2026-03-01" },
+        { "ref": "A", "validFrom": "2026-06-01", "validTo": null }
+      ], "day": "2026-04-15", "expect": { "status": "superseded", "range": 0 } },
+      { "name": "thứ tự dòng không theo ngày vẫn ra đúng", "ranges": [
+        { "ref": "A", "validFrom": "2026-06-01", "validTo": null },
+        { "ref": "A", "validFrom": "2026-01-01", "validTo": "2026-03-01" }
+      ], "day": "2026-02-01", "expect": { "status": "current", "range": 1 } },
+      { "name": "nhiều khoảng tương lai ⇒ khoảng sớm nhất", "ranges": [
+        { "ref": "A", "validFrom": "2027-06-01", "validTo": null },
+        { "ref": "A", "validFrom": "2027-01-01", "validTo": "2027-03-01" }
+      ], "day": "2026-11-30", "expect": { "status": "not_yet", "range": 1 } },
+      { "name": "mã cấp lại cho bản ghi khác, chồng khoảng (trái D4) ⇒ conflict", "ranges": [
+        { "ref": "A", "validFrom": "2026-01-01", "validTo": null },
+        { "ref": "B", "validFrom": "2026-06-01", "validTo": null }
+      ], "day": "2026-11-30", "expect": { "status": "conflict", "range": 1, "refs": ["A", "B"] } }
+    ]
+  },
+  "localWrite": {
+    "$comment": "decideLocalWrite(authority, instance). authority=null ⇒ chưa có dòng chủ (app đứng riêng).",
+    "cases": [
+      { "name": "chưa có dòng chủ ⇒ được ghi", "authority": null, "instance": "cake-1", "expect": { "ok": true } },
+      { "name": "chủ là mình, local", "authority": { "ownerInstance": "cake-1", "epoch": 1, "state": "local" }, "instance": "cake-1", "expect": { "ok": true } },
+      { "name": "đang chuyển chủ ⇒ tạm dừng ghi", "authority": { "ownerInstance": "cake-1", "epoch": 1, "state": "transferring" }, "instance": "cake-1", "expect": { "ok": false, "reason": "AXIS_TRANSFERRING" } },
+      { "name": "đã là bản chiếu ⇒ chỉ gửi đề xuất", "authority": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" }, "instance": "cake-1", "expect": { "ok": false, "reason": "AXIS_READ_ONLY" } },
+      { "name": "local nhưng chủ là bản cài khác", "authority": { "ownerInstance": "ketoan-1", "epoch": 1, "state": "local" }, "instance": "cake-1", "expect": { "ok": false, "reason": "AXIS_READ_ONLY" } }
+    ]
+  },
+  "incoming": {
+    "$comment": "decideIncomingChange(authority của bên nhận, {fromInstance, epoch} của thay đổi).",
+    "cases": [
+      { "name": "đúng chủ, đúng epoch ⇒ nhận", "authority": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" }, "change": { "fromInstance": "ketoan-1", "epoch": 2 }, "expect": { "accept": true } },
+      { "name": "chủ cũ gửi bằng epoch cũ sau khi chuyển ⇒ bỏ", "authority": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" }, "change": { "fromInstance": "ketoan-1", "epoch": 1 }, "expect": { "accept": false, "reason": "STALE_EPOCH" } },
+      { "name": "epoch mới hơn mình biết ⇒ cách ly, không tự nâng", "authority": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" }, "change": { "fromInstance": "ketoan-1", "epoch": 3 }, "expect": { "accept": false, "reason": "EPOCH_AHEAD" } },
+      { "name": "bản cài khác đẩy vào ⇒ trái phép", "authority": { "ownerInstance": "ketoan-1", "epoch": 2, "state": "replica" }, "change": { "fromInstance": "kiot-1", "epoch": 2 }, "expect": { "accept": false, "reason": "NOT_OWNER" } },
+      { "name": "mình đang là chủ ⇒ thay đổi từ ngoài chỉ là đề xuất", "authority": { "ownerInstance": "cake-1", "epoch": 1, "state": "local" }, "change": { "fromInstance": "ketoan-1", "epoch": 1 }, "expect": { "accept": false, "reason": "NOT_REPLICA" } },
+      { "name": "đang chuyển chủ ⇒ chưa nhận", "authority": { "ownerInstance": "cake-1", "epoch": 1, "state": "transferring" }, "change": { "fromInstance": "cake-1", "epoch": 1 }, "expect": { "accept": false, "reason": "NOT_REPLICA" } },
+      { "name": "chưa có dòng chủ ⇒ không nhận", "authority": null, "change": { "fromInstance": "ketoan-1", "epoch": 1 }, "expect": { "accept": false, "reason": "NOT_REPLICA" } }
+    ]
+  }
+}

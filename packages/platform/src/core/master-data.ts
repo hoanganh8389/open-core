@@ -15,7 +15,7 @@
  *   Giao thức chuyển local → ketoan (transferring, replica, tăng epoch) là S004-DB-4 (lane T): ở đây chưa có hàm chuyển.
  * Hàm nhận giao dịch của người gọi (như documents.*): trong action là ctx.data.tx, ngoài action là trx của service.
  */
-import { AXIS_KEY_RE, ENTITY_LINK_KINDS, type DataAuthority, type EntityLink, type EntityLinkKind } from '@bizcity/contracts';
+import { AXIS_KEY_RE, ENTITY_LINK_KINDS, decideLocalWrite, type DataAuthority, type EntityLink, type EntityLinkKind } from '@bizcity/contracts';
 import { sql } from 'kysely';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
@@ -165,13 +165,13 @@ export const dataAuthority = {
 
   /** Cổng ghi một trục danh mục của app `instance`. Ném CONFLICT (reason AXIS_TRANSFERRING / AXIS_READ_ONLY) khi không được ghi. */
   async assertWritable(tx: Db, tenantId: string, axis: string, instance: string): Promise<void> {
+    // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — luật ghi lấy từ decideLocalWrite (@bizcity/contracts), chạy bằng vector chung identity-authority.vectors.json
     const a = await dataAuthority.get(tx, tenantId, axis);
-    if (!a) return;
-    if (a.state === 'transferring') {
+    const d = decideLocalWrite(a, instance);
+    if (d.ok || !a) return;
+    if (d.reason === 'AXIS_TRANSFERRING') {
       throw Errors.conflict(`Danh mục ${axis} đang chuyển chủ: tạm dừng ghi`, { reason: 'AXIS_TRANSFERRING', axis, epoch: a.epoch });
     }
-    if (a.state === 'replica' || a.ownerInstance !== instance) {
-      throw Errors.conflict(`Danh mục ${axis} do ${a.ownerInstance} quản lý: gửi đề xuất, không sửa ở đây`, { reason: 'AXIS_READ_ONLY', axis, owner: a.ownerInstance, epoch: a.epoch });
-    }
+    throw Errors.conflict(`Danh mục ${axis} do ${a.ownerInstance} quản lý: gửi đề xuất, không sửa ở đây`, { reason: 'AXIS_READ_ONLY', axis, owner: a.ownerInstance, epoch: a.epoch });
   },
 };

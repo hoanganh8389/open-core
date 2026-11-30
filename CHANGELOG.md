@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-6 — định danh + chủ dữ liệu: ma trận và vector chung; lane T)
+- 2026-11-30 — <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung -->
+  - [`docs/DINH-DANH-CHU-DU-LIEU.md`](docs/DINH-DANH-CHU-DU-LIEU.md): mỗi trục — ID trong bản cài, cái gì đi trên dây, chủ khi đứng riêng / khi nối kế toán, bản chiếu sửa bằng gì, tra ngược bằng gì; 5 chỗ trống đã biết.
+  - `@bizcity/contracts` thêm ba hàm thuần (`identity-authority.ts`): `resolveCodeAt` (mã + ngày ⇒ `current · superseded · not_yet · not_found · conflict`), `decideLocalWrite`, `decideIncomingChange` (bản chiếu chỉ nhận thay đổi đúng chủ, đúng epoch; `STALE_EPOCH` / `EPOCH_AHEAD` / `NOT_OWNER` / `NOT_REPLICA`) — hợp đồng cho sổ nhận và chuyển chủ, viết **trước** mã đồng bộ.
+  - Vector chung `packages/contracts/vectors/identity-authority.vectors.json` (`bizcity_identity_vectors@1`): 16 ca tham chiếu trên dây, 9 ca tra mã, 5 ca ghi cục bộ, 7 ca nhận thay đổi. App PHP / SQL chạy cùng tệp.
+  - `dataAuthority.assertWritable` và `resolve` của Common Catalog (mặt hàng, đơn vị, kho, đối tác) dùng chung các hàm này thay cho logic chép tay.
+  - **Sửa kèm:** tra mã khi ngày rơi vào khoảng mã tạm ngừng rồi dùng lại — trước đây lấy dòng đầu / cuối theo thứ tự chèn (ra `not_yet` hoặc khoảng tương lai); nay ra `superseded` với khoảng đã qua gần nhất. Mã trỏ tới hai bản ghi cùng ngày (trái ADR-0008 D4) ⇒ `CONFLICT` thay vì chọn bừa.
+  - **Kiểm:** `identity-vectors.test.mjs` 4 / 4; ca CSDL mới trong `catalog/test/don-vi-kho-doi-tac.test.mjs` — với `ma.ts` cũ hỏng (`not_yet`), với mã mới qua.
+
 ### Thêm (S007-A-5 — máy kiểm liên kết trong tài liệu; lane T)
 - 2026-11-30 — <!-- [2026-11-30 06:16 PM Johnny Chu - Chu Hoàng Anh] S007-A-5 — máy kiểm liên kết trong pnpm test -->
   - `tools/kiem-lien-ket.mjs`: mọi link tương đối trong `.md` (git theo dõi) phải trỏ tới tệp / thư mục có thật; báo `tệp:dòng → đích` + cách sửa; thoát 1 khi có link chết. Nằm trong `pnpm test` (bước thứ ba). Bỏ qua link ngoài, chỉ neo, khối mã, mã trong dòng, chú thích.
