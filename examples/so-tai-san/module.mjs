@@ -4,7 +4,7 @@
  * Toàn bộ phần máy chủ của một app sổ tài sản: MỘT khai báo thực thể + MỘT khai báo màn.
  * Lõi sinh ra: kiểm dữ liệu, thêm / sửa / lưu trữ / đọc / danh sách (lọc, sắp, tìm, con trỏ) / xuất / nhập chạy thử — đều là action có
  * quyền, bằng chứng, chống gửi lặp, sự kiện `vidu.tai-san.changed`. web-shell vẽ danh sách / form / chi tiết từ metadata màn.
- * Bảng: migrations/0001_tai_san.sql (lõi không tạo bảng — ADR-0001 D2).
+ * Bảng: migrations/9001_vidu_tai_san.sql (lõi không tạo bảng — ADR-0001 D2).
  *
  * Tạm import theo đường dẫn: `examples/*` chưa nằm trong workspace pnpm (tệp chung của lane R). Khi có ⇒ đổi sang '@bizcity/platform/…'.
  */

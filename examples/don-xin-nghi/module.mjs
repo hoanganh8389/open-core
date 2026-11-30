@@ -11,6 +11,7 @@
 import { sql, z } from '../_deps.mjs';
 import { defineAction } from '../../packages/platform/dist/core/actions.js';
 import { Errors } from '../../packages/platform/dist/core/errors.js';
+import { registerModulePermissions } from '../../packages/platform/dist/core/auth.js';
 import { defineEntity, field, logActivity } from '../../packages/platform/dist/entity/entity.js';
 import { defineScreen } from '../../packages/platform/dist/entity/screen.js';
 
@@ -33,9 +34,13 @@ export const DonNghi = defineEntity({
   },
 });
 
-// Hành động nghiệp vụ: chỉ đơn đang chờ mới duyệt được; ghi người duyệt + dòng hoạt động. Quyền riêng (payments:approve dùng tạm làm quyền duyệt).
+// [2026-11-30 08:00 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — quyền của app khai qua registerModulePermissions (`<module>:<việc>`); bản trước dùng nhầm
+//   'payments:approve' — không phải quyền của lõi, chạy thật qua HTTP thì nút Duyệt không bao giờ hiện. Vai quản trị tự có mọi quyền module.
+registerModulePermissions('vidu', [{ key: 'vidu:duyet-nghi', label: 'Duyệt đơn xin nghỉ', risk: 'low' }]);
+
+// Hành động nghiệp vụ: chỉ đơn đang chờ mới duyệt được; ghi người duyệt + dòng hoạt động. Quyền riêng của app.
 export const duyetDonNghi = defineAction({
-  id: 'vidu.don-nghi.duyet', title: 'Duyệt', permission: 'payments:approve', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+  id: 'vidu.don-nghi.duyet', title: 'Duyệt', permission: 'vidu:duyet-nghi', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({ id: z.string() }), output: z.object({ id: z.string(), trang_thai: z.string() }), expose: {},
   evidence: { objectType: 'vidu.don-nghi', objectId: (i) => i.id },
   async handler(ctx, { id }) {

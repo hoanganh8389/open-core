@@ -12,7 +12,7 @@ const url = await csdlMoi('oc_t_app_mau');
 if (url) {
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
-    for (const f of ['so-tai-san/migrations/0001_tai_san.sql', 'don-xin-nghi/migrations/0001_don_nghi.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
+    for (const f of ['so-tai-san/migrations/9001_vidu_tai_san.sql', 'don-xin-nghi/migrations/9002_vidu_don_nghi.sql']) await c.query(readFileSync(new URL(`../../../examples/${f}`, import.meta.url), 'utf8'));
     await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app');
   } finally { await c.end(); }
 }
@@ -28,7 +28,7 @@ after(async () => { await db.destroy(); });
 
 let t1, t2;
 before(async () => { if (url) { t1 = await themDonVi(url, 'app-mau-a'); t2 = await themDonVi(url, 'app-mau-b'); } });
-const QL = () => nguoi(t1, 1, 'documents:read', 'documents:write', 'payments:approve');
+const QL = () => nguoi(t1, 1, 'documents:read', 'documents:write', 'vidu:duyet-nghi');
 const NV = () => nguoi(t1, 2, 'documents:read', 'documents:write');
 let n = 0;
 /** "action-client" trong tiến trình theo quy ước Call của web-shell: id ⇒ runAction của lõi, trả ĐẦU RA của action (list ⇒ { data, meta }). Lệnh ghi tự có khoá chống gửi lặp. */
@@ -99,6 +99,15 @@ test('Đơn xin nghỉ: tạo ⇒ chờ duyệt; Duyệt cần quyền riêng; d
   const det = renderToStaticMarkup(h(W.DetailScreen, { meta: mQL, call: ql, id: d.id, initial: sau }));
   assert.ok(det.includes('>Duyệt</button>'));
   assert.ok(!renderToStaticMarkup(h(W.DetailScreen, { meta: mNV, call: nv, id: d.id, initial: sau })).includes('>Duyệt</button>'));
+});
+
+// [2026-11-30 08:00 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — dùng QUYỀN THẬT của vai (không tự đặt tập quyền): bản đầu dùng 'payments:approve' không có trong lõi,
+//   test tự đặt quyền nên vẫn qua, chạy qua HTTP thì nút Duyệt không bao giờ hiện
+test('quyền Duyệt là quyền module đã khai; vai owner thật thấy nút Duyệt', { skip }, async () => {
+  const A = await import('../../platform/dist/core/auth.js');
+  assert.ok(A.isKnownPermission('vidu:duyet-nghi'), 'app khai quyền qua registerModulePermissions');
+  const owner = { ...nguoi(t1, 5), role: 'owner', permissions: A.rolePermissions('owner') };
+  assert.ok((await manHinh(owner, 'vidu.don-nghi')).actions.some((x) => x.id === 'vidu.don-nghi.duyet'));
 });
 
 // [2026-11-30 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — lỗ hổng đo được: dòng danh sách của lõi không có id ⇒ ListScreen không mở được chi tiết khi bấm dòng. Việc của lane T (list engine).

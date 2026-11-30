@@ -5,16 +5,29 @@ Hai app nhỏ viết bằng khung khai báo của lõi, để thấy "khai thự
 
 | App | Tệp máy chủ | Dòng mã | Bảng | Lõi sinh ra |
 |---|---|---|---|---|
-| [so-tai-san](so-tai-san/) | `module.mjs` | 23 | `migrations/0001_tai_san.sql` (20 dòng) | thêm · sửa · lưu trữ · đọc · danh sách (tìm, lọc, sắp, con trỏ) · xuất · nhập chạy thử · hoạt động / ghi chú · màn danh sách / form / chi tiết |
-| [don-xin-nghi](don-xin-nghi/) | `module.mjs` | 44 | `migrations/0001_don_nghi.sql` (23 dòng) | như trên + action nghiệp vụ **Duyệt** (quyền riêng, chống gửi lặp, bằng chứng; nút trên chi tiết + thao tác hàng loạt, chỉ hiện cho người có quyền) |
+| [so-tai-san](so-tai-san/) | `module.mjs` | 23 | `migrations/9001_vidu_tai_san.sql` (20 dòng) | thêm · sửa · lưu trữ · đọc · danh sách (tìm, lọc, sắp, con trỏ) · xuất · nhập chạy thử · hoạt động / ghi chú · màn danh sách / form / chi tiết |
+| [don-xin-nghi](don-xin-nghi/) | `module.mjs` | 44 | `migrations/9002_vidu_don_nghi.sql` (23 dòng) | như trên + action nghiệp vụ **Duyệt** (quyền riêng, chống gửi lặp, bằng chứng; nút trên chi tiết + thao tác hàng loạt, chỉ hiện cho người có quyền) |
 
 Dòng mã đếm không tính dòng trống và chú thích.
 
 ## Mỗi app có gì
 
 - `module.mjs` — `defineEntity` (trường, kiểm dữ liệu, quyền) + `defineScreen` (cột, tìm, lọc, nút, menu); đơn xin nghỉ thêm một `defineAction`.
-- `migrations/0001_*.sql` — bảng của app; lõi không tạo bảng (ADR-0001 D2). Cột bắt buộc: `id`, `tenant_id`, `created_by`, `updated_at`, `archived_at`; bật RLS theo đơn vị.
+- `migrations/9xxx_*.sql` — bảng của app; lõi không tạo bảng (ADR-0001 D2). Cột bắt buộc: `id`, `tenant_id`, `created_by`, `updated_at`, `archived_at`; bật RLS theo đơn vị.
 - Giao diện: không viết màn. `@bizcity/web-shell` vẽ danh sách / form / chi tiết từ `core.meta.screens` (đã lọc theo quyền ở máy chủ).
+
+## Chạy thử trên trình duyệt
+
+<!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — máy chủ chạy thử -->
+```text
+pnpm run build
+VI_DU_DEV=1 DATABASE_URL=postgres://<CSDL thử> node examples/server.mjs     ⇒ http://127.0.0.1:8130
+```
+
+- `server.mjs` là khung app tối thiểu CHỈ cho máy phát triển: áp migration lõi + app mẫu, một khoá dùng thử sinh mỗi lần chạy (vai owner), gắn action bằng `mountActions`, đưa bảng tuyến cho action-client, phục vụ trang `web/` theo danh sách tệp cố định, chỉ nghe 127.0.0.1.
+- `web/`: React UMD + import map (không bundler); menu từ `core.meta.menu`, màn từ `core.meta.screens`, mọi đọc / ghi qua `createHttpCall` của web-shell; vị trí trên URL (`#/<màn>/<view>/<id>?<lọc>`).
+- Ảnh chạy thật: [danh sách tài sản](anh/vd-ds-tai-san.png) · [form thêm](anh/vd-form-tai-san.png) · [danh sách đơn](anh/vd-ds-don-nghi.png) · [chi tiết đơn có nút Duyệt](anh/vd-ct-don-nghi.png).
+- **Đường vòng lỗi lõi:** `core.meta.menu` / `core.meta.screens` khai quyền `public` ⇒ route công khai không đọc phiên ⇒ qua HTTP luôn rỗng. `server.mjs` gắn hai action này trên route có xác thực (yêu cầu lane R, LANES §9.4).
 
 ## Kiểm
 
@@ -23,5 +36,6 @@ Dòng mã đếm không tính dòng trống và chú thích.
 ## Còn thiếu
 
 - `examples/*` chưa nằm trong workspace pnpm ⇒ app import lõi theo đường dẫn `../../packages/…/dist` và lấy `zod` / `kysely` qua `examples/_deps.mjs`. Khi lane R thêm vào workspace: import `@bizcity/platform/…`, xoá `_deps.mjs`.
-- Chưa có máy chủ chạy thử + trang web cho từng app (bước kế tiếp của V-2).
+- Giá trị `enum` hiện mã thô (`may-tinh`, `cho-duyet`): metadata màn chưa có nhãn cho từng giá trị (yêu cầu lane T).
+- Bấm dòng danh sách chưa mở được chi tiết: dòng danh sách của lõi thiếu `id` (lane T đang sửa).
 - Người duyệt là tham chiếu nhân viên khi lõi có `field.ref` (lane T, PR #122).
