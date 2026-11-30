@@ -34,7 +34,7 @@ test('quyền + idempotency: chỉ settings:write; thiếu khoá ⇒ VALIDATION;
 test('trợ lý AI không gọi được action ghi chuyển chủ (chốt ở runAction), đọc thì được', { skip }, async () => {
   const via = { via: 'mcp:thu' };
   assert.equal(await ma(goi(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1' }, qtri(), via)), 'FORBIDDEN');
-  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [] }, qtri(), via)), 'FORBIDDEN');
+  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', ownerEpoch: 2, eventPrefix: null, entityType: 'item', pairs: [] }, qtri(), via)), 'FORBIDDEN');
   assert.equal(await ma(goi(A.authorityGetAction, { axis: 'item' }, xem(), via)), 'OK', 'action đọc đã mở cho trợ lý');
   assert.equal((await c.query("SELECT state FROM data_authority WHERE tenant_id = $1 AND axis = 'item'", [t1])).rows[0].state, 'local', 'không đổi gì');
 });
@@ -42,8 +42,8 @@ test('trợ lý AI không gọi được action ghi chuyển chủ (chốt ở r
 test('đóng băng → kích hoạt có ánh xạ ⇒ replica, epoch 2, liên kết canonical; lịch sử đọc được', { skip }, async () => {
   const f = (await goi(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1', reason: 'nối kế toán' }, qtri())).data;
   assert.equal(f.state, 'transferring');
-  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1' }] }, qtri())), 'ZOD', 'cặp cần remoteId hoặc remoteCode');
-  const r = (await goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1', remoteCode: 'SP-01' }] }, qtri())).data;
+  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', ownerEpoch: 2, eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1' }] }, qtri())), 'ZOD', 'cặp cần remoteId hoặc remoteCode');
+  const r = (await goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', ownerEpoch: 2, eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1', remoteCode: 'SP-01' }] }, qtri())).data;
   assert.deepEqual([r.ownerInstance, r.state, r.epoch, r.links], ['ketoan-1', 'replica', 2, 1]);
   const g = (await goi(A.authorityGetAction, { axis: 'item' }, xem())).data;
   assert.deepEqual(g.history.map((h) => h.op), ['freeze', 'activate']);

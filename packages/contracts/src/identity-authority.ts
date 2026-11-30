@@ -65,13 +65,25 @@ export function decideIncomingChange(a: AuthorityView | undefined, change: { fro
 //                     đổi chủ, epoch + 1); không quay ngược replica ⇒ local (ADR-P3 §5). Khớp trigger bizcity_data_authority_guard (0007) — trigger là lưới cuối.
 //   proposeMapping    đề xuất ánh xạ local ⇒ canonical CHỈ theo (kind, code) khớp chính xác (ADR-P2 §8: không ghép theo tên / mã số thuế / barcode);
 //                     trùng mã ở một phía ⇒ mơ hồ, người duyệt quyết; thiếu ⇒ danh sách riêng.
-export type TransitionOp = { op: 'freeze'; instance: string; to: string } | { op: 'cancel'; instance: string } | { op: 'activate'; instance: string; to: string };
-export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL';
+// [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — mô hình chu-du-lieu (tools/kiem-mo-hinh.mjs) tìm ra: kích hoạt TỰ đặt epoch = epoch A + 1 trong khi chủ mới vẫn phát epoch của nó ⇒ bản chiếu cách ly
+//   MỌI thay đổi của chủ mới (STALE_EPOCH) vĩnh viễn. Sửa: chủ mới NHẬN trước (accept: epoch = max(epoch mình, epoch bên giao) + 1, công bố epoch đó),
+//   bản chiếu kích hoạt với ĐÚNG epoch chủ mới công bố (phải lớn hơn epoch của mình).
+export type TransitionOp =
+  | { op: 'freeze'; instance: string; to: string }
+  | { op: 'cancel'; instance: string }
+  | { op: 'activate'; instance: string; to: string; epoch: number }
+  | { op: 'accept'; instance: string; fromEpoch: number };
+export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL' | 'EPOCH_NOT_AHEAD';
 export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, target?: string | null):
   { ok: true; next: AuthorityView } | { ok: false; reason: TransitionReason } {
   if (!a) return { ok: false, reason: 'NO_AUTHORITY' };
   if (a.state === 'replica') return { ok: false, reason: 'REPLICA_FINAL' };
   if (a.ownerInstance !== x.instance) return { ok: false, reason: 'NOT_OWNER' };
+  // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía CHỦ MỚI nhận chủ: còn là chủ local của mình, nâng epoch vượt epoch bên giao (để thay đổi của mình được bản chiếu nhận)
+  if (x.op === 'accept') {
+    if (a.state !== 'local') return { ok: false, reason: 'NOT_LOCAL' };
+    return { ok: true, next: { ...a, epoch: Math.max(a.epoch, x.fromEpoch) + 1 } };
+  }
   if (x.op === 'freeze') {
     if (a.state !== 'local') return { ok: false, reason: 'NOT_LOCAL' };
     if (x.to === a.ownerInstance) return { ok: false, reason: 'SAME_OWNER' };
@@ -80,7 +92,9 @@ export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, 
   if (a.state !== 'transferring') return { ok: false, reason: 'NOT_TRANSFERRING' };
   if (x.op === 'cancel') return { ok: true, next: { ...a, state: 'local' } };
   if (target && x.to !== target) return { ok: false, reason: 'TARGET_MISMATCH' };
-  return { ok: true, next: { ownerInstance: x.to, epoch: a.epoch + 1, state: 'replica' } };
+  // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — epoch lấy từ chủ mới, không tự cộng
+  if (!Number.isInteger(x.epoch) || x.epoch <= a.epoch) return { ok: false, reason: 'EPOCH_NOT_AHEAD' };
+  return { ok: true, next: { ownerInstance: x.to, epoch: x.epoch, state: 'replica' } };
 }
 
 export interface MappingRecord { id: string; code: string; kind?: string }

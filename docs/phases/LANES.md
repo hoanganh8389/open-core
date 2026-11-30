@@ -266,6 +266,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 11:25 PM · lane T · R-PLAT-6 state machine tường minh + mô hình; sửa L-96 <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
+- PR: `feat/state-machine-tuong-minh` (mở). Không migration.
+- Tệp chung đã chạm: `AGENTS.md` (luật R-PLAT-6), `docs/LOI-DA-GAP.md` (17 dòng lane T + mục kiểm 8–9), `package.json` gốc (thêm **một bước** `node tools/kiem-mo-hinh.mjs` vào `test` — báo lane R), CHANGELOG khối riêng.
+- **S002-4 cần biết (L-96):** feed bên phát lấy `meta.owner.epoch` từ `data_authority` của chủ — sau `acceptOwnership` epoch đã được nâng; đừng tự đặt epoch khác. Mô hình giao nhận / sổ nhận của S002-4 nên thêm vào `docs/models/` (ứng viên ở README đó).
+- **Lane I cần biết:** màn chuyển chủ có thêm bước ở bản cài chủ mới (`core.authority.accept`) và `activate` cần `ownerEpoch`.
+
 ### 2026-11-30 10:59 PM · lane T · S007-T-11 action chuyển chủ + chốt trợ lý ở runAction <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
 - PR: `feat/s007-t11-action-chuyen-chu` (mở). Không migration. Tệp: `entity/authority.ts` (mới), `core/actions.ts` (một điều kiện), test.
 - **Mọi lane cần biết:** từ nay `runAction` từ chối lời gọi có `via` (trợ lý) tới action không khai `expose.mcp: true` hoặc khai `ai: 'deny'`. Action nào muốn trợ lý gọi được phải khai `mcp: true`.
