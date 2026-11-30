@@ -7,7 +7,7 @@
 //   bản cài; D4: mã không cấp lại; D5: `<key>.resolve({code, as_of})` tra ra đúng một bản ghi + chủ dữ liệu, kể cả mã đã thôi dùng.
 import { z } from 'zod';
 import { sql, type Kysely } from 'kysely';
-import { ulidFrom } from '@bizcity/contracts';
+import { resolveCodeAt, ulidFrom } from '@bizcity/contracts';
 import { defineAction, type AnyActionDef } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
@@ -93,9 +93,11 @@ export function codeResolveAction(key: string, label: string, part: string, axis
         .where('tenant_id', '=', ctx.tenant.id).where('axis', '=', axis).where('code', '=', code).orderBy('id').execute();
       if (!rows.length) return { status: 'not_found' as const, record: null, ref: null, asked: null, owner: null };
       const day = as_of ?? String((await sql<{ d: string }>`SELECT current_date::text AS d`.execute(ctx.data.tx as never)).rows[0]!.d);
-      const hit = rows.find((r) => String(r.vf) <= day && (r.vt == null || String(r.vt) > day));
-      const pick = hit ?? rows[rows.length - 1]!;
-      const status = hit ? 'current' as const : String(rows[0]!.vf) > day ? 'not_yet' as const : 'superseded' as const;
+        // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — một bản luật tra mã (resolveCodeAt + vector chung)
+      const at = resolveCodeAt(rows.map((r) => ({ ref: r, validFrom: String(r.vf), validTo: r.vt == null ? null : String(r.vt) })), day);
+      if (at.status === 'conflict') throw Errors.conflict(`Mã ${code} trỏ tới hơn một ${label} tại ${day} — mã bị cấp lại (ADR-0008 D4), cần gộp có duyệt`, { code, as_of: day });
+      const pick = at.range!.ref;
+      const status = at.status as 'current' | 'superseded' | 'not_yet';
       const r = await any(ctx.data.tx).selectFrom(table).select(['id', 'code', 'name', 'archived_at']).where('tenant_id', '=', ctx.tenant.id).where('id', '=', String(pick.uid)).executeTakeFirstOrThrow();
       const a = await dataAuthority.get(ctx.data.tx as never, ctx.tenant.id, axis);
       return {

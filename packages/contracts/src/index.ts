@@ -40,3 +40,4 @@ export * from './entity-codes.js'; // [2026-11-08 01:49 PM Johnny Chu - Chu Hoà
 export * from './library-bindings.js'; // [2026-11-09 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b: bảng gắn trường ↔ thư viện + khuôn libraryFindings[]
 export * from './master-data-core.js'; // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-1…3 — cơ chế danh mục ở lõi (NC-008): newId, entity_links, data_authority
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — vouchers, invoices, costing-formula, intake-findings, print-profile, print-templates, quy-tac/*, nội dung luật nhắc + căn cứ VN ⇒ @bizcity/accounting-contracts (gói đó xuất lại toàn bộ gói này).
+export * from './identity-authority.js'; // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — định danh + chủ dữ liệu (hàm thuần + vector)

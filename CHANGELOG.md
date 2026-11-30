@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-6 — định danh + chủ dữ liệu: ma trận và vector chung; lane T)
+- 2026-11-30 — <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung -->
+  - [`docs/DINH-DANH-CHU-DU-LIEU.md`](docs/DINH-DANH-CHU-DU-LIEU.md): mỗi trục — ID trong bản cài, cái gì đi trên dây, chủ khi đứng riêng / khi nối kế toán, bản chiếu sửa bằng gì, tra ngược bằng gì; 5 chỗ trống đã biết.
+  - `@bizcity/contracts` thêm ba hàm thuần (`identity-authority.ts`): `resolveCodeAt` (mã + ngày ⇒ `current · superseded · not_yet · not_found · conflict`), `decideLocalWrite`, `decideIncomingChange` (bản chiếu chỉ nhận thay đổi đúng chủ, đúng epoch; `STALE_EPOCH` / `EPOCH_AHEAD` / `NOT_OWNER` / `NOT_REPLICA`) — hợp đồng cho sổ nhận và chuyển chủ, viết **trước** mã đồng bộ.
+  - Vector chung `packages/contracts/vectors/identity-authority.vectors.json` (`bizcity_identity_vectors@1`): 16 ca tham chiếu trên dây, 9 ca tra mã, 5 ca ghi cục bộ, 7 ca nhận thay đổi. App PHP / SQL chạy cùng tệp.
+  - `dataAuthority.assertWritable` và `resolve` của Common Catalog (mặt hàng, đơn vị, kho, đối tác) dùng chung các hàm này thay cho logic chép tay.
+  - **Sửa kèm:** tra mã khi ngày rơi vào khoảng mã tạm ngừng rồi dùng lại — trước đây lấy dòng đầu / cuối theo thứ tự chèn (ra `not_yet` hoặc khoảng tương lai); nay ra `superseded` với khoảng đã qua gần nhất. Mã trỏ tới hai bản ghi cùng ngày (trái ADR-0008 D4) ⇒ `CONFLICT` thay vì chọn bừa.
+  - **Kiểm:** `identity-vectors.test.mjs` 4 / 4; ca CSDL mới trong `catalog/test/don-vi-kho-doi-tac.test.mjs` — với `ma.ts` cũ hỏng (`not_yet`), với mã mới qua.
+
 ### Thêm (S007-T-8 — bộ test âm cho một đường action; lane T)
 - 2026-11-30 — <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
   - `action-negative.test.mjs`: REST / MCP / giao diện / nhập đều đi `runAction`, nên mỗi ca chặn cho mọi đường vào. **7 ca:** hai lệnh "gửi" đồng thời ⇒ đúng một thắng (`CONFLICT` cho lệnh thua, một dòng hoạt động) · cùng khoá idempotency ở đơn vị khác chạy riêng · thu quyền rồi gửi lại khoá cũ ⇒ `FORBIDDEN` (không phát lại kết quả đã lưu) · chèn SQL qua danh sách: cột sắp / lọc lạ ⇒ `VALIDATION_ERROR`, giá trị lạ chỉ là dữ liệu, bảng còn nguyên · `tenantId` trong thân bị bỏ, chứng từ của đơn vị khác ⇒ `NOT_FOUND` · gọi qua MCP: cùng quyền, cùng khuôn, quyền rủi ro cao trợ lý không làm thay, bằng chứng ghi `actor_kind = ai` + `on_behalf_of`.

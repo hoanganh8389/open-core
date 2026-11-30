@@ -7,7 +7,7 @@
 //   MD-5 phân loại / thương hiệu đang được mặt hàng dùng thì không lưu trữ (registerCatalogReference). Mỗi ghi: validator Domain Extension, sự kiện, Hoạt động, phiên bản.
 import { z } from 'zod';
 import { sql, type Kysely } from 'kysely';
-import { newId } from '@bizcity/contracts';
+import { newId, resolveCodeAt } from '@bizcity/contracts';
 import { defineAction } from '@bizcity/module-sdk';
 import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
@@ -250,9 +250,11 @@ export const resolveItem = defineAction({
       .where('tenant_id', '=', ctx.tenant.id).where('kind', '=', kind).where('code', '=', c).orderBy('id').execute();
     if (!rows.length) return { status: 'not_found' as const, item: null, ref: null, asked: null, owner: null };
     const day = as_of ?? String((await sql<{ d: string }>`SELECT current_date::text AS d`.execute(ctx.data.tx as never)).rows[0]!.d);
-    const hit = rows.find((r) => String(r.vf) <= day && (r.vt == null || String(r.vt) > day));
-    const pick = hit ?? rows[rows.length - 1]!;
-    const status = hit ? 'current' as const : String(rows[0]!.vf) > day ? 'not_yet' as const : 'superseded' as const;
+    // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — một bản luật tra mã (resolveCodeAt + vector chung); trước đây ngày rơi vào khoảng mã tạm ngừng thì lấy dòng cuối (có thể là khoảng tương lai)
+    const at = resolveCodeAt(rows.map((r) => ({ ref: r, validFrom: String(r.vf), validTo: r.vt == null ? null : String(r.vt) })), day);
+    if (at.status === 'conflict') throw Errors.conflict(`Mã ${c} trỏ tới hơn một mặt hàng tại ${day} — mã bị cấp lại (ADR-0008 D4), cần gộp có duyệt`, { code: c, as_of: day });
+    const pick = at.range!.ref;
+    const status = at.status as 'current' | 'superseded' | 'not_yet';
     const item = toOut(await loadItem(ctx.data.tx, ctx.tenant.id, String(pick.item_id)));
     const a = await dataAuthority.get(ctx.data.tx as never, ctx.tenant.id, AXIS);
     return {

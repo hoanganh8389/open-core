@@ -248,6 +248,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 06:02 PM · lane T · S007-T-6 định danh + chủ dữ liệu <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung -->
+- PR: `feat/s007-t6-dinh-danh-chu` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `identity-authority`), `packages/platform/src/core/master-data.ts` (`assertWritable` dùng `decideLocalWrite`), CHANGELOG khối riêng.
+- **Mọi lane cần biết:** luật "ai được ghi / bản chiếu nhận gì / mã + ngày ra bản ghi nào" nay ở **một** chỗ (`@bizcity/contracts`) + vector chung. Sổ nhận, feed, chuyển chủ (T-10, T-11) và app không viết luật thứ hai.
+- Repo nhận: **open-ketoan, open-cake, open-kiot** · việc: chạy `identity-authority.vectors.json` trên hiện thực PHP / SQL khi nối đồng bộ (như `ulid.vectors.json`).
+
 ### 2026-11-30 12:33 PM · lane T · S007-T-8 bộ test âm một đường action <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
 - PR: `test/s007-t8-action-am` (#111, mở). Test + một dòng mã chạy ở `core/actions.ts` (so người gọi khi phát lại). Không migration.
 - **Mọi lane cần biết** <!-- [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — khác người gọi ⇒ IDEMPOTENCY_CONFLICT -->: gửi lặp `Idempotency-Key` mà khác người gọi lần đầu ⇒ `409 IDEMPOTENCY_CONFLICT` (chủ chốt 2026-11-30). Phạm vi khoá vẫn (đơn vị, action, khoá).
