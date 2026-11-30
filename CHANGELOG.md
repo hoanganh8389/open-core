@@ -10,6 +10,13 @@
   - **L-12 `BUILD_VERSION.kernel`** = phiên bản gói `@bizcity/platform` đang chạy (trước: `package.json` gốc app).
   - Test: `packages/platform/test/loi-core-0-7-4.test.mjs`, `packages/web-shell/test/app-mau-http.test.mjs` (ca L-01 hết skip).
 
+### Sửa (HOTFIX-TEST — tệp test hỏng "cả tệp" chập chờn khi nhiều lane dùng chung máy Postgres thử)
+- 2026-11-30 — <!-- [2026-11-30 11:36 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> Nguyên nhân: `CREATE DATABASE` sao từ `template1`; phiên khác đang ở `template1` (lane khác cũng đang dựng CSDL thử) quá 5 giây ⇒ Postgres từ chối **55006** "source database template1 is being accessed by other users" ⇒ `csdlMoi` / `csdlTrong` ném ở cấp tệp ⇒ tệp báo "test failed" mà không ca nào trượt. Gặp 4 lần ngày 2026-11-30 (`dien-tap`, `event-engine-spec`, `item-uom`, `documents-events`); chạy lại thì đạt.
+  - **Tái hiện** (tập lệnh ngoài bộ test): giữ một kết nối ở `template1` rồi `CREATE DATABASE` ⇒ `55006` sau ~5 giây.
+  - **Sửa:** `test/_csdl.mjs` thêm `taoCsdl(admin, name)` — thử lại khi gặp 55006, giãn nhịp có jitter (50 ms → 1,5 s, tối đa 40 lần); lỗi khác ném ngay. `csdlMoi` và `csdlTrong` dùng hàm này.
+  - **Kiểm:** `csdl-tao.test.mjs` 2 / 2 (55006 hai lần ⇒ thử lại rồi được; hết lượt ⇒ ném 55006; lỗi khác — tên đã có `42P04` — không bị nuốt). Đột biến bỏ thử lại ⇒ ca 1 hỏng. Không đưa ca "giữ template1 thật" vào bộ test chung: nó gây đúng lỗi này cho lane khác chạy cùng lúc. `pnpm test` 411: 410 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - <!-- [2026-12-01 12:10 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> **Sửa kèm — thứ tự bước trong `pnpm test`:** `tools/kiem-mo-hinh.mjs` (từ #150) chạy TRƯỚC `pnpm run build`, mà các mô hình `docs/models/*.model.mjs` nạp `packages/contracts/dist` ⇒ đọc bản dựng cũ (worktree có `dist` cũ hơn `main`: báo vi phạm giả "STALE_EPOCH" của bản trước L-96) hoặc hỏng hẳn ở bản sao mới chưa có `dist`. Dời bước này ra sau `pnpm run build`. Đã kiểm: dựng lại rồi chạy ⇒ ĐẠT.
+
 ### Thêm (SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét; lane T, chủ duyệt)
 - 2026-12-01 — <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
   - `tools/kiem-bao-mat.mjs` trong `pnpm test` (`--check`): SEC-1 `sql.raw` · SEC-2 `eval` / `new Function` / `node:vm` · SEC-3 `dangerouslySetInnerHTML` · SEC-4 chuỗi giống bí mật trong mọi tệp git theo dõi (che khi in, không bỏ qua được) · SEC-5 `.query()` ghép chuỗi · SEC-6 action ghi mở MCP chưa khai `ai`. Sổ nợ `docs/scoreboard/bao-mat.json` (48 mục mốc đầu, không mục nào là lỗ hổng đã biết) chỉ được giảm.
