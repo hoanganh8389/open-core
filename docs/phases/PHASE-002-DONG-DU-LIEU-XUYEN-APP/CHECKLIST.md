@@ -11,7 +11,7 @@
 | S002-3 | khung changefeed `registerSyncFeed` | ☐ |
 | S002-4 | gửi / nhận chứng từ xuyên app — chia năm việc dưới đây ([ADR-0003](../../adr/ADR-0003-dong-bo-giao-nhan.md)) <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — chia theo ADR-0003 --> | ☐ |
 | S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ☑ #123 `4c00d1f` (pnpm test 300 / 300) |
-| S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ◐ 4b-1 bộ giao + 0012 <!-- [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b --> (PR `feat/s002-4b-giao-app-khac`); 4b-2 chuyển webhook app ngoài ☐ |
+| S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ◐ 4b-1 bộ giao + 0012 <!-- [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b --> (#128); 4b-2 chuyển webhook app ngoài ◐ PR `feat/s002-4b2-webhook` |
 | S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ☐ |
 | S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☐ |
 | S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ☐ |

@@ -1,7 +1,14 @@
 // @bizcity-layer P events
 // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — hình trên dây bizcity_sync@1 0.1 (bizcity-platform #48): JSON chuẩn hoá, băm nội dung,
 //   phân lớp phản hồi của điểm nhận. Hàm thuần; test bằng vector chung (test/fixtures/sync-delivery.vectors.json, chép nguyên từ bizcity-platform d559874).
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
+
+// [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 — chữ ký dời về đây (apps.signWebhook gọi lại hàm này): một khuôn cho webhook app ngoài
+//   và giao tới bản cài khác (BIZCITY-SYNC §4); peer-delivery không phải import apps.ts.
+/** `t=<giây>,v1=<hex HMAC-SHA256(bí mật, "<t>.<thân>")>`. Bên nhận so trong thời gian hằng, từ chối t lệch quá 5 phút. */
+export function signHmac(secret: string, body: string, at = Math.floor(Date.now() / 1000)): string {
+  return `t=${at},v1=${createHmac('sha256', secret).update(`${at}.${body}`).digest('hex')}`;
+}
 
 export const SYNC_CONTRACT = 'bizcity_sync@1' as const;
 
