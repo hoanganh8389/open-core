@@ -12,12 +12,16 @@
  */
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 if (process.env.VI_DU_DEV !== '1') { console.error('Máy chủ chạy thử: đặt VI_DU_DEV=1 (chỉ dùng trên máy phát triển).'); process.exit(2); }
 if (!process.env.DATABASE_URL) { console.error('Thiếu DATABASE_URL (CSDL thử, sẽ áp migration lõi + app mẫu).'); process.exit(2); }
 
+// [2026-11-30 08:07 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — tệp lõi ghi ra (nhật ký kiểm khai báo, đính kèm, bằng chứng niêm phong) vào DATA_DIR, mặc định ./data
+//   ⇒ chạy ở gốc repo là ghi vào cây git (lần đầu đã lọt một tệp nhật ký vào commit). Chạy thử: mặc định thư mục tạm của hệ thống.
+process.env.DATA_DIR ??= path.join(tmpdir(), 'opensilk-vi-du');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const P = (f) => new URL(`../packages/platform/dist/${f}`, import.meta.url).href;
