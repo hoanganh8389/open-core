@@ -33,6 +33,9 @@ export interface FieldDef {
   pattern?: RegExp;
   patternMessage?: string;
   values?: readonly string[];
+  // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn hiện cho giá trị enum (lane I đo: web-shell hiện mã thô 'may-tinh'); khoá phải là giá trị đã khai; nhập từ tệp nhận cả nhãn
+  /** enum: nhãn cho từng giá trị, vd { 'may-tinh': 'Máy tính' }. Thiếu nhãn ⇒ giao diện hiện mã. */
+  valueLabels?: Readonly<Record<string, string>>;
   /** Duy nhất trong tenant (chống trùng, TP-22): báo CONFLICT có trường + cách sửa; nhập báo theo dòng. */
   unique?: boolean;
   search?: boolean;
@@ -125,7 +128,13 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
       break;
     }
     case 'bool': s = coerce ? z.preprocess((v) => (typeof v === 'string' ? ['1', 'true', 'có', 'x'].includes(v.trim().toLowerCase()) : v), z.boolean()) : z.boolean(); break;
-    case 'enum': s = z.enum(f.values as [string, ...string[]]); break;
+    case 'enum': {
+      const e = z.enum(f.values as [string, ...string[]]);
+      // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhập từ tệp (coerce): nhận nhãn, không phân biệt hoa thường, đổi về mã; API vẫn chỉ nhận mã
+      const byLabel = new Map(Object.entries(f.valueLabels ?? {}).map(([v, l]) => [l.trim().toLowerCase(), v]));
+      s = coerce && byLabel.size ? z.preprocess((v) => (typeof v === 'string' && !f.values!.includes(v) ? byLabel.get(v.trim().toLowerCase()) ?? v : v), e) : e;
+      break;
+    }
     case 'date': s = z.string().date(); break;
     case 'ref': s = z.string().trim().min(1).max(64); break;
   }
@@ -167,6 +176,17 @@ export function defineEntity(input: EntityInput): EntityDef {
     if (!COL_RE.test(n) || ['id', 'tenant_id', 'archived_at', 'created_by', 'created_at', 'updated_at'].includes(n)) bad.push(`trường "${n}" không hợp lệ hoặc trùng cột hệ thống`);
     const f = input.fields[n]!;
     if (f.kind === 'enum' && !f.values?.length) bad.push(`trường ${n}: enum cần values`);
+    // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn chỉ cho enum, khoá phải là giá trị đã khai, nhãn không rỗng / không trùng
+    if (f.valueLabels) {
+      if (f.kind !== 'enum') bad.push(`trường ${n}: valueLabels chỉ dùng cho enum`);
+      else {
+        const lost = Object.keys(f.valueLabels).filter((v) => !f.values!.includes(v));
+        if (lost.length) bad.push(`trường ${n}: valueLabels có giá trị chưa khai: ${lost.join(', ')}`);
+        const ls = Object.values(f.valueLabels).map((l) => l.trim().toLowerCase());
+        if (ls.some((l) => !l || l.length > 80)) bad.push(`trường ${n}: nhãn enum 1…80 ký tự`);
+        if (new Set(ls).size !== ls.length) bad.push(`trường ${n}: hai giá trị enum trùng nhãn`);
+      }
+    }
     // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — ref phải nêu thực thể đích đúng khuôn; đích có thể khai sau (kiểm lúc ghi / lúc dựng màn)
     if (f.kind === 'ref' && (!f.to || !KEY_RE.test(f.to))) bad.push(`trường ${n}: ref cần to dạng <module>.<thực-thể>`);
     if (f.kind !== 'ref' && (f.to !== undefined || f.display !== undefined)) bad.push(`trường ${n}: to / display chỉ dùng cho ref`);

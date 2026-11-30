@@ -83,3 +83,30 @@ test('metadata form: ref trỏ ô chọn tới <to>.list, scale tiền, masked /
   const c = f(chiXem());
   assert.deepEqual([c.code.readOnly, c.so_seri.masked, c.so_seri.readOnly], [true, true, true], 'chỉ xem: mọi ô chỉ đọc, trường nhạy cảm bị che');
 });
+
+// [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum: khai sai bị chặn; metadata form / cột / bộ lọc mang valueLabels; nhập từ tệp nhận nhãn, API chỉ nhận mã
+test('nhãn enum: khai báo, metadata, nhập từ tệp nhận nhãn', { skip }, async () => {
+  const loi = (fn) => { try { fn(); return 'OK'; } catch (e) { return e.message; } };
+  const base = { key: 'thu.sai-enum', label: 'Sai', class: 'config', storage: { table: 'thu_sai' }, permissions: { read: 'documents:read', write: 'documents:write' } };
+  assert.match(loi(() => E.defineEntity({ ...base, fields: { a: E.field.enum('A', ['x'], { valueLabels: { y: 'Y' } }) } })), /valueLabels có giá trị chưa khai: y/);
+  assert.match(loi(() => E.defineEntity({ ...base, fields: { a: E.field.enum('A', ['x', 'z'], { valueLabels: { x: 'Trùng', z: 'trùng' } }) } })), /trùng nhãn/);
+  assert.match(loi(() => E.defineEntity({ ...base, fields: { a: E.field.text('A', { valueLabels: { x: 'X' } }) } })), /valueLabels chỉ dùng cho enum/);
+  const Loai = E.defineEntity({
+    key: 'thu.loai-ts', label: 'Loại tài sản', class: 'config', storage: { table: 'thu_nhom' }, lifecycle: 'archive',
+    permissions: { read: 'documents:read', write: 'documents:write' },
+    fields: { code: E.field.code('Mã', { upper: true, unique: true }), name: E.field.enum('Loại', ['may-tinh', 'xe'], { valueLabels: { 'may-tinh': 'Máy tính', xe: 'Xe cộ' } }) },
+  });
+  const man = defineScreen({ entity: 'thu.loai-ts', views: ['list', 'form'], filters: ['name'] });
+  const m = screenMeta(man, () => true);
+  const lbl = { 'may-tinh': 'Máy tính', xe: 'Xe cộ' };
+  assert.deepEqual(m.form.fields.find((f) => f.name === 'name').valueLabels, lbl);
+  assert.deepEqual(m.list.columns.find((c) => c.name === 'name').valueLabels, lbl);
+  assert.deepEqual(m.list.filters.find((c) => c.name === 'name').valueLabels, lbl);
+  assert.equal(await ma(goi(Loai.actions.create, { code: 'L1', name: 'Máy tính' }, du())), 'ZOD', 'API chỉ nhận mã');
+  const im = (await goi(Loai.actions.import, { rows: [['Mã', 'Loại'], ['L2', 'máy tính'], ['L3', 'xe'], ['L4', 'Tàu']], dryRun: false }, du())).data;
+  assert.deepEqual([im.ok, im.written], [2, false], 'hai dòng nhãn hợp lệ, một dòng lỗi ⇒ không ghi dòng nào');
+  assert.deepEqual(im.errors.map((x) => [x.row, x.field]), [[4, 'name']], 'nhãn lạ báo đúng dòng');
+  const ok = (await goi(Loai.actions.import, { rows: [['Mã', 'Loại'], ['L2', 'máy tính'], ['L3', 'xe']], dryRun: false }, du())).data;
+  assert.equal(ok.written, true);
+  assert.deepEqual((await goi(Loai.actions.list, { sort: 'code' }, du())).data.data.filter((r) => ['L2', 'L3'].includes(r.code)).map((r) => r.name), ['may-tinh', 'xe'], 'lưu mã, không lưu nhãn');
+});

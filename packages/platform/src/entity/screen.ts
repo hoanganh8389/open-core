@@ -145,7 +145,7 @@ const fieldUi = (name: string, f: FieldDef & { storage?: string }, v?: Viewer) =
   const scale = f.kind === 'money' ? f.scale ?? MONEY_SCALE : f.kind === 'number' ? f.scale : undefined;
   return {
     name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined,
-    ...(f.values ? { values: f.values } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.min !== undefined ? { min: f.min } : {}),
+    ...(f.values ? { values: f.values } : {}), ...(f.valueLabels ? { valueLabels: f.valueLabels } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.min !== undefined ? { min: f.min } : {}),
     ...(f.default !== undefined ? { default: f.default } : {}), ...(f.storage ? { storage: f.storage } : {}),
     ...(scale !== undefined ? { scale } : {}),
     ...(f.kind === 'ref' ? { ref: { entity: f.to!, list: `${f.to}.list`, get: `${f.to}.get`, value: 'id', display: displayOf(target, f) } } : {}),
@@ -166,8 +166,9 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
     key: s.key, entity: e.key, class: e.class, label: s.label, views: s.views,
     list: s.views.includes('list') ? {
       action: e.actions.list.id,
-      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}) })),
-      search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}) })),
+      // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — cột / bộ lọc enum mang nhãn giá trị
+      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),
+      search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),
       defaultSort: lj.defaultSort, archived: e.lifecycle === 'archive',
     } : null,
     form: s.views.includes('form') ? {

@@ -232,6 +232,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-30 08:26 PM · lane R · phát hành 0.7.2
+- PR: (mở) nhánh `release/0.7.2` <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — bàn giao -->.
+- Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.1 → 0.7.2, `bizcity.app.json`, `scoreboard.json`, README, `docs/scoreboard/troi-ketoan.json` (đã bắt trôi tới open-ketoan `dev` 6acfd6f).
+- **Lane kia cần biết:** (1) trình chạy migration nay **chặn trùng số trong một nguồn** (#132) — #126 (lane T) đang dùng 0012 trùng #128 đã merge ⇒ đổi sang 0013; (2) migration lõi mới phải sạch luật **R-SQL** (không vai / quyền kế toán); (3) lane I/T: test catalog không còn "hỏng lúc nạp" do đua vai module (#132).
+- Việc kế tiếp của lane: tag v0.7.2 + Release; open-cake lên 0.7.2; đổi nguồn open-ketoan chờ hai dòng CLAIMS (HD, NT-BH-061).
+
 ### 2026-11-29 11:39 PM · lane R · phát hành 0.7.1
 - PR: (mở) nhánh `release/0.7.1` <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.0 → 0.7.1, `bizcity.app.json`, `scoreboard.json`, README (trạng thái + ví dụ cài), `tools/dong-goi.mjs` (thêm `catalog`).
@@ -251,6 +257,20 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Số đã giữ / nhả: không.
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
+
+### 2026-11-30 07:59 PM · lane T · HOTFIX-LIST-ID dòng danh sách có id <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
+- PR: `fix/list-tra-id` (mở). Không migration. Tệp: `packages/platform/src/core/list.ts`, test mới.
+- **Lane I cần biết:** lỗ hổng 1 ở §9.4 (dòng danh sách thiếu `id`) đã sửa — bỏ skip ca "LỖ HỔNG (lane T)" ở `web-shell/test/app-mau.test.mjs` sau khi PR merge. Lỗ hổng 2 (tiền là số JSON ở list): không phải lỗi — `.get` và `.list` cùng trả số JSON (`decimalFromDb`); đổi sang chuỗi chờ ADR-0009.
+
+### 2026-11-30 07:18 PM · lane T · S007-T-10 phần 1 hợp đồng phía nhận <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+- PR: `feat/s007-t10-1-hop-dong-nhan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `sync`), `docs/phases/CLAIMS.md` (dòng T-10), CHANGELOG khối riêng.
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
+- <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> **bizcity-platform** #49: hợp đồng 1.2.0 đã thêm hai trường (chủ duyệt). Repo nhận: **open-ketoan** · phát `meta.owner` (từ `data_authority`) + `ref {code, as_of}` cho `partners` / `branches` ở `modules/sync`.
+
+### 2026-11-30 08:08 PM · lane T · S005-F1-2c nhãn giá trị enum <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+- PR: `feat/enum-nhan` (mở, xếp trên #122). Không migration.
+- **Lane I cần biết (§9.4):** `valueLabels` có ở `form.fields[]`, `list.columns[]`, `list.filters[]` của `core.meta.screens` (PHASE-005 · 40 §2b). Thiếu nhãn ⇒ hiện mã. Gửi lên vẫn là mã.
 
 ### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
 - PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
