@@ -398,7 +398,21 @@ export function requireInstallation() {
 export const authPlugin = fp(async (app: FastifyInstance) => {
   app.decorateRequest('auth', undefined);
   app.addHook('onRequest', async (req) => {
-    if (req.routeOptions.config?.public) return;
+    // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — route công khai đọc phiên TUỲ CHỌN: có khoá / phiên hợp lệ ⇒ gắn req.auth (action public
+    //   trả nội dung theo người xem: core.meta.menu / screens / about); không có, sai, hết hạn, hay khoá bị giới hạn route ⇒ coi như khách, KHÔNG 401.
+    if (req.routeOptions.config?.public) {
+      if (!req.url.startsWith('/api/v1/') || (!req.headers.authorization && !req.headers['x-api-key'])) return;
+      try {
+        const opt = await resolveAuth(req);
+        if (!opt) return;
+        if (opt.app) assertAppRoute(req.method, req.routeOptions.url);
+        if (opt.installation && opt.installation.blogId === null) assertInstallationRoute(req.method, req.routeOptions.url);
+        req.auth = opt;
+        const orc = currentRequest();
+        if (orc) orc.tenantId = opt.tenantId;
+      } catch { /* khách */ }
+      return;
+    }
     // Trang tài liệu API (/api/docs) và trang tĩnh: công khai. /mcp (bizcity_mcp@1) xác thực như API.
     if (!req.url.startsWith('/api/v1/') && req.url.split('?')[0] !== '/mcp') return;
     const auth = await resolveAuth(req);

@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Sửa (LOI-DA-GAP L-01 · L-02 · L-11 · L-12 — bốn lỗi lõi mở)
+- 2026-12-01 — <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) -->
+  - **L-01 route công khai đọc phiên tuỳ chọn** (`core/auth.ts`): có khoá / phiên hợp lệ ⇒ gắn `req.auth`, nên `core.meta.menu` / `screens` / `about` qua HTTP trả đúng theo người xem; không có, sai, hết hạn ⇒ như khách, **không 401**. App đang tự gắn các route này bằng `runAction` (đường vòng) có thể bỏ.
+  - **L-02 `redactSecrets`** chỉ che giá trị chuỗi / số: đầu ra có object tên `key` (vd `{ keyId, prefix }`) gửi lặp trả lại đúng khuôn, bí mật bên trong vẫn che.
+  - **L-11 `ctx.afterCommit(fn)`** — móc chạy sau khi giao dịch của action commit; huỷ, chạy thử, gửi lặp ⇒ không chạy; móc lỗi không làm hỏng kết quả.
+  - **L-12 `BUILD_VERSION.kernel`** = phiên bản gói `@bizcity/platform` đang chạy (trước: `package.json` gốc app).
+  - Test: `packages/platform/test/loi-core-0-7-4.test.mjs`, `packages/web-shell/test/app-mau-http.test.mjs` (ca L-01 hết skip).
+
 ### Sửa (HOTFIX-TEST — tệp test hỏng "cả tệp" chập chờn khi nhiều lane dùng chung máy Postgres thử)
 - 2026-11-30 — <!-- [2026-11-30 11:36 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> Nguyên nhân: `CREATE DATABASE` sao từ `template1`; phiên khác đang ở `template1` (lane khác cũng đang dựng CSDL thử) quá 5 giây ⇒ Postgres từ chối **55006** "source database template1 is being accessed by other users" ⇒ `csdlMoi` / `csdlTrong` ném ở cấp tệp ⇒ tệp báo "test failed" mà không ca nào trượt. Gặp 4 lần ngày 2026-11-30 (`dien-tap`, `event-engine-spec`, `item-uom`, `documents-events`); chạy lại thì đạt.
   - **Tái hiện** (tập lệnh ngoài bộ test): giữ một kết nối ở `template1` rồi `CREATE DATABASE` ⇒ `55006` sau ~5 giây.

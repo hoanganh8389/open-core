@@ -21,7 +21,7 @@ const { db } = await import(P('db/client.js'));
 const { registerRequestContext } = await import(P('core/request-context.js'));
 const { registerErrorHandler } = await import(P('core/http.js'));
 const { authPlugin, registerApiKeyResolver, rolePermissions } = await import(P('core/auth.js'));
-const { mountActions, runAction } = await import(P('core/actions.js'));
+const { mountActions } = await import(P('core/actions.js'));
 const { aboutMetaAction } = await import(P('core/about.js'));
 const { screensMetaAction, menuMetaAction } = await import(P('entity/screen.js'));
 // [2026-11-30 10:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 — danh mục nhân viên (đích tham chiếu) nạp TRƯỚC sổ tài sản (field.ref cần thực thể đích)
@@ -30,10 +30,8 @@ const { TaiSan } = await import('./so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
 
 export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
-/** L-01 (lỗi lõi, lane R): hai action này khai 'public' ⇒ route công khai không đọc phiên ⇒ qua HTTP luôn rỗng. Gắn trên route CÓ xác thực tới khi lõi sửa. */
-export const AUTHED_META = [screensMetaAction, menuMetaAction];
 
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', workaround = true } = {}) {
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du' } = {}) {
   // 1. Lược đồ: lõi rồi tới bảng của từng app mẫu (số 9xxx — sau dải của lõi, L-06)
   await runMigrations(log, { sources: [
     { name: 'core', dir: PLATFORM_MIGRATIONS_DIR },
@@ -59,17 +57,8 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', worka
   registerRequestContext(app);
   registerErrorHandler(app);
   await app.register(authPlugin);
-  if (workaround) {
-    mountActions(app, ACTIONS.filter((a) => !AUTHED_META.includes(a)));
-    for (const a of AUTHED_META) {
-      app.get(a.expose.http.path, async (req) => {
-        const r = await runAction(a, req.query ?? {}, { auth: req.auth, requestId: String(req.id) });
-        return { ok: true, data: r.data, meta: { requestId: String(req.id) } };
-      });
-    }
-  } else {
-    mountActions(app, ACTIONS); // đúng như lõi tự gắn — dùng để đo L-01
-  }
+  // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — lõi đã đọc phiên trên route công khai ⇒ bỏ đường vòng, gắn đúng như lõi tự gắn
+  mountActions(app, ACTIONS);
   // bảng tuyến cho action-client của web-shell: mã ⇒ method + đường dẫn (chỉ action đã gắn)
   const routes = Object.fromEntries(ACTIONS.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
   app.get('/vi-du/tuyen', async () => routes);
