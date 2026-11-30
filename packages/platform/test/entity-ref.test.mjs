@@ -110,3 +110,18 @@ test('nhãn enum: khai báo, metadata, nhập từ tệp nhận nhãn', { skip }
   assert.equal(ok.written, true);
   assert.deepEqual((await goi(Loai.actions.list, { sort: 'code' }, du())).data.data.filter((r) => ['L2', 'L3'].includes(r.code)).map((r) => r.name), ['may-tinh', 'xe'], 'lưu mã, không lưu nhãn');
 });
+
+// [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách (<trường>__display), người không xem được đích ⇒ null; cột mang ref; xuất không mang nhãn
+test('danh sách: cột ref có nhãn trong dòng; không xem được đích ⇒ null; xuất giữ đúng cột', { skip }, async () => {
+  const n = (await goi(Nhom.actions.create, { code: 'VP', name: 'Văn phòng phẩm' }, du())).data;
+  await goi(TaiSan.actions.create, { code: 'TS-L36A', name: 'Bút', nhom: n.id }, du());
+  await goi(TaiSan.actions.create, { code: 'TS-L36B', name: 'Không nhóm' }, du());
+  const rows = (await goi(TaiSan.actions.list, { 'f.code.prefix': 'TS-L36', sort: 'code' }, du())).data.data;
+  assert.deepEqual(rows.map((r) => [r.code, r.nhom, r.nhom__display]), [['TS-L36A', n.id, 'VP'], ['TS-L36B', null, null]]);
+  const hidden = (await goi(TaiSan.actions.list, { 'f.code.prefix': 'TS-L36', sort: 'code' }, khongXemNhom())).data.data;
+  assert.deepEqual(hidden.map((r) => r.nhom__display), [null, null], 'không xem được nhóm ⇒ không lộ nhãn');
+  const col = screenMeta(ManTaiSan, () => true).list.columns.find((c) => c.name === 'nhom');
+  assert.deepEqual(col.ref, { entity: 'thu.nhom-ts', display: 'code', field: 'nhom__display' });
+  const j = JSON.parse((await goi(TaiSan.actions.export, { format: 'json', 'f.code.prefix': 'TS-L36' }, du())).data.content);
+  assert.equal(j.rows.some((r) => 'nhom__display' in r), false, 'xuất chỉ ghi cột đã khai');
+});

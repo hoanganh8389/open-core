@@ -146,6 +146,11 @@ function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
   if (f.optional) return numeric ? z.preprocess(blank, s.optional()) : s.optional();
   return s;
 }
+// [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — trường hiển thị của một ref: `display` đã khai, không thì trường mã đầu tiên, rồi trường chữ đầu tiên, cuối cùng là id (dùng chung với screen.ts)
+export function refDisplayOf(f: FieldDef): string {
+  const t = f.to ? registry.get(f.to) : undefined;
+  return f.display ?? (t ? Object.entries(t.fields).find(([, x]) => x.kind === 'code')?.[0] ?? Object.entries(t.fields).find(([, x]) => x.kind === 'text')?.[0] : undefined) ?? 'id';
+}
 const colType = (f: FieldDef): ColType => (f.kind === 'code' || f.kind === 'ref' ? 'text' : f.kind);
 const any = (tx: unknown) => tx as Kysely<any>; // bảng của app: tên khai lúc chạy, kiểu không biết trước
 
@@ -239,9 +244,28 @@ export function defineEntity(input: EntityInput): EntityDef {
   }));
   if (archive) columns.push({ field: 'archived_at', type: 'datetime', label: 'Lưu trữ lúc', sql: 'archived_at', ops: ['null'] });
   const sortField = input.defaultSort ?? names.find((n) => F[n]!.kind === 'code') ?? names[0]!;
+  // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách: `<trường>__display`, một truy vấn / cột ref / trang. Người xem không đọc được thực thể đích, hoặc trường
+  // hiển thị là trường nhạy cảm của đích ⇒ null (không lộ). Đích khai sau thực thể này vẫn được (tra registry lúc chạy).
+  const refCols = names.filter((n) => F[n]!.kind === 'ref' && F[n]!.list !== false);
+  const decorate = refCols.length ? async (tx: unknown, tenantId: string, rows: Record<string, unknown>[], viewer: { can(p: Permission): boolean } | undefined) => {
+    for (const n of refCols) {
+      const key = `${n}__display`;
+      const t = registry.get(F[n]!.to!);
+      const disp = refDisplayOf(F[n]!);
+      const blocked = !t || (viewer && !viewer.can(t.permissions.read)) || (disp !== 'id' && (!t.fields[disp] || t.fields[disp]!.sensitive));
+      const ids = [...new Set(rows.map((r) => r[n]).filter((v) => v !== null && v !== undefined && v !== '').map(String))];
+      const label = new Map<string, unknown>();
+      if (!blocked && ids.length) {
+        const got = await any(tx).selectFrom(t!.storage.table).select(['id', disp === 'id' ? 'id as __d' : `${disp} as __d`]).where('tenant_id', '=', tenantId).where('id', 'in', ids).execute();
+        for (const g of got as { id: unknown; __d: unknown }[]) label.set(String(g.id), g.__d);
+      }
+      for (const r of rows) r[key] = blocked || r[n] === null || r[n] === undefined ? null : label.get(String(r[n])) ?? null;
+    }
+  } : undefined;
   const listed = defineListAction({
     id: `${input.key}.list`, label: input.label, permission: input.permissions.read, exportPermission: input.permissions.read, from: table, columns,
     defaultSort: [{ field: sortField, dir: 'asc' }], ...(archive ? { defaultWhere: [{ unlessField: 'archived_at', sql: 'archived_at IS NULL' }] } : {}), http: { path },
+    ...(decorate ? { decorate } : {}),
   });
 
   async function findById(tx: unknown, tenantId: string, id: string) {
