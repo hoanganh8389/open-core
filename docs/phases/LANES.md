@@ -266,6 +266,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 10:59 PM · lane T · S007-T-11 action chuyển chủ + chốt trợ lý ở runAction <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
+- PR: `feat/s007-t11-action-chuyen-chu` (mở). Không migration. Tệp: `entity/authority.ts` (mới), `core/actions.ts` (một điều kiện), test.
+- **Mọi lane cần biết:** từ nay `runAction` từ chối lời gọi có `via` (trợ lý) tới action không khai `expose.mcp: true` hoặc khai `ai: 'deny'`. Action nào muốn trợ lý gọi được phải khai `mcp: true`.
+- **Lane I cần biết:** màn chuyển chủ: `core.authority.get` để hiện trạng thái + lịch sử; danh sách ánh xạ tính bằng `proposeMapping` (thuần, `@bizcity/contracts`); gửi cặp đã duyệt vào `core.authority.activate`.
+
 ### 2026-11-30 10:36 PM · lane T · L-36 nhãn ref trong danh sách <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
 - PR: `feat/l36-nhan-ref-danh-sach` (mở). Không migration. Tệp: `core/list.ts` (móc `decorate`), `entity/entity.ts`, `entity/screen.ts`, test.
 - **Lane I cần biết:** vẽ cột ref bằng `row[col.ref.field]`; `null` ⇒ hiện id hoặc để trống (không gọi `.get` từng dòng).
@@ -712,6 +717,11 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-30 | I → T | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Metadata màn: thêm **nhãn cho từng giá trị `enum`** (vd `values: [{ value: 'may-tinh', label: 'Máy tính' }]` hoặc `valueLabels`) — hiện web-shell chỉ có mã thô (`cho-duyet`). Lane I sẽ vẽ nhãn khi metadata có. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-30 08:43 PM · lane I · xử lý mục mở trong LOI-DA-GAP
+- Đã sửa: L-27, L-28, L-30, L-31 (ngày), L-34, L-35 (app mẫu), L-62 (test HTTP), L-68 (README web-shell). Ảnh chạy thật mới: `examples/anh/vd-ct-don-da-duyet.png`, `vd-hep-504.png`.
+- Còn mở của lane I: L-29 (action-client hết giờ / huỷ / gửi lại cùng khoá), L-31 tên người trong hoạt động, L-33 (ô tham chiếu chạy thật — chờ #122), L-13 vẽ nhãn enum (chờ #133), test BẤM thật trên trình duyệt.
+- Đề xuất lane T (L-35): `defineScreen` từ chối hoặc cảnh báo action không có `expose.http`.
 
 ### 2026-11-30 08:23 PM · lane I · sổ lỗi đã gặp (LOI-DA-GAP)
 - `docs/LOI-DA-GAP.md`: mọi lỗi / lỗ hổng lane I đã gặp (PHASE-006, PHASE-007, open-cake PHASE-019), mỗi mục có cách phòng và lane chủ. Các lane thêm dòng của mình vào đúng nhóm (A lõi · B web-shell · C app · D quy trình).
