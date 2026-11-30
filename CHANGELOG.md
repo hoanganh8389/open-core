@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+## [0.7.3] — 2026-11-30
+<!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — lane R phát hành (LANES §1); bản bảo mật. -->
+
+> **Lưu ý khi nâng từ 0.7.2**
+> - **Bảo mật — `fastify` 5.12.8.** **App phải nâng `fastify` của mình lên đúng 5.12.8 cùng lúc** (cả `fastify-plugin` / `fastify-type-provider-zod` nếu app ghim): hai bản fastify trong một app ⇒ kiểu `FastifyRequest` / `FastifyInstance` không gán được cho nhau (chạy vẫn đúng). open-ketoan đổi nguồn: codemod tự làm.
+> - **Migration lõi mới: 0013, 0014, 0015** (sổ nhận đồng bộ — lane T, ADR-0003). Chỉ thêm. Trên CSDL open-ketoan: **hoãn**.
+> - `kysely` / `zod` chưa nâng — lý do và kế hoạch ở PHASE-004 · 50 §4b.
+> - Ma trận làn tgz: tự tính mốc kiểu trên bản tạm còn nguyên nền riêng.
+
 ### Bảo mật (phụ thuộc — rà soát phát hành open-ketoan 2026-11-30)
 - 2026-11-30 — <!-- [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT --> **`fastify` 5.1.0 → 5.12.8** (`@bizcity/platform`): vá các lỗ hổng mức cao (phân tích content-type không hợp lệ, cấp phát bộ nhớ không giới hạn — GHSA-mg2h-6x62-wpwc, GHSA-mrq3-vjjr-p77c…), cùng major.
   - **App phải dùng cùng bản `fastify` với lõi**: app ghim 5.1.0 cạnh lõi 5.12.8 ⇒ hai bản, kiểu `FastifyRequest` / `FastifyInstance` không gán được (đo ở open-cake: 25 lỗi kiểu; chạy vẫn đúng). Nâng `fastify` của app lên **5.12.8** cùng lúc nâng lõi.
