@@ -669,6 +669,10 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-30 08:23 PM · lane I · sổ lỗi đã gặp (LOI-DA-GAP)
+- `docs/LOI-DA-GAP.md`: mọi lỗi / lỗ hổng lane I đã gặp (PHASE-006, PHASE-007, open-cake PHASE-019), mỗi mục có cách phòng và lane chủ. Các lane thêm dòng của mình vào đúng nhóm (A lõi · B web-shell · C app · D quy trình).
+- Đề nghị lane R: trỏ tới tệp này từ `AGENTS.md` (tệp của lane R) để agent đọc trước khi làm.
+
 ### 2026-11-30 08:02 PM · lane I · S007-V-2 — action-client + app mẫu chạy trên trình duyệt
 - `web-shell/src/action-client.ts` (`createHttpCall`) 3 / 3; `examples/server.mjs` (chỉ dev: khoá dùng thử, 127.0.0.1, tệp tĩnh theo danh sách) + `examples/web/` (React UMD + import map). Ảnh chạy thật ở `examples/anh/`.
 - Chạy thật lộ 3 lỗi: (1) lõi — route công khai không đọc phiên làm menu / màn rỗng qua HTTP (nâng mức yêu cầu lane R); (2) app mẫu của lane I — quyền `payments:approve` không có trong lõi (sửa: quyền module `vidu:duyet-nghi`; test cũ tự đặt tập quyền nên không bắt được, đã thêm ca dùng quyền thật của vai owner); (3) migration của app phải đánh số sau lõi (sửa: 9001 / 9002).

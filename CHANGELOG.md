@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
+- 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
+
 ### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
 - 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
   - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
