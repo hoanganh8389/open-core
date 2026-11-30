@@ -260,6 +260,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 10:59 PM · lane T · S007-T-11 action chuyển chủ + chốt trợ lý ở runAction <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
+- PR: `feat/s007-t11-action-chuyen-chu` (mở). Không migration. Tệp: `entity/authority.ts` (mới), `core/actions.ts` (một điều kiện), test.
+- **Mọi lane cần biết:** từ nay `runAction` từ chối lời gọi có `via` (trợ lý) tới action không khai `expose.mcp: true` hoặc khai `ai: 'deny'`. Action nào muốn trợ lý gọi được phải khai `mcp: true`.
+- **Lane I cần biết:** màn chuyển chủ: `core.authority.get` để hiện trạng thái + lịch sử; danh sách ánh xạ tính bằng `proposeMapping` (thuần, `@bizcity/contracts`); gửi cặp đã duyệt vào `core.authority.activate`.
+
 ### 2026-11-30 10:36 PM · lane T · L-36 nhãn ref trong danh sách <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
 - PR: `feat/l36-nhan-ref-danh-sach` (mở). Không migration. Tệp: `core/list.ts` (móc `decorate`), `entity/entity.ts`, `entity/screen.ts`, test.
 - **Lane I cần biết:** vẽ cột ref bằng `row[col.ref.field]`; `null` ⇒ hiện id hoặc để trống (không gọi `.get` từng dòng).

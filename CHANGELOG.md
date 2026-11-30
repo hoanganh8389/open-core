@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-11 — action chuyển chủ dữ liệu; lane T) · Sửa bảo mật: trợ lý AI lách được action không mở cho trợ lý
+- 2026-11-30 — <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
+  - `core.authority.get` (đọc) và `core.authority.freeze / cancel / activate` (ghi, quyền `settings:write` — rủi ro cao, bắt buộc `Idempotency-Key`), chủ hiện tại = mã bản cài (`selfInstance`). Kích hoạt nhận các cặp ánh xạ đã duyệt (mỗi cặp cần `remoteId` hoặc `remoteCode`).
+  - **Sửa bảo mật (`runAction`):** gọi có `via` (kênh trợ lý MCP / Cell) mà action không khai `expose.mcp: true`, hoặc khai `ai: 'deny'`, ⇒ `FORBIDDEN`. Trước đây chỉ máy chủ MCP lọc danh sách công cụ; `runAction` — lớp chung của mọi đường vào — không chặn, nên một kênh gọi thẳng `runAction` với `via` chạy được cả action ghi không mở cho trợ lý (đo: đóng băng chủ dữ liệu ra `OK`). Bổ sung cho bộ test âm S007-T-8.
+  - **Kiểm:** `authority-actions.test.mjs` 3 / 3. Bỏ chốt ở `runAction` ⇒ ca "trợ lý không gọi được" hỏng.
+
 ### Sửa (LOI-DA-GAP — xử lý các mục mở của lane I)
 - 2026-11-30 — <!-- [2026-11-30 08:43 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> **L-34:** sau action trên màn chi tiết, web-shell ghi đầu ra action vào chỗ bản ghi (Duyệt ⇒ mất hết trường) — nay đọc lại bản ghi. **L-27:** nút trên chi tiết và nút hàng loạt khoá khi đang chạy. **L-28:** hàng loạt chạy lần lượt, báo "x xong · y lỗi (mã)", giữ dòng lỗi để làm lại (`runBulk`, `bulkSummary`). **L-31:** ngày hiện `dd/mm/yyyy`. **L-30:** `@bizcity/web-shell/screen-css` (CSS màn chỉ token, điện thoại có nhãn cột). **L-35:** action Duyệt của app mẫu không có route HTTP (nút bấm lỗi) — thêm route. **L-62:** `examples/app.mjs` + `app-mau-http.test.mjs` — app mẫu qua HTTP thật. **L-68:** `packages/web-shell/README.md`. Sổ lỗi thêm L-34, L-35, L-75. <!-- [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-04 / L-13 --> **L-13:** web-shell vẽ nhãn `enum` (`valueLabels` của lõi #133) ở bảng, chi tiết, ô chọn, chip lọc; app mẫu khai nhãn tiếng Việt. **L-04:** bỏ skip ca "dòng danh sách có id" (lõi #131). <!-- [2026-11-30 10:27 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-33 / L-37 --> **L-37:** form sửa nạp giá trị hiện có (`EditForm`; trước mở form trống). **L-33:** app mẫu có trường tham chiếu "Người giữ" (danh mục `examples/nhan-vien`, migration 9003 / 9004), test HTTP các lời gọi của ô chọn, ảnh chạy thật. Sổ lỗi thêm L-36 (cột tham chiếu trong danh sách hiện mã — lane T).
 
