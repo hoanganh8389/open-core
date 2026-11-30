@@ -135,6 +135,21 @@ Lần chạy đầu, giữa bộ test **nền riêng**, `apps/api` của bản t
 - 4 tệp không xong ở lần này (`entry-edits`, `khuyen-mai-tu-ap`, `mcp-journal`, `rulepack-approval`): vitest báo **"Worker exited unexpectedly"** (5 lần; nền riêng cũng 2 lần). Chạy riêng 4 tệp: **32 / 32 qua** ⇒ do tải máy (lần này 64 phút, chạy song song việc khác trên cùng Postgres), không do lõi.
 - ⇒ **Phần lúc chạy của open-ketoan trên lõi 0.7: không còn khoảng trống đã biết**; còn G-6 / G-9 (tệp trỏ đường nền riêng) — việc của open-ketoan khi xoá nền riêng.
 
+### Cổng ② — chạy trên gói tgz như đổi nguồn thật <!-- [2026-11-29 11:35 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② -->
+
+`--only tgz --tgz --chay-that`: bỏ ba gói nền khỏi workspace, cài lõi từ tgz (mã lõi 553f529), mỗi gói lõi đúng **1** bản.
+
+| | Tệp qua / hỏng | Test qua / hỏng / bỏ qua |
+|---|---|---|
+| nền riêng (mốc) | 379 / 15 | 3122 / 21 / 12 |
+| lõi tgz + codemod | 378 / 16 | **3116 / 22 / 12** |
+
+- **Tệp hỏng MỚI = 1:** `phan-quyen-tgs` khớp nguồn (G-6). Kiểu: 3 lỗi = đúng 3 lỗi có sẵn của nền riêng (rootDir, `unknown`).
+- Hai lỗi tìm ra trước khi đạt (đã sửa ở PR này):
+  1. **0.7.0 đã phát hành hỏng với open-ketoan:** `exports` còn `"development": "./src/*.ts"` ⇒ 362 / 396 tệp hỏng lúc nạp ("Stripping types is currently unsupported for files under node_modules"). `dong-goi` bỏ điều kiện `development` khỏi gói phát hành ⇒ **phải phát hành 0.7.1** trước khi open-ketoan đổi nguồn.
+  2. **Khoá npm:** không bỏ mục gói lõi trong `package-lock.json` ⇒ 10+ bản `@bizcity/platform` (mỗi workspace một bản). Bước 3 của quy trình (10 §7.1).
+- ⇒ **Cổng ② đạt** (trên bản đóng từ mã lõi; nhắc lại trên tgz 0.7.1 thật sau khi phát hành).
+
 ### Việc kế tiếp
 
 | Mã việc | Khoảng trống | Làm gì | Bằng chứng xong |

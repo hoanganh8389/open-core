@@ -62,7 +62,9 @@ export function knownPermission(s) {
 }
 
 /** Trả { changed: Map<tệp, nội dung gốc>, created: tệp mới }. Không ghi khi dry. */
-export function doiNguon(dir, { dry = false, ban = null } = {}) {
+export function doiNguon(dir, { dry = false, ban = null, spec = null } = {}) {
+  // spec(dep): chuỗi cài gói lõi thay URL Release (ma trận làn tgz: file:<tgz> của lõi đang sửa — S004 cổng ②)
+  const specOf = spec ?? ((dep) => tgzUrl(dep, ban));
   const names = legacyNames();
   const changed = new Map(); const created = [];
   const put = (f, s) => { if (!changed.has(f) && existsSync(f)) changed.set(f, readFileSync(f, 'utf8')); if (!dry) writeFileSync(f, s); };
@@ -105,10 +107,10 @@ export function doiNguon(dir, { dry = false, ban = null } = {}) {
       }
     }
   }
-  if (ban) {
+  if (ban || spec) {
     for (const p of walkPkg(dir)) {
       const j = JSON.parse(readFileSync(p, 'utf8')); let n = 0;
-      for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) for (const dep of Object.keys(TGZ)) if (j[field]?.[dep] !== undefined) { j[field][dep] = tgzUrl(dep, ban); n++; }
+      for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) for (const dep of Object.keys(TGZ)) if (j[field]?.[dep] !== undefined) { j[field][dep] = specOf(dep); n++; }
       if (n) put(p, JSON.stringify(j, null, 2) + '\n');
     }
   }

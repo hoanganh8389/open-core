@@ -18,6 +18,22 @@
   - **Sửa kèm (R-MONEY-13):** `checkDecimal` đếm chữ số lẻ như người dùng gõ, trước khi bỏ số 0 cuối — `"1.000"` với tiền (tối đa 2 số lẻ) trước lọt thành **1**, nay báo lỗi kèm gợi ý bỏ dấu chấm ngăn nghìn; `"12.500"` với tiền cũng báo. Thêm tuỳ chọn `maxDigits`. Vector +5 ca.
   - **Kiểm:** `money-invariants.test.mjs` 6 / 6 (kiểm đủ trường truy lỗi, không chỉ "có lỗi"). Bỏ phần "chứng từ nào" khỏi lỗi ⇒ 2 ca hỏng; cộng qua số thực ⇒ 1 ca hỏng.
 
+## [0.7.1] — 2026-11-29
+<!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — lane R phát hành (LANES §1). -->
+
+> **Lưu ý khi nâng từ 0.7.0**
+> - **Bắt buộc với open-ketoan:** 0.7.0 không dùng được để đổi nguồn — `exports` của gói phát hành còn điều kiện `development` (trỏ `./src/*.ts`), vitest của open-ketoan nạp .ts trong `node_modules` và hỏng 362 / 396 tệp. 0.7.1 bỏ điều kiện này. Đổi nguồn theo PHASE-004 · 10 §7.1 (codemod `--ban 0.7.1`, bỏ ba gói nền, **bỏ mục gói lõi trong `package-lock.json`**).
+> - **Repo đổi tên open-core → open-silk:** URL Release mới `https://github.com/hoanganh8389/open-silk/releases/download/v0.7.1/…` (URL `open-core` cũ GitHub còn chuyển hướng).
+> - **Gói mới trong Release:** `@bizcity/catalog` (Common Catalog — mặt hàng, ĐVT, cây đơn vị, kho, đối tác; lane T).
+> - **Phá vỡ nhỏ** (chỉ app import từ `@bizcity/contracts`): `ROLES` / `Role` / `ROLE_LABELS` và `SCREENS` sang `@bizcity/accounting-contracts`; `ERROR_REMEDY` rỗng phần kế toán tới khi gói kế toán nạp. open-cake: không dùng — không sửa gì.
+> - Không migration lõi mới so với 0.7.0 ngoài các mục ghi bên dưới (nếu có, xem từng khối).
+
+### Sửa (S004 cổng ② — gói phát hành dùng được với open-ketoan)
+- 2026-11-29 — <!-- [2026-11-29 11:35 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② --> **Gói phát hành bỏ điều kiện `development` khỏi `exports`** (`tools/dong-goi.mjs`): 0.7.0 trỏ `development` → `./src/*.ts` ⇒ app chạy với điều kiện này (vitest của open-ketoan) nạp .ts trong node_modules và Node từ chối — 362 / 396 tệp test hỏng. `dong-goi --goc <tiền tố>`: gói trỏ nhau bằng tiền tố khác URL Release (ma trận: `file:`). Ma trận `--tgz`: open-ketoan cài lõi từ tgz, đúng 1 bản mỗi gói, so mốc — **3116 / 22** (nền riêng 3122 / 21). Quy trình đổi nguồn: bỏ mục gói lõi trong `package-lock.json` (PHASE-004 · 10 §7.1).
+
+### Đổi (S004-W2-8 phần 2b-1 — phương án khắc phục kế toán rời @bizcity/contracts)
+- 2026-11-29 — <!-- [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 --> **Phá vỡ với app import `SCREENS` từ `@bizcity/contracts`** (màn của open-ketoan) ⇒ `@bizcity/accounting-contracts`. `RemedyRole` mở (vai chung + chuỗi); `REMEDY_ROLE_LABELS` / `ERROR_REMEDY` cùng đối tượng, **rỗng phần kế toán** tới khi gói nội dung gọi **`registerErrorRemedies({ roles, remedies, stopTheLineRole })`**. Gói kế toán đăng ký lúc nạp: 4 phương án sổ (`UNBALANCED_ENTRY`, `PERIOD_LOCKED`, `POSTING_FAILED`, `LEDGER_APPEND_ONLY`), nhãn `accountant` / `chief_accountant`, vai bước dừng ghi sổ `chief_accountant` (lõi riêng: `owner`). open-ketoan (`@ketoan/contracts`) thấy như cũ — ma trận 650 import, thiếu 0, kiểu MỚI 0. Ranh giới **75 → 69**.
+
 ### Thêm (R-MONEY-8 — máy kiểm tĩnh "không tính tiền bằng số thực"; lane T)
 - 2026-11-29 — <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
   - `tools/kiem-tien.mjs`: bắt (1) làm tròn tiền bằng `Math.round / floor / ceil / trunc / toFixed`, (2) hàm chia tiền tự viết khi tệp không dùng `allocate / schedule` chung — **cùng heuristic và cùng mã SC-STD-5** với bộ kiểm của open-ketoan để hai repo báo giống nhau; thêm (3) `parseFloat` trên tiền, (4) ép tiền sang `float8 / real / double precision` trong SQL. Mỗi dòng báo: mã luật · tệp:dòng · dòng mã · cách sửa · trỏ `docs/R-MONEY.md`.
