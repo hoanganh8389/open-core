@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (R-MONEY-11 — bất biến tiền truy được tới chứng từ / dòng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng -->
+  - `core/money-invariants.ts` (xuất ở `@bizcity/module-sdk`): `assertLinesTotal` (Σ dòng = tổng), `assertBalanced` (Σ Nợ = Σ Có ⇒ `UNBALANCED_ENTRY`), `assertAllocation` (Σ phân bổ = tổng gốc). Tính bằng số nguyên lớn theo đơn vị nhỏ nhất của tiền — đúng tới xu cả khi vượt độ chính xác của số thực.
+  - Lỗi theo [docs/R-MONEY.md §3b](docs/R-MONEY.md): câu báo nêu số chứng từ + hai số tiền + độ lệch (vd "Hoá đơn HD-2026-0142: tổng các dòng 1.249.999, tổng chứng từ 1.250.000 — lệch -1"); `details` có `rule`, `docRef` / `docNo` / `link`, `field`, `expected` / `actual` / `diff` (chuỗi chính xác), danh sách dòng, `remedy` theo `bizcity_remedy@1` (bước, vai, kiểm lại, việc không được làm). Số tiền sai ở dòng ⇒ báo **từng dòng**. `requestId` / `traceId` do lớp HTTP gắn như mọi lỗi.
+  - `documentSpine.create / update` nhận `lines` (không lưu ở trục): Σ dòng ≠ tổng ⇒ chặn ghi; số chứng từ vừa cấp không bị tiêu (giao dịch huỷ).
+  - **Sửa kèm (R-MONEY-13):** `checkDecimal` đếm chữ số lẻ như người dùng gõ, trước khi bỏ số 0 cuối — `"1.000"` với tiền (tối đa 2 số lẻ) trước lọt thành **1**, nay báo lỗi kèm gợi ý bỏ dấu chấm ngăn nghìn; `"12.500"` với tiền cũng báo. Thêm tuỳ chọn `maxDigits`. Vector +5 ca.
+  - **Kiểm:** `money-invariants.test.mjs` 6 / 6 (kiểm đủ trường truy lỗi, không chỉ "có lỗi"). Bỏ phần "chứng từ nào" khỏi lỗi ⇒ 2 ca hỏng; cộng qua số thực ⇒ 1 ca hỏng.
+
 ## [0.7.1] — 2026-11-29
 <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — lane R phát hành (LANES §1). -->
 

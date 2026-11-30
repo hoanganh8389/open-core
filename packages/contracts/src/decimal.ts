@@ -39,8 +39,11 @@ export function normalizeDecimal(s: string): string {
 
 const fail = (reason: DecimalReason, message: string): DecimalCheck => ({ ok: false, reason, message });
 
-/** Kiểm một giá trị số thập phân từ đầu vào. `scale` = số chữ số lẻ tối đa (bỏ trống = không giới hạn ngoài độ chính xác). */
-export function checkDecimal(input: unknown, opts: { scale?: number } = {}): DecimalCheck {
+/**
+ * Kiểm một giá trị số thập phân từ đầu vào. `scale` = số chữ số lẻ tối đa (bỏ trống = không giới hạn ngoài độ chính xác).
+ * `maxDigits` = trần chữ số có nghĩa (mặc định 15 = số JSON giữ đúng); phép tính bằng số nguyên lớn (bất biến tiền) truyền trần cao hơn.
+ */
+export function checkDecimal(input: unknown, opts: { scale?: number; maxDigits?: number } = {}): DecimalCheck {
   let raw: string;
   if (typeof input === 'number') {
     if (!Number.isFinite(input)) return fail('format', 'Không phải số hữu hạn');
@@ -55,13 +58,18 @@ export function checkDecimal(input: unknown, opts: { scale?: number } = {}): Dec
     return fail('format', 'Không phải số');
   }
   if (!DEC_RE.test(raw)) return fail('format', `"${raw.slice(0, 40)}" không phải số thập phân (chỉ chữ số, dấu trừ, một dấu chấm)`);
+  // [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-13 — đếm chữ số lẻ NHƯ NGƯỜI DÙNG GÕ (trước khi bỏ số 0 cuối): "1.000" với tiền không còn lọt thành 1
+  // (cách viết Việt thường là một nghìn — không đoán, báo kèm gợi ý bỏ dấu chấm ngăn nghìn).
+  const rawFrac = raw.split('.')[1] ?? '';
+  if (opts.scale !== undefined && rawFrac.length > opts.scale) {
+    const thousands = /^-?\d{1,3}(\.\d{3})+$/.test(raw) ? ' — nếu đây là số có dấu chấm ngăn nghìn, bỏ các dấu chấm (1.000.000 ⇒ 1000000)' : '';
+    return fail('scale', (opts.scale === 0 ? 'Không được có phần lẻ' : `Tối đa ${opts.scale} chữ số sau dấu chấm`) + thousands);
+  }
   const text = normalizeDecimal(raw);
   const [intPart, frac = ''] = text.replace('-', '').split('.');
-  if (opts.scale !== undefined && frac.length > opts.scale) {
-    return fail('scale', opts.scale === 0 ? 'Không được có phần lẻ' : `Tối đa ${opts.scale} chữ số sau dấu chấm`);
-  }
+  const max = opts.maxDigits ?? DECIMAL_MAX_DIGITS;
   const digits = (intPart === '0' ? 0 : intPart!.length) + frac.length;
-  if (digits > DECIMAL_MAX_DIGITS) return fail('precision', `Vượt ${DECIMAL_MAX_DIGITS} chữ số có nghĩa`);
+  if (digits > max) return fail('precision', `Vượt ${max} chữ số có nghĩa`);
   return { ok: true, value: Number(text), text };
 }
 
