@@ -1,5 +1,5 @@
 // [2026-11-30 07:12 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — kiểu ref + cờ masked / readOnly theo hợp đồng PHASE-005 · 40 §2b: ô chọn tải lười theo action list,
-//   ô chỉ đọc / bị che khoá và KHÔNG gửi lại (giá trị đã che gửi lại sẽ ghi đè dữ liệu thật); giao diện không tự kiểm quyền
+//   ô chỉ đọc / bị che khoá và KHÔNG gửi lại (gửi lại giá trị đã che ⇒ máy chủ từ chối cả lệnh); giao diện không tự kiểm quyền
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
@@ -16,7 +16,7 @@ const fields = [
 const meta = { key: 'don-nghi', entity: 'x', class: 'x', label: 'Đơn nghỉ', views: ['form', 'detail'], list: null, form: { fields },
   detail: { action: 'don-nghi.get', activities: false }, actions: [{ id: 'don-nghi.update', verb: 'update', label: 'Sửa' }], bulk: [], import: null, export: null };
 
-test('formInput: bỏ ô readOnly / masked và ô rỗng — không gửi giá trị đã che lên ghi đè', () => {
+test('formInput: bỏ ô readOnly / masked và ô rỗng — không gửi giá trị đã che (máy chủ sẽ từ chối cả lệnh)', () => {
   const values = { nguoiDuyet: 'nv-7', luong: '•••', phongBan: 'Kho', lyDo: 'Ốm', ghiChu: '' };
   assert.deepEqual(W.formInput(fields, values), { nguoiDuyet: 'nv-7', lyDo: 'Ốm' });
 });

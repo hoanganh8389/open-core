@@ -180,7 +180,7 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
     setErrors(local);
     if (Object.keys(local).length || !action) return;
     setBusy(true);
-    // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — bỏ ô chỉ đọc / bị che khỏi đầu vào (giá trị đã che gửi lại sẽ ghi đè dữ liệu thật)
+    // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — bỏ ô chỉ đọc / bị che khỏi đầu vào (gửi lại giá trị đã che ⇒ máy chủ từ chối cả lệnh FORBIDDEN; ô chỉ đọc không có quyền ghi)
     const input = formInput(fields, values);
     call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => { setBusy(false); onDone?.(r); }, (e) => { setBusy(false); setErrors(serverErrors(e ?? {})); });
   };

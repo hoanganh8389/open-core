@@ -103,7 +103,8 @@ export function validateForm(fields: FieldMeta[], values: Record<string, unknown
   return err;
 }
 
-/** Đầu vào gửi lên từ form: bỏ ô rỗng và ô CHỈ ĐỌC (giá trị đã che gửi lại sẽ ghi đè dữ liệu thật). */
+/** Đầu vào gửi lên từ form: bỏ ô rỗng và ô CHỈ ĐỌC (gửi lại giá trị đã che ⇒ máy chủ từ chối cả lệnh FORBIDDEN, lane T xác nhận 2026-11-30). */
+// [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sửa lý do: máy chủ chặn (assertMayWrite), không ghi đè
 // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — không gửi ô readOnly / masked
 export function formInput(fields: FieldMeta[], values: Record<string, unknown>): Record<string, unknown> {
   const ro = new Set(fields.filter((f) => f.readOnly || f.masked).map((f) => f.name));
