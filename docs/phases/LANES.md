@@ -258,6 +258,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:18 PM · lane T · S007-T-10 phần 1 hợp đồng phía nhận <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+- PR: `feat/s007-t10-1-hop-dong-nhan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `sync`), `docs/phases/CLAIMS.md` (dòng T-10), CHANGELOG khối riêng.
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
+- <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> **bizcity-platform** #49: hợp đồng 1.2.0 đã thêm hai trường (chủ duyệt). Repo nhận: **open-ketoan** · phát `meta.owner` (từ `data_authority`) + `ref {code, as_of}` cho `partners` / `branches` ở `modules/sync`.
+
 ### 2026-11-30 08:08 PM · lane T · S005-F1-2c nhãn giá trị enum <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
 - PR: `feat/enum-nhan` (mở, xếp trên #122). Không migration.
 - **Lane I cần biết (§9.4):** `valueLabels` có ở `form.fields[]`, `list.columns[]`, `list.filters[]` của `core.meta.screens` (PHASE-005 · 40 §2b). Thiếu nhãn ⇒ hiện mã. Gửi lên vẫn là mã.
