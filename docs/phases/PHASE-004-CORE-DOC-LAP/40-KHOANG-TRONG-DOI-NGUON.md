@@ -67,7 +67,7 @@ Chưa chạy test của open-ketoan trên lõi; chưa diễn tập trên bản s
 
 ### G-8 — lược đồ lõi còn dấu kế toán · nhỏ
 
-`document_signatures` có `event_id` + danh sách vai ký phiếu kế toán (`preparer`, `cashier`, `chief_accountant`, `director`) trong CHECK. Bộ kiểm ranh giới quét `src/*.ts`, **không quét SQL migration**.
+`document_signatures` có `event_id` + danh sách vai ký phiếu kế toán (`preparer`, `cashier`, `chief_accountant`, `director`) trong CHECK. Bộ kiểm ranh giới quét `src/*.ts`, **không quét SQL migration**. <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Đã thêm luật R-SQL** cho migration mới (≥ 0012); 0001 (đã phát hành) xử lý bằng migration nới ràng buộc ở đợt C của 0.8.
 
 ### G-9 — tài liệu quy trình của open-ketoan chỉ vào nền riêng · nhỏ
 

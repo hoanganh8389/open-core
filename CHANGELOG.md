@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
+- 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
+
+### Thêm (S004-W2-8 · G-8 — kiểm ranh giới quét SQL migration; R-DB-3 trùng số)
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Luật R-SQL** ở `tools/kiem-ranh-gioi.mjs`: migration lõi **mới** (≥ 0012 — sau 0.7.1) chứa vai / quyền kế toán (`chief_accountant`, `cashier`, `'ledger:…'`…) bị đếm vào sổ nợ ⇒ `--check` chặn. Migration đã phát hành không sửa được nên không đếm; G-8 còn trong 0001 xử lý ở đợt C của 0.8 (PHASE-004 · 50).
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] R-DB-3 --> **`planMigrations` chặn trùng SỐ trong một nguồn** (hai nhánh cùng lấy 0012, khác tên) — trước đây chỉ chặn trùng tên, hai tệp cùng số đều chạy theo thứ tự chữ cái. Giữa các nguồn trùng số vẫn được. Đo: open-ketoan, open-cake, lõi hiện không có trùng số.
+
 ### Thêm (S007-V-2 — action-client HTTP + app mẫu chạy trên trình duyệt)
 - 2026-11-30 — <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `@bizcity/web-shell/action-client` (`createHttpCall`, `buildRequest`): gọi action theo mã qua REST của lõi từ bảng tuyến của app, trả đầu ra action, ném phong bì lỗi của lõi, `Idempotency-Key` mới mỗi lần ghi. `examples/server.mjs` + `examples/web/`: hai app mẫu chạy thật trên trình duyệt (ảnh ở `examples/anh/`). Sửa app mẫu: quyền Duyệt là quyền module `vidu:duyet-nghi` (bản trước dùng nhầm `payments:approve` — không có trong lõi); migration đổi số `9001`/`9002` (bộ chạy gộp mọi nguồn theo tên, phải sau lõi).
 
