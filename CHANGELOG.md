@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (LOI-DA-GAP — xử lý các mục mở của lane I)
+- 2026-11-30 — <!-- [2026-11-30 08:43 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> **L-34:** sau action trên màn chi tiết, web-shell ghi đầu ra action vào chỗ bản ghi (Duyệt ⇒ mất hết trường) — nay đọc lại bản ghi. **L-27:** nút trên chi tiết và nút hàng loạt khoá khi đang chạy. **L-28:** hàng loạt chạy lần lượt, báo "x xong · y lỗi (mã)", giữ dòng lỗi để làm lại (`runBulk`, `bulkSummary`). **L-31:** ngày hiện `dd/mm/yyyy`. **L-30:** `@bizcity/web-shell/screen-css` (CSS màn chỉ token, điện thoại có nhãn cột). **L-35:** action Duyệt của app mẫu không có route HTTP (nút bấm lỗi) — thêm route. **L-62:** `examples/app.mjs` + `app-mau-http.test.mjs` — app mẫu qua HTTP thật. **L-68:** `packages/web-shell/README.md`. Sổ lỗi thêm L-34, L-35, L-75.
+
 ### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
 - 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
 

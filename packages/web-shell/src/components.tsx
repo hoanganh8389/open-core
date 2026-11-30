@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
-import { filterChips, formInput, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { bulkSummary, filterChips, formInput, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -34,6 +34,9 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [next, setNext] = useState<string | null>(first?.next ?? null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? initial.error : null);
   const [picked, setPicked] = useState<string[]>([]);
+  // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-28 — khoá nút hàng loạt khi đang chạy; câu báo kết quả từng dòng
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
   const key = listUrl(st);
   useEffect(() => {
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
@@ -66,9 +69,18 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       </div>
       {picked.length > 0 && meta.bulk.length > 0 && (
         <div className="bz-bulk">{picked.length} đã chọn · {meta.bulk.map((b) => (
-          <button key={b.id} type="button" onClick={() => Promise.all(picked.map((id) => call(b.id, { id }))).then(() => { setPicked([]); onSearch(listUrl({ ...st, cursor: '' })); }, setError)}>{b.label}</button>
+          <button key={b.id} type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => {
+            setBulkBusy(true); setBulkNote(null);
+            runBulk(call, b.id, picked).then((res) => {
+              const s = bulkSummary(res);
+              setBulkBusy(false); setBulkNote({ text: `${b.label}: ${s.text}`, bad: s.failed.length > 0 });
+              setPicked(s.failed.map((f) => f.id));
+              onSearch(listUrl({ ...st, cursor: '' }));
+            });
+          }}>{b.label}</button>
         ))}</div>
       )}
+      {bulkNote && <div className={`bz-state ${bulkNote.bad ? 'bz-error' : 'bz-ok'}`} role={bulkNote.bad ? 'alert' : 'status'}>{bulkNote.text}</div>}
       <Slot name={slotId('list', meta.key, 'before-table')} ctx={{ call, screen: meta }} />
       <StateBox state={state} error={error} empty={`Chưa có ${meta.label.toLowerCase()}`} />
       {state === 'ready' && (
@@ -87,7 +99,8 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
             return <tr key={id} onClick={() => onOpen?.(id)}>
               {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`}>{show(r[c.name], c.type)}</td>)}
+              {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{show(r[c.name], c.type)}</td>)}
             </tr>;
           })}</tbody>
         </table>
@@ -206,6 +219,13 @@ export interface DetailProps { meta: ScreenMeta; call: Call; id: string; initial
 export function DetailScreen({ meta, call, id, initial, initialActivities, onEdit }: DetailProps): ReactElement {
   const [row, setRow] = useState<Record<string, unknown> | null>(initial && !('error' in initial) ? initial : null);
   const [error, setError] = useState<Err>(initial && 'error' in initial ? (initial.error as Err) : null);
+  // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-34 — khoá nút khi đang chạy; chạy xong ĐỌC LẠI bản ghi (đầu ra action không phải bản ghi, vd Duyệt trả { id, trang_thai })
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actErr, setActErr] = useState<Err>(null);
+  const act = (actionId: string) => {
+    setBusy(actionId); setActErr(null);
+    call(actionId, { id }).then(() => call(meta.detail!.action, { id })).then((r) => { setRow(r); setBusy(null); }, (e) => { setActErr(e); setBusy(null); });
+  };
   useEffect(() => {
     if (initial) return;
     let live = true;
@@ -220,9 +240,10 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
     <section className="bz-detail" aria-label={`${meta.label} ${id}`}>
       <header><h1>{String(row!.code ?? row!.name ?? id)}</h1>{row!.archived ? <span className="bz-badge">Đã lưu trữ</span> : null}
         {edit && !row!.archived && <button type="button" onClick={() => onEdit?.()}>{edit.label}</button>}
-        {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" onClick={() => call(a.id, { id }).then(setRow, setError)}>{a.label}</button>)}
+        {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" disabled={busy !== null} aria-busy={busy === a.id} onClick={() => act(a.id)}>{a.label}</button>)}
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
+      {actErr && <StateBox state="error" error={actErr} />}
       <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}

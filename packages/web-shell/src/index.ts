@@ -7,3 +7,5 @@ export * from './slots.js';
 export * from './field-kinds.js';
 // [2026-11-30 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — action-client HTTP
 export * from './action-client.js';
+// [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — CSS dùng chung cho các màn
+export * from './screen-css.js';

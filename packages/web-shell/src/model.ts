@@ -111,6 +111,25 @@ export function formInput(fields: FieldMeta[], values: Record<string, unknown>):
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => !ro.has(k) && v !== '' && v !== undefined));
 }
 
+// [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-28 — thao tác hàng loạt: chạy LẦN LƯỢT từng dòng, ghi kết quả từng dòng (không Promise.all — một dòng lỗi không che dòng khác)
+export interface BulkResult { id: string; ok: boolean; code?: string; message?: string }
+export async function runBulk(call: (actionId: string, input: Record<string, unknown>) => Promise<unknown>, actionId: string, ids: string[]): Promise<BulkResult[]> {
+  const out: BulkResult[] = [];
+  for (const id of ids) {
+    try { await call(actionId, { id }); out.push({ id, ok: true }); }
+    catch (e) { const x = (e ?? {}) as { code?: string; message?: string }; out.push({ id, ok: false, code: x.code, message: x.message }); }
+  }
+  return out;
+}
+/** "3 xong · 1 lỗi (CONFLICT: …)" — câu báo sau thao tác hàng loạt. */
+export function bulkSummary(results: BulkResult[]): { done: number; failed: BulkResult[]; text: string } {
+  const failed = results.filter((r) => !r.ok);
+  const done = results.length - failed.length;
+  const codes = [...new Set(failed.map((f) => f.code ?? 'INTERNAL_ERROR'))];
+  const first = failed[0]?.message;
+  return { done, failed, text: failed.length ? `${done} xong · ${failed.length} lỗi (${codes.join(', ')}${first ? `: ${first}` : ''}) — các dòng lỗi vẫn được chọn để làm lại` : `${done} xong` };
+}
+
 /** Lỗi máy chủ (`{ code, message, details: { field } }`) ⇒ lỗi theo ô; không gắn được ô thì vào `_form`. */
 export function serverErrors(e: { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[] } }): Record<string, string> {
   if (e.details?.issues?.length) return Object.fromEntries(e.details.issues.map((i) => [String(i.path?.[0] ?? '_form'), i.message]));

@@ -41,7 +41,9 @@ registerModulePermissions('vidu', [{ key: 'vidu:duyet-nghi', label: 'Duyệt đ�
 // Hành động nghiệp vụ: chỉ đơn đang chờ mới duyệt được; ghi người duyệt + dòng hoạt động. Quyền riêng của app.
 export const duyetDonNghi = defineAction({
   id: 'vidu.don-nghi.duyet', title: 'Duyệt', permission: 'vidu:duyet-nghi', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ id: z.string() }), output: z.object({ id: z.string(), trang_thai: z.string() }), expose: {},
+  // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-35 — bản trước 'expose: {}' ⇒ không có route HTTP ⇒ nút Duyệt hiện nhưng bấm thì lỗi; test HTTP (L-62) bắt được
+  input: z.object({ id: z.string() }), output: z.object({ id: z.string(), trang_thai: z.string() }),
+  expose: { http: { method: 'POST', path: '/api/v1/vidu/don-nghi/:id/duyet' }, mcp: true },
   evidence: { objectType: 'vidu.don-nghi', objectId: (i) => i.id },
   async handler(ctx, { id }) {
     const r = await sql`UPDATE vd_don_nghi SET trang_thai = 'da-duyet', nguoi_duyet = ${ctx.actor.name || ctx.actor.id}, updated_at = now()

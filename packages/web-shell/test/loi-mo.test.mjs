@@ -1,0 +1,48 @@
+// [2026-11-30 08:35 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-28 / L-31 / L-34 — hàng loạt báo từng dòng, chi tiết đọc lại bản ghi, ngày kiểu Việt
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const W = await import('../dist/index.js');
+
+test('L-28: hàng loạt chạy lần lượt, một dòng lỗi không che dòng khác; câu báo có số xong / lỗi + mã', async () => {
+  const seen = [];
+  const call = async (id, input) => { seen.push(input.id); if (input.id === 'b') throw Object.assign(new Error('Đơn không ở trạng thái chờ'), { code: 'CONFLICT' }); return {}; };
+  const res = await W.runBulk(call, 'x.duyet', ['a', 'b', 'c']);
+  assert.deepEqual(seen, ['a', 'b', 'c'], 'lần lượt, đủ ba dòng');
+  assert.deepEqual(res.map((r) => [r.id, r.ok, r.code ?? null]), [['a', true, null], ['b', false, 'CONFLICT'], ['c', true, null]]);
+  const s = W.bulkSummary(res);
+  assert.equal(s.done, 2);
+  assert.deepEqual(s.failed.map((f) => f.id), ['b']);
+  assert.match(s.text, /^2 xong · 1 lỗi \(CONFLICT: Đơn không ở trạng thái chờ\) — các dòng lỗi vẫn được chọn/);
+  assert.equal(W.bulkSummary([{ id: 'a', ok: true }]).text, '1 xong');
+});
+
+test('L-31: ngày hiện dd/mm/yyyy; giá trị lạ giữ nguyên', () => {
+  assert.equal(W.fieldKind('date').display('2026-01-15'), '15/01/2026');
+  assert.equal(W.fieldKind('date').display('2026-01-15T00:00:00.000Z'), '15/01/2026');
+  assert.equal(W.fieldKind('date').display('hôm qua'), 'hôm qua');
+  assert.equal(W.fieldKind('date').display(null), '');
+});
+
+test('L-27 / L-34: nút action trên chi tiết không còn ghi đầu ra action vào bản ghi (mã nguồn đọc lại qua detail.action, nút có disabled khi chạy)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8');
+  assert.ok(!src.includes('call(a.id, { id }).then(setRow'), 'không setRow bằng đầu ra action');
+  assert.match(src, /call\(actionId, \{ id \}\)\.then\(\(\) => call\(meta\.detail!\.action, \{ id \}\)\)/);
+  assert.match(src, /disabled=\{busy !== null\}/);
+  assert.match(src, /disabled=\{bulkBusy\}/);
+  assert.ok(!src.includes('Promise.all(picked'), 'hàng loạt không còn Promise.all');
+  // chi tiết vẽ ngày kiểu Việt
+  const meta = { key: 'x', entity: 'x', class: 'x', label: 'X', views: ['detail'], list: null, form: { fields: [{ name: 'ngay', kind: 'date', label: 'Ngày', required: true }] }, detail: { action: 'x.get', activities: false }, actions: [], bulk: [], import: null, export: null };
+  assert.ok(renderToStaticMarkup(h(W.DetailScreen, { meta, call: async () => ({}), id: '1', initial: { id: '1', ngay: '2026-12-01' } })).includes('<dd>01/12/2026</dd>'));
+});
+
+// [2026-11-30 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — CSS màn dùng chung: chỉ token, có bản điện thoại, có kiểu cho nút đang khoá / câu báo / ô tham chiếu
+test('L-30: SCREEN_CSS chỉ token, có bản điện thoại, phủ các lớp màn chính', async () => {
+  const { SCREEN_CSS } = await import('../dist/screen-css.js');
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(SCREEN_CSS), 'SC-UX-1: không mã hex');
+  assert.match(SCREEN_CSS, /@media \(max-width:640px\)/);
+  for (const c of ['.bz-table', '.bz-sheet', '.bz-info', '.bz-bulk', '.bz-ok', '.bz-error', '.bz-ref-pop', 'button:disabled']) assert.ok(SCREEN_CSS.includes(c), c);
+});
