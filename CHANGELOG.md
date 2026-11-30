@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (README — One Business Document. One App.)
+- 2026-11-30 — <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> README khởi tạo lại theo bản chủ gửi: tầm nhìn "một tài liệu nghiệp vụ → một ứng dụng", ba trụ cột Vibe Fast · Build Trust · Connected by Design, mục mới "một tài liệu thành phần mềm kế toán — dữ liệu vẫn xuyên suốt" (năm thứ lõi giữ), trạng thái nói rõ luồng tài liệu → ứng dụng chưa phải kết quả đo. Ảnh tổng quan mới `docs/brand/opensilk-tong-quan.svg` (nền trắng, đỏ `#E6040E` + mực `#13171A`, theo docs/BRAND.md). Ảnh ba trụ cột cũ giữ lại trong `docs/brand/`.
+
 ## [0.7.3] — 2026-11-30
 <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — lane R phát hành (LANES §1); bản bảo mật. -->
 
