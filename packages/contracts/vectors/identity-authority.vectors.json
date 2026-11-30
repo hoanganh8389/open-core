@@ -609,7 +609,8 @@
         "op": {
           "op": "activate",
           "instance": "cake-1",
-          "to": "ketoan-1"
+          "to": "ketoan-1",
+          "epoch": 2
         },
         "target": "ketoan-1",
         "expect": {
@@ -631,7 +632,8 @@
         "op": {
           "op": "activate",
           "instance": "cake-1",
-          "to": "kiot-1"
+          "to": "kiot-1",
+          "epoch": 2
         },
         "target": "ketoan-1",
         "expect": {
@@ -649,7 +651,8 @@
         "op": {
           "op": "activate",
           "instance": "cake-1",
-          "to": "ketoan-1"
+          "to": "ketoan-1",
+          "epoch": 2
         },
         "expect": {
           "ok": false,
@@ -683,6 +686,84 @@
         "expect": {
           "ok": false,
           "reason": "NO_AUTHORITY"
+        }
+      },
+      {
+        "name": "L-96: kích hoạt với epoch KHÔNG lớn hơn epoch của mình ⇒ từ chối (chủ mới chưa nhận)",
+        "authority": {
+          "ownerInstance": "cake-1",
+          "epoch": 1,
+          "state": "transferring"
+        },
+        "op": {
+          "op": "activate",
+          "instance": "cake-1",
+          "to": "ketoan-1",
+          "epoch": 1
+        },
+        "target": "ketoan-1",
+        "expect": {
+          "ok": false,
+          "reason": "EPOCH_NOT_AHEAD"
+        }
+      },
+      {
+        "name": "L-96: chủ mới nhận chủ ⇒ epoch = max(của mình, bên giao) + 1",
+        "authority": {
+          "ownerInstance": "ketoan-1",
+          "epoch": 1,
+          "state": "local"
+        },
+        "op": {
+          "op": "accept",
+          "instance": "ketoan-1",
+          "fromEpoch": 1
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "ownerInstance": "ketoan-1",
+            "epoch": 2,
+            "state": "local"
+          }
+        }
+      },
+      {
+        "name": "L-96: chủ mới đang có epoch cao hơn ⇒ vẫn + 1 trên epoch của mình",
+        "authority": {
+          "ownerInstance": "ketoan-1",
+          "epoch": 5,
+          "state": "local"
+        },
+        "op": {
+          "op": "accept",
+          "instance": "ketoan-1",
+          "fromEpoch": 2
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "ownerInstance": "ketoan-1",
+            "epoch": 6,
+            "state": "local"
+          }
+        }
+      },
+      {
+        "name": "L-96: bản chiếu không \"nhận chủ\" được",
+        "authority": {
+          "ownerInstance": "ketoan-1",
+          "epoch": 2,
+          "state": "replica"
+        },
+        "op": {
+          "op": "accept",
+          "instance": "ketoan-1",
+          "fromEpoch": 1
+        },
+        "expect": {
+          "ok": false,
+          "reason": "REPLICA_FINAL"
         }
       }
     ]

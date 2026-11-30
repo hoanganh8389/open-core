@@ -16,6 +16,20 @@ export const HAU_TO = (process.env.TEST_DB_SUFFIX ?? createHash('sha256').update
 /** Tên CSDL thử thật của tên logic `name` (vd 'oc_t_entity' ⇒ 'oc_t_entity_1a2b3c'). */
 export const tenCsdl = (name) => (HAU_TO ? `${name}_${HAU_TO}` : name);
 
+// [2026-11-30 11:36 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — CREATE DATABASE sao từ template1; phiên KHÁC đang ở template1 (lane khác cùng lúc CREATE DATABASE
+//   trên máy thử dùng chung) ⇒ Postgres từ chối 55006 "source database template1 is being accessed by other users" ⇒ csdlMoi ném ở cấp tệp ⇒ cả tệp
+//   "test failed" mà không ca nào trượt (gặp 4 lần ngày 2026-11-30: dien-tap, event-engine-spec, item-uom, documents-events). Thử lại có giãn nhịp + jitter;
+//   lỗi khác ném ngay.
+/** CREATE DATABASE `name` bằng kết nối quản trị `admin`, thử lại khi template1 đang bận (55006). */
+export async function taoCsdl(admin, name, { tries = 40, nghi = (n) => Math.min(1500, 50 * 2 ** n) * (0.5 + Math.random() / 2) } = {}) {
+  for (let n = 0; ; n += 1) {
+    try { await admin.query(`CREATE DATABASE ${name}`); return; } catch (e) {
+      if (e?.code !== '55006' || n >= tries - 1) throw e;
+      await new Promise((ok) => setTimeout(ok, nghi(n)));
+    }
+  }
+}
+
 // [2026-11-30 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — CSDL TRỐNG riêng của worktree cho test tự dựng lược đồ (migrate, nen-tang, roles): trước đây các test này DROP SCHEMA public
 //   ngay trên CSDL quản trị chung (TEST_DATABASE_URL, thường là /postgres) ⇒ hai lane chạy cùng lúc tạo cùng bảng trong cùng CSDL ⇒ "duplicate key … pg_type_typname_nsp_index" (chập chờn).
 /** Tạo CSDL TRỐNG `name` của worktree này (xoá nếu còn), không áp migration. Trả URL; không có máy chủ thử ⇒ undefined. */
@@ -24,7 +38,7 @@ export async function csdlTrong(logical) {
   const name = tenCsdl(logical);
   const admin = new pg.Client({ connectionString: base });
   await admin.connect();
-  try { await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.query(`CREATE DATABASE ${name}`); } finally { await admin.end(); }
+  try { await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await taoCsdl(admin, name); } finally { await admin.end(); }
   const u = new URL(base); u.pathname = `/${name}`;
   return u.toString();
 }
@@ -39,7 +53,7 @@ export async function csdlMoi(logical) {
   await admin.connect();
   try {
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${name}`);
+    await taoCsdl(admin, name);
     // Vai ứng dụng (không phải chủ bảng) để RLS có hiệu lực. Lõi không cấp quyền cho vai của app (R-PLAT-1) — app tự cấp; ở đây làm thay app.
     // [2026-11-30 05:46 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — vai là của cả MÁY CHỦ: hai lane bắt đầu một tệp test cùng lúc đều qua IF NOT EXISTS rồi một bên
     //   lỗi trùng vai (23505 / 42710) ⇒ tệp hỏng lúc nạp, không có dòng lỗi (chập chờn). Trùng = đã có ⇒ bỏ qua.

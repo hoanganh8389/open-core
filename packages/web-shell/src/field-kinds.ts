@@ -93,7 +93,8 @@ const kinds = new Map<string, FieldKindDef>([
   ['enum', { display: (v) => (v == null ? '' : String(v)), input: 'select', check: (v, f) => (f.values?.includes(String(v)) ? null : `${f.label} không có giá trị "${String(v)}" — Cách sửa: chọn trong danh sách`) }],
   // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mã bản ghi đích; nhãn do ô / màn đọc qua ref.get
   ['ref', { display: (v) => (v == null ? '' : String(v)), input: 'ref', check: (v, f) => (typeof v === 'string' && v.trim() ? null : `${f.label} chưa chọn — Cách sửa: chọn trong danh sách`) }],
-  ['date', { display: (v) => (v == null ? '' : String(v)), input: 'date', check: (v, f) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`) }],
+  // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAPL-31 — ngày hiện dd/mm/yyyy (giá trị đi dây vẫn YYYY-MM-DD)
+  ['date', { display: (v) => { const s = v == null ? '' : String(v); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; }, input: 'date', check: (v, f) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`) }],
 ]);
 
 /** Kiểu đã biết; kiểu lạ ⇒ hiện như chữ (không vỡ màn khi lõi thêm kiểu trước web-shell). */

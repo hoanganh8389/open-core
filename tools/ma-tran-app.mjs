@@ -176,6 +176,9 @@ async function ketoanTgz() {
   const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
   restoreApi = () => { const tar = path.join(WORK, 'open-ketoan-api.tar'); sh(`git -C "${repo}" archive -o "${tar}" ${rev} apps/api`); sh('tar -xf ../open-ketoan-api.tar', dir); rmSync(tar, { force: true }); };
   const moc = RUN ? await ketoanRun(dir, 'nen') : null; // bản tạm còn nguyên nền riêng ⇒ mốc hợp lệ (thường dùng lại bản ghi)
+  // [2026-11-30 11:06 PM Johnny Chu - Chu Hoàng Anh] làn tgz: MỐC KIỂU trên bản tạm còn nguyên nền riêng (trước đây mốc rỗng ⇒ 3 lỗi có sẵn của app bị tính MỚI, --strict hỏng oan)
+  sh('npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel -w @bizcity/module-sdk', dir, true);
+  const baseTgz = tscErrors(sh('npx tsc -p apps/api --noEmit', dir, true));
   const ver = JSON.parse(readFileSync(path.join(CORE, 'package.json'), 'utf8')).version;
   const out = path.join(WORK, 'tgz'); rmSync(out, { recursive: true, force: true });
   const goc = `file:${out.split(path.sep).join('/')}/`;
@@ -207,7 +210,7 @@ async function ketoanTgz() {
   const chay = RUN && okInst ? await ketoanRun(dir, 'tgz') : null;
   // bản tạm đã đổi hẳn (node_modules cài lại) ⇒ lần sau dựng lại từ đầu
   rmSync(path.join(dir, '.ma-tran-rev'), { force: true });
-  return { names: { n: 0, miss: [] }, base: new Set(), now, pkgErr, runtime: chay && moc ? { ...chay, base: moc } : chay };
+  return { names: { n: 0, miss: [] }, base: baseTgz, now, pkgErr, runtime: chay && moc ? { ...chay, base: moc } : chay };
 }
 
 function cake() {

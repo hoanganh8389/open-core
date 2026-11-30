@@ -38,7 +38,7 @@ test('kích hoạt: outbox còn dòng chờ ⇒ chặn, không đổi gì; xả 
     VALUES (gen_random_uuid(), nextval('event_outbox_seq_seq'), $1, 'catalog.item.changed', 'catalog.item:L1', 'catalog', 'user', 'user:1') RETURNING id`, [t1])).rows[0].id;
   await c.query("INSERT INTO event_deliveries (tenant_id, consumer, event_id, status) VALUES ($1, 'ketoan-1', $2, 'pending')", [t1, ev]);
   const pairs = [{ localId: 'L1', remoteId: '01ARYZ6S41000G40R40M30E209' }, { localId: 'L2', remoteCode: 'SP-02' }];
-  const act = (to = 'ketoan-1') => tx((trx) => dataAuthority.activate(trx, t1, 'item', { instance: 'cake-1', to, actor: 'user:2', eventPrefix: 'catalog.item.', mapping: { entityType: 'item', pairs } }));
+  const act = (to = 'ketoan-1') => tx((trx) => dataAuthority.activate(trx, t1, 'item', { instance: 'cake-1', to, actor: 'user:2', ownerEpoch: 2, eventPrefix: 'catalog.item.', mapping: { entityType: 'item', pairs } }));
   const e = await act().catch((x) => x);
   assert.deepEqual([e.details.reason, e.details.pending], ['OUTBOX_NOT_DRAINED', 1]);
   assert.deepEqual(await state(), { o: 'cake-1', s: 'transferring', e: 1, h: 3 }, 'không đổi gì');
@@ -61,9 +61,25 @@ test('kích hoạt: outbox còn dòng chờ ⇒ chặn, không đổi gì; xả 
 test('trục không phát sự kiện phải nói rõ (eventPrefix null); khuôn tiền tố sai bị chặn; đơn vị khác không bị ảnh hưởng', { skip }, async () => {
   await tx((trx) => dataAuthority.ensureLocal(trx, t2, 'partner', 'cake-1'));
   await tx((trx) => dataAuthority.freeze(trx, t2, 'partner', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1' }));
-  const bad = await tx((trx) => dataAuthority.activate(trx, t2, 'partner', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', eventPrefix: 'catalog.partner', mapping: { entityType: 'partner', pairs: [] } })).catch((x) => x);
+  const bad = await tx((trx) => dataAuthority.activate(trx, t2, 'partner', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', ownerEpoch: 2, eventPrefix: 'catalog.partner', mapping: { entityType: 'partner', pairs: [] } })).catch((x) => x);
   assert.equal(bad.code, 'VALIDATION_ERROR');
-  const r = await tx((trx) => dataAuthority.activate(trx, t2, 'partner', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', eventPrefix: null, mapping: { entityType: 'partner', pairs: [] } }));
+  const r = await tx((trx) => dataAuthority.activate(trx, t2, 'partner', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', ownerEpoch: 2, eventPrefix: null, mapping: { entityType: 'partner', pairs: [] } }));
   assert.deepEqual([r.state, r.epoch], ['replica', 2]);
   assert.deepEqual((await state(t1)).s, 'replica', 'đơn vị 1 giữ nguyên');
+});
+
+// [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — chủ mới phải nhận chủ (accept, epoch vượt bên giao) trước; bên giao kích hoạt với ĐÚNG epoch chủ mới công bố,
+// nếu không thay đổi của chủ mới bị bản chiếu coi là epoch cũ (mô hình chu-du-lieu tìm ra).
+test('L-96: chủ mới nhận chủ ⇒ epoch vượt bên giao; kích hoạt với epoch không lớn hơn ⇒ EPOCH_NOT_AHEAD; sau đó bản chiếu NHẬN thay đổi của chủ mới', { skip }, async () => {
+  const t3 = await themDonVi(url, 'ho-3'), tK = await themDonVi(url, 'ho-k');
+  await tx((trx) => dataAuthority.ensureLocal(trx, t3, 'warehouse', 'cake-1'));
+  await tx((trx) => dataAuthority.freeze(trx, t3, 'warehouse', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1' }));
+  const early = await tx((trx) => dataAuthority.activate(trx, t3, 'warehouse', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', ownerEpoch: 1, eventPrefix: null, mapping: { entityType: 'warehouse', pairs: [] } })).catch((x) => x);
+  assert.equal(early.details.reason, 'EPOCH_NOT_AHEAD', 'chủ mới chưa nhận (epoch 1) ⇒ chưa kích hoạt được');
+  // bản cài kế toán (đơn vị tK đóng vai bản cài K) nhận chủ từ cake-1 epoch 1
+  const k = await tx((trx) => dataAuthority.acceptOwnership(trx, tK, 'warehouse', { instance: 'ketoan-1', from: 'cake-1', fromEpoch: 1, actor: 'user:9' }));
+  assert.deepEqual([k.ownerInstance, k.state, k.epoch], ['ketoan-1', 'local', 2]);
+  const a = await tx((trx) => dataAuthority.activate(trx, t3, 'warehouse', { instance: 'cake-1', to: 'ketoan-1', actor: 'user:1', ownerEpoch: k.epoch, eventPrefix: null, mapping: { entityType: 'warehouse', pairs: [] } }));
+  assert.equal(a.epoch, 2);
+  assert.deepEqual(decideIncomingChange(a, { fromInstance: 'ketoan-1', epoch: k.epoch }), { accept: true }, 'bản chiếu nhận thay đổi mới của chủ mới');
 });
