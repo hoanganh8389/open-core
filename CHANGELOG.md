@@ -7,6 +7,7 @@
   - **Tái hiện** (tập lệnh ngoài bộ test): giữ một kết nối ở `template1` rồi `CREATE DATABASE` ⇒ `55006` sau ~5 giây.
   - **Sửa:** `test/_csdl.mjs` thêm `taoCsdl(admin, name)` — thử lại khi gặp 55006, giãn nhịp có jitter (50 ms → 1,5 s, tối đa 40 lần); lỗi khác ném ngay. `csdlMoi` và `csdlTrong` dùng hàm này.
   - **Kiểm:** `csdl-tao.test.mjs` 2 / 2 (55006 hai lần ⇒ thử lại rồi được; hết lượt ⇒ ném 55006; lỗi khác — tên đã có `42P04` — không bị nuốt). Đột biến bỏ thử lại ⇒ ca 1 hỏng. Không đưa ca "giữ template1 thật" vào bộ test chung: nó gây đúng lỗi này cho lane khác chạy cùng lúc. `pnpm test` 411: 410 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - <!-- [2026-12-01 12:10 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> **Sửa kèm — thứ tự bước trong `pnpm test`:** `tools/kiem-mo-hinh.mjs` (từ #150) chạy TRƯỚC `pnpm run build`, mà các mô hình `docs/models/*.model.mjs` nạp `packages/contracts/dist` ⇒ đọc bản dựng cũ (worktree có `dist` cũ hơn `main`: báo vi phạm giả "STALE_EPOCH" của bản trước L-96) hoặc hỏng hẳn ở bản sao mới chưa có `dist`. Dời bước này ra sau `pnpm run build`. Đã kiểm: dựng lại rồi chạy ⇒ ĐẠT.
 
 ### Thêm (R-PLAT-6 — state machine tường minh + mô hình trạng thái; lane T) · Sửa: L-96 epoch chuyển chủ
 - 2026-11-30 — <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
