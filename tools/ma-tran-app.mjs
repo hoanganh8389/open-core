@@ -156,6 +156,50 @@ function parseVitest(out) {
   return { failed: Number(t?.[1] ?? 0), passed: Number(t?.[2] ?? 0), skipped: Number(t?.[3] ?? 0), filesFailed: Number(files?.[1] ?? 0), filesPassed: Number(files?.[2] ?? 0), failedFiles, total: Boolean(t), tail: out.trim().split('\n').filter((l) => !/^Sourcemap for /.test(l)).slice(-8) };
 }
 
+// [2026-11-29 09:41 PM Johnny Chu - Chu Hoàng Anh] S004 cổng ② (PHASE-004 · 10 §7) — làn TGZ (--chay-that --tgz): open-ketoan cài lõi như lúc đổi nguồn thật —
+//   gói lõi đóng tgz (tools/dong-goi.mjs, mã lõi đang sửa), BỎ ba gói nền riêng khỏi workspace (packages/{platform, contracts, module-sdk}), codemod + package.json
+//   trỏ file:<tgz>, `npm install`; rồi tsc apps/api + vitest apps/api, so với mốc nền riêng. Bản tạm riêng (open-ketoan-tgz) — không đụng bản tạm của làn mã nguồn.
+//   Khác làn mã nguồn: gói lõi nằm trong node_modules (dist + exports thật, nạp một lần mỗi worker) — đúng như bản cài sau đổi nguồn.
+async function ketoanTgz() {
+  const repo = path.resolve(arg('ketoan', path.join(CORE, '..', 'open-ketoan')));
+  const dir = prepare('open-ketoan-tgz', repo, arg('ketoan-ref', 'origin/main'), 'npm ci --ignore-scripts --no-audit --no-fund');
+  const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
+  restoreApi = () => { const tar = path.join(WORK, 'open-ketoan-api.tar'); sh(`git -C "${repo}" archive -o "${tar}" ${rev} apps/api`); sh('tar -xf ../open-ketoan-api.tar', dir); rmSync(tar, { force: true }); };
+  const moc = RUN ? await ketoanRun(dir, 'nen') : null; // bản tạm còn nguyên nền riêng ⇒ mốc hợp lệ (thường dùng lại bản ghi)
+  const ver = JSON.parse(readFileSync(path.join(CORE, 'package.json'), 'utf8')).version;
+  const out = path.join(WORK, 'tgz'); rmSync(out, { recursive: true, force: true });
+  const goc = `file:${out.split(path.sep).join('/')}/`;
+  sh(`node tools/dong-goi.mjs ${ver} "${out}" --goc "${goc}"`, CORE); // gói trỏ nhau bằng file: (không tải bản Release cũ về làm bản lồng)
+  const file = (n) => `${goc}bizcity-${n}-${ver}.tgz`;
+  const FILE = { '@bizcity/contracts': file('contracts'), '@bizcity/platform': file('platform'), '@bizcity/module-sdk': file('module-sdk'), '@ketoan/contracts': file('accounting-contracts') };
+  const bo = path.join(dir, '.ma-tran-bo'); mkdirSync(bo, { recursive: true });
+  for (const p of ['platform', 'contracts', 'module-sdk']) { const at = path.join(dir, 'packages', p); if (existsSync(at)) { rmSync(path.join(bo, p), { recursive: true, force: true }); cpSync(at, path.join(bo, p), { recursive: true }); rmSync(at, { recursive: true, force: true }); } }
+  const dn = doiNguon(dir, { spec: (dep) => FILE[dep] });
+  // KHOÁ: package-lock còn mục liên kết workspace cũ của ba gói nền ⇒ npm KHÔNG kéo gói tgz lên gốc mà chép một bản vào MỖI workspace (đo: 10+ bản @bizcity/platform —
+  //   sổ đăng ký trong bộ nhớ tách rời: Kernel ghi vào bản của nó, API đọc bản khác). Bỏ mọi mục khoá của gói lõi ⇒ một bản ở gốc. Khi đổi nguồn thật open-ketoan cũng phải làm.
+  const NAMES = Object.keys(FILE); const WS = ['packages/platform', 'packages/contracts', 'packages/module-sdk'];
+  const lockF = path.join(dir, 'package-lock.json'); const lock = JSON.parse(readFileSync(lockF, 'utf8')); let bot = 0;
+  for (const k of Object.keys(lock.packages ?? {})) if (WS.includes(k) || NAMES.some((x) => k === `node_modules/${x}` || k.endsWith(`/node_modules/${x}`))) { delete lock.packages[k]; bot++; }
+  writeFileSync(lockF, JSON.stringify(lock, null, 2) + '\n');
+  for (const k of Object.keys(lock.packages ?? {})) if (k === '' || (!k.includes('node_modules') && existsSync(path.join(dir, k)))) for (const x of NAMES) rmSync(path.join(dir, k, 'node_modules', x), { recursive: true, force: true });
+  log(`  open-ketoan (tgz): bỏ nền riêng khỏi workspace, codemod sửa ${dn.changed.size} tệp · thêm ${dn.created.length}; bỏ ${bot} mục khoá của gói lõi; cài lõi từ tgz…`);
+  const inst = sh('npm install --ignore-scripts --no-audit --no-fund', dir, true);
+  // đúng MỘT bản mỗi gói lõi, ở gốc
+  const after = Object.keys(JSON.parse(readFileSync(lockF, 'utf8')).packages ?? {});
+  const copies = Object.fromEntries(NAMES.map((x) => [x, after.filter((k) => k === `node_modules/${x}` || k.endsWith(`/node_modules/${x}`)).length]));
+  const okInst = existsSync(path.join(dir, 'node_modules/@bizcity/platform/dist/core/auth.js')) && existsSync(path.join(dir, 'node_modules/@ketoan/contracts/dist/index.js'));
+  const pkgErr = new Set(okInst ? [] : [`npm install không cài được gói lõi từ tgz: ${inst.split('\n').filter((l) => /ERR|error/i.test(l)).slice(0, 4).join(' | ')}`]);
+  for (const [x, n] of Object.entries(copies)) if (n !== 1) pkgErr.add(`${x}: ${n} bản trong node_modules (phải đúng 1 — sổ đăng ký trong bộ nhớ sẽ tách rời)`);
+  log(`  open-ketoan (tgz): số bản gói lõi — ${Object.entries(copies).map(([x, n]) => `${x} ${n}`).join(' · ')}`);
+  const buildRest = okInst ? tscErrors(sh('npm run build -w @bizcity/mua-hang-domain -w @bizcity/kernel', dir, true)) : new Set();
+  for (const e of buildRest) pkgErr.add(e);
+  const now = okInst ? tscErrors(sh('npx tsc -p apps/api --noEmit', dir, true)) : new Set();
+  const chay = RUN && okInst ? await ketoanRun(dir, 'tgz') : null;
+  // bản tạm đã đổi hẳn (node_modules cài lại) ⇒ lần sau dựng lại từ đầu
+  rmSync(path.join(dir, '.ma-tran-rev'), { force: true });
+  return { names: { n: 0, miss: [] }, base: new Set(), now, pkgErr, runtime: chay && moc ? { ...chay, base: moc } : chay };
+}
+
 function cake() {
   const repo = path.resolve(arg('cake', path.join(CORE, '..', 'open-cake')));
   const dir = prepare('open-cake', repo, arg('cake-ref', 'HEAD'), 'pnpm install --frozen-lockfile');
@@ -204,7 +248,7 @@ mkdirSync(WORK, { recursive: true });
 log(`open-core @ ${sh('git rev-parse --short HEAD', CORE).trim()} — dựng gói lõi…`);
 sh('pnpm run -s build', CORE);
 let fail = 0;
-for (const [name, fn] of [['open-ketoan', ketoan], ['open-cake', cake]]) {
+for (const [name, fn] of [['open-ketoan', ketoan], ...(process.argv.includes('--tgz') ? [['open-ketoan-tgz', ketoanTgz]] : []), ['open-cake', cake]]) {
   if (ONLY && !name.includes(ONLY)) continue;
   log(`\n── ${name}`);
   try {

@@ -10,7 +10,7 @@
     "R-TEP": "tệp chuyển tiếp *-ketoan-* (xoá sau B4)",
     "R-CACH-LY": "khu cách ly ketoan-legacy / import vào khu (xoá ở 0.8)"
   },
-  "total": 75,
+  "total": 69,
   "files": {
     "packages/accounting-contracts/src/can-cu-vn.ts": {
       "R-CACH-LY": 1
@@ -54,14 +54,8 @@
     "packages/contracts/src/documents.ts": {
       "R-SO": 1
     },
-    "packages/contracts/src/errors.ts": {
-      "R-VAI": 3
-    },
     "packages/contracts/src/ledger-query.ts": {
       "R-SO": 1
-    },
-    "packages/contracts/src/remedy.ts": {
-      "R-VAI": 3
     },
     "packages/platform/src/core/actions.ts": {
       "R-SO": 17

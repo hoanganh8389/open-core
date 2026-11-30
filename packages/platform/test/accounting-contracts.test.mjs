@@ -13,6 +13,8 @@ const truocNap = { findings: C.FINDINGS_LIBRARY.length, hints: Object.keys(C.CAT
 let loiChuaKhai;
 try { C.catalogFinding('PART-HINT-003'); } catch (e) { loiChuaKhai = e.message; }
 const refHints = C.CATALOG_HINTS, refFindings = C.FINDINGS_LIBRARY;
+// [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — phương án khắc phục: chụp trạng thái chỉ lõi trước khi nạp gói kế toán
+const remedyTruoc = { keys: Object.keys(C.ERROR_REMEDY), stop: C.STOP_THE_LINE_STEP.role, screens: 'SCREENS' in C, chief: C.REMEDY_ROLE_LABELS.chief_accountant }; const refRemedy = C.ERROR_REMEDY;
 
 test('chỉ lõi: không có nội dung kế toán VN; thư viện lõi (LIB-*) vẫn đủ, căn cứ NOI-BO', () => {
   assert.equal(truocNap.hints, 0);
@@ -36,4 +38,18 @@ test('nạp @bizcity/accounting-contracts ⇒ trùng ĐÚNG mốc trước khi t
   // gói kế toán xuất lại TOÀN BỘ gói chung (alias @ketoan/contracts → gói này không mất tên nào)
   for (const k of Object.keys(C)) assert.ok(k in A, `thiếu ${k} ở gói kế toán`);
   for (const k of ['INTAKE_CATALOG', 'QT_DOI_TUONG', 'QT_NHOM_HANG', 'QT_TO_CHUC_NGAN_HANG', 'FINDING_BASIS', 'BASE_HINTS']) assert.ok(k in A, k);
+});
+
+// [2026-11-29 11:01 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — phương án khắc phục của kế toán: lõi riêng rỗng, nạp gói kế toán ⇒ đủ như trước khi tách, cùng đối tượng
+test('phương án khắc phục: chỉ lõi rỗng (vai dừng ghi sổ = owner, không SCREENS); nạp gói kế toán ⇒ 4 mục sổ, 23 màn, vai + nhãn kế toán', async () => {
+  assert.deepEqual(remedyTruoc, { keys: [], stop: 'owner', screens: false, chief: undefined });
+  const A = await import('../../accounting-contracts/dist/index.js');
+  assert.equal(C.ERROR_REMEDY, refRemedy, 'ERROR_REMEDY giữ đối tượng');
+  assert.deepEqual(Object.keys(C.ERROR_REMEDY), ['UNBALANCED_ENTRY', 'PERIOD_LOCKED', 'POSTING_FAILED', 'LEDGER_APPEND_ONLY']);
+  assert.equal(C.ERROR_REMEDY.PERIOD_LOCKED.owner, 'chief_accountant');
+  assert.equal(C.ERROR_REMEDY.PERIOD_LOCKED.steps[1].screen, A.SCREENS.ACC2);
+  assert.equal(C.STOP_THE_LINE_STEP.role, 'chief_accountant');
+  assert.equal(C.ERROR_REMEDY.UNBALANCED_ENTRY.steps[0], C.STOP_THE_LINE_STEP, 'bước dừng ghi sổ là cùng đối tượng');
+  assert.equal(C.REMEDY_ROLE_LABELS.chief_accountant, 'kế toán trưởng');
+  assert.equal(Object.keys(A.SCREENS).length, 23);
 });
