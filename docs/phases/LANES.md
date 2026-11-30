@@ -252,6 +252,10 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 08:08 PM · lane T · S005-F1-2c nhãn giá trị enum <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+- PR: `feat/enum-nhan` (mở, xếp trên #122). Không migration.
+- **Lane I cần biết (§9.4):** `valueLabels` có ở `form.fields[]`, `list.columns[]`, `list.filters[]` của `core.meta.screens` (PHASE-005 · 40 §2b). Thiếu nhãn ⇒ hiện mã. Gửi lên vẫn là mã.
+
 ### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
 - PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
 - Tệp chung đã chạm: CHANGELOG khối riêng. Không chạm `packages/web-shell` (của lane I).

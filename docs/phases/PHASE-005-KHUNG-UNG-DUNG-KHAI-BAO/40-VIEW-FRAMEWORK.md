@@ -65,6 +65,7 @@ Mỗi phần tử `form.fields[]` của `core.meta.screens`:
 |---|---|---|
 | `name`, `kind`, `label`, `required` | luôn | `kind` ∈ `text · code · number · money · bool · enum · date · ref` |
 | `values`, `min`, `max`, `default`, `storage` | khi khai | như khai báo |
+| `valueLabels` <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c --> | enum có khai nhãn | `{ <giá trị>: <nhãn> }` — hiện nhãn ở bảng, chi tiết, ô chọn; thiếu nhãn ⇒ hiện mã. Cũng có ở `list.columns[]` và `list.filters[]`. API nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) |
 | `scale` | `money` (mặc định 2) · `number` có khai | số chữ số lẻ tối đa. Tiền đi dây hiện là **số JSON** ở cả `.get` lẫn `.list` (trần 15 chữ số có nghĩa; đổi sang chuỗi chờ ADR-0009); gửi lên dạng số hoặc chuỗi thập phân đều được, máy chủ kiểm bằng `checkDecimal` — giao diện không `parseFloat` (R-MONEY) |
 | `ref` | `kind = ref` | `{ entity, list: '<entity>.list', get: '<entity>.get', value: 'id', display }` — ô chọn gọi đúng `list` với `q` + `cursor` (tải lười, phân trang; quyền do action kiểm) |
 | `masked` | luôn (trường của chủ) | người xem thiếu quyền xem trường nhạy cảm ⇒ giá trị trả về đã che |

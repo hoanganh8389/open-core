@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F1-2c — nhãn cho giá trị enum; lane T, yêu cầu lane I từ app mẫu)
+- 2026-11-30 — <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+  - `field.enum(nhãn, giá trị, { valueLabels: { 'may-tinh': 'Máy tính' } })`: khai sai (khoá không phải giá trị đã khai, nhãn rỗng / trùng, dùng trên kiểu khác enum) ⇒ lỗi lúc nạp. `core.meta.screens` mang `valueLabels` ở `form.fields[]`, `list.columns[]`, `list.filters[]` — web-shell hiện nhãn thay vì mã thô.
+  - API vẫn chỉ nhận **mã**; nhập từ tệp nhận cả nhãn (không phân biệt hoa thường) và lưu mã.
+  - **Kiểm:** ca mới trong `entity-ref.test.mjs` (4 / 4); tắt đổi nhãn ⇒ mã khi nhập ⇒ ca hỏng.
+
 ### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
 - 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
   - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
