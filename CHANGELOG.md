@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Bảo mật (phụ thuộc — rà soát phát hành open-ketoan 2026-11-30)
+- 2026-11-30 — <!-- [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT --> **`fastify` 5.1.0 → 5.12.8** (`@bizcity/platform`): vá các lỗ hổng mức cao (phân tích content-type không hợp lệ, cấp phát bộ nhớ không giới hạn — GHSA-mg2h-6x62-wpwc, GHSA-mrq3-vjjr-p77c…), cùng major.
+  - **App phải dùng cùng bản `fastify` với lõi**: app ghim 5.1.0 cạnh lõi 5.12.8 ⇒ hai bản, kiểu `FastifyRequest` / `FastifyInstance` không gán được (đo ở open-cake: 25 lỗi kiểu; chạy vẫn đúng). Nâng `fastify` của app lên **5.12.8** cùng lúc nâng lõi.
+  - Codemod đổi nguồn (open-ketoan) nay **tự đưa phụ thuộc dùng chung** (`fastify`, `fastify-plugin`, `fastify-type-provider-zod`, `kysely`, `zod`, `pg`) về đúng bản lõi ghim. Đo làn tgz open-ketoan `dev`: hết lỗi kiểu fastify, còn đúng 3 lỗi có sẵn của nền riêng.
+- **Chưa nâng (có lý do):**
+  - `kysely` 0.27.4 (GHSA-wmrf-hv6w-mr66: SQL injection qua khoá JSON path): **lõi không dùng API JSON path** (quét `$jsonPath` / `ref('…->…')`: 0 chỗ) ⇒ không khai thác được qua lõi. Bản vá 0.28.17 có thay đổi phá vỡ và app import `sql` của chính mình ⇒ nâng **cùng lúc với app** ở 0.8 (PHASE-004 · 50).
+  - `zod` 3 → 4 (major), `fastify-type-provider-zod` 4 → 7 (major): ở 0.8, có kế hoạch test.
+
 ### Thêm (S002-4e phần 1 — xử lý nghiệp vụ từ sổ nhận + biên nhận nghiệp vụ; lane T)
 - 2026-11-30 — <!-- [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e --> ADR-0003 §2.4 bước 4–5 + §2.5, `bizcity_sync@1` 0.1 §7.
   - **`core/sync-inbox.ts`** (mới): `registerInboxHandler({ type, module, axis?, handle })` — một handler / loại; chạy cùng mẫu subscriber nội bộ: khoá dòng sổ nhận → (khai `axis` ⇒ kiểm chủ dữ liệu + epoch bằng `decideIncomingChange`; sai ⇒ cách ly, handler KHÔNG chạy) → handler với `ctx.tx` → trạng thái + biên nhận nghiệp vụ, **một giao dịch**. Handler trả `processed` · `pending_approval` · `posted` · `rejected` (+ lý do) ⇒ `processed`; `buffered` (+ lý do, hẹn kiểm lại) ⇒ `buffered`; `quarantined` ⇒ `quarantined`. Handler lỗi ⇒ huỷ cả giao dịch, ghi lần thử + `last_error` riêng, hẹn lại có jitter; quá 8 lần ⇒ `failed` (vận hành, khác cách ly). Loại được phép mà chưa có handler ⇒ cách ly `SYNC_SCHEMA_UNSUPPORTED`. `processInboxOnce()` theo thứ tự trong (đơn vị, nguồn, subject): gói trước chưa xong ⇒ gói sau chờ. Vòng riêng trong runtime sự kiện.
