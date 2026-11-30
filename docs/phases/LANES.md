@@ -252,6 +252,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:18 PM · lane T · S007-T-10 phần 1 hợp đồng phía nhận <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+- PR: `feat/s007-t10-1-hop-dong-nhan` (mở). Không migration.
+- Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `sync`), `docs/phases/CLAIMS.md` (dòng T-10), CHANGELOG khối riêng.
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
+- Repo nhận (khi chủ duyệt): **bizcity-platform** · `BIZCITY-MASTER-DATA-v1` §3.1 thêm `meta.owner` + `ChangeRow.ref`; **open-ketoan** · phát hai trường đó ở `modules/sync`.
+
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.
 - Tệp chung đã chạm: `README.md` (thêm một khối ảnh dưới khẩu hiệu), CHANGELOG khối riêng. Tệp mới: `docs/brand/opensilk-ba-tru-cot.svg`.

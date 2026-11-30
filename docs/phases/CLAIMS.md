@@ -30,7 +30,7 @@
 | T | S004-DM-1…3 `newId`, `entity_links`, `data_authority` | `contracts/master-data-core.ts`, `core/master-data.ts`, migration 0007 | #29 | đã merge `9fcd67d` | 2026-11-28 |
 | T | LANES + CLAIMS (tài liệu này) | `docs/phases/LANES.md`, `CLAIMS.md` | #31 | đã merge `fb0e3c8`; §7 bắt kịp: `docs/lanes-bat-kip` | 2026-11-29 |
 | T | S004-DM-4 `defineAxis` + bảng bản sao | `core/master-data.ts`, migration (giữ số khi bắt đầu) | — | giữ chỗ (#29 đã merge, bắt đầu được) | 2026-11-29 |
-| T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | giữ chỗ, chờ `bizcity_sync@1` 0.1 | 2026-11-29 |
+| T | S004-W5-1…4 + S004-DB-1…4 đồng bộ | `core/events.ts`, `core/sync/*` (mới), migration (giữ số khi bắt đầu) | — | đang làm <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->: phần 1 hợp đồng phía nhận (`feat/s007-t10-1-hop-dong-nhan`, không migration); phần 2 sẽ giữ số migration ở đây trước khi viết | 2026-11-30 |
 | T | S004-CT-1…5 chứng từ | `core/document-spine.ts`, `core/documents.ts` | — | giữ chỗ | 2026-11-29 |
 | T | S005-F7-1 hoạt động trên mọi thực thể <!-- [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — hoạt động trên mọi thực thể, migration 0009 --> | `src/entity/entity.ts`, migration 0009, web-shell `EntityActivities` | `feat/s005-f7-1-hoat-dong` (chồng trên #51) | đã merge (#52) | 2026-11-29 |
 | T | R-MONEY kiểm số thập phân vào / ra + ADR-0009 <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất --> | `contracts/src/decimal.ts` (mới), vector `decimal.vectors.json`, `platform/src/entity/entity.ts` | `feat/tien-chuoi-thap-phan` | PR mở | 2026-11-29 |

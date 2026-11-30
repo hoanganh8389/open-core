@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-10 phần 1 — hợp đồng phía nhận của đồng bộ `bizcity_sync@1`; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
+  - `@bizcity/contracts` (`sync.ts`): `changePageSchema` (khuôn trang feed), `decideApply` (cổng chủ rồi phiên bản ⇒ `insert · update · tombstone · skip STALE / DUPLICATE · quarantine`), `nextCursor` (trang rỗng giữ con trỏ cũ), `diffDigest` (thiếu · thừa · cũ · mới hơn bất thường · lệch trạng thái xoá). Tài liệu: [docs/DONG-BO-PHIA-NHAN.md](docs/DONG-BO-PHIA-NHAN.md).
+  - Vector chung `packages/contracts/vectors/sync.vectors.json` (`bizcity_sync_vectors@1`): 30 ca. Gửi lặp không áp hai lần; dòng cũ đến muộn không hồi sinh bản ghi đã xoá; sai chủ / sai epoch ⇒ cách ly. Feed chưa có `owner` ⇒ nhận khi trục là bản chiếu nhưng đánh dấu `ownerUnverified`.
+  - Đề xuất (chưa chốt, cần chủ duyệt ở bizcity-platform): `meta.owner { instance, epoch }` và `ChangeRow.ref { code, as_of }` — chỉ thêm trường.
+  - **Kiểm:** `sync-vectors.test.mjs` 4 / 4. Một bên nhận "ngây thơ" (có bản ghi rồi thì luôn ghi đè, không xét version) hỏng 3 / 14 ca áp dòng (lặp, dòng cũ sau bia mộ).
+
 ### Thêm (BRAND — sơ đồ ba trụ cột trên README)
 - 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
   - `docs/brand/opensilk-ba-tru-cot.svg`: **Vibe nhanh** (Build Fast — ít code, ít token, tập trung nghiệp vụ) · **Tin cậy** (Trust — toàn vẹn, kiểm chuẩn, truy vết được) · **Kết nối** (Connect — ứng dụng độc lập, nghiệp vụ xuyên suốt), sợi chỉ đỏ `#E6040E` nối về **OpenSilk** — *Business Continuity by Design · One Thread. Infinite Apps.* Nền tối nằm sẵn trong ảnh nên hiện giống nhau ở giao diện sáng và tối của GitHub; chữ là văn bản SVG, có `title` / `desc` và `alt` đầy đủ.

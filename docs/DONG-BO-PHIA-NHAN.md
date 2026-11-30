@@ -1,0 +1,50 @@
+# Đồng bộ — phía nhận (`bizcity_sync@1`)
+
+<!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận viết thành hàm thuần + vector chung, trước sổ nhận / con trỏ / đối soát -->
+
+Một app giữ **bản chiếu** của một trục danh mục (mặt hàng, đối tác, chi nhánh…) kéo phần đã đổi từ app chủ theo con trỏ, rồi so digest để tìm lệch.
+- **Hợp đồng phía phát:** bizcity-platform `BIZCITY-MASTER-DATA-v1` §3.1. open-ketoan phát qua `GET /api/v1/sync/:axis` và `/digest`.
+- **Tài liệu này:** chỉ ghi luật **phía nhận** của lõi. Ma trận ai là chủ của trục nào nằm ở [DINH-DANH-CHU-DU-LIEU.md](DINH-DANH-CHU-DU-LIEU.md).
+
+## 1. Bốn luật, bốn hàm thuần (`@bizcity/contracts`, `sync.ts`)
+
+| Hàm | Luật |
+|---|---|
+| `changePageSchema` | Khuôn một trang: `data: ChangeRow[]` (`id`, `version` = epoch ms của `updated_at` bên phát, `updated_at` có múi giờ, `deleted`, `data`) + `meta { cursor (bắt buộc, không rỗng), as_of, has_more }`. Trường lạ bị chặn. |
+| `decideApply(authority, owner, local, row)` | **Cổng chủ trước, phiên bản sau.** Sai chủ / sai epoch ⇒ `quarantine` + lý do (`NOT_REPLICA`, `NOT_OWNER`, `STALE_EPOCH`, `EPOCH_AHEAD`). Chưa có ⇒ `insert` (dòng xoá ⇒ `tombstone`). Cũ hơn ⇒ `skip STALE`. Bằng ⇒ `skip DUPLICATE`. Mới hơn ⇒ `update` hoặc `tombstone`. |
+| `nextCursor(prev, page)` | Trang có dòng ⇒ dùng con trỏ của trang. Trang rỗng ⇒ **giữ con trỏ cũ**, không nhảy cóc. Hết khi `has_more = false`. |
+| `diffDigest(local, remote)` | Năm loại lệch, sắp theo id:<br>• `missing`: kéo lại;<br>• `extra`: bên phát đã xoá vật lý ⇒ người duyệt;<br>• `stale`: kéo lại;<br>• `ahead`: bản chiếu mới hơn chủ ⇒ bất thường, cách ly;<br>• `deletedMismatch`. |
+
+**Hệ quả cần nhớ**
+- **Gửi lặp không áp hai lần.** `version` bằng nhau ⇒ bỏ qua.
+- **Dòng cũ đến muộn không hồi sinh bản ghi đã xoá.** Bên nhận giữ bia mộ có `version`.
+- **Không hứa "đúng một lần".** Lặp và sai thứ tự được hấp thụ nhờ `version` đơn điệu theo từng dòng.
+- **Không tự sửa bất thường.** `ahead`, `EPOCH_AHEAD`, `deletedMismatch` vào khu cách ly chờ đối soát.
+
+## 2. Vector chung
+
+- **Tệp:** [`packages/contracts/vectors/sync.vectors.json`](../packages/contracts/vectors/sync.vectors.json) (`bizcity_sync_vectors@1`).
+- **Bốn phần:**
+  - `page`: 9 ca;
+  - `apply`: 14 ca;
+  - `cursor`: 4 ca;
+  - `digest`: 3 ca.
+- **Chạy ở lõi:** `packages/platform/test/sync-vectors.test.mjs`.
+- **Bên nhận viết bằng PHP / SQL:** chạy cùng tệp.
+
+## 3. Hai trường đề xuất thêm vào hợp đồng chung (CHƯA chốt)
+
+| Trường | Vì sao | Khi chưa có |
+|---|---|---|
+| `meta.owner { instance, epoch }` | để bên nhận áp `decideIncomingChange`: đúng chủ, đúng epoch (ADR-0002 §5, ADR-0008 D5.5) | `decideApply` chỉ nhận khi trục là bản chiếu và gắn `ownerUnverified` lên từng quyết định; đối soát phải soát lại |
+| `ChangeRow.ref { code, as_of }` | trục khoá bằng mã đi trên dây bằng mã (ADR-0008 D2); hôm nay feed gửi `id` bigint cho đối tác / chi nhánh | bên nhận lưu `id` của bên phát như khoá ngoài, không dùng làm định danh xuyên app |
+
+Cả hai đều chỉ thêm trường, không phá bên đang đọc. Sửa ở bizcity-platform cần chủ duyệt.
+
+## 4. Phần còn lại của S007-T-10
+
+| Phần | Việc | Migration |
+|---|---|---|
+| 2 | bảng con trỏ + sổ nhận (bia mộ có `version`) + khu cách ly | có — giữ số ở CLAIMS trước |
+| 3 | feed + digest cho trục của Common Catalog (lõi làm bên phát) | không |
+| 4 | đối soát theo `diffDigest` ⇒ việc cần sửa + dòng Hoạt động | không |
