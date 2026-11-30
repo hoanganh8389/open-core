@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S007-I-5 — mockup điều khiển kết nối giữa các bản cài)
+- 2026-11-30 — <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 --> `docs/ui/mockup-src/ket-noi.html` + năm ảnh `docs/ui/mockup-shots/k1…k5-*.png` (1800 × 1100, Edge headless, dữ liệu minh hoạ): k1 danh sách kết nối (trạng thái theo biên nhận, chờ gửi, lỗi, chủ / bản chiếu, Thử kết nối · Tạm dừng · Đối soát ngay) · k2 ghép cặp sáu bước (đang ở bước khoá: Key-Id + vân tay, bí mật hiện một lần, hai khoá song song khi xoay, cảnh báo khoá nhập tay tạm khi Workspace chưa ghép cặp tự động) · k3 thông số kết nối (trường `Lane` của `core/peer-delivery.ts` với nhãn dễ hiểu; kiểm "chờ trả lời < giữ chỗ" ngay trên form) · k4 hộp thư kết nối như mail (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi; trạng thái vận chuyển tách trạng thái nghiệp vụ) · k5 mở một gói (đầu thư, nội dung đã che, biên nhận giao nhận + nghiệp vụ, dòng thời gian, mở lại từ cách ly có lý do; không có nút sửa nội dung). Đi tiếp từ d5 (cùng token, cùng lớp `ds-*`). Chỉ mockup, không mã.
+
 ### Sửa (dòng danh sách có `id`; lane T — lane I đo ở app mẫu)
 - 2026-11-30 — <!-- [2026-11-30 07:59 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-LIST-ID — dòng danh sách có id -->
   - Dòng của action danh sách (`defineListAction`, gồm `<thực thể>.list` sinh từ `defineEntity`) nay có `id` (chuỗi, cùng khoá dùng cho con trỏ). Trước đây `id` chỉ dùng làm con trỏ rồi bị bỏ khỏi dòng ⇒ màn danh sách bấm dòng không mở được chi tiết, ở mọi thực thể. Danh sách tự khai cột `id` thì giữ cột đó. Chỉ **thêm** trường (`bizcity_list@1` không đổi khuôn hiện có).
