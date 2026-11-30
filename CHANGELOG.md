@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (M2 S003-12 — ui-kit; lane I)
+- 2026-12-01 — <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **`@bizcity/web-shell/ui-kit`**: token một nguồn của `bizcity_ux@1` (`TOKENS_CSS`, `TOKEN_NAMES`; giá trị chép từ token open-cake đã duyệt + `--brand` + phông / thang khoảng cách của chuẩn; chế độ tối chưa có giá trị duyệt nên chưa khai) và thành phần chung: `Btn`, `Locked` (nút khoá nói vì sao + cách mở, R-UX-8), `Badge`, `Chip`, `Search`, `Tabs`, `Card`, `Pager`, `State` (bốn trạng thái, lỗi có "Cách sửa" + mã, R-UX-5/6), `Toast`, `Sheet` (Esc đóng, khoá khi lưu), `Confirm` (nói hậu quả, rủi ro cao phải gõ lại, R-UX-7), `UiKitStyles`. Thành phần chỉ đọc `var(--tên)`, mã màu chỉ ở `ui-kit-tokens.ts` (SC-UX-1, có test). Test `ui-kit.test.mjs` 6 / 6; ảnh thật `docs/ui/mockup-shots/that-uk1-bo-thanh-phan.png`, `that-uk2-dien-thoai.png` (`test/chup/chup-ui-kit.mjs`). Gói riêng `@bizcity/ui-kit` (PHASE-005 10-GOI) chờ lane R (LANES §9.4).
+
 ### Tài liệu (README — One Business Document. One App.)
 - 2026-11-30 — <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN --> README khởi tạo lại theo bản chủ gửi: tầm nhìn "một tài liệu nghiệp vụ → một ứng dụng", ba trụ cột Vibe Fast · Build Trust · Connected by Design, mục mới "một tài liệu thành phần mềm kế toán — dữ liệu vẫn xuyên suốt" (năm thứ lõi giữ), trạng thái nói rõ luồng tài liệu → ứng dụng chưa phải kết quả đo. Ảnh tổng quan mới `docs/brand/opensilk-tong-quan.svg` (nền trắng, đỏ `#E6040E` + mực `#13171A`, theo docs/BRAND.md). Ảnh ba trụ cột cũ giữ lại trong `docs/brand/`.
 
