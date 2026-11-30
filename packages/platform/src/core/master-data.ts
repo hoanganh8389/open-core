@@ -192,6 +192,8 @@ export const dataAuthority = {
    */
   async activate(tx: Db, tenantId: string, axis: string, x: {
     instance: string; to: string; actor: string; eventPrefix: string | null;
+    /** epoch chủ mới đã công bố (sau acceptOwnership ở bên đó, đọc từ meta.owner.epoch của feed) — L-96 */
+    ownerEpoch: number;
     mapping: { entityType: string; pairs: readonly { localId: string; remoteId?: string; remoteCode?: string }[] };
   }): Promise<DataAuthority> {
     if (x.eventPrefix !== null) {
@@ -207,11 +209,16 @@ export const dataAuthority = {
         ...(p.remoteId ? { remoteId: p.remoteId } : {}), ...(p.remoteCode ? { remoteCode: p.remoteCode } : {}),
       }, x.actor);
     }
-    return transition(tx, tenantId, axis, { op: 'activate', instance: x.instance, to: x.to }, x.actor, { to: x.to, links: x.mapping.pairs.length });
+    return transition(tx, tenantId, axis, { op: 'activate', instance: x.instance, to: x.to, epoch: x.ownerEpoch }, x.actor, { to: x.to, links: x.mapping.pairs.length, epoch: x.ownerEpoch });
+  },
+  // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía CHỦ MỚI: nhận chủ trục từ bản cài đang giao (epoch bên đó = fromEpoch) ⇒ epoch mình = max(mình, fromEpoch) + 1; công bố epoch này cho bên giao kích hoạt
+  async acceptOwnership(tx: Db, tenantId: string, axis: string, x: { instance: string; from: string; fromEpoch: number; actor: string }): Promise<DataAuthority> {
+    await dataAuthority.ensureLocal(tx, tenantId, axis, x.instance);
+    return transition(tx, tenantId, axis, { op: 'accept', instance: x.instance, fromEpoch: x.fromEpoch }, x.actor, { from: x.from, fromEpoch: x.fromEpoch });
   },
 };
 
-const OP_LABEL: Record<TransitionOp['op'], string> = { freeze: 'đóng băng', cancel: 'huỷ chuyển', activate: 'kích hoạt chủ mới cho' };
+const OP_LABEL: Record<TransitionOp['op'], string> = { freeze: 'đóng băng', cancel: 'huỷ chuyển', activate: 'kích hoạt chủ mới cho', accept: 'nhận chủ' };
 async function transition(tx: Db, tenantId: string, axis: string, op: TransitionOp, actor: string, note: Record<string, unknown>): Promise<DataAuthority> {
   assertKey(axis, 'axis');
   assertText(actor, 'actor');
