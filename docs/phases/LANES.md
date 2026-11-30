@@ -266,6 +266,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-12-01 12:07 AM · lane T · SEC-1 máy kiểm bảo mật tĩnh <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
+- PR: `feat/kiem-bao-mat` (mở). Tệp chung: `package.json` gốc (thêm **một bước** `node tools/kiem-bao-mat.mjs --check` vào `test`), `docs/scoreboard/bao-mat.json` (mới), CHANGELOG khối riêng.
+- **Mọi lane cần biết:** `pnpm test` nay đỏ khi có `sql.raw` / HTML thô / action ghi mở MCP chưa khai `ai` MỚI, và luôn đỏ với `eval`, `.query()` ghép chuỗi, chuỗi giống bí mật. Action ghi mới mở MCP: khai `ai: 'propose'` hoặc `ai: 'deny'`.
+- **Lane R cần làm (phát hành):** thêm `node tools/kiem-bao-mat.mjs --check --phu-thuoc` vào `release.yml` / `dong-goi`; cân nhắc SBOM + kiểm giấy phép (docs/BAO-MAT.md §2).
+
 ### 2026-11-30 11:25 PM · lane T · R-PLAT-6 state machine tường minh + mô hình; sửa L-96 <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
 - PR: `feat/state-machine-tuong-minh` (mở). Không migration.
 - Tệp chung đã chạm: `AGENTS.md` (luật R-PLAT-6), `docs/LOI-DA-GAP.md` (17 dòng lane T + mục kiểm 8–9), `package.json` gốc (thêm **một bước** `node tools/kiem-mo-hinh.mjs` vào `test` — báo lane R), CHANGELOG khối riêng.
