@@ -66,3 +66,4 @@
 | S004-DM-4 | `defineAxis` + bảng bản sao sinh theo khuôn spine §3; rút lớp mềm 0103 của Cake (S003-2) | open-core + open-cake | ☐ |
 | S004-DM-5 | `defineValidator` (cây kho / tổ chức không vòng, lỗi có trường + trace — MD-04) | open-core | ☐ |
 | S004-DB-1…4 | `sync_changes` + con trỏ snapshot · `registerSyncFeed` (rút từ kế toán) · `event_inbox` · giao thức chuyển `local → ketoan` (NC-008 W4) | open-core | ☐ |
+| S004-DB-4 | giao thức chuyển chủ `local → transferring → replica` (đóng băng → xả outbox → ánh xạ → epoch + 1 → chặn chủ cũ) <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) --> | open-core | ◐ lõi + vector + test PG (`handover.test.mjs`); còn action + màn duyệt ánh xạ |

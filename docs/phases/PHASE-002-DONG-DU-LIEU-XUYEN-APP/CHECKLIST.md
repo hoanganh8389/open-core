@@ -44,7 +44,7 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 | T14 | phát lại vào kế toán, kỳ khoá, chứng từ trùng | không ghi sổ hai lần; không vòng qua Accounting Kernel; biên nhận nghiệp vụ đúng | DOC-05 | S002-4e (kế toán giả) · open-ketoan (thật) | ◐ PR 4e |
 | T15 | snapshot khi nguồn đang ghi + tiếp con trỏ | không mất thay đổi ở ranh giới | SYNC-01, SYNC-08 | S002-3 | ☐ |
 | T16 | dọn, lưu trữ rồi phát lại | chống trùng theo chính sách + định danh nghiệp vụ vẫn chặn | — | đo tải | ☐ |
-| T17 | chuyển chủ, chủ cũ ghi muộn | không ghi hai chủ; kiểm epoch | MD-06 | S004-DB-4 | ☐ |
+| T17 | chuyển chủ, chủ cũ ghi muộn | không ghi hai chủ; kiểm epoch | MD-06 | S004-DB-4 | ◐ <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) --> lõi: chủ cũ ghi ⇒ AXIS_READ_ONLY, epoch cũ ⇒ STALE_EPOCH (`handover.test.mjs`); chưa chạy hai bản cài |
 | T18 | ba app, ba CSDL, một app tắt | truy vết + đối soát đủ; không JOIN chéo; không broker | E2E-01…03 | S002-4d → S004-DB | ☐ |
 | T19 | nâng cấp N / N−1 | hỗ trợ hoặc từ chối an toàn; diễn tập migration | MIG-01, REL-01 | phát hành | ☐ |
 | T20 | app mới dùng SDK | khai module + handler; không tự dựng giao tiếp | — | S002-7b | ☐ |
