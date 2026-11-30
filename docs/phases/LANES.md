@@ -707,6 +707,11 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-30 08:43 PM · lane I · xử lý mục mở trong LOI-DA-GAP
+- Đã sửa: L-27, L-28, L-30, L-31 (ngày), L-34, L-35 (app mẫu), L-62 (test HTTP), L-68 (README web-shell). Ảnh chạy thật mới: `examples/anh/vd-ct-don-da-duyet.png`, `vd-hep-504.png`.
+- Còn mở của lane I: L-29 (action-client hết giờ / huỷ / gửi lại cùng khoá), L-31 tên người trong hoạt động, L-33 (ô tham chiếu chạy thật — chờ #122), L-13 vẽ nhãn enum (chờ #133), test BẤM thật trên trình duyệt.
+- Đề xuất lane T (L-35): `defineScreen` từ chối hoặc cảnh báo action không có `expose.http`.
+
 ### 2026-11-30 08:23 PM · lane I · sổ lỗi đã gặp (LOI-DA-GAP)
 - `docs/LOI-DA-GAP.md`: mọi lỗi / lỗ hổng lane I đã gặp (PHASE-006, PHASE-007, open-cake PHASE-019), mỗi mục có cách phòng và lane chủ. Các lane thêm dòng của mình vào đúng nhóm (A lõi · B web-shell · C app · D quy trình).
 - Đề nghị lane R: trỏ tới tệp này từ `AGENTS.md` (tệp của lane R) để agent đọc trước khi làm.
