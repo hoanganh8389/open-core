@@ -91,6 +91,12 @@ export interface ActionContext {
     item<T>(fn: (tx: Transaction<Database>) => Promise<T>): Promise<ItemResult<T>>;
   };
   evidence: { note(key: string, value: unknown): void };
+  // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-11 — móc sau commit
+  /**
+   * Chạy `fn` SAU KHI giao dịch của action commit (huỷ đệm, báo ra ngoài…). Giao dịch huỷ, chạy thử (dryRun) hay gửi lặp ⇒ KHÔNG chạy.
+   * `fn` lỗi không làm hỏng kết quả action (dữ liệu đã lưu) — lỗi được ghi log.
+   */
+  afterCommit(fn: () => void | Promise<void>): void;
   /**
    * Thư viện dùng chung (bizcity_library@1) trong action — [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 S030-51a: `validate` (không ném lỗi) và `require`
    * (block → Errors.validation mã LIB-*, warn → ctx.meta('libraryWarnings')), đã áp cấu hình đơn vị; ghi bằng chứng `libraries`
@@ -296,10 +302,11 @@ const SECRET_KEY = /(^key$|password$|secret$|token$|apikey$|api_key$|privatekey$
  * Che trường bí mật (mật khẩu, khoá API, token, secret…) trước khi ghi bằng chứng (audit_logs) và trước khi lưu phản hồi để trả
  * lại khi gửi lặp (action_requests). Người gọi lần đầu vẫn nhận đủ; gửi lặp nhận bản đã che (khoá chỉ trả về một lần).
  */
+// [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-02 — chỉ che giá trị CHUỖI / SỐ: object không bí mật trùng tên (vd key: { keyId, prefix }) giữ khuôn, bên trong vẫn được duyệt che tiếp
 export function redactSecrets<T>(v: T): T {
   const walk = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.map(walk);
-    if (x && typeof x === 'object' && !(x instanceof Date)) return Object.fromEntries(Object.entries(x).map(([k, val]) => [k, SECRET_KEY.test(k) && val != null && val !== '' ? '***' : walk(val)]));
+    if (x && typeof x === 'object' && !(x instanceof Date)) return Object.fromEntries(Object.entries(x).map(([k, val]) => [k, SECRET_KEY.test(k) && (typeof val === 'string' || typeof val === 'number') && val !== '' ? '***' : walk(val)]));
     return x;
   };
   return walk(v) as T;
@@ -476,6 +483,7 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
     };
   };
   let inHandler = false;
+  const committed: (() => void | Promise<void>)[] = [];
 
   try {
     const res = await db.transaction().execute(async (trx) => {
@@ -518,6 +526,7 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
           item: (fn) => inSavepoint(trx, fn),
         },
         evidence: { note: (k, v) => { notes[k] = v; } },
+        afterCommit: (fn) => { committed.push(fn); },
         meta: ctxMeta,
         libraries: makeLibraryContext({ trx, tenantId, actionId: def.id, dryRun, note: (k, v) => { notes[k] = v; }, meta: (k, v) => ctxMeta(k, v) }),
         events: {
@@ -652,6 +661,7 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
       }
       return result;
     });
+    for (const fn of committed) { try { await fn(); } catch (e) { process.emitWarning(`afterCommit của ${def.id} lỗi: ${(e as Error).message}`); } }
     metrics.actions.inc({ action: def.id, result: 'ok', code: '' });
     // [2026-11-01 12:04 AM Johnny Chu - Chu Hoàng Anh] PHASE-018 — bizcity_idempotency_requests_total: đếm sau commit (new / replayed), xung đột khoá ở nhánh lỗi
     if (key) metrics.idempotency.inc({ result: res.meta.idempotency === 'replayed' ? 'replayed' : 'new' });

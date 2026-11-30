@@ -11,7 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { appRoot } from './app-root.js';
+import { appRoot, PACKAGE_DIR } from './app-root.js';
 
 // [2026-11-28 04:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-2 — gốc app qua appRoot() (đúng cả khi gói nằm trong node_modules)
 const root = appRoot();
@@ -40,8 +40,11 @@ export const FOUNDATIONS = readJson('docs/standard/nen-mong.json');
 
 const version = readVersion('package.json') ?? '0.0.0';
 
+// [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-12 — kernel = phiên bản GÓI LÕI đang chạy (lõi nằm trong node_modules của app thì version là của app, kernel là của lõi)
+const kernel = (() => { try { const v = (JSON.parse(readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')) as { version?: unknown }).version; return typeof v === 'string' ? v : version; } catch { return version; } })();
+
 export const BUILD_VERSION = {
   version,
-  kernel: version,
+  kernel,
   standard: typeof STANDARD?.version === 'string' ? STANDARD.version : null,
 } as const;
