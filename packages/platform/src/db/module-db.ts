@@ -64,7 +64,10 @@ async function ddl(c: Q, template: string, ...names: string[]): Promise<void> {
 export async function ensureModuleDb(c: Q, key: string, reads: string[] = []): Promise<void> {
   const r = moduleRoles(key);
   for (const role of [r.owner, r.rw]) {
-    await ddl(c, 'DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = %L) THEN CREATE ROLE %I NOLOGIN; END IF; END $$', role, role);
+    // [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — vai mod_<khoá>_* là của cả MÁY CHỦ, còn khoá advisory 727002 chỉ trong MỘT CSDL ⇒ nhiều site (nhiều CSDL)
+    //   cùng máy chủ cài cùng module một lúc thì đua: cùng qua IF NOT EXISTS, một bên lỗi trùng vai (đo: 3 CSDL × 10 lượt ⇒ 20 / 30 lỗi 23505). Bắt trong khối PL/pgSQL
+    //   (không làm hỏng giao dịch của người gọi): vai đã có = đúng ý.
+    await ddl(c, 'DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = %L) THEN BEGIN CREATE ROLE %I NOLOGIN; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END; END IF; END $$', role, role);
   }
   // Vai trò đang chạy trình cài được SET ROLE sang owner (siêu người dùng thì vốn được).
   await ddl(c, 'GRANT %I TO CURRENT_USER WITH INHERIT FALSE, SET TRUE', r.owner);

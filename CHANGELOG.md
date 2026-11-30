@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
+- 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
+
+### Thêm (S004-W2-8 · G-8 — kiểm ranh giới quét SQL migration; R-DB-3 trùng số)
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 --> **Luật R-SQL** ở `tools/kiem-ranh-gioi.mjs`: migration lõi **mới** (≥ 0012 — sau 0.7.1) chứa vai / quyền kế toán (`chief_accountant`, `cashier`, `'ledger:…'`…) bị đếm vào sổ nợ ⇒ `--check` chặn. Migration đã phát hành không sửa được nên không đếm; G-8 còn trong 0001 xử lý ở đợt C của 0.8 (PHASE-004 · 50).
+- 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] R-DB-3 --> **`planMigrations` chặn trùng SỐ trong một nguồn** (hai nhánh cùng lấy 0012, khác tên) — trước đây chỉ chặn trùng tên, hai tệp cùng số đều chạy theo thứ tự chữ cái. Giữa các nguồn trùng số vẫn được. Đo: open-ketoan, open-cake, lõi hiện không có trùng số.
+
 ### Thêm (S007-V-2 bước 2 — ô tham chiếu, ô che / chỉ xem)
 - 2026-11-30 — <!-- [2026-11-30 07:17 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Theo hợp đồng PHASE-005 · 40 §2b (lane T, PR #122): kiểu `ref` ⇒ `RefPicker` tải lười khi mở, gọi `ref.list` với `q` + `cursor`, "Tải thêm"; `RefLabel` đọc nhãn qua `ref.get` (chưa có ⇒ hiện mã). Cờ `masked` / `readOnly` theo người xem ⇒ ô khoá + nhãn "đã che" / "chỉ xem"; `formInput` KHÔNG gửi lại ô chỉ đọc / bị che (gửi lại giá trị đã che thì máy chủ từ chối cả lệnh — FORBIDDEN; lane T xác nhận); `validateForm` bỏ qua ô chỉ đọc. Giao diện không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
 
