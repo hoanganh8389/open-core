@@ -1,7 +1,7 @@
 # @ketoan/contracts — Hợp đồng dữ liệu dùng chung
 <!-- [2026-11-03 08:22 PM Johnny Chu - Chu Hoàng Anh] SC-DOC-4 — README gói: tệp chính, cách đổi khuôn an toàn, lệnh -->
 
-Khuôn và kiểu dùng chung giữa API, giao diện và hệ thống bên ngoài: khuôn chứng từ, kiểu trả về, mã lỗi, mã phát hiện. Thuộc trụ cột IV (một cửa nạp, các cổng kiểm chuẩn, một ngôn ngữ mã) trong [bảng trụ cột](../../docs/standard/tru-cot.json).
+Khuôn và kiểu dùng chung giữa API, giao diện và hệ thống bên ngoài: khuôn chứng từ, kiểu trả về, mã lỗi, mã phát hiện. Thuộc trụ cột IV (một cửa nạp, các cổng kiểm chuẩn, một ngôn ngữ mã) trong bảng trụ cột của canon open-hub (R-CANON-18).
 
 ## Tệp chính trong `src/`
 

@@ -248,6 +248,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 06:16 PM · lane T · S007-A-5 máy kiểm liên kết <!-- [2026-11-30 06:16 PM Johnny Chu - Chu Hoàng Anh] S007-A-5 — máy kiểm liên kết trong pnpm test -->
+- PR: `feat/s007-a5-kiem-lien-ket` (mở). Không migration.
+- Tệp chung đã chạm: `package.json` gốc (thêm **một bước** `node tools/kiem-lien-ket.mjs` vào `test` — không đổi phiên bản; báo lane R), README của `contracts` và `platform`, CHANGELOG khối riêng.
+- **Mọi lane cần biết:** `pnpm test` nay đỏ khi tài liệu có link tương đối gãy. Đích ở repo khác ⇒ ghi tên repo + mục, không link tương đối.
+
 ### 2026-11-30 12:33 PM · lane T · S007-T-8 bộ test âm một đường action <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
 - PR: `test/s007-t8-action-am` (#111, mở). Test + một dòng mã chạy ở `core/actions.ts` (so người gọi khi phát lại). Không migration.
 - **Mọi lane cần biết** <!-- [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — khác người gọi ⇒ IDEMPOTENCY_CONFLICT -->: gửi lặp `Idempotency-Key` mà khác người gọi lần đầu ⇒ `409 IDEMPOTENCY_CONFLICT` (chủ chốt 2026-11-30). Phạm vi khoá vẫn (đơn vị, action, khoá).

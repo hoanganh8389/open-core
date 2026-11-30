@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-A-5 — máy kiểm liên kết trong tài liệu; lane T)
+- 2026-11-30 — <!-- [2026-11-30 06:16 PM Johnny Chu - Chu Hoàng Anh] S007-A-5 — máy kiểm liên kết trong pnpm test -->
+  - `tools/kiem-lien-ket.mjs`: mọi link tương đối trong `.md` (git theo dõi) phải trỏ tới tệp / thư mục có thật; báo `tệp:dòng → đích` + cách sửa; thoát 1 khi có link chết. Nằm trong `pnpm test` (bước thứ ba). Bỏ qua link ngoài, chỉ neo, khối mã, mã trong dòng, chú thích.
+  - Sửa 3 link chết có từ trước: `packages/contracts/README.md` (bảng trụ cột nay ở canon open-hub R-CANON-18 — ghi tên, không link chéo repo), `packages/platform/README.md` (module-sdk không có README ⇒ trỏ `src/index.ts`; lộ trình cũ ⇒ `docs/ROADMAP.md`).
+  - **Kiểm:** `kiem-lien-ket.test.mjs` 2 / 2 trên repo giả (bắt link chết đúng dòng; không báo nhầm 7 kiểu link hợp lệ). Bỏ phần sửa README ⇒ máy kiểm báo đủ 3 link, thoát 1.
+
 ### Sửa (HOTFIX-TEST — hai nguồn test chập chờn khi nhiều lane chạy cùng máy Postgres thử)
 - 2026-11-30 — <!-- [2026-11-30 05:46 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> (1) `migrate`, `nen-tang`, `roles` dựng lược đồ ngay trên CSDL quản trị chung (`TEST_DATABASE_URL`) ⇒ hai lane cùng lúc tạo cùng bảng ⇒ "duplicate key … pg_type_typname_nsp_index"; nay mỗi tệp một CSDL trống riêng của worktree (`csdlTrong`). (2) `CREATE ROLE oc_app` của `csdlMoi` đua giữa các lane (vai là của cả máy chủ) ⇒ tệp hỏng lúc nạp, không dòng lỗi — tái hiện: 3 tiến trình × 10 lượt ⇒ 18 lỗi 23505; nay trùng vai = đã có.
 

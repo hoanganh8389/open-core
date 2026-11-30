@@ -5,7 +5,7 @@ Hạ tầng dùng chung cho Kernel và ứng dụng: lỗi chuẩn, HTTP, quyề
 
 ## Dùng thế nào
 
-Import theo đường con: `import { db } from '@bizcity/platform/db/client'`, `import { Errors } from '@bizcity/platform/core/errors'` (gói xuất `./*`). Module **không** import gói này trực tiếp: dùng [`@bizcity/module-sdk`](../module-sdk/README.md).
+Import theo đường con: `import { db } from '@bizcity/platform/db/client'`, `import { Errors } from '@bizcity/platform/core/errors'` (gói xuất `./*`). Module **không** import gói này trực tiếp: dùng [`@bizcity/module-sdk`](../module-sdk/src/index.ts).
 
 ## Bên trong `src/`
 
@@ -20,7 +20,7 @@ Import theo đường con: `import { db } from '@bizcity/platform/db/client'`, `
 
 Tệp `apps/api/src/db/{types,client,migrate}.ts` chỉ là tệp chuyển tiếp về đây; mã mới import thẳng `@bizcity/platform/...`.
 
-Gói đích chưa tách: `packages/data`, `packages/actions`, `packages/events`, `packages/audit`, `packages/documents`, `packages/permissions` (lộ trình [PHASES](../../docs/standard/PHASES.md) 2.4–3.4). Hôm nay các phần đó nằm ở đây hoặc ở `apps/api/src/core/`.
+Gói đích chưa tách: `packages/data`, `packages/actions`, `packages/events`, `packages/audit`, `packages/documents`, `packages/permissions` (xem [ROADMAP](../../docs/ROADMAP.md)). Hôm nay các phần đó nằm ở đây hoặc ở `apps/api/src/core/`.
 
 ## Lệnh
 
