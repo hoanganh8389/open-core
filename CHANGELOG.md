@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-10 phần 3 — Common Catalog làm bên phát feed `bizcity_sync@1`; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:47 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 3 — Common Catalog làm bên phát feed + digest -->
+  - `catalog.sync.page` (`GET /api/v1/catalog/sync/:axis?since=&limit=`) và `catalog.sync.digest` (`…/:axis/digest`) cho trục `items · partners · org-units · warehouses`: trang đúng `changePageSchema`, `meta.owner {instance, epoch}`, `ref {code, as_of}` cho trục khoá bằng mã (ADR-0008 D2), mặt hàng mang `codes` + `units`, không lộ `tenant_id`. **Chỉ chủ phát** — bản chiếu gọi ⇒ `CONFLICT NOT_OWNER` (không làm trạm chuyển tiếp).
+  - Không sót / không lặp: con trỏ `<updated_at µs UTC>|<id>` (đủ chính xác, không mất dòng cùng mili giây); chừa khoảng trễ 2 giây cho giao dịch commit muộn (`setFeedLag` đổi được); lưới cuối là digest + đối soát (phần 4).
+  - Migration gói catalog **0902** (hàm `cc_feed_touch`, `cc_feed_touch_item`) + **0912 · 0922 · 0932 · 0942 · 0952**: `updated_at` luôn tăng ≥ 1 ms mỗi lần sửa (version trên dây tăng nghiêm ngặt, kể cả hai lần sửa trong một giao dịch hay câu UPDATE quên đặt `updated_at` — vd bỏ cờ kho mặc định); thêm / đóng mã phụ và ĐVT quy đổi chạm mặt hàng (chỉ `updated_at`, không đổi `version` nghiệp vụ); chỉ mục `(tenant_id, updated_at, id)`.
+  - **Kiểm:** `catalog/test/feed.test.mjs` 3 / 3 trên Postgres, gồm **vòng kín** feed ⇒ `syncReceiver` ở một đơn vị khác (fixture trong cùng CSDL, không phải hai bản cài thật): nhận đủ, `ownerUnverified = false`, kéo lại từ đầu ⇒ toàn bộ là trùng. Trigger thành no-op ⇒ ca version hỏng (version đứng yên).
+
 ### Thêm (S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu; lane T) — **migration 0012**
 - 2026-11-30 — <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->
   - Migration **0012** (ba bảng cơ chế, RLS FORCE): `sync_cursors` (con trỏ theo đơn vị · bên phát · trục), `sync_inbox` (bản chiếu: version cao nhất đã áp, cờ xoá = **bia mộ có version**, `ref {code, as_of}`, epoch chủ, `owner_unverified`), `sync_quarantine` (dòng cách ly + lý do, một lần / dòng · version · lý do; người duyệt chọn applied / discarded).

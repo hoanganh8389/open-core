@@ -96,6 +96,11 @@ export const catalogMigrationSources = (wanted: readonly string[]): MigrationSou
 
 let instance: string | undefined;
 let enabledParts = new Set<string>();
+// [2026-11-30 07:47 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 3 — action dùng chung mọi module con (feed / digest): nạp khi catalog bật, tự kiểm module con của trục lúc chạy
+const sharedActions: AnyActionDef[] = [];
+export function registerCatalogSharedActions(a: readonly AnyActionDef[]): void { for (const x of a) if (!sharedActions.includes(x)) sharedActions.push(x); }
+/** Định danh bản cài đã khai ở catalogModule (undefined khi chưa bật). */
+export const catalogInstance = (): string | undefined => instance;
 
 /**
  * Bật Common Catalog cho instance này: chọn module con, khai instance (chủ dữ liệu khi chạy độc lập). Trả ModuleDef (module-sdk) để app đưa vào
@@ -110,7 +115,7 @@ export function catalogModule(opts: { instance: string; parts: readonly string[]
     { key: CATALOG_READ, label: 'Xem danh mục chung', roles: ['owner', 'staff', 'viewer'] },
     { key: CATALOG_WRITE, label: 'Sửa danh mục chung', roles: ['owner'] },
   ]);
-  const actions = chosen.flatMap((p) => [...p.actions]);
+  const actions = [...chosen.flatMap((p) => [...p.actions]), ...sharedActions];
   const module = defineModule({
     manifest: {
       contract: 'bizcity_module@1', id: 'bizcity.catalog', key: CATALOG_KEY, kind: 'module', version: CORE_VERSION, label: 'Danh mục chung',

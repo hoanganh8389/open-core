@@ -9,6 +9,8 @@ import { uomPart } from './uom.js';
 import { organizationPart } from './organization.js';
 import { warehousePart } from './warehouse.js';
 import { partnerPart } from './partner.js';
+// [2026-11-30 07:47 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 3 — feed bizcity_sync@1 (đăng ký action dùng chung khi nạp)
+export { syncPageAction, syncDigestAction, setFeedLag, FEED_AXES, FEED_START, FEED_LAG_SECONDS, type FeedAxis } from './feed.js';
 
 // [2026-11-29 03:39 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — thêm module con item + uom
 registerCatalogPart(categoryPart);
@@ -20,7 +22,7 @@ registerCatalogPart(warehousePart);
 registerCatalogPart(partnerPart);
 
 export {
-  CATALOG_KEY, CATALOG_READ, CATALOG_WRITE, CATALOG_PLAN, catalogModule, catalogMigrationSources, catalogGate, resolveCatalogParts, builtCatalogParts, resetCatalog, isCatalogPartEnabled, registerCatalogReference,
+  CATALOG_KEY, CATALOG_READ, CATALOG_WRITE, CATALOG_PLAN, catalogModule, catalogMigrationSources, catalogGate, catalogInstance, resolveCatalogParts, builtCatalogParts, resetCatalog, isCatalogPartEnabled, registerCatalogReference,
 } from './khung.js';
 export type { CatalogPart } from './khung.js';
 export { Category, CategoryScreen, CATEGORY_KINDS, createCategory, updateCategory, archiveCategory } from './category.js';

@@ -48,5 +48,5 @@ Cả hai đều chỉ thêm trường, không phá bên đang đọc.
 | Phần | Việc | Migration |
 |---|---|---|
 | 2 | **có** <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->: `syncReceiver.applyPage` (`core/sync/receiver.ts`) áp một trang trong giao dịch của người gọi — khoá dòng bản chiếu, `decideApply` từng dòng, con trỏ tiến cùng giao dịch, `onApply` cho app chiếu vào bảng của mình; `cursor()`, `quarantine()` | **0012**: `sync_cursors`, `sync_inbox` (bia mộ có version), `sync_quarantine` (một lần / dòng · version · lý do) |
-| 3 | feed + digest cho trục của Common Catalog (lõi làm bên phát) | không |
+| 3 | **có** <!-- [2026-11-30 07:47 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 3 — Common Catalog làm bên phát feed + digest -->: `catalog.sync.page` / `catalog.sync.digest` (`GET /api/v1/catalog/sync/:axis[/digest]`, trục `items · partners · org-units · warehouses`) — có `meta.owner` và `ref {code, as_of}`; chỉ chủ phát; con trỏ `<updated_at µs UTC>\|<id>`; chừa khoảng trễ `FEED_LAG_SECONDS` (2 giây) | gói catalog 0902 (hàm trigger) + 0912 · 0922 · 0932 · 0942 · 0952 (trigger + chỉ mục feed) |
 | 4 | đối soát theo `diffDigest` ⇒ việc cần sửa + dòng Hoạt động | không |

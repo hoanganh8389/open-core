@@ -252,6 +252,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:47 PM · lane T · S007-T-10 phần 3 feed Common Catalog <!-- [2026-11-30 07:47 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 3 — Common Catalog làm bên phát feed + digest -->
+- PR: `feat/s007-t10-3-feed-catalog` (mở, xếp trên phần 2). Migration gói catalog 0902 + 0912 · 0922 · 0932 · 0942 · 0952 (dải 09xx của lane T, ghi ở CLAIMS).
+- Tệp chung đã chạm: `packages/catalog/src/khung.ts` (action dùng chung + `catalogInstance`), `index.ts`, CHANGELOG khối riêng.
+- **Lane R cần biết:** bản phát hành kế tiếp mang 6 migration catalog mới (trigger) — chạy lại vô hại; app đã bật catalog nhận khi nâng cấp.
+- **Lane I cần biết (S007-I-5):** khối Đồng bộ có thể gọi `catalog.sync.digest` để hiện số dòng / chủ / epoch của từng trục ở bản cài là chủ.
+
 ### 2026-11-30 07:30 PM · lane T · S007-T-10 phần 2 sổ nhận đồng bộ (migration 0012) <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0012 + syncReceiver -->
 - PR: `feat/s007-t10-2-so-nhan` (mở, xếp trên #124). **Migration 0012** (giữ ở CLAIMS trong PR này; số kế tiếp trống: 0013).
 - Tệp chung đã chạm: `packages/platform/db/migrations/0012_*` (mới), `src/db/migrate-ketoan-legacy.ts` (0012 hoãn cho kế toán), `test/nen-tang.test.mjs` (thêm 3 bảng), `docs/phases/CLAIMS.md`, CHANGELOG khối riêng. Không đổi `db/types.ts`.
