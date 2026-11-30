@@ -59,3 +59,57 @@ export function decideIncomingChange(a: AuthorityView | undefined, change: { fro
   if (change.epoch > a.epoch) return { accept: false, reason: 'EPOCH_AHEAD' };
   return { accept: true };
 }
+
+// [2026-11-30 09:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4, NC-008 ADR-P3 §3, PHASE-005 · 35 §2, 36 §5.2) thành hàm thuần + vector:
+//   decideTransition  ba bước hợp lệ: freeze (local ⇒ transferring, chỉ chủ hiện tại), cancel (transferring ⇒ local), activate (transferring ⇒ replica,
+//                     đổi chủ, epoch + 1); không quay ngược replica ⇒ local (ADR-P3 §5). Khớp trigger bizcity_data_authority_guard (0007) — trigger là lưới cuối.
+//   proposeMapping    đề xuất ánh xạ local ⇒ canonical CHỈ theo (kind, code) khớp chính xác (ADR-P2 §8: không ghép theo tên / mã số thuế / barcode);
+//                     trùng mã ở một phía ⇒ mơ hồ, người duyệt quyết; thiếu ⇒ danh sách riêng.
+export type TransitionOp = { op: 'freeze'; instance: string; to: string } | { op: 'cancel'; instance: string } | { op: 'activate'; instance: string; to: string };
+export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL';
+export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, target?: string | null):
+  { ok: true; next: AuthorityView } | { ok: false; reason: TransitionReason } {
+  if (!a) return { ok: false, reason: 'NO_AUTHORITY' };
+  if (a.state === 'replica') return { ok: false, reason: 'REPLICA_FINAL' };
+  if (a.ownerInstance !== x.instance) return { ok: false, reason: 'NOT_OWNER' };
+  if (x.op === 'freeze') {
+    if (a.state !== 'local') return { ok: false, reason: 'NOT_LOCAL' };
+    if (x.to === a.ownerInstance) return { ok: false, reason: 'SAME_OWNER' };
+    return { ok: true, next: { ...a, state: 'transferring' } };
+  }
+  if (a.state !== 'transferring') return { ok: false, reason: 'NOT_TRANSFERRING' };
+  if (x.op === 'cancel') return { ok: true, next: { ...a, state: 'local' } };
+  if (target && x.to !== target) return { ok: false, reason: 'TARGET_MISMATCH' };
+  return { ok: true, next: { ownerInstance: x.to, epoch: a.epoch + 1, state: 'replica' } };
+}
+
+export interface MappingRecord { id: string; code: string; kind?: string }
+export interface MappingProposal {
+  /** cặp khớp đúng một-một theo (kind, code) */
+  exact: { localId: string; remoteId: string; code: string; kind: string }[];
+  /** (kind, code) có nhiều bản ghi ở một phía ⇒ người duyệt chọn */
+  ambiguous: { code: string; kind: string; localIds: string[]; remoteIds: string[] }[];
+  /** local không có ở chủ mới ⇒ đề xuất tạo ở chủ mới / người duyệt */
+  localOnly: string[];
+  /** chủ mới có mà local không có ⇒ chỉ là dữ liệu mới, nhận qua feed */
+  remoteOnly: string[];
+}
+/** Đề xuất ánh xạ theo (kind, code) khớp CHÍNH XÁC (phân biệt hoa thường, ADR-0008 Q-ID-1). Kết quả sắp theo id để chạy lại ra giống nhau. */
+export function proposeMapping(local: readonly MappingRecord[], remote: readonly MappingRecord[]): MappingProposal {
+  const key = (r: MappingRecord) => `${r.kind ?? ''}\u0000${r.code}`;
+  const group = (rs: readonly MappingRecord[]) => { const m = new Map<string, MappingRecord[]>(); for (const r of rs) { const k = key(r); (m.get(k) ?? m.set(k, []).get(k)!).push(r); } return m; };
+  const L = group(local), R = group(remote);
+  const out: MappingProposal = { exact: [], ambiguous: [], localOnly: [], remoteOnly: [] };
+  const ids = (rs: MappingRecord[] | undefined) => (rs ?? []).map((r) => r.id).sort();
+  for (const k of [...new Set([...L.keys(), ...R.keys()])].sort()) {
+    const l = L.get(k), r = R.get(k);
+    const [kind, code] = k.split('\u0000') as [string, string];
+    if (l && r && l.length === 1 && r.length === 1) out.exact.push({ localId: l[0]!.id, remoteId: r[0]!.id, code, kind });
+    else if (l && r) out.ambiguous.push({ code, kind, localIds: ids(l), remoteIds: ids(r) });
+    else if (l) { if (l.length > 1) out.ambiguous.push({ code, kind, localIds: ids(l), remoteIds: [] }); else out.localOnly.push(l[0]!.id); }
+    else out.remoteOnly.push(...ids(r));
+  }
+  out.exact.sort((a, b) => a.localId.localeCompare(b.localId));
+  out.localOnly.sort(); out.remoteOnly.sort();
+  return out;
+}

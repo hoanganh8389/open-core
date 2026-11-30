@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-T-11 — chuyển chủ dữ liệu S004-DB-4; lane T)
+- 2026-11-30 — <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) -->
+  - `@bizcity/contracts`: `decideTransition` (đóng băng / huỷ / kích hoạt — đi một chiều, chỉ chủ hiện tại, kích hoạt đúng chủ đã ghi lúc đóng băng, `epoch + 1`, replica không quay lại) và `proposeMapping` (ánh xạ chỉ theo `(kind, code)` khớp chính xác; trùng ⇒ mơ hồ cho người duyệt; không ghép theo tên). Vector `transition` (11 ca) + `mapping` (3 ca) trong `identity-authority.vectors.json`.
+  - Lõi `dataAuthority.freeze / cancel / activate`: kích hoạt chặn khi outbox của trục còn lần giao chờ (`OUTBOX_NOT_DRAINED`), ghi `entity_links` canonical + replica + epoch + 1 trong **một** giao dịch; mỗi bước thêm một mục `history`. Không migration (dùng `data_authority` 0007).
+  - Tài liệu: [docs/DINH-DANH-CHU-DU-LIEU.md](docs/DINH-DANH-CHU-DU-LIEU.md) §2b.
+  - **Kiểm:** `handover.test.mjs` 3 / 3 trên Postgres + vector 5 / 5. Bỏ bước kiểm outbox ⇒ ca kích hoạt hỏng.
+
 ### Thêm (S007-T-10 phần 2 — sổ nhận đồng bộ phía bản chiếu; lane T) — **migration 0014**
 - 2026-11-30 — <!-- [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sổ nhận đồng bộ: migration 0014 + syncReceiver -->
   - Migration **0014** (ba bảng cơ chế, RLS FORCE): `sync_cursors` (con trỏ theo đơn vị · bên phát · trục), `sync_inbox` (bản chiếu: version cao nhất đã áp, cờ xoá = **bia mộ có version**, `ref {code, as_of}`, epoch chủ, `owner_unverified`), `sync_quarantine` (dòng cách ly + lý do, một lần / dòng · version · lý do; người duyệt chọn applied / discarded).
