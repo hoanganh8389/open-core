@@ -9,6 +9,9 @@
   - Chính sách: [docs/BAO-MAT.md](docs/BAO-MAT.md) — mỗi PR gì, lúc phát hành gì, gì chưa có (SBOM, giấy phép).
   - **Kiểm:** `kiem-bao-mat.test.mjs` 2 / 2 trên repo giả (bắt đủ sáu luật, không báo nhầm, bí mật không bỏ qua được).
 
+### Thêm (M2 S003-12 — ui-kit; lane I)
+- 2026-12-01 — <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **`@bizcity/web-shell/ui-kit`**: token một nguồn của `bizcity_ux@1` (`TOKENS_CSS`, `TOKEN_NAMES`; giá trị chép từ token open-cake đã duyệt + `--brand` + phông / thang khoảng cách của chuẩn; chế độ tối chưa có giá trị duyệt nên chưa khai) và thành phần chung: `Btn`, `Locked` (nút khoá nói vì sao + cách mở, R-UX-8), `Badge`, `Chip`, `Search`, `Tabs`, `Card`, `Pager`, `State` (bốn trạng thái, lỗi có "Cách sửa" + mã, R-UX-5/6), `Toast`, `Sheet` (Esc đóng, khoá khi lưu), `Confirm` (nói hậu quả, rủi ro cao phải gõ lại, R-UX-7), `UiKitStyles`. Thành phần chỉ đọc `var(--tên)`, mã màu chỉ ở `ui-kit-tokens.ts` (SC-UX-1, có test). Test `ui-kit.test.mjs` 6 / 6; ảnh thật `docs/ui/mockup-shots/that-uk1-bo-thanh-phan.png`, `that-uk2-dien-thoai.png` (`test/chup/chup-ui-kit.mjs`). Gói riêng `@bizcity/ui-kit` (PHASE-005 10-GOI) chờ lane R (LANES §9.4).
+
 ### Thêm (R-PLAT-6 — state machine tường minh + mô hình trạng thái; lane T) · Sửa: L-96 epoch chuyển chủ
 - 2026-11-30 — <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
   - **Luật R-PLAT-6** (AGENTS.md): tìm hết state machine ngầm, viết tập trạng thái / bước / bất biến, luật chuyển là hàm thuần có vector; trục nhiều bên ghi có mô hình. Sổ lỗi `docs/LOI-DA-GAP.md` thêm mục 8–9 ở "Phép kiểm trước khi báo xong" và 17 dòng của lane T (L-80…L-96), mỗi dòng trỏ tới test chặn tái phát.

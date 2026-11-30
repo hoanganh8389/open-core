@@ -1,0 +1,51 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-01 12:00 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 — CSS thành phần ui-kit: tiền tố bz-, chỉ var(--tên) (SC-UX-1 — không mã màu ở đây),
+//   thẻ không đổ bóng (viền 1 px, chuẩn §1), điện thoại ≥ 360 px: sheet toàn màn (R-UX-12).
+export const UI_KIT_CSS = `
+.bz-panel,.bz-panel *,.bz-search,.bz-search *,.bz-btn,.bz-chip{box-sizing:border-box}
+.bz-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:var(--control-sm);padding:0 var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);color:var(--foreground);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.bz-btn:hover:not(:disabled){background:var(--muted)}
+.bz-btn:disabled{opacity:.55;cursor:not-allowed}
+.bz-btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.bz-btn-primary:hover:not(:disabled){background:var(--primary-hover)}
+.bz-btn-danger{background:var(--destructive);border-color:var(--destructive);color:var(--primary-foreground)}
+.bz-btn-ghost{background:none;border-color:transparent}
+.bz-btn-sm{height:30px;padding:0 var(--space-3);font-size:var(--fs-sm)}
+.bz-badge{display:inline-flex;align-items:center;gap:var(--space-1);padding:2px var(--space-2);border-radius:999px;font-size:var(--fs-xs);font-weight:600;background:var(--muted);color:var(--muted-foreground)}
+.bz-badge-success{background:var(--success-soft);color:var(--success)}
+.bz-badge-warning{background:var(--warning-soft);color:var(--warning)}
+.bz-badge-danger{background:var(--destructive-soft);color:var(--destructive)}
+.bz-badge-info{background:var(--primary-soft);color:var(--primary)}
+.bz-chip{height:30px;padding:0 var(--space-3);border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--foreground);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.bz-chip[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.bz-search{display:flex;align-items:center;gap:var(--space-2);height:var(--control-sm);padding:0 var(--space-3);border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card)}
+.bz-search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:var(--foreground)}
+.bz-tabs{display:flex;gap:var(--space-1);border-bottom:1px solid var(--border)}
+.bz-tabs button{padding:var(--space-2) var(--space-3);border:0;border-bottom:2px solid transparent;background:none;font:inherit;color:var(--muted-foreground);cursor:pointer}
+.bz-tabs button[aria-selected="true"]{color:var(--foreground);border-bottom-color:var(--primary);font-weight:600}
+.bz-tabs .bz-n{margin-left:var(--space-1);color:var(--subtle-foreground);font-size:var(--fs-xs)}
+.bz-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-4)}
+.bz-pager{display:flex;align-items:center;gap:var(--space-2);justify-content:flex-end;color:var(--muted-foreground);font-size:var(--fs-sm)}
+.bz-state{display:grid;justify-items:center;gap:var(--space-2);padding:var(--space-8) var(--space-4);text-align:center;color:var(--muted-foreground)}
+.bz-state h4{margin:0;color:var(--foreground);font-size:var(--fs-lg)}
+.bz-state p{margin:0;max-width:52ch}
+.bz-state-error h4{color:var(--destructive)}
+.bz-state .bz-hint{color:var(--foreground)}
+.bz-state code{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--subtle-foreground)}
+.bz-skeleton{display:block;width:min(420px,80%);height:12px;border-radius:6px;background:var(--muted)}
+.bz-locked{display:inline-grid;gap:2px;justify-items:start;justify-self:start}
+.bz-locked small{color:var(--muted-foreground);font-size:var(--fs-xs)}
+.bz-toast{position:fixed;right:var(--space-4);bottom:var(--space-4);z-index:60;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);background:var(--card);border:1px solid var(--border);border-left:4px solid var(--success)}
+.bz-toast-err{border-left-color:var(--destructive)}
+.bz-overlay{position:fixed;inset:0;z-index:50;background:var(--overlay);display:flex;justify-content:flex-end}
+.bz-overlay-center{align-items:center;justify-content:center}
+.bz-panel{background:var(--card);display:grid;grid-template-rows:auto 1fr auto;max-height:100%;width:min(560px,100%);border-left:1px solid var(--border)}
+.bz-panel header,.bz-panel footer{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border)}
+.bz-panel footer{border-bottom:0;border-top:1px solid var(--border);justify-content:flex-end}
+.bz-panel header h3{margin:0;flex:1;font-size:var(--fs-lg)}
+.bz-panel .bz-body{overflow:auto;padding:var(--space-4)}
+.bz-panel .bz-err{color:var(--destructive);font-size:var(--fs-sm);margin-right:auto}
+.bz-dialog{width:min(460px,calc(100% - 32px));border:1px solid var(--border);border-radius:var(--radius)}
+.bz-dialog .bz-body input{width:100%;height:var(--control-sm);margin-top:var(--space-2);padding:0 var(--space-3);border:1px solid var(--input);border-radius:var(--radius-sm);font:inherit}
+@media (max-width:640px){.bz-panel{width:100%;border-left:0}}
+`;
