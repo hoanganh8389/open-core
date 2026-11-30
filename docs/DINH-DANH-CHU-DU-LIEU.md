@@ -1,0 +1,64 @@
+# Định danh và chủ dữ liệu — ma trận + vector hợp đồng
+
+<!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận trục × ai ghi × ID nào đi trên dây; vector chung chạy TRƯỚC sổ nhận / feed / chuyển chủ -->
+
+Tài liệu này gom về một chỗ: **mỗi trục dữ liệu, ai được ghi, ID nào ở trong một bản cài, cái gì đi trên dây, và tra ngược bằng gì**. Luật gốc nằm ở:
+- [ADR-0002](adr/ADR-0002-ba-lop-danh-muc.md): ba lớp danh mục, chủ dữ liệu;
+- [ADR-0008](adr/ADR-0008-dinh-danh-on-dinh.md): định danh ổn định;
+- [PHASE-005 · 36](phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/36-DINH-DANH-ON-DINH.md): khuôn spine từng trục.
+
+Ở đây không đặt luật mới. Phần chạy được là **vector chung** (§3): mọi hiện thực (TS, PHP, SQL) chạy cùng một tệp và phải ra cùng kết quả.
+
+## 1. Ma trận
+
+| Trục | ID trong một bản cài | Đi trên dây (spine 1.2) | Chủ khi app đứng riêng | Chủ khi nối kế toán | Bản chiếu muốn sửa thì | Tra ngược |
+|---|---|---|---|---|---|---|
+| **Mặt hàng** | `item_id` ULID | `{id}` · `{code, as_of}` · `{local, code}` | app bật `@bizcity/catalog` (`local`) | open-ketoan | gửi `catalog.proposal` | `catalog.item.resolve({code, as_of})` |
+| **ĐVT** | tên | chuỗi tên (`^[^\s]{1,20}$`) | app bật module `uom` | open-ketoan | đề xuất | — |
+| **Đối tác** | `uid` (catalog) · `partner_id` bigint (kế toán) | `{code, as_of}` — **cấm `id`** | app bật module `partner` | open-ketoan | đề xuất | `catalog.partner.resolve` |
+| **Chi nhánh / đơn vị** | `uid` · bigint (kế toán) | `{code, as_of}` — mã chi nhánh hoa, ≤ 20 | app bật module `organization` | open-ketoan | đề xuất | `catalog.org-unit.resolve` |
+| **Kho** | `uid` · bigint (kế toán) | `{code, as_of}` | app bật module `warehouse` | open-ketoan | đề xuất | `catalog.warehouse.resolve` |
+| **Khách** | `contact_id` ULID | `{id}` · `{identity}` có bằng chứng — **không gọi bằng mã** | app CRM sinh `contact_id` | chưa chốt — xem §4 | — | — |
+| **Chứng từ** | `doc_ref` | `<module>.<loại>:<id>` | app lập chứng từ | app lập giữ; kế toán **phản chiếu** | không sửa — lập chứng từ điều chỉnh | `document_links` hai chiều |
+| **Sự kiện** | UUID v7 | `event_id` | bên phát | bên phát | — | bên nhận khử lặp theo `(consumer, event_id)` |
+
+**Đọc bảng:**
+- **Chủ** là bản cài ghi trong `data_authority` của trục (`ownerInstance`, `epoch`, `state`). Ghi qua service của module; không có CRUD tự sinh.
+- **`uid` và bigint không bao giờ ra khỏi bản cài** (ADR-0008 D3). Trục khoá bằng mã chỉ đi bằng `{code, as_of}`.
+- **Đổi chủ** (đứng riêng ⇒ nối kế toán) giữ nguyên ID và mã của app. Chỉ `state` và `epoch` đổi (ADR-0002 §5, ADR-0008 D5.5).
+
+## 2. Ba luật quyết định, mỗi luật một hàm thuần
+
+Ba hàm ở `@bizcity/contracts` (`identity-authority.ts`), không chạm CSDL:
+
+| Hàm | Câu hỏi | Kết quả |
+|---|---|---|
+| `resolveCodeAt(ranges, day)` | mã này, vào ngày này, là bản ghi nào? | `current` · `superseded` (khoảng **đã qua** gần nhất) · `not_yet` · `not_found` · `conflict` (hai bản ghi cùng ngày — mã bị cấp lại, trái D4) |
+| `decideLocalWrite(authority, instance)` | bản cài này có được ghi trục không? | được · `AXIS_TRANSFERRING` (đang chuyển, tạm dừng) · `AXIS_READ_ONLY` (bản chiếu ⇒ gửi đề xuất) |
+| `decideIncomingChange(authority, {fromInstance, epoch})` | bản chiếu có nhận thay đổi này không? | nhận · `NOT_REPLICA` (mình là chủ ⇒ đó là đề xuất) · `NOT_OWNER` (đẩy trái phép) · `STALE_EPOCH` (chủ cũ sau khi chuyển ⇒ bỏ) · `EPOCH_AHEAD` (chưa biết lần chuyển ⇒ cách ly, **không tự nâng epoch**) |
+
+Đang dùng ở:
+- `dataAuthority.assertWritable` của lõi dùng `decideLocalWrite`.
+- `resolve` của Common Catalog (mặt hàng, đơn vị, kho, đối tác) dùng `resolveCodeAt`.
+- `decideIncomingChange` là hợp đồng cho sổ nhận (S007-T-10) và chuyển chủ (S007-T-11). Hai việc đó dùng hàm này, không viết luật thứ hai.
+
+## 3. Vector chung
+
+- **Tệp:** [`packages/contracts/vectors/identity-authority.vectors.json`](../packages/contracts/vectors/identity-authority.vectors.json) (`bizcity_identity_vectors@1`), đặt cạnh `ulid.vectors.json`.
+- **Bốn phần:**
+  - `wireRef`: tham chiếu nào hợp lệ trên dây, trường nào bị báo;
+  - `codeAt`;
+  - `localWrite`;
+  - `incoming`.
+- **Chạy ở lõi:** `packages/platform/test/identity-vectors.test.mjs`.
+- **App PHP / SQL:** đọc cùng tệp, chạy cùng các ca. Thêm ca mới thì sửa tệp này, **không** viết vector riêng ở app.
+
+## 4. Chỗ còn trống (đã biết, chưa làm)
+
+| # | Chỗ | Việc |
+|---|---|---|
+| 1 | Kho và nút tổ chức không phải chi nhánh chưa có khuôn spine riêng (đang dùng khuôn mã của catalog) | thêm `WarehouseRef` / `OrgUnitRef` vào spine khi có app đầu tiên gửi kho qua dây |
+| 2 | Khách: chủ khi nối nhiều app (CRM ↔ kế toán) chưa có ADR | ADR mới trước khi đồng bộ khách |
+| 3 | `decideIncomingChange` chưa có nơi gọi | S007-T-10 (sổ nhận + feed) |
+| 4 | Chưa có hàm chuyển chủ `local → transferring → replica` | S007-T-11 (S004-DB-4) |
+| 5 | Bộ sinh ULID của app chưa chạy vector chung (PHASE-005 · 36 §1) | bàn giao cho repo app |

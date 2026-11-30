@@ -121,3 +121,20 @@ test('cổng trục org_unit: bản chiếu từ kế toán chặn ghi; RLS', { 
     for (const [t, n] of [['cc_org_units', 1], ['cc_partners', 1], ['cc_warehouses', 0]]) assert.equal((await app.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n, n, t);
   } finally { await app.end(); }
 });
+
+// [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — tra mã theo ngày dùng resolveCodeAt (vector chung): ngày rơi vào khoảng mã tạm ngừng ⇒ khoảng ĐÃ QUA gần nhất
+// (trước đây lấy dòng cuối = khoảng tương lai); mã trỏ tới hai bản ghi cùng ngày (trái D4) ⇒ CONFLICT, không chọn bừa.
+test('tra mã theo ngày: khoảng trống chọn khoảng đã qua; mã trỏ hai bản ghi ⇒ CONFLICT', { skip }, async () => {
+  const p = await data(C.createPartner, { code: 'GAP-01', name: 'Tạm ngừng mã', kind: 'customer' });
+  await c.query("UPDATE cc_code_history SET valid_from = '2026-06-01' WHERE tenant_id = $1 AND axis = 'partner' AND uid = $2", [t1, p.id]);
+  await c.query("INSERT INTO cc_code_history (tenant_id, axis, uid, code, valid_from, valid_to, created_by) VALUES ($1, 'partner', $2, 'GAP-01', '2026-01-01', '2026-03-01', 'user:1')", [t1, p.id]);
+  const r = await data(C.resolvePartner, { code: 'GAP-01', as_of: '2026-04-15' }, xem());
+  assert.equal(r.status, 'superseded');
+  assert.deepEqual([r.asked.validFrom, r.asked.validTo], ['2026-01-01', '2026-03-01'], 'khoảng đã qua, không phải khoảng từ 2026-06-01');
+  assert.equal((await data(C.resolvePartner, { code: 'GAP-01', as_of: '2026-02-01' }, xem())).status, 'current');
+  const q = await data(C.createPartner, { code: 'GAP-02', name: 'Bản ghi thứ hai', kind: 'customer' });
+  await c.query("INSERT INTO cc_code_history (tenant_id, axis, uid, code, valid_from, valid_to, created_by) VALUES ($1, 'partner', $2, 'GAP-01', '2026-01-01', '2027-01-01', 'user:1')", [t1, q.id]);
+  const e = await loi(goi(C.resolvePartner, { code: 'GAP-01', as_of: '2026-07-01' }, xem()));
+  assert.equal(e?.code, 'CONFLICT', 'mã cấp lại cho bản ghi khác ⇒ báo, không chọn bừa');
+  assert.match(e.message, /GAP-01.*hơn một/);
+});

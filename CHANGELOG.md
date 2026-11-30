@@ -14,6 +14,20 @@
 ### Thêm (S006-I5-3 — thanh Bàn soi trong `@bizcity/web-shell`)
 - 2026-11-30 — <!-- [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> `InspectorBar` (`@bizcity/web-shell/inspector-bar`) + `InspectorStyles` (`/inspector-css`): thanh một dòng ở chân app (lượt · thời gian · SQL · câu trùng · đệm · lỗi · ◀ ▶ các lượt gần nhất) và bảng 6 thẻ (Tổng quan, Lỗi, SQL, Action, Sự kiện, Đệm) đọc từ `core.inspect.*`; đủ 4 trạng thái, Esc / Ctrl+`, nhớ thu gọn, sheet đáy trên điện thoại. Bàn soi tắt ⇒ không vẽ gì. Màu chỉ token. Theo mockup `ban-soi.html` #i1…#i5.
 
+### Thêm (BRAND — sơ đồ ba trụ cột trên README)
+- 2026-11-30 — <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
+  - `docs/brand/opensilk-ba-tru-cot.svg`: **Vibe nhanh** (Build Fast — ít code, ít token, tập trung nghiệp vụ) · **Tin cậy** (Trust — toàn vẹn, kiểm chuẩn, truy vết được) · **Kết nối** (Connect — ứng dụng độc lập, nghiệp vụ xuyên suốt), sợi chỉ đỏ `#E6040E` nối về **OpenSilk** — *Business Continuity by Design · One Thread. Infinite Apps.* Nền tối nằm sẵn trong ảnh nên hiện giống nhau ở giao diện sáng và tối của GitHub; chữ là văn bản SVG, có `title` / `desc` và `alt` đầy đủ.
+  - README: sơ đồ đặt ngay dưới khẩu hiệu. Chủ chốt viết liền **OpenSilk** (Q-P7-2); phần chữ còn lại của README / BRAND đổi một lần ở việc S007-A-2 (lane R).
+
+### Thêm (S007-T-6 — định danh + chủ dữ liệu: ma trận và vector chung; lane T)
+- 2026-11-30 — <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung -->
+  - [`docs/DINH-DANH-CHU-DU-LIEU.md`](docs/DINH-DANH-CHU-DU-LIEU.md): mỗi trục — ID trong bản cài, cái gì đi trên dây, chủ khi đứng riêng / khi nối kế toán, bản chiếu sửa bằng gì, tra ngược bằng gì; 5 chỗ trống đã biết.
+  - `@bizcity/contracts` thêm ba hàm thuần (`identity-authority.ts`): `resolveCodeAt` (mã + ngày ⇒ `current · superseded · not_yet · not_found · conflict`), `decideLocalWrite`, `decideIncomingChange` (bản chiếu chỉ nhận thay đổi đúng chủ, đúng epoch; `STALE_EPOCH` / `EPOCH_AHEAD` / `NOT_OWNER` / `NOT_REPLICA`) — hợp đồng cho sổ nhận và chuyển chủ, viết **trước** mã đồng bộ.
+  - Vector chung `packages/contracts/vectors/identity-authority.vectors.json` (`bizcity_identity_vectors@1`): 16 ca tham chiếu trên dây, 9 ca tra mã, 5 ca ghi cục bộ, 7 ca nhận thay đổi. App PHP / SQL chạy cùng tệp.
+  - `dataAuthority.assertWritable` và `resolve` của Common Catalog (mặt hàng, đơn vị, kho, đối tác) dùng chung các hàm này thay cho logic chép tay.
+  - **Sửa kèm:** tra mã khi ngày rơi vào khoảng mã tạm ngừng rồi dùng lại — trước đây lấy dòng đầu / cuối theo thứ tự chèn (ra `not_yet` hoặc khoảng tương lai); nay ra `superseded` với khoảng đã qua gần nhất. Mã trỏ tới hai bản ghi cùng ngày (trái ADR-0008 D4) ⇒ `CONFLICT` thay vì chọn bừa.
+  - **Kiểm:** `identity-vectors.test.mjs` 4 / 4; ca CSDL mới trong `catalog/test/don-vi-kho-doi-tac.test.mjs` — với `ma.ts` cũ hỏng (`not_yet`), với mã mới qua.
+
 ### Thêm (S007-A-5 — máy kiểm liên kết trong tài liệu; lane T)
 - 2026-11-30 — <!-- [2026-11-30 06:16 PM Johnny Chu - Chu Hoàng Anh] S007-A-5 — máy kiểm liên kết trong pnpm test -->
   - `tools/kiem-lien-ket.mjs`: mọi link tương đối trong `.md` (git theo dõi) phải trỏ tới tệp / thư mục có thật; báo `tệp:dòng → đích` + cách sửa; thoát 1 khi có link chết. Nằm trong `pnpm test` (bước thứ ba). Bỏ qua link ngoài, chỉ neo, khối mã, mã trong dòng, chú thích.

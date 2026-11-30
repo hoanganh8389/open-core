@@ -1,5 +1,7 @@
 # PHASE-005 · 36 — Định danh ổn định qua nhiều nền tảng: hiện trạng, chỗ lệch, phương án
 
+> <!-- [2026-11-30 06:02 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — ma trận định danh + chủ dữ liệu, vector chung --> Ma trận trục × chủ dữ liệu × trên dây và vector chạy được: [DINH-DANH-CHU-DU-LIEU.md](../../DINH-DANH-CHU-DU-LIEU.md).
+
 <!-- [2026-11-29 04:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-005 · 36 — chủ yêu cầu: "phân tích kỹ định dạng mã định danh hiện tại và định dạng mã ổn định trợ giúp bất biến nhiều nền tảng, gợi ý phương án migration nếu có". Lane T. -->
 
 > **Đọc kèm:** ADR-0001 (MD-1…MD-5) · NC-008 ADR-P2 §1, §8, §9 · spine 1.2 (`bizcity-platform/schema/spine/refs.schema.json` + `vectors/refs.vectors.json`) · [35](35-BA-LOP-DANH-MUC.md).
