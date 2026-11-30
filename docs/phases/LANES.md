@@ -234,6 +234,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-11-30 11:13 PM · lane R · phát hành 0.7.3 (bảo mật)
+- PR: (mở) nhánh `release/0.7.3` <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — bàn giao -->.
+- Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.2 → 0.7.3, `bizcity.app.json`, `scoreboard.json`, README, `tools/ma-tran-app.mjs` (mốc kiểu làn tgz).
+- **Lane kia cần biết:** `@bizcity/platform` ghim `fastify` **5.12.8** (#145) — gói / app nào khai `fastify` riêng phải cùng bản; `kysely` / `zod` giữ nguyên tới 0.8 (PHASE-004 · 50 §4b).
+- Việc kế tiếp của lane: tag v0.7.3 + Release; open-cake lên 0.7.3 + `fastify` 5.12.8.
+
 ### 2026-11-30 08:26 PM · lane R · phát hành 0.7.2
 - PR: (mở) nhánh `release/0.7.2` <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.1 → 0.7.2, `bizcity.app.json`, `scoreboard.json`, README, `docs/scoreboard/troi-ketoan.json` (đã bắt trôi tới open-ketoan `dev` 6acfd6f).
@@ -259,6 +265,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Số đã giữ / nhả: không.
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
+
+### 2026-11-30 10:59 PM · lane T · S007-T-11 action chuyển chủ + chốt trợ lý ở runAction <!-- [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ + chốt trợ lý ở runAction -->
+- PR: `feat/s007-t11-action-chuyen-chu` (mở). Không migration. Tệp: `entity/authority.ts` (mới), `core/actions.ts` (một điều kiện), test.
+- **Mọi lane cần biết:** từ nay `runAction` từ chối lời gọi có `via` (trợ lý) tới action không khai `expose.mcp: true` hoặc khai `ai: 'deny'`. Action nào muốn trợ lý gọi được phải khai `mcp: true`.
+- **Lane I cần biết:** màn chuyển chủ: `core.authority.get` để hiện trạng thái + lịch sử; danh sách ánh xạ tính bằng `proposeMapping` (thuần, `@bizcity/contracts`); gửi cặp đã duyệt vào `core.authority.activate`.
 
 ### 2026-11-30 10:36 PM · lane T · L-36 nhãn ref trong danh sách <!-- [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — nhãn cột tham chiếu trong dòng danh sách -->
 - PR: `feat/l36-nhan-ref-danh-sach` (mở). Không migration. Tệp: `core/list.ts` (móc `decorate`), `entity/entity.ts`, `entity/screen.ts`, test.

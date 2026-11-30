@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="t d">
+  <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] BRAND — ảnh tổng quan "One Business Document. One App.": nền trắng, đỏ sợi chỉ #E6040E + mực #13171A (docs/BRAND.md), tối giản -->
+  <title id="t">Open Silk — One Business Document. One App.</title>
+  <desc id="d">Tài liệu nghiệp vụ đi qua AI và Open Silk thành ứng dụng doanh nghiệp. Các ứng dụng CRM, POS, Kho, Kế toán và AI Agent nối bằng một sợi chỉ đỏ: một mã cho mỗi khách hàng, mặt hàng, chứng từ, xuyên suốt mọi ứng dụng. Ba trụ cột: Vibe Fast, Build Trust, Connected by Design.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #13171A; }
+    .t { font-size: 112px; font-weight: 800; fill: #E6040E; letter-spacing: -2px; }
+    .s { font-size: 50px; font-weight: 700; }
+    .c { font-size: 26px; fill: #5A6066; }
+    .a { font-size: 34px; font-weight: 700; }
+    .p { font-size: 40px; font-weight: 700; }
+    .ink { fill: none; stroke: #13171A; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+    .red { fill: none; stroke: #E6040E; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+  </style>
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+
+  <text class="t" x="800" y="140" text-anchor="middle">Open Silk</text>
+  <text class="s" x="800" y="215" text-anchor="middle">One Business Document. One App.</text>
+
+  <!-- tài liệu -->
+  <path class="ink" d="M300 290 H390 L420 320 V440 H300 Z" fill="#FFFFFF"/>
+  <path class="ink" d="M390 290 V320 H420"/>
+  <path class="red" stroke-width="7" d="M324 348 H396 M324 372 H396 M324 396 H396 M324 420 H370"/>
+  <text class="c" x="360" y="490" text-anchor="middle">Tài liệu nghiệp vụ</text>
+
+  <!-- mũi tên -->
+  <path class="red" d="M450 365 H556 M538 348 L558 365 L538 382"/>
+
+  <!-- AI + Open Silk: vùng đỏ nổi bật duy nhất -->
+  <rect x="590" y="300" width="420" height="130" rx="26" fill="#E6040E"/>
+  <text x="800" y="384" text-anchor="middle" font-size="54" font-weight="800" style="fill:#FFFFFF">AI + Open Silk</text>
+  <text class="c" x="800" y="490" text-anchor="middle">hiểu, xây, kiểm thử trên nền chung</text>
+
+  <path class="red" d="M1044 365 H1150 M1132 348 L1152 365 L1132 382"/>
+
+  <!-- ứng dụng -->
+  <rect class="ink" x="1180" y="290" width="170" height="150" rx="14" fill="#FFFFFF"/>
+  <path class="ink" d="M1180 326 H1350"/>
+  <circle cx="1204" cy="308" r="6" fill="#E6040E"/><circle cx="1224" cy="308" r="6" fill="#E6040E"/><circle cx="1244" cy="308" r="6" fill="#E6040E"/>
+  <rect x="1238" y="398" width="22" height="26" fill="#13171A"/><rect x="1270" y="378" width="22" height="46" fill="#13171A"/><rect x="1302" y="354" width="22" height="70" fill="#E6040E"/>
+  <text class="c" x="1265" y="490" text-anchor="middle">Ứng dụng doanh nghiệp</text>
+
+  <!-- các ứng dụng nối bằng sợi chỉ đỏ -->
+  <path class="red" d="M193 625 V668 Q193 680 205 680 H1395 Q1407 680 1407 668 V625 M496 625 V680 M800 625 V680 M1104 625 V680"/>
+  <g class="ink" fill="#FFFFFF">
+    <rect x="83" y="545" width="220" height="80" rx="18"/>
+    <rect x="386" y="545" width="220" height="80" rx="18"/>
+    <rect x="690" y="545" width="220" height="80" rx="18"/>
+    <rect x="994" y="545" width="220" height="80" rx="18"/>
+    <rect x="1297" y="545" width="220" height="80" rx="18"/>
+  </g>
+  <text class="a" x="193" y="597" text-anchor="middle">CRM</text>
+  <text class="a" x="496" y="597" text-anchor="middle">POS</text>
+  <text class="a" x="800" y="597" text-anchor="middle">Kho</text>
+  <text class="a" x="1104" y="597" text-anchor="middle">Kế toán</text>
+  <text class="a" x="1407" y="597" text-anchor="middle">AI Agent</text>
+  <g fill="#FFFFFF" stroke="#E6040E" stroke-width="5">
+    <circle cx="193" cy="625" r="9"/><circle cx="496" cy="625" r="9"/><circle cx="800" cy="625" r="9"/><circle cx="1104" cy="625" r="9"/><circle cx="1407" cy="625" r="9"/>
+  </g>
+  <text class="c" x="800" y="728" text-anchor="middle">Silk Thread · một mã cho mỗi khách hàng, mặt hàng, chứng từ — xuyên suốt mọi ứng dụng</text>
+
+  <!-- ba trụ cột -->
+  <path d="M533 790 V860 M1047 790 V860" stroke="#C9CDD1" stroke-width="3"/>
+  <polygon points="172,792 146,830 164,830 154,866 190,820 172,820 184,792" fill="#E6040E"/>
+  <text class="p" x="210" y="842">Vibe Fast</text>
+  <path class="red" stroke-width="5" d="M640 794 L668 803 V826 C668 846 655 858 640 864 C625 858 612 846 612 826 V803 Z"/>
+  <path class="red" stroke-width="5" d="M626 828 L636 838 L654 818"/>
+  <text class="p" x="690" y="842">Build Trust</text>
+  <path class="red" stroke-width="5" d="M1110 802 L1094 846 M1110 802 L1126 846 M1094 846 H1126"/>
+  <g fill="#FFFFFF" stroke="#E6040E" stroke-width="5"><circle cx="1110" cy="802" r="9"/><circle cx="1094" cy="846" r="9"/><circle cx="1126" cy="846" r="9"/></g>
+  <text class="p" x="1150" y="842">Connected by Design</text>
+</svg>

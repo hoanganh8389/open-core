@@ -1,0 +1,53 @@
+// [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — action chuyển chủ dữ liệu chạy thật: quyền settings:write, khoá idempotency bắt buộc, chủ hiện tại = mã bản cài
+// (selfInstance), đóng băng → kích hoạt có ánh xạ ⇒ replica + epoch + 1, đọc lịch sử; trợ lý AI (via) KHÔNG gọi được action ghi (ai: 'deny', mcp: false) — chốt ở runAction.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+import { csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
+
+const url = await csdlMoi('oc_t_authority_act');
+const A = await import('../dist/entity/authority.js');
+const { configureInstance } = await import('../dist/core/instance.js');
+const { runAction } = await import('../dist/core/actions.js');
+const { db } = await import('../dist/db/client.js');
+
+let t1, c;
+before(async () => {
+  if (!url) return;
+  t1 = await themDonVi(url, 'auth-act'); c = new pg.Client({ connectionString: url }); await c.connect();
+  configureInstance('cake-1');
+  await c.query("INSERT INTO data_authority (tenant_id, axis, owner_instance) VALUES ($1, 'item', 'cake-1')", [t1]);
+});
+after(async () => { await c?.end(); await db.destroy(); });
+let k = 0;
+const goi = (def, input, auth, extra = {}) => runAction(def, input, { auth, requestId: `r-au-${++k}`, idempotencyKey: `au-khoa-${String(k).padStart(4, '0')}`, ...extra });
+const qtri = () => nguoi(t1, 1, 'documents:read', 'settings:write');
+const xem = () => nguoi(t1, 2, 'documents:read');
+
+test('quyền + idempotency: chỉ settings:write; thiếu khoá ⇒ VALIDATION; đọc cần documents:read', { skip }, async () => {
+  assert.equal(await ma(goi(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1' }, xem())), 'FORBIDDEN');
+  assert.equal(await ma(runAction(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1' }, { auth: qtri(), requestId: 'r-au-nokey' })), 'VALIDATION_ERROR', 'thiếu Idempotency-Key');
+  const g = (await goi(A.authorityGetAction, { axis: 'item' }, xem())).data;
+  assert.deepEqual([g.self, g.authority.ownerInstance, g.authority.state, g.history.length], ['cake-1', 'cake-1', 'local', 0]);
+});
+
+test('trợ lý AI không gọi được action ghi chuyển chủ (chốt ở runAction), đọc thì được', { skip }, async () => {
+  const via = { via: 'mcp:thu' };
+  assert.equal(await ma(goi(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1' }, qtri(), via)), 'FORBIDDEN');
+  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [] }, qtri(), via)), 'FORBIDDEN');
+  assert.equal(await ma(goi(A.authorityGetAction, { axis: 'item' }, xem(), via)), 'OK', 'action đọc đã mở cho trợ lý');
+  assert.equal((await c.query("SELECT state FROM data_authority WHERE tenant_id = $1 AND axis = 'item'", [t1])).rows[0].state, 'local', 'không đổi gì');
+});
+
+test('đóng băng → kích hoạt có ánh xạ ⇒ replica, epoch 2, liên kết canonical; lịch sử đọc được', { skip }, async () => {
+  const f = (await goi(A.authorityFreezeAction, { axis: 'item', to: 'ketoan-1', reason: 'nối kế toán' }, qtri())).data;
+  assert.equal(f.state, 'transferring');
+  assert.equal(await ma(goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1' }] }, qtri())), 'ZOD', 'cặp cần remoteId hoặc remoteCode');
+  const r = (await goi(A.authorityActivateAction, { axis: 'item', to: 'ketoan-1', eventPrefix: null, entityType: 'item', pairs: [{ localId: 'L1', remoteCode: 'SP-01' }] }, qtri())).data;
+  assert.deepEqual([r.ownerInstance, r.state, r.epoch, r.links], ['ketoan-1', 'replica', 2, 1]);
+  const g = (await goi(A.authorityGetAction, { axis: 'item' }, xem())).data;
+  assert.deepEqual(g.history.map((h) => h.op), ['freeze', 'activate']);
+  assert.equal(g.history[0].reason, 'nối kế toán');
+  assert.equal((await c.query("SELECT remote_code FROM entity_links WHERE tenant_id = $1 AND local_id = 'L1' AND link_kind = 'canonical'", [t1])).rows[0].remote_code, 'SP-01');
+  assert.equal(await ma(goi(A.authorityCancelAction, { axis: 'item' }, qtri())), 'CONFLICT', 'bản chiếu không quay lại');
+});
