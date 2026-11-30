@@ -1,0 +1,63 @@
+{
+  "contract": "bizcity_dien_tap_bien_ban@1",
+  "nguon": "ketoan_dt_test_nguon",
+  "ho_so": "open-ketoan",
+  "sao_luu": "template",
+  "lenh_migrate": "npm run -s -w apps/api db:migrate",
+  "luc": "2026-11-30T05:31:18.644Z",
+  "dat": true,
+  "buoc": [
+    {
+      "ma": "B1",
+      "ten": "nâng cấp: trước ↔ sau",
+      "dat": true,
+      "lech": [],
+      "ghi_chu": [
+        "L-4: TRƯỚC nâng cấp đã có 1307 chỗ sai — mốc của dữ liệu thật, ghi biên bản, không sửa trong diễn tập",
+        "S-1: lược đồ / sổ migration đổi (bình thường khi nâng cấp; so ở --chat khi chạy lại / khôi phục)",
+        "S-2: lược đồ / sổ migration đổi (bình thường khi nâng cấp; so ở --chat khi chạy lại / khôi phục)",
+        "W-1: hoãn — migration 0005_platform_truc_chung_tu.sql chưa áp (hoãn)",
+        "W-2: hoãn — migration 0005_platform_truc_chung_tu.sql chưa áp (hoãn)",
+        "W-4: hoãn — migration 0007_platform_danh_muc_co_che.sql chưa áp (hoãn)",
+        "W-5: hoãn — migration 0007_platform_danh_muc_co_che.sql chưa áp (hoãn)",
+        "W-6: hoãn — migration 0008_platform_gia_tri_truong_mo_rong.sql chưa áp (hoãn)",
+        "W-7: hoãn — migration 0009_platform_hoat_dong_thuc_the.sql chưa áp (hoãn)",
+        "W-8: hoãn — migration 0010_platform_viec_co_han.sql chưa áp (hoãn)"
+      ],
+      "ms": 4120
+    },
+    {
+      "ma": "B2",
+      "ten": "chạy lại migration: sau ↔ sau2 (giống hệt)",
+      "dat": true,
+      "lech": [],
+      "ghi_chu": [],
+      "ms": 4619
+    },
+    {
+      "ma": "B3",
+      "ten": "quay lui: trước ↔ sau khôi phục (giống hệt)",
+      "dat": true,
+      "lech": [],
+      "ghi_chu": []
+    },
+    {
+      "ma": "B4",
+      "ten": "nâng cấp lại sau quay lui: sau ↔ sau3 (+ lược đồ bằng nhau)",
+      "dat": true,
+      "lech": [],
+      "ghi_chu": [
+        "L-4: TRƯỚC nâng cấp đã có 1307 chỗ sai — mốc của dữ liệu thật, ghi biên bản, không sửa trong diễn tập",
+        "W-1: hoãn — migration 0005_platform_truc_chung_tu.sql chưa áp (hoãn)",
+        "W-2: hoãn — migration 0005_platform_truc_chung_tu.sql chưa áp (hoãn)",
+        "W-4: hoãn — migration 0007_platform_danh_muc_co_che.sql chưa áp (hoãn)",
+        "W-5: hoãn — migration 0007_platform_danh_muc_co_che.sql chưa áp (hoãn)",
+        "W-6: hoãn — migration 0008_platform_gia_tri_truong_mo_rong.sql chưa áp (hoãn)",
+        "W-7: hoãn — migration 0009_platform_hoat_dong_thuc_the.sql chưa áp (hoãn)",
+        "W-8: hoãn — migration 0010_platform_viec_co_han.sql chưa áp (hoãn)"
+      ],
+      "ms": 3775
+    }
+  ],
+  "ghi_chu_nguon": "CSDL nguồn = dữ liệu bộ test nghiệp vụ của open-ketoan 25149f9 trên nền riêng (16 tệp test, 27 đơn vị, 518 dòng sổ, 221 chứng từ) — không có dữ liệu thật"
+}

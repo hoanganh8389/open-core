@@ -169,24 +169,24 @@ export const MUC = [
             UNION ALL SELECT 'f:' || proname || '(' || pg_get_function_identity_arguments(oid) || '):' || md5(prosrc) FROM pg_proc WHERE pronamespace = 'public'::regnamespace
             UNION ALL SELECT 'v:' || viewname || ':' || md5(definition) FROM pg_views WHERE schemaname = 'public') s`,
     chiTiet: `SELECT table_name AS bang, count(*)::text AS cot FROM information_schema.columns WHERE table_schema = 'public' GROUP BY 1 ORDER BY 1` },
-  { ma: 'S-2', nhom: 'S', bb: 'core', ten: 'sổ migration đã chạy (tên, module, nguồn — không tính giờ chạy)', kieu: 'luoc', can: { schema_migrations: ['name'] }, sql: hashOf('schema_migrations', ['t.name', 't.module', 't.source']),
+  { ma: 'S-2', nhom: 'S', bb: 'core', ten: 'sổ migration đã chạy (tên, module, nguồn — không tính giờ chạy)', kieu: 'luoc', can: { schema_migrations: ['name'] }, sql: hashOf('schema_migrations', ['t.name', "to_jsonb(t)->>'module'", "to_jsonb(t)->>'source'"]), // [2026-11-30 12:29 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 — CSDL bản A (chưa qua runMigrations của lõi) chưa có cột source / module ⇒ đọc qua to_jsonb (thiếu cột = ∅), không lỗi
     chiTiet: `SELECT * FROM schema_migrations ORDER BY 1` },
 
   // ── W: chỉ sau nâng cấp (danh sách trắng §3.4) — phải 0
-  { ma: 'W-1', nhom: 'W', bb: 'core', ten: 'cột mới 0005 của đầu phiếu đều là mặc định (VND, tỷ giá 1, không nguyên tệ, chưa gắn nút, chưa lưu trữ)', kieu: 'sau',
+  { ma: 'W-1', nhom: 'W', bb: 'core', mig: '0005_platform_truc_chung_tu.sql', ten: 'cột mới 0005 của đầu phiếu đều là mặc định (VND, tỷ giá 1, không nguyên tệ, chưa gắn nút, chưa lưu trữ)', kieu: 'sau',
     can: { business_documents: ['currency', 'fx_rate', 'total_fc', 'org_unit_code', 'archived_at'] },
     sql: `SELECT count(*)::text AS n FROM business_documents WHERE currency <> 'VND' OR fx_rate <> 1 OR total_fc IS NOT NULL OR org_unit_code <> '' OR archived_at IS NOT NULL` },
-  { ma: 'W-2', nhom: 'W', bb: 'core', ten: 'bảng mới document_activities rỗng (lịch sử cũ không bịa ra)', kieu: 'sau', can: { document_activities: ['id'] }, sql: `SELECT count(*)::text AS n FROM document_activities` },
+  { ma: 'W-2', nhom: 'W', bb: 'core', mig: '0005_platform_truc_chung_tu.sql', ten: 'bảng mới document_activities rỗng (lịch sử cũ không bịa ra)', kieu: 'sau', can: { document_activities: ['id'] }, sql: `SELECT count(*)::text AS n FROM document_activities` },
   { ma: 'W-3', nhom: 'W', bb: 'core', ten: 'không đầu phiếu nào vi phạm khuôn loại chứng từ (cũ lẫn mới)', kieu: 'sau', can: { business_documents: ['doc_type'] },
     sql: `SELECT count(*)::text AS n FROM business_documents WHERE doc_type !~ '^[a-z][a-z0-9_-]*\\.[a-z][a-z0-9_-]*$'` },
   // [2026-11-29 12:39 AM Johnny Chu - Chu Hoàng Anh] S004-W1-3b — bảng cơ chế 0007 (lane T, S004-DM-2/3; LANES §6): nâng cấp không được tự sinh ánh xạ / tự gán chủ dữ liệu
-  { ma: 'W-4', nhom: 'W', bb: 'core', ten: 'bảng mới entity_links rỗng (nâng cấp không bịa ánh xạ ID)', kieu: 'sau', can: { entity_links: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_links` },
-  { ma: 'W-5', nhom: 'W', bb: 'core', ten: 'bảng mới data_authority rỗng (chủ dữ liệu chỉ ghi khi app khai trục)', kieu: 'sau', can: { data_authority: ['tenant_id', 'axis'] }, sql: `SELECT count(*)::text AS n FROM data_authority` },
+  { ma: 'W-4', nhom: 'W', bb: 'core', mig: '0007_platform_danh_muc_co_che.sql', ten: 'bảng mới entity_links rỗng (nâng cấp không bịa ánh xạ ID)', kieu: 'sau', can: { entity_links: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_links` },
+  { ma: 'W-5', nhom: 'W', bb: 'core', mig: '0007_platform_danh_muc_co_che.sql', ten: 'bảng mới data_authority rỗng (chủ dữ liệu chỉ ghi khi app khai trục)', kieu: 'sau', can: { data_authority: ['tenant_id', 'axis'] }, sql: `SELECT count(*)::text AS n FROM data_authority` },
   // [2026-11-29 03:15 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 (phát hành 0.7.0) — bảng của 0008 / 0009 (lane T, LANES §8): nâng cấp không bịa giá trị trường mở rộng / hoạt động
-  { ma: 'W-6', nhom: 'W', bb: 'core', ten: 'bảng mới entity_field_values rỗng (0008 — giá trị trường mở rộng không bịa ra)', kieu: 'sau', can: { entity_field_values: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_field_values` },
-  { ma: 'W-7', nhom: 'W', bb: 'core', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
+  { ma: 'W-6', nhom: 'W', bb: 'core', mig: '0008_platform_gia_tri_truong_mo_rong.sql', ten: 'bảng mới entity_field_values rỗng (0008 — giá trị trường mở rộng không bịa ra)', kieu: 'sau', can: { entity_field_values: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_field_values` },
+  { ma: 'W-7', nhom: 'W', bb: 'core', mig: '0009_platform_hoat_dong_thuc_the.sql', ten: 'bảng mới entity_activities rỗng (0009 — hoạt động cũ không bịa ra)', kieu: 'sau', can: { entity_activities: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_activities` },
   // [2026-11-29 03:49 PM Johnny Chu - Chu Hoàng Anh] S004-W2-6 — 0010 (lane T, S005-F7-2) vào cùng bản 0.7.0
-  { ma: 'W-8', nhom: 'W', bb: 'core', ten: 'bảng mới entity_tasks rỗng (0010 — việc có hạn không bịa ra)', kieu: 'sau', can: { entity_tasks: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_tasks` },
+  { ma: 'W-8', nhom: 'W', bb: 'core', mig: '0010_platform_viec_co_han.sql', ten: 'bảng mới entity_tasks rỗng (0010 — việc có hạn không bịa ra)', kieu: 'sau', can: { entity_tasks: ['tenant_id'] }, sql: `SELECT count(*)::text AS n FROM entity_tasks` },
 ];
 
 async function coCot(client) {
@@ -214,9 +214,12 @@ export async function doBatBien(client, meta = {}, opts = {}) {
   await client.query('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
   try {
     const cols = await coCot(client);
+    // [2026-11-30 12:30 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 — mục W gắn migration lõi tạo ra nó (mig): chưa áp ⇒ "hoãn" (CSDL open-ketoan hoãn 0005, 0007…0010 tới khi lên lõi qua R-FLOW — S004-W1-8)
+    const daAp = cols.has('schema_migrations') ? new Set((await client.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name)) : new Set();
     const ketQua = {};
     for (const m of MUC) {
       const base = { nhom: m.nhom, ten: m.ten, kieu: m.kieu, bat_buoc: batBuoc(m, hoSo) };
+      if (m.mig && !daAp.has(m.mig)) { ketQua[m.ma] = { ...base, tt: 'hoan', ly_do: `migration ${m.mig} chưa áp (hoãn)` }; continue; }
       const s = tinhTrang(m, cols, hoSo);
       if (s.tt !== 'do') { ketQua[m.ma] = { ...base, ...s }; continue; }
       await client.query('SAVEPOINT muc'); // một câu lỗi không làm hỏng mục sau
@@ -246,7 +249,7 @@ export async function doBatBien(client, meta = {}, opts = {}) {
 }
 
 /** Mục bắt buộc chưa đo được (thiếu bảng / cột / câu lỗi) của một lần đo. */
-export const thieuBatBuoc = (kq) => Object.entries(kq.ket_qua).filter(([, v]) => v.bat_buoc && v.tt !== 'do' && !(v.kieu === 'sau' && v.tt === 'thieu-bat-buoc' && kq.truoc_nang_cap));
+export const thieuBatBuoc = (kq) => Object.entries(kq.ket_qua).filter(([, v]) => v.bat_buoc && v.tt !== 'do' && v.tt !== 'hoan' && !(v.kieu === 'sau' && v.tt === 'thieu-bat-buoc' && kq.truoc_nang_cap));
 
 const docDong = (dir, ma) => {
   const f = path.join(dir, `${ma}.tsv`);
@@ -286,6 +289,7 @@ export function soSanh(a, b, opts = {}) {
     }
     if (m.kieu === 'luoc') { if (x.tt === 'do' && y.tt === 'do' && (x.n !== y.n || x.h !== y.h)) ghiChu.push(`${m.ma}: lược đồ / sổ migration đổi (bình thường khi nâng cấp; so ở --chat khi chạy lại / khôi phục)`); if (y.tt !== 'do' && y.bat_buoc) them(`sau nâng cấp không đo được: ${y.ly_do}`); continue; }
     if (m.kieu === 'sau') {
+      if (y.tt === 'hoan') { ghiChu.push(`${m.ma}: hoãn — ${y.ly_do}`); continue; }
       if (y.tt !== 'do') { if (y.bat_buoc) them(`sau nâng cấp không đo được: ${y.ly_do ?? y.tt} — migration lõi chưa chạy đủ?`); else ghiChu.push(`${m.ma}: không áp dụng (${y.ly_do})`); }
       else if (y.n !== '0') them(`sau nâng cấp còn ${y.n} dòng vi phạm`);
       continue;

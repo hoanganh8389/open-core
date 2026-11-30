@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (S004-W1-6 — diễn tập nâng cấp trên CSDL dev)
+- 2026-11-30 — <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> Diễn tập open-ketoan 0.1 → lõi Release 0.7.1 trên CSDL dev: **ĐẠT** (PHASE-004 · 20 §5b). Bộ đo bất biến: S-2 chịu được CSDL chưa có cột `source`; mục W gắn migration (`mig`) — migration hoãn ⇒ mục "hoãn". Ma trận: không xoá CSDL mốc khi dùng lại bản ghi.
+
 ### Thêm (R-MONEY-11 §3b luật 3 — lỗi tiền phát hiện SAU khi ghi đi vào việc cần sửa; lane T)
 - 2026-11-29 — <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
   - `core.money.audit` (đọc, `documents:read`, `GET /api/v1/money/audit`, MCP): kiểm Σ dòng = tổng trên chứng từ đã ghi của một loại (bỏ chứng từ đã huỷ / lưu trữ), theo trang `after` / `limit`; mỗi lỗi có số chứng từ, link, luật, mong / thực / lệch (chuỗi thập phân đúng), cách sửa.

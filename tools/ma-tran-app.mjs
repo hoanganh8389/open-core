@@ -123,15 +123,17 @@ async function ketoanRun(dir, label) {
   if (!url) return { skipped: 'thiếu KETOAN_TEST_DATABASE_URL' };
   const u = new URL(url); const name = `${decodeURIComponent(u.pathname.slice(1)) || 'ketoan_test'}_mt_${label}`;
   if (!/test/i.test(name) || !/^[a-z0-9_]+$/i.test(name)) return { skipped: `tên CSDL ${name} phải có chữ "test"` };
+  // [2026-11-29 06:10 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — mốc (nền riêng) không phụ thuộc lõi: dùng lại bản ghi cùng bản app (một lần ~35 phút); --chay-lai-moc để chạy lại
+  // [2026-11-30 12:20 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 — kiểm dùng lại TRƯỚC khi xoá CSDL: trước đây xoá rồi mới kiểm ⇒ mỗi lần dùng lại bản ghi là mất CSDL
+  //   mốc (dữ liệu nền riêng tạo — nguồn diễn tập nâng cấp trên CSDL dev, S004-W1-6).
+  const logFile = path.join(WORK, `open-ketoan-vitest-${label}.log`), revFile = `${logFile}.rev`;
+  const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
+  if (label === 'nen' && !process.argv.includes('--chay-lai-moc') && existsSync(revFile) && readFileSync(revFile, 'utf8') === rev) { log(`  open-ketoan: mốc chạy thật dùng lại bản ghi @ ${rev.slice(0, 7)}`); return { ...parseVitest(readFileSync(logFile, 'utf8')), damaged: false, reused: true }; }
   const { default: pg } = await import(pathToFileURL(createRequire(path.join(CORE, 'packages/platform/package.json')).resolve('pg')).href);
   const admin = new URL(u); admin.pathname = '/postgres';
   const c = new pg.Client({ connectionString: admin.toString() }); await c.connect();
   try { await c.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await c.query(`CREATE DATABASE "${name}"`); } finally { await c.end(); }
   u.pathname = `/${name}`;
-  // [2026-11-29 06:10 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 — mốc (nền riêng) không phụ thuộc lõi: dùng lại bản ghi cùng bản app (một lần ~35 phút); --chay-lai-moc để chạy lại
-  const logFile = path.join(WORK, `open-ketoan-vitest-${label}.log`), revFile = `${logFile}.rev`;
-  const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim();
-  if (label === 'nen' && !process.argv.includes('--chay-lai-moc') && existsSync(revFile) && readFileSync(revFile, 'utf8') === rev) { log(`  open-ketoan: mốc chạy thật dùng lại bản ghi @ ${rev.slice(0, 7)}`); return { ...parseVitest(readFileSync(logFile, 'utf8')), damaged: false, reused: true }; }
   // [2026-11-29 08:00 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-10) — DATA_DIR RIÊNG, MỚI mỗi lần: CSDL dựng lại ⇒ id đơn vị lặp lại từ 1, mà nhật ký JSONL (DATA_DIR/nhat-ky:
   //   Kiểm chuẩn, số đếm thư viện, khai báo…) của lần trước còn ⇒ test đọc dữ liệu lần trước (đếm gấp đôi, "đơn vị mới" đã có lượt Kiểm chuẩn). Mặc định của app là ./data.
   const dataDir = path.join(WORK, `open-ketoan-data-${label}`); rmSync(dataDir, { recursive: true, force: true }); mkdirSync(dataDir, { recursive: true });
