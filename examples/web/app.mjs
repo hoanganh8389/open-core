@@ -1,0 +1,60 @@
+// [2026-11-30 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — khung trang của app mẫu: menu từ core.meta.menu, màn từ core.meta.screens, mọi đọc / ghi qua action-client
+// Vị trí nằm trên URL (R-ROUTE): #/<màn>/<view>/<id>?<lọc danh sách>. Mở một chỗ ⇒ thêm lịch sử; đổi lọc ⇒ thay lịch sử. F5 về đúng chỗ.
+import { createElement as h, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createHttpCall } from '@bizcity/web-shell/action-client.js';
+import { ScreenRenderer } from '@bizcity/web-shell/components.js';
+import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
+
+const key = document.querySelector('meta[name="vi-du-key"]').content;
+
+/** #/vidu.tai-san/detail/7?q=x ⇒ { screen, view, id, search } */
+function parseHash() {
+  const [p, search = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const [screen = '', view = 'list', id] = p.split('/').map(decodeURIComponent);
+  return { screen, route: { view: ['list', 'form', 'detail'].includes(view) ? view : 'list', ...(id ? { id } : {}), search } };
+}
+function hashOf(screen, r) {
+  return `#/${encodeURIComponent(screen)}/${r.view}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${r.search ? `?${r.search}` : ''}`;
+}
+
+function Loi({ e }) {
+  return h('div', { className: 'bz-state bz-error', role: 'alert' }, `${e.message}${e.code ? ` (${e.code})` : ''}`);
+}
+
+function App({ call }) {
+  const [menu, setMenu] = useState(null);
+  const [err, setErr] = useState(null);
+  const [loc, setLoc] = useState(parseHash());
+  const [screens, setScreens] = useState({});
+  useEffect(() => { const on = () => setLoc(parseHash()); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
+  useEffect(() => { call('core.meta.menu', {}).then((m) => setMenu(m.groups), setErr); }, []);
+  const first = menu?.[0]?.items?.[0]?.screen;
+  const screen = loc.screen || first;
+  useEffect(() => {
+    if (!screen || screens[screen] !== undefined) return;
+    call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
+  }, [screen]);
+  const meta = screen ? screens[screen] : undefined;
+  const go = (r) => {
+    const next = hashOf(screen, r);
+    // đổi lọc / trang của cùng danh sách ⇒ thay; mở chỗ khác ⇒ thêm lịch sử
+    if (r.view === 'list' && loc.route.view === 'list' && loc.screen === screen) history.replaceState(null, '', next); else history.pushState(null, '', next);
+    setLoc(parseHash());
+  };
+  return h('div', { className: 'vd-app' },
+    h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử')),
+    h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
+      menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
+        : menu.map((g) => h('div', { key: g.group }, g.items.map((it) => h('a', { key: it.screen, href: hashOf(it.screen, { view: 'list' }), className: it.screen === screen ? 'vd-on' : undefined }, it.label))))),
+    h('main', { className: 'vd-main' },
+      err ? h(Loi, { e: err })
+        : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
+        : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
+        : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go })),
+    h(OpenSilkFooter, { call }));
+}
+
+const routes = await fetch('/vi-du/tuyen').then((r) => r.json());
+const call = createHttpCall(routes, { headers: () => ({ 'x-api-key': key }) });
+createRoot(document.getElementById('app')).render(h(App, { call }));
