@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-2 bước 2 — ô tham chiếu, ô che / chỉ xem)
+- 2026-11-30 — <!-- [2026-11-30 07:17 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Theo hợp đồng PHASE-005 · 40 §2b (lane T, PR #122): kiểu `ref` ⇒ `RefPicker` tải lười khi mở, gọi `ref.list` với `q` + `cursor`, "Tải thêm"; `RefLabel` đọc nhãn qua `ref.get` (chưa có ⇒ hiện mã). Cờ `masked` / `readOnly` theo người xem ⇒ ô khoá + nhãn "đã che" / "chỉ xem"; `formInput` KHÔNG gửi lại ô chỉ đọc / bị che (gửi lại giá trị đã che thì máy chủ từ chối cả lệnh — FORBIDDEN; lane T xác nhận); `validateForm` bỏ qua ô chỉ đọc. Giao diện không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
+
+### Sửa + Thêm (S007-V-2 bước 1 — sổ kiểu trường của renderer)
+- 2026-11-30 — <!-- [2026-11-30 07:05 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> **Sửa:** web-shell hiện số / tiền bằng `Number(v)` (sai với số lớn, ví dụ 9007199254740993) và ô số là `type="number"`. Nay số / tiền giữ CHUỖI thập phân: hiện nhóm nghìn kiểu Việt bằng thao tác chuỗi, ô nhập là ô chữ `inputMode="decimal"`, kiểm cùng luật `checkDecimal` của lõi (test so khớp từng ca), `min` / `max` so bằng số nguyên lớn, nhận `scale` khi lõi gửi. **Thêm:** `@bizcity/web-shell/field-kinds` — `fieldKind`, `registerFieldKind` (thêm kiểu không sửa renderer, không ghi đè kiểu của lõi; kiểu lạ hiện như chữ).
+
+### Thêm (S007-V-6 + V-4 — khe mở rộng công khai của `@bizcity/web-shell`)
+- 2026-11-30 — <!-- [2026-11-30 06:56 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 --> `@bizcity/web-shell/slots`: app / module chèn khối vào màn mà không sửa web-shell. Khe của khung `shell:header:trailing`, `shell:footer:before` + khe theo màn `list|form|detail:<key>:<vị trí>` (danh sách công bố ở `slots.lock.json`, chỉ thêm). Thứ tự theo `priority` rồi mã; trùng mã, khe lạ, hai khối cùng thay một khối ⇒ `SlotError`; khối `guard` không bị thay / tắt; không chèn HTML thô; khối lỗi chỉ hỏng khối đó. Màn danh sách / form / chi tiết đã có khe; thanh Bàn soi cắm vào `shell:footer:before` bằng `registerInspectorBar()`.
+
+### Thêm (S006-I5-3 — thanh Bàn soi trong `@bizcity/web-shell`)
+- 2026-11-30 — <!-- [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> `InspectorBar` (`@bizcity/web-shell/inspector-bar`) + `InspectorStyles` (`/inspector-css`): thanh một dòng ở chân app (lượt · thời gian · SQL · câu trùng · đệm · lỗi · ◀ ▶ các lượt gần nhất) và bảng 6 thẻ (Tổng quan, Lỗi, SQL, Action, Sự kiện, Đệm) đọc từ `core.inspect.*`; đủ 4 trạng thái, Esc / Ctrl+`, nhớ thu gọn, sheet đáy trên điện thoại. Bàn soi tắt ⇒ không vẽ gì. Màu chỉ token. Theo mockup `ban-soi.html` #i1…#i5.
+
 ### Tài liệu (S002-4 — ADR-0003 giao nhận xuyên app; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> **ADR-0003** (Đề xuất; hướng đi chủ duyệt 2026-11-30): mỗi app một CSDL, HTTPS trực tiếp, không broker / WAL; subscriber nội bộ giữ một giao dịch, giao tới app khác theo nhận – gửi – chốt; một điểm nhận + một sổ nhận chống trùng theo (nguồn, mã, băm); biên nhận giao nhận tách biên nhận nghiệp vụ; không phụ thuộc mới. PHASE-002: S002-4 chia 4a…4e, thêm S002-7b, ma trận nghiệm thu T01–T23. CLAIMS giữ migration 0012, 0013. Không đổi mã.
 

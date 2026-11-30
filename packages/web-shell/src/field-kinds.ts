@@ -1,0 +1,107 @@
+// [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — sổ kiểu trường của renderer: một chỗ quyết hiện / nhập / kiểm cho mỗi `kind`; số và tiền là CHUỖI thập phân (R-MONEY)
+/**
+ * Sổ kiểu trường (field kind registry) của web-shell. Renderer (ListScreen / FormSheet / DetailScreen) và `validateForm` đều đi qua đây —
+ * thêm kiểu mới (vd `ref` khi lõi có, S005-F1-2) là THÊM một dòng sổ, không sửa renderer.
+ *
+ * Số / tiền (`number`, `money`): máy chủ gửi chuỗi thập phân đúng (hoặc số nguyên JSON); web-shell KHÔNG đổi sang số thực
+ * (`Number` / `parseFloat` làm sai số lớn và số lẻ). Hiện: nhóm nghìn kiểu Việt bằng thao tác chuỗi. Kiểm: cùng luật `checkDecimal` của lõi
+ * (chỉ chữ số, dấu trừ, MỘT dấu chấm; ≤ 15 chữ số có nghĩa; `scale` chữ số lẻ; "1.000" với tiền không có lẻ ⇒ gợi ý bỏ dấu ngăn nghìn);
+ * so `min` / `max` bằng số nguyên lớn. Máy chủ vẫn kiểm lại — đây chỉ để báo sớm, không phải cổng kiểm.
+ */
+import type { FieldMeta } from './model.js';
+
+export const DECIMAL_MAX_DIGITS = 15; // khớp @bizcity/contracts DECIMAL_MAX_DIGITS
+const DEC_RE = /^-?\d+(\.\d+)?$/; // khớp @bizcity/contracts
+
+/** Giá trị số từ máy chủ / ô nhập ⇒ chuỗi thập phân, hoặc null nếu không phải số thập phân hợp lệ. Số JSON có số mũ ⇒ null (đã mất chính xác). */
+export function decimalText(v: unknown): string | null {
+  if (typeof v === 'number') { if (!Number.isFinite(v)) return null; const s = String(v); return /e/i.test(s) ? null : s; }
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return DEC_RE.test(s) ? s : null;
+}
+
+/** "1234567.5" ⇒ "1.234.567,5" (nhóm nghìn kiểu Việt), bằng thao tác chuỗi. `scale` cho trước ⇒ đệm số 0 tới đủ chữ số lẻ. */
+export function fmtDecimal(v: unknown, scale?: number): string {
+  const t = decimalText(v);
+  if (t === null) return v == null ? '' : String(v);
+  const neg = t.startsWith('-');
+  const [i0, f0 = ''] = t.replace('-', '').split('.');
+  const i = i0!.replace(/^0+(?=\d)/, '');
+  const f = scale !== undefined && f0.length < scale ? f0.padEnd(scale, '0') : f0;
+  const grouped = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${neg && /[1-9]/.test(i + f) ? '-' : ''}${grouped}${f ? `,${f}` : ''}`;
+}
+
+/** So hai chuỗi thập phân bằng số nguyên lớn: -1 · 0 · 1. */
+export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
+  const n = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length);
+  const big = (s: string): bigint => {
+    const neg = s.startsWith('-');
+    const [i, f = ''] = s.replace('-', '').split('.');
+    const v = BigInt(i! + f.padEnd(n, '0'));
+    return neg ? -v : v;
+  };
+  const x = big(a), y = big(b);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/** Kiểm một ô số / tiền theo luật lõi. Trả câu lỗi có "Cách sửa", hoặc null. */
+export function checkDecimalField(v: unknown, f: Pick<FieldMeta, 'label' | 'kind' | 'min' | 'max' | 'scale'>): string | null {
+  const raw = typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NaN') : String(v ?? '').trim();
+  if (!DEC_RE.test(raw) || /e/i.test(raw)) return `${f.label} phải là số — Cách sửa: chỉ nhập chữ số, dấu trừ và một dấu chấm thập phân`;
+  const scale = f.scale; // chưa có scale từ máy chủ ⇒ không đoán (tiền tệ có thể có lẻ); máy chủ kiểm lại
+  const frac = raw.split('.')[1] ?? '';
+  if (scale !== undefined && frac.length > scale) {
+    const thousands = /^-?\d{1,3}(\.\d{3})+$/.test(raw) ? ' (nếu là dấu ngăn nghìn, bỏ các dấu chấm: 1.000.000 ⇒ 1000000)' : '';
+    return `${f.label} ${scale === 0 ? 'không có phần lẻ' : `tối đa ${scale} chữ số lẻ`} — Cách sửa: ${scale === 0 ? 'nhập số nguyên' : `làm tròn tới ${scale} chữ số lẻ`}${thousands}`;
+  }
+  const [ip, fp = ''] = raw.replace('-', '').split('.');
+  const digits = (/^0+$/.test(ip!) ? 0 : ip!.replace(/^0+/, '').length) + fp.replace(/0+$/, '').length;
+  if (digits > DECIMAL_MAX_DIGITS) return `${f.label} quá ${DECIMAL_MAX_DIGITS} chữ số — Cách sửa: kiểm lại số đã nhập`;
+  if (f.min !== undefined && compareDecimal(raw, String(f.min)) < 0) return `${f.label} nhỏ nhất là ${f.min} — Cách sửa: nhập từ ${f.min} trở lên`;
+  if (f.max !== undefined && compareDecimal(raw, String(f.max)) > 0) return `${f.label} lớn nhất là ${f.max} — Cách sửa: nhập không quá ${f.max}`;
+  return null;
+}
+
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chọn tham chiếu
+export type InputKind = 'text' | 'decimal' | 'date' | 'checkbox' | 'select' | 'ref';
+export interface FieldKindDef {
+  /** Hiện giá trị (bảng, chi tiết). */
+  display(v: unknown, f?: Partial<FieldMeta>): string;
+  /** Loại ô nhập renderer vẽ. */
+  input: InputKind;
+  /** Kiểm một giá trị KHÔNG rỗng (rỗng / bắt buộc do validateForm lo). Trả câu lỗi có "Cách sửa", hoặc null. */
+  check?(v: unknown, f: FieldMeta): string | null;
+}
+
+const text: FieldKindDef = {
+  display: (v) => (v == null ? '' : String(v)),
+  input: 'text',
+  check: (v, f) => (f.max !== undefined && String(v).trim().length > f.max ? `${f.label} dài quá ${f.max} ký tự — Cách sửa: rút gọn` : null),
+};
+const decimal: FieldKindDef = { display: (v, f) => (v == null ? '' : fmtDecimal(v, f?.scale)), input: 'decimal', check: (v, f) => checkDecimalField(v, f) };
+
+const kinds = new Map<string, FieldKindDef>([
+  ['text', text],
+  ['code', text],
+  ['number', decimal],
+  ['money', decimal],
+  ['bool', { display: (v) => (v == null ? '' : v ? 'Có' : 'Không'), input: 'checkbox' }],
+  ['enum', { display: (v) => (v == null ? '' : String(v)), input: 'select', check: (v, f) => (f.values?.includes(String(v)) ? null : `${f.label} không có giá trị "${String(v)}" — Cách sửa: chọn trong danh sách`) }],
+  // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mã bản ghi đích; nhãn do ô / màn đọc qua ref.get
+  ['ref', { display: (v) => (v == null ? '' : String(v)), input: 'ref', check: (v, f) => (typeof v === 'string' && v.trim() ? null : `${f.label} chưa chọn — Cách sửa: chọn trong danh sách`) }],
+  ['date', { display: (v) => (v == null ? '' : String(v)), input: 'date', check: (v, f) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`) }],
+]);
+
+/** Kiểu đã biết; kiểu lạ ⇒ hiện như chữ (không vỡ màn khi lõi thêm kiểu trước web-shell). */
+export function fieldKind(kind: string | undefined): FieldKindDef {
+  return kinds.get(kind ?? '') ?? text;
+}
+export const knownFieldKinds = (): string[] => [...kinds.keys()];
+/** Thêm kiểu trường (vd `ref`). Trùng tên kiểu đã có ⇒ lỗi (không ghi đè ngầm kiểu của lõi). */
+export function registerFieldKind(kind: string, def: FieldKindDef): void {
+  if (!/^[a-z][a-z0-9-]*$/.test(kind)) throw new Error(`Tên kiểu trường "${kind}" sai khuôn`);
+  if (kinds.has(kind)) throw new Error(`Kiểu trường "${kind}" đã có — không ghi đè`);
+  kinds.set(kind, def);
+}
