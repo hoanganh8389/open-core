@@ -9,7 +9,7 @@ const { doiNguon, traLai, DIEM_VAO, tgzUrl } = await import('../../../tools/doi-
 
 const put = (root, rel, s) => { const p = path.join(root, rel); mkdirSync(path.dirname(p), { recursive: true }); writeFileSync(p, s); return p; };
 
-test('đổi nguồn: 7 điểm vào nạp ketoan-legacy-nap; package.json gói lõi → URL tgz; nền riêng không đụng; trả lại nguyên vẹn', () => {
+test('đổi nguồn: 7 điểm vào nạp ketoan-legacy-nap; package.json gói lõi → URL tgz; nền riêng không đụng; trả lại nguyên vẹn', async () => {
   const d = mkdtempSync(path.join(tmpdir(), 'doi-nguon-'));
   for (const rel of Object.keys(DIEM_VAO)) put(d, `apps/api/${rel}`, `import { x } from '@bizcity/platform/db/migrate';\nx();\n`);
   const pkgApi = put(d, 'apps/api/package.json', JSON.stringify({ name: '@ketoan/api', dependencies: { '@bizcity/platform': '0.1.0', '@bizcity/module-sdk': '1.0.0', '@ketoan/contracts': '0.1.0', zod: '3.0.0' } }, null, 2));
@@ -23,7 +23,7 @@ test('đổi nguồn: 7 điểm vào nạp ketoan-legacy-nap; package.json gói 
   const api = JSON.parse(readFileSync(pkgApi, 'utf8')).dependencies;
   assert.equal(api['@bizcity/platform'], tgzUrl('@bizcity/platform', '0.7.0'));
   assert.equal(api['@ketoan/contracts'], 'https://github.com/hoanganh8389/open-silk/releases/download/v0.7.0/bizcity-accounting-contracts-0.7.0.tgz');
-  assert.equal(api.zod, '3.0.0');
+  assert.equal(api.zod, (await import('../../../tools/doi-nguon/ketoan-0.7.mjs')).sharedVersions().zod, 'zod dùng chung ⇒ về bản lõi ghim');
   assert.equal(JSON.parse(readFileSync(pkgMod, 'utf8')).peerDependencies['@bizcity/module-sdk'], tgzUrl('@bizcity/module-sdk', '0.7.0'));
   assert.equal(readFileSync(pkgNen, 'utf8'), goc.get(pkgNen), 'nền riêng packages/platform không đụng (sẽ bỏ)');
 
@@ -64,4 +64,18 @@ test('KETOAN_PERMISSIONS: mọi quyền đều có thật sau ketoanAuthzPreset 
   assert.equal(new Set(KETOAN_PERMISSIONS).size, KETOAN_PERMISSIONS.length);
   for (const p of KETOAN_PERMISSIONS) assert.ok(isKnownPermission(p), p);
   for (const p of PERMISSIONS) assert.ok(KETOAN_PERMISSIONS.includes(p), `quyền lõi ${p} phải có trong danh sách 0.1 của kế toán`);
+});
+
+// [2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh] BẢO MẬT (fastify 5.12.8) — đổi nguồn: phụ thuộc dùng chung với lõi (fastify, kysely, zod…) về cùng bản lõi ghim
+test('đổi nguồn: fastify / kysely / zod của app về đúng bản lõi ghim; gói khác không đụng; peer giữ', async () => {
+  const { doiNguon, traLai, sharedVersions } = await import('../../../tools/doi-nguon/ketoan-0.7.mjs');
+  const v = sharedVersions();
+  assert.ok(v.fastify && v.kysely && v.zod, 'lõi ghim fastify, kysely, zod');
+  const d = mkdtempSync(path.join(tmpdir(), 'doi-nguon-chung-'));
+  const p = put(d, 'apps/api/package.json', JSON.stringify({ dependencies: { fastify: '5.1.0', kysely: '0.27.4', zod: '3.0.0', 'left-pad': '1.0.0' }, peerDependencies: { fastify: '^5' } }));
+  const r = doiNguon(d, { ban: '0.7.3' });
+  const j = JSON.parse(readFileSync(p, 'utf8'));
+  assert.equal(j.dependencies.fastify, v.fastify); assert.equal(j.dependencies.kysely, v.kysely); assert.equal(j.dependencies.zod, v.zod);
+  assert.equal(j.dependencies['left-pad'], '1.0.0'); assert.equal(j.peerDependencies.fastify, '^5');
+  traLai(r);
 });

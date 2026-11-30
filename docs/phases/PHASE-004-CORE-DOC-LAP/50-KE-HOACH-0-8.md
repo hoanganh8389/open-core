@@ -50,6 +50,14 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 | Đợt C đổi quyền làm lệch vai (H-4) | so ma trận quyền `do-api.mjs` bản A ↔ B; diễn tập |
 | App khác (open-cake…) dùng tên sắp xoá | ma trận open-cake mỗi đợt; tên xoá đều đã nằm trong danh sách chuyển tiếp từ 0.7 |
 
+## 4b. Phụ thuộc dùng chung (thêm 2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh BẢO MẬT)
+
+| Việc | Vì sao | Cách |
+|---|---|---|
+| `fastify`, `kysely`, `zod`, `pg` thành **peerDependencies** của `@bizcity/platform` (app cấp một bản) | lõi khai `dependencies` ⇒ app ghim bản khác là có hai bản, kiểu không gán được (open-cake 25 lỗi khi lõi lên fastify 5.12.8) | 0.8.0 (phá vỡ đóng gói); trước đó codemod + ghi chú nâng cấp giữ app cùng bản |
+| `kysely` 0.27 → ≥ 0.28.17 | GHSA-wmrf-hv6w-mr66 (lõi không dùng JSON path — chưa khai thác được qua lõi) | cùng PR với open-ketoan / open-cake; chạy đủ làn chạy thật |
+| `zod` 3 → 4, `fastify-type-provider-zod` 4 → 7 | GHSA-mrhx-c7xc-m3w5 (cạn bộ nhớ khi kiểm tập hợp quá lớn; giới hạn cỡ thân yêu cầu đang chặn phần lớn) | 0.8, sau đợt B |
+
 ## 5. Không thuộc 0.8 (tách xong không cần)
 
 W3 (`@bizcity/server` / `createServer`), W4-3…4 và W5 (chứng từ / sự kiện giữa hai app), DM-4…5, DB-1…4 — theo PHASE-004 README và lane T.
