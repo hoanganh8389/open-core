@@ -266,6 +266,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-12-01 12:07 AM · lane T · SEC-1 máy kiểm bảo mật tĩnh <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
+- PR: `feat/kiem-bao-mat` (mở). Tệp chung: `package.json` gốc (thêm **một bước** `node tools/kiem-bao-mat.mjs --check` vào `test`), `docs/scoreboard/bao-mat.json` (mới), CHANGELOG khối riêng.
+- **Mọi lane cần biết:** `pnpm test` nay đỏ khi có `sql.raw` / HTML thô / action ghi mở MCP chưa khai `ai` MỚI, và luôn đỏ với `eval`, `.query()` ghép chuỗi, chuỗi giống bí mật. Action ghi mới mở MCP: khai `ai: 'propose'` hoặc `ai: 'deny'`.
+- **Lane R cần làm (phát hành):** thêm `node tools/kiem-bao-mat.mjs --check --phu-thuoc` vào `release.yml` / `dong-goi`; cân nhắc SBOM + kiểm giấy phép (docs/BAO-MAT.md §2).
+
 ### 2026-11-30 11:25 PM · lane T · R-PLAT-6 state machine tường minh + mô hình; sửa L-96 <!-- [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] R-PLAT-6 — mô hình trạng thái + L-96 (epoch chuyển chủ) -->
 - PR: `feat/state-machine-tuong-minh` (mở). Không migration.
 - Tệp chung đã chạm: `AGENTS.md` (luật R-PLAT-6), `docs/LOI-DA-GAP.md` (17 dòng lane T + mục kiểm 8–9), `package.json` gốc (thêm **một bước** `node tools/kiem-mo-hinh.mjs` vào `test` — báo lane R), CHANGELOG khối riêng.
@@ -721,6 +726,7 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-30 | I → R | <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu) --> Thêm `examples/*` vào `pnpm-workspace.yaml` (tệp chung) để app mẫu import `@bizcity/platform/…` như app thật; lúc đó lane I xoá `examples/_deps.mjs` và đường dẫn `../../packages/…/dist`. | mở |
 | 2026-11-30 | I → R | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu chạy thật) --> **Nâng mức yêu cầu "route public không đọc phiên" (dòng 2026-11-30 05:56 PM).** Không chỉ `core.meta.about`: `core.meta.menu` và `core.meta.screens` cũng khai `public` ⇒ `mountActions` gắn route công khai ⇒ qua HTTP LUÔN chạy như người lạ ⇒ menu rỗng, màn `[]` dù gửi khoá đúng ⇒ **web-shell không chạy được qua HTTP với route lõi tự gắn**. Đo thật ở `examples/server.mjs` (đường vòng: gắn hai action trên route có xác thực). Đề nghị: `authPlugin` đọc phiên TUỲ CHỌN trên route công khai (có header hợp lệ ⇒ gắn `req.auth`; sai ⇒ bỏ qua, không 401). | mở |
 | 2026-11-30 | I → T | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Metadata màn: thêm **nhãn cho từng giá trị `enum`** (vd `values: [{ value: 'may-tinh', label: 'Máy tính' }]` hoặc `valueLabels`) — hiện web-shell chỉ có mã thô (`cho-duyet`). Lane I sẽ vẽ nhãn khi metadata có. | mở |
+| 2026-12-01 | I → R | <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **M2 ui-kit:** mã đã có ở `packages/web-shell/src/ui-kit*.ts(x)` (đường `@bizcity/web-shell/ui-kit`, khớp `exports "./*"` sẵn có — lane I không sửa `package.json`). Nhờ lane R: (1) tạo gói `@bizcity/ui-kit` theo PHASE-005 10-GOI (G-1/G-2: app dùng ui-kit mà không cần shell), mã dời sang đó, đường cũ thành tệp chuyển tiếp (R-CORE-2) — hoặc giữ đường con nếu R thấy chưa đủ điều kiện tách; (2) đưa vào build / test / `dong-goi` của bản kế tiếp. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
 
