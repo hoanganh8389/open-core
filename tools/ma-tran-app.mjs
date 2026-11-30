@@ -82,6 +82,13 @@ async function ketoan() {
   const repo = path.resolve(arg('ketoan', path.join(CORE, '..', 'open-ketoan')));
   // [2026-11-29 04:25 PM Johnny Chu - Chu Hoàng Anh] S004-W1-10 (G-5) — mặc định origin/main (main của open-ketoan đi trước dev; đo nhánh cũ bỏ sót mã mới)
   const dir = prepare('open-ketoan', repo, arg('ketoan-ref', 'origin/main'), 'npm ci --ignore-scripts --no-audit --no-fund');
+  // [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 — TRÔI nền riêng: open-ketoan còn sửa packages/{platform, contracts, module-sdk} tới ngày đổi nguồn;
+  //   thay đổi sau commit đã bắt trôi (docs/scoreboard/troi-ketoan.json) mà lõi chưa có ⇒ đổi nguồn làm mất. Báo tệp + commit; --strict ⇒ không đạt.
+  const troi = JSON.parse(readFileSync(path.join(CORE, 'docs/scoreboard/troi-ketoan.json'), 'utf8'));
+  const tip = sh(`git -C "${repo}" rev-parse ${arg('ketoan-ref', 'origin/main')}`).trim();
+  driftKetoan = sh(`git -C "${repo}" diff --name-only ${troi.da_bat_toi} ${tip} -- packages/platform packages/contracts packages/module-sdk`, CORE, true).split('\n').filter((l) => /^packages\//.test(l));
+  log(`  trôi nền riêng sau ${troi.da_bat_toi.slice(0, 7)}: ${driftKetoan.length ? `${driftKetoan.length} tệp — chạy tools/doi-nguon/bat-troi.mjs` : '0 tệp'}`);
+  for (const f of driftKetoan.slice(0, 20)) log(`    ✗ ${f}`);
   const build = 'npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel -w @bizcity/module-sdk';
   restoreApi = () => { const rev = readFileSync(path.join(dir, '.ma-tran-rev'), 'utf8').trim(); const tar = path.join(WORK, 'open-ketoan-api.tar'); sh(`git -C "${repo}" archive -o "${tar}" ${rev} apps/api`); sh('tar -xf ../open-ketoan-api.tar', dir); rmSync(tar, { force: true }); };
   if (!existsSync(path.join(dir, 'apps/api/package.json'))) restoreApi(); // bản tạm hỏng từ lần trước
@@ -118,6 +125,7 @@ async function ketoan() {
 //   chạy hai lần trên CSDL test MỚI — trên nền riêng của app (mốc) và trên lõi đang sửa sau codemod đổi nguồn — so tệp test hỏng MỚI.
 //   Gói workspace nạp thẳng mã nguồn (điều kiện 'development' của vitest.config) ⇒ không cần build. Tên CSDL phải chứa "test" (vitest.config của app chặn).
 let restoreApi = () => {};
+let driftKetoan = [];
 async function ketoanRun(dir, label) {
   const url = process.env.KETOAN_TEST_DATABASE_URL;
   if (!url) return { skipped: 'thiếu KETOAN_TEST_DATABASE_URL' };
@@ -278,6 +286,7 @@ for (const [name, fn] of [['open-ketoan', ketoan], ...(process.argv.includes('--
     const res = { app: name, at: new Date().toISOString(), core: sh('git rev-parse HEAD', CORE).trim(), names: r.names.n, namesMissing: r.names.miss.length, base: r.base.size, now: r.now.size, fresh, fixed, runtime: r.runtimeRes ?? null };
     writeFileSync(path.join(WORK, `${name}.json`), JSON.stringify(res, null, 2));
     if (r.names.miss.length || r.pkgErr.size) fail++;
+    if (name === 'open-ketoan' && driftKetoan.length && process.argv.includes('--strict')) fail++; // S004-W1-13
     if (fresh.length) fail += process.argv.includes('--strict') ? 1 : 0;
   } catch (e) { fail++; log(`  ✗ không chạy được: ${String(e.message).split('\n').slice(0, 6).join(' | ')}`); }
 }

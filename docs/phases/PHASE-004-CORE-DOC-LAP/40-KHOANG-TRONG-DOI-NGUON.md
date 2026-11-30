@@ -150,6 +150,13 @@ Lần chạy đầu, giữa bộ test **nền riêng**, `apps/api` của bản t
   2. **Khoá npm:** không bỏ mục gói lõi trong `package-lock.json` ⇒ 10+ bản `@bizcity/platform` (mỗi workspace một bản). Bước 3 của quy trình (10 §7.1).
 - ⇒ **Cổng ② đạt** (trên bản đóng từ mã lõi; nhắc lại trên tgz 0.7.1 thật sau khi phát hành).
 
+### G-12 — nền riêng của open-ketoan còn TRÔI sau khi tách · nghiêm trọng (đã xử lý) <!-- [2026-11-30 05:24 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 -->
+
+- Đo trên open-ketoan `origin/main` c60e027 (đi trước 25149f9 **146 commit**): 2 tệp nền riêng đổi — `contracts/src/vouchers.ts` (NT-DM-020 thời hạn sử dụng) và `platform/src/db/types.ts` (5 interface đổi, 2 bảng mới hợp đồng 0188 / 0193, cột thời hạn 0194). Từ điểm tách 4e5cbc8 tới 25149f9 chưa có trôi nên các lần đo trước không thấy.
+- Không bắt ⇒ ngày đổi nguồn **mất** các thay đổi đó (kiểu bảng mới thiếu ⇒ lỗi kiểu; nội dung phiếu khác).
+- **Xử lý:** `tools/doi-nguon/bat-troi.mjs` — `--do` liệt kê tệp nền riêng đổi + nơi tương ứng ở lõi; `--kieu-bang --ghi` so **từng interface** của `db/types.ts` và thay đúng chỗ ở lõi (lõi hoặc khu cách ly), interface + dòng bảng mới vào khu cách ly. Đã bắt tới c60e027: `vouchers.ts` của gói kế toán **trùng từng byte** open-ketoan; 7 interface. Ma trận: dòng **"trôi nền riêng sau <commit>"** (đọc `docs/scoreboard/troi-ketoan.json`), `--strict` ⇒ không đạt khi còn trôi.
+- Đo sau khi bắt: ma trận open-ketoan c60e027 — 656 import, thiếu 0, kiểu MỚI 0.
+
 ### Việc kế tiếp
 
 | Mã việc | Khoảng trống | Làm gì | Bằng chứng xong |
