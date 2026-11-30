@@ -13,6 +13,15 @@
 > - **open-ketoan đổi nguồn:** dùng 0.7.2 (`--ban 0.7.2`), theo PHASE-004 · 10 §7.1 (bước 0: bắt trôi tới commit đổi nguồn).
 > - open-cake: không phải sửa gì.
 
+### Tài liệu (LOI-DA-GAP — sổ lỗi đã gặp và lỗ hổng)
+- 2026-11-30 — <!-- [2026-11-30 08:23 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP --> `docs/LOI-DA-GAP.md`: 51 mục L-xx (lõi · web-shell · open-cake · quy trình), mỗi mục có triệu chứng, nguyên nhân, cách đã sửa, cách phòng, trạng thái + lane chủ; kèm phép kiểm 7 bước trước khi báo xong. Gặp lỗi mới thì thêm dòng.
+
+### Thêm (S005-F1-2 — trường tham chiếu + cờ theo người xem cho bộ vẽ form; lane T, mở khoá S007-V-2 của lane I)
+- 2026-11-30 — <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+  - `field.ref(label, to, { display? })` (`kind: 'ref'`, lưu id bản ghi đích). Ghi (thêm / sửa / nhập) ⇒ máy chủ kiểm bản ghi đích **có thật, cùng đơn vị, chưa lưu trữ** và người ghi **xem được** thực thể đích; sai ⇒ `VALIDATION_ERROR` có `details.field` hoặc `FORBIDDEN`. Ô trống ⇒ không gắn. Khai sai (`to` lạ, `display` trên trường không phải ref) ⇒ lỗi lúc nạp. Phần mở rộng chưa nhận `ref` (dùng `registerRelation`).
+  - Metadata form (`core.meta.screens`): mỗi trường thêm `scale` (tiền mặc định 2), `ref: { entity, list, get, value, display }` và hai cờ tính **theo người xem**: `masked`, `readOnly`. Hợp đồng ở [PHASE-005 · 40 §2b](docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/40-VIEW-FRAMEWORK.md).
+  - **Kiểm:** `entity-ref.test.mjs` 3 / 3 trên CSDL thật. Bỏ lệnh kiểm ref ở action thêm ⇒ ca 2 hỏng (`OK` thay vì `VALIDATION_ERROR`).
+
 ### Sửa (PHASE-039 — nhiều site cùng máy chủ cài cùng module một lúc)
 - 2026-11-30 — <!-- [2026-11-30 08:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 --> `ensureModuleDb`: vai `mod_<khoá>_owner` / `_rw` là của **cả máy chủ**, khoá advisory 727002 chỉ trong **một CSDL** ⇒ nhiều site (nhiều CSDL) cài cùng module một lúc đua, một bên lỗi `23505` (tái hiện 3 CSDL × 10 lượt ⇒ **20 / 30 lỗi**; sau sửa 0). Bắt trùng vai trong khối PL/pgSQL — không làm hỏng giao dịch người gọi. Test chạy thật `module-db-dua.test.mjs` (không có bản sửa ⇒ hỏng 23505). Đây cũng là nguồn "tệp test hỏng lúc nạp" còn lại khi nhiều lane chạy test catalog cùng máy Postgres thử.
 

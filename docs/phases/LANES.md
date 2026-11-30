@@ -258,6 +258,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
+- PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
+- Tệp chung đã chạm: CHANGELOG khối riêng. Không chạm `packages/web-shell` (của lane I).
+- **Lane I cần biết (S007-V-2):** `form.fields[]` có thêm `kind: 'ref'` + `ref {entity, list, get, value, display}`, `scale`, `masked`, `readOnly` — hợp đồng PHASE-005 · 40 §2b. Bộ vẽ hiện tại gặp `kind: 'ref'` lạ thì cần nhánh mới (ô chọn gọi `ref.list`).
+
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.
 - Tệp chung đã chạm: `README.md` (thêm một khối ảnh dưới khẩu hiệu), CHANGELOG khối riêng. Tệp mới: `docs/brand/opensilk-ba-tru-cot.svg`.
@@ -669,6 +674,10 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-30 | I → T | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Metadata màn: thêm **nhãn cho từng giá trị `enum`** (vd `values: [{ value: 'may-tinh', label: 'Máy tính' }]` hoặc `valueLabels`) — hiện web-shell chỉ có mã thô (`cho-duyet`). Lane I sẽ vẽ nhãn khi metadata có. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
+
+### 2026-11-30 08:23 PM · lane I · sổ lỗi đã gặp (LOI-DA-GAP)
+- `docs/LOI-DA-GAP.md`: mọi lỗi / lỗ hổng lane I đã gặp (PHASE-006, PHASE-007, open-cake PHASE-019), mỗi mục có cách phòng và lane chủ. Các lane thêm dòng của mình vào đúng nhóm (A lõi · B web-shell · C app · D quy trình).
+- Đề nghị lane R: trỏ tới tệp này từ `AGENTS.md` (tệp của lane R) để agent đọc trước khi làm.
 
 ### 2026-11-30 08:02 PM · lane I · S007-V-2 — action-client + app mẫu chạy trên trình duyệt
 - `web-shell/src/action-client.ts` (`createHttpCall`) 3 / 3; `examples/server.mjs` (chỉ dev: khoá dùng thử, 127.0.0.1, tệp tĩnh theo danh sách) + `examples/web/` (React UMD + import map). Ảnh chạy thật ở `examples/anh/`.

@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
+import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
 import { entityExtensions, getEntity, type EntityDef, type FieldDef } from './entity.js';
 
@@ -133,11 +134,24 @@ export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { ret
 export const listScreens = (): AnyScreenDef[] => [...screens.values()];
 export const resetScreens = (): void => { screens.clear(); };
 
-const fieldUi = (name: string, f: FieldDef & { storage?: string }) => ({
-  name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined,
-  ...(f.values ? { values: f.values } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.min !== undefined ? { min: f.min } : {}),
-  ...(f.default !== undefined ? { default: f.default } : {}), ...(f.storage ? { storage: f.storage } : {}),
-});
+// [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
+// không xem được thực thể đích của ref); scale cho number / money (tiền đi dây hiện là SỐ JSON, trần 15 chữ số có nghĩa — đổi sang chuỗi chờ ADR-0009; gửi lên dạng số hoặc chuỗi thập phân, máy chủ kiểm bằng checkDecimal); ref: thực thể đích + action danh sách cho ô chọn.
+interface Viewer { can: (p: Permission) => boolean; write?: Permission; seeing?: Permission | null }
+const displayOf = (t: EntityDef | undefined, f: FieldDef) => f.display ?? (t ? Object.entries(t.fields).find(([, x]) => x.kind === 'code')?.[0] ?? Object.entries(t.fields).find(([, x]) => x.kind === 'text')?.[0] : undefined) ?? 'id';
+const fieldUi = (name: string, f: FieldDef & { storage?: string }, v?: Viewer) => {
+  const masked = !!(v && v.seeing && !v.can(v.seeing));
+  const target = f.kind === 'ref' ? getEntity(f.to!) : undefined;
+  const refBlocked = f.kind === 'ref' && !!v && (!target || !v.can(target.permissions.read));
+  const scale = f.kind === 'money' ? f.scale ?? MONEY_SCALE : f.kind === 'number' ? f.scale : undefined;
+  return {
+    name, kind: f.kind, label: f.label, required: !f.optional && f.default === undefined,
+    ...(f.values ? { values: f.values } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.min !== undefined ? { min: f.min } : {}),
+    ...(f.default !== undefined ? { default: f.default } : {}), ...(f.storage ? { storage: f.storage } : {}),
+    ...(scale !== undefined ? { scale } : {}),
+    ...(f.kind === 'ref' ? { ref: { entity: f.to!, list: `${f.to}.list`, get: `${f.to}.get`, value: 'id', display: displayOf(target, f) } } : {}),
+    ...(v ? { masked, readOnly: !v.write || !v.can(v.write) || masked || refBlocked } : {}),
+  };
+};
 
 /** Metadata màn cho người có bộ quyền `can`: action không có quyền bị bỏ; không đọc được thực thể ⇒ null. */
 export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
@@ -157,7 +171,7 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
       defaultSort: lj.defaultSort, archived: e.lifecycle === 'archive',
     } : null,
     form: s.views.includes('form') ? {
-      fields: Object.entries(e.fields).map(([n, f]) => fieldUi(n, f)),
+      fields: Object.entries(e.fields).map(([n, f]) => fieldUi(n, f, { can, write: e.permissions.write, seeing: f.sensitive === true ? e.permissions.write ?? null : f.sensitive || null })),
       ...(ext ? { extension: { app: ext.app, fields: Object.entries(ext.fields).map(([n, f]) => fieldUi(n, f)) } } : {}),
     } : null,
     // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động: action xem + ghi chú (ghi chú chỉ khi có quyền)
