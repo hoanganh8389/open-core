@@ -1,5 +1,5 @@
 {
-  "$comment": "[2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — vector chung phía nhận bizcity_sync@1 (khuôn trang, quyết định áp dòng, con trỏ, so digest). Mọi bên nhận (TS, PHP, SQL) chạy tệp này. 'owner' và 'ref' là trường đề xuất thêm, chưa chốt ở hợp đồng chung.",
+  "$comment": "[2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — vector chung phía nhận bizcity_sync@1 (khuôn trang, quyết định áp dòng, con trỏ, so digest). Mọi bên nhận (TS, PHP, SQL) chạy tệp này. 'owner' và 'ref' là trường tuỳ chọn từ bizcity_master_data@1 1.2.0 (chủ duyệt 2026-11-30).",
   "schema": "bizcity_sync_vectors@1",
   "page": {
     "$comment": "changePageSchema. ok=false ⇒ 'path' là trường bị báo đầu tiên.",

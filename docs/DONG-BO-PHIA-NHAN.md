@@ -32,14 +32,16 @@ Một app giữ **bản chiếu** của một trục danh mục (mặt hàng, đ
 - **Chạy ở lõi:** `packages/platform/test/sync-vectors.test.mjs`.
 - **Bên nhận viết bằng PHP / SQL:** chạy cùng tệp.
 
-## 3. Hai trường đề xuất thêm vào hợp đồng chung (CHƯA chốt)
+## 3. Hai trường thêm vào hợp đồng chung — **đã chốt** <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) -->
+
+Chủ duyệt 2026-11-30: `bizcity_master_data@1` **1.2.0** (bizcity-platform PR #49). Bên phát (open-ketoan `modules/sync`) chưa phát — tới khi phát, cột "Khi chưa có" vẫn áp dụng.
 
 | Trường | Vì sao | Khi chưa có |
 |---|---|---|
 | `meta.owner { instance, epoch }` | để bên nhận áp `decideIncomingChange`: đúng chủ, đúng epoch (ADR-0002 §5, ADR-0008 D5.5) | `decideApply` chỉ nhận khi trục là bản chiếu và gắn `ownerUnverified` lên từng quyết định; đối soát phải soát lại |
 | `ChangeRow.ref { code, as_of }` | trục khoá bằng mã đi trên dây bằng mã (ADR-0008 D2); hôm nay feed gửi `id` bigint cho đối tác / chi nhánh | bên nhận lưu `id` của bên phát như khoá ngoài, không dùng làm định danh xuyên app |
 
-Cả hai đều chỉ thêm trường, không phá bên đang đọc. Sửa ở bizcity-platform cần chủ duyệt.
+Cả hai đều chỉ thêm trường, không phá bên đang đọc.
 
 ## 4. Phần còn lại của S007-T-10
 

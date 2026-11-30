@@ -6,7 +6,7 @@
 - 2026-11-30 — <!-- [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1 + vector -->
   - `@bizcity/contracts` (`sync.ts`): `changePageSchema` (khuôn trang feed), `decideApply` (cổng chủ rồi phiên bản ⇒ `insert · update · tombstone · skip STALE / DUPLICATE · quarantine`), `nextCursor` (trang rỗng giữ con trỏ cũ), `diffDigest` (thiếu · thừa · cũ · mới hơn bất thường · lệch trạng thái xoá). Tài liệu: [docs/DONG-BO-PHIA-NHAN.md](docs/DONG-BO-PHIA-NHAN.md).
   - Vector chung `packages/contracts/vectors/sync.vectors.json` (`bizcity_sync_vectors@1`): 30 ca. Gửi lặp không áp hai lần; dòng cũ đến muộn không hồi sinh bản ghi đã xoá; sai chủ / sai epoch ⇒ cách ly. Feed chưa có `owner` ⇒ nhận khi trục là bản chiếu nhưng đánh dấu `ownerUnverified`.
-  - Đề xuất (chưa chốt, cần chủ duyệt ở bizcity-platform): `meta.owner { instance, epoch }` và `ChangeRow.ref { code, as_of }` — chỉ thêm trường.
+  - <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> Chủ duyệt: `meta.owner { instance, epoch }` và `ChangeRow.ref { code, as_of }` vào `bizcity_master_data@1` **1.2.0** (bizcity-platform #49) — chỉ thêm trường.
   - **Kiểm:** `sync-vectors.test.mjs` 4 / 4. Một bên nhận "ngây thơ" (có bản ghi rồi thì luôn ghi đè, không xét version) hỏng 3 / 14 ca áp dòng (lặp, dòng cũ sau bia mộ).
 
 ### Thêm (BRAND — sơ đồ ba trụ cột trên README)

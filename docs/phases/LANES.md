@@ -256,7 +256,7 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - PR: `feat/s007-t10-1-hop-dong-nhan` (mở). Không migration.
 - Tệp chung đã chạm: `packages/contracts/src/index.ts` (xuất `sync`), `docs/phases/CLAIMS.md` (dòng T-10), CHANGELOG khối riêng.
 - **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
-- Repo nhận (khi chủ duyệt): **bizcity-platform** · `BIZCITY-MASTER-DATA-v1` §3.1 thêm `meta.owner` + `ChangeRow.ref`; **open-ketoan** · phát hai trường đó ở `modules/sync`.
+- <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> **bizcity-platform** #49: hợp đồng 1.2.0 đã thêm hai trường (chủ duyệt). Repo nhận: **open-ketoan** · phát `meta.owner` (từ `data_authority`) + `ref {code, as_of}` cho `partners` / `branches` ở `modules/sync`.
 
 ### 2026-11-30 06:53 PM · lane T · BRAND sơ đồ ba trụ cột trên README <!-- [2026-11-30 06:53 PM Johnny Chu - Chu Hoàng Anh] BRAND — sơ đồ ba trụ cột → OpenSilk vào README -->
 - PR: `docs/readme-so-do-ba-tru` (chủ yêu cầu trực tiếp). Không đổi mã.

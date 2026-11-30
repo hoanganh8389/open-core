@@ -1,6 +1,6 @@
 // [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng PHÍA NHẬN của bizcity_sync@1 (bizcity-platform BIZCITY-MASTER-DATA-v1 §3.1),
 // viết thành hàm thuần + vector chung (vectors/sync.vectors.json) TRƯỚC sổ nhận / con trỏ / đối soát (phần 2–4). Một bản luật cho mọi bên nhận (TS, PHP, SQL).
-//   changePageSchema  khuôn một trang feed: ChangeRow[] + meta { cursor, as_of, has_more } (+ owner tuỳ chọn — đề xuất, chưa chốt ở hợp đồng chung)
+//   changePageSchema  khuôn một trang feed: ChangeRow[] + meta { cursor, as_of, has_more } (+ owner tuỳ chọn — bizcity_master_data@1 1.2.0, chủ duyệt 2026-11-30)
 //   decideApply       một dòng thay đổi ⇒ insert · update · tombstone · skip (STALE / DUPLICATE) · quarantine (lý do từ decideIncomingChange)
 //   nextCursor        con trỏ chỉ tiến khi trang có dòng; trang rỗng giữ con trỏ cũ; hết khi has_more = false
 //   diffDigest        so digest hai bên ⇒ thiếu · thừa · cũ hơn · mới hơn (bất thường), sắp xếp xác định
