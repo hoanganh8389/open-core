@@ -485,9 +485,12 @@ async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAn
           .onConflict((oc) => oc.columns(['tenant_id', 'action_id', 'idem_key']).doNothing())
           .returning('id').executeTakeFirst();
         if (!inserted) {
-          const prev = await trx.selectFrom('action_requests').select(['request_hash', 'status_code', 'response'])
+          const prev = await trx.selectFrom('action_requests').select(['request_hash', 'status_code', 'response', 'actor'])
             .where('tenant_id', '=', tenantId).where('action_id', '=', def.id).where('idem_key', '=', key).executeTakeFirstOrThrow();
           if (prev.request_hash !== inputHash) throw Errors.idempotencyConflict();
+          // [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — chủ chốt: khoá vẫn theo (đơn vị, action, khoá) như chuẩn §8, nhưng người gọi khác người lần đầu ⇒ xung đột,
+          // không phát lại phản hồi của người kia (trước đây: người 2 dùng trùng khoá nhận kết quả của người 1, lệnh của người 2 không chạy).
+          if (prev.actor !== (auth?.actor ?? 'public')) throw Errors.idempotencyConflict('Idempotency-Key này đã được người khác dùng cho thao tác này — tạo khoá mới cho lần gửi của bạn');
           // Gửi lặp không ghi bằng chứng mới: trả lại biên nhận của lần đầu.
           const ev = await trx.selectFrom('audit_logs').select(['id', 'hash', 'created_at'])
             .where('tenant_id', '=', tenantId).where('action', '=', def.id).where('idempotency_key', '=', key).where('result_ok', '=', true)

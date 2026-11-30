@@ -249,9 +249,9 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
 ### 2026-11-30 12:33 PM · lane T · S007-T-8 bộ test âm một đường action <!-- [2026-11-30 12:33 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — bộ test âm một đường action -->
-- PR: `test/s007-t8-action-am` (mở). Chỉ thêm test, không đổi mã chạy, không migration.
-- **Mọi lane cần biết:** khoá idempotency hiện theo đơn vị, không theo người gọi (đúng chuẩn §8). Chủ chưa quyết có đổi không — đừng dựa vào việc người khác dùng trùng khoá bị từ chối.
-- Repo nhận (nếu chủ chọn đổi): **bizcity-platform** · việc: `BIZCITY-ACTION-v1.md` §5 / §8 thêm người gọi vào phạm vi khoá (hoặc ghi rõ "khác người gọi ⇒ IDEMPOTENCY_CONFLICT").
+- PR: `test/s007-t8-action-am` (#111, mở). Test + một dòng mã chạy ở `core/actions.ts` (so người gọi khi phát lại). Không migration.
+- **Mọi lane cần biết** <!-- [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — khác người gọi ⇒ IDEMPOTENCY_CONFLICT -->: gửi lặp `Idempotency-Key` mà khác người gọi lần đầu ⇒ `409 IDEMPOTENCY_CONFLICT` (chủ chốt 2026-11-30). Phạm vi khoá vẫn (đơn vị, action, khoá).
+- Repo nhận: **bizcity-platform** · việc: `BIZCITY-ACTION-v1.md` §5 / §8 ghi thêm "gửi lặp khác người gọi lần đầu ⇒ `IDEMPOTENCY_CONFLICT`" (phạm vi khoá không đổi). PR: `test/s007-t8-action-am` (mở).
 
 ### 2026-11-29 11:37 PM · lane T · R-MONEY-11 đối soát chứng từ đã ghi <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
 - PR: `feat/r-money-11c-doi-soat` (mở, xếp trên #104). Không migration, không bảng mới.

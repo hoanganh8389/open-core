@@ -52,13 +52,14 @@ test('khoá idempotency theo đơn vị: cùng khoá ở đơn vị khác chạy
   assert.equal(await dem("SELECT count(*) n FROM business_documents WHERE title = 'Khoá chung' AND tenant_id = $1", [t2]), 1);
 });
 
-// Chuẩn bizcity_action@1 §5 / §8 khoá theo (đơn vị, action, khoá) — không theo người gọi. Đề bài PHASE-007 §5.4 đòi theo cả người gọi. Hai bên khác nhau ⇒ chờ chủ quyết;
-// ca này ghi hành vi MUỐN CÓ (todo: chạy, không làm đỏ bộ test). Hiện tại: người 2 dùng trùng khoá của người 1 ⇒ nhận lại phản hồi của người 1, lệnh của người 2 không chạy.
-test('khoá idempotency theo người gọi: người khác cùng đơn vị dùng trùng khoá ⇒ không nhận phản hồi của người kia', { skip, todo: 'chờ chủ quyết phạm vi khoá (chuẩn §8 vs đề bài §5.4)' }, async () => {
+// [2026-11-30 05:12 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 — chủ chốt: khoá theo (đơn vị, action, khoá) như chuẩn §8; khác người gọi ⇒ IDEMPOTENCY_CONFLICT (không phát lại phản hồi của người kia).
+test('khoá idempotency theo người gọi: người khác cùng đơn vị dùng trùng khoá ⇒ không nhận phản hồi của người kia', { skip }, async () => {
   const key = { idempotencyKey: 'neg-nguoi-goi-01' };
   await goi(py.createPhieu, phieu('Khoá người gọi'), ghi(t1, 1), key);
   const r = await ma(goi(py.createPhieu, phieu('Khoá người gọi'), ghi(t1, 2), key));
   assert.equal(r, 'IDEMPOTENCY_CONFLICT', 'người khác dùng trùng khoá ⇒ báo xung đột, không phát lại');
+  assert.equal(await dem("SELECT count(*) n FROM business_documents WHERE title = 'Khoá người gọi' AND tenant_id = $1", [t1]), 1, 'không tạo thêm');
+  assert.equal((await goi(py.createPhieu, phieu('Khoá người gọi'), ghi(t1, 1), key)).meta.idempotency, 'replayed', 'chính người đó gửi lại vẫn phát lại');
 });
 
 test('thu quyền rồi gửi lại khoá cũ ⇒ FORBIDDEN, không trả lại kết quả đã lưu', { skip }, async () => {
