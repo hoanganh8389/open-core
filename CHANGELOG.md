@@ -5,6 +5,22 @@
 ### Sửa (S004-W1-6 — diễn tập nâng cấp trên CSDL dev)
 - 2026-11-30 — <!-- [2026-11-30 12:31 PM Johnny Chu - Chu Hoàng Anh] S004-W1-6 --> Diễn tập open-ketoan 0.1 → lõi Release 0.7.1 trên CSDL dev: **ĐẠT** (PHASE-004 · 20 §5b). Bộ đo bất biến: S-2 chịu được CSDL chưa có cột `source`; mục W gắn migration (`mig`) — migration hoãn ⇒ mục "hoãn". Ma trận: không xoá CSDL mốc khi dùng lại bản ghi.
 
+### Thêm (R-MONEY-11 §3b luật 3 — lỗi tiền phát hiện SAU khi ghi đi vào việc cần sửa; lane T)
+- 2026-11-29 — <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
+  - `core.money.audit` (đọc, `documents:read`, `GET /api/v1/money/audit`, MCP): kiểm Σ dòng = tổng trên chứng từ đã ghi của một loại (bỏ chứng từ đã huỷ / lưu trữ), theo trang `after` / `limit`; mỗi lỗi có số chứng từ, link, luật, mong / thực / lệch (chuỗi thập phân đúng), cách sửa.
+  - `core.money.audit-record` (ghi, `documents:write`, `POST /api/v1/money/audit`): như trên, rồi mỗi lỗi: việc "Sửa lệch tiền: …" giao người lập (hiện ở "Việc của tôi") + thông báo có link + một dòng Hoạt động `money.audit.finding`. Đã có việc đang mở cho chứng từ ⇒ không tạo thêm. Người lập không phải người dùng đang hoạt động ⇒ vẫn ghi Hoạt động, trả ở `unassigned`.
+  - App khai dòng tiền của loại chứng từ bằng `registerDocumentLines(type, provider)` (module-sdk) — lõi không biết bảng dòng của app. Không bảng mới: dùng `entity_tasks` và `document_activities`.
+  - Tổng đọc từ CSDL được chuẩn hoá (`normalizeDecimal`) trước khi so — không có bước này, `numeric` có số 0 thừa (`300.0000`) bị báo nhầm là "số tiền không hợp lệ".
+  - **Kiểm:** `money-audit.test.mjs` 2 / 2 (chứng từ lệch ⇒ đủ trường; chứng từ khớp không báo; ghi việc + Hoạt động + thông báo; chạy lại không trùng; phân trang; chỉ xem ⇒ FORBIDDEN). Bỏ bước chuẩn hoá ⇒ ca 1 hỏng.
+
+### Thêm (R-MONEY-11 — bất biến tiền truy được tới chứng từ / dòng; lane T)
+- 2026-11-29 — <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng -->
+  - `core/money-invariants.ts` (xuất ở `@bizcity/module-sdk`): `assertLinesTotal` (Σ dòng = tổng), `assertBalanced` (Σ Nợ = Σ Có ⇒ `UNBALANCED_ENTRY`), `assertAllocation` (Σ phân bổ = tổng gốc). Tính bằng số nguyên lớn theo đơn vị nhỏ nhất của tiền — đúng tới xu cả khi vượt độ chính xác của số thực.
+  - Lỗi theo [docs/R-MONEY.md §3b](docs/R-MONEY.md): câu báo nêu số chứng từ + hai số tiền + độ lệch (vd "Hoá đơn HD-2026-0142: tổng các dòng 1.249.999, tổng chứng từ 1.250.000 — lệch -1"); `details` có `rule`, `docRef` / `docNo` / `link`, `field`, `expected` / `actual` / `diff` (chuỗi chính xác), danh sách dòng, `remedy` theo `bizcity_remedy@1` (bước, vai, kiểm lại, việc không được làm). Số tiền sai ở dòng ⇒ báo **từng dòng**. `requestId` / `traceId` do lớp HTTP gắn như mọi lỗi.
+  - `documentSpine.create / update` nhận `lines` (không lưu ở trục): Σ dòng ≠ tổng ⇒ chặn ghi; số chứng từ vừa cấp không bị tiêu (giao dịch huỷ).
+  - **Sửa kèm (R-MONEY-13):** `checkDecimal` đếm chữ số lẻ như người dùng gõ, trước khi bỏ số 0 cuối — `"1.000"` với tiền (tối đa 2 số lẻ) trước lọt thành **1**, nay báo lỗi kèm gợi ý bỏ dấu chấm ngăn nghìn; `"12.500"` với tiền cũng báo. Thêm tuỳ chọn `maxDigits`. Vector +5 ca.
+  - **Kiểm:** `money-invariants.test.mjs` 6 / 6 (kiểm đủ trường truy lỗi, không chỉ "có lỗi"). Bỏ phần "chứng từ nào" khỏi lỗi ⇒ 2 ca hỏng; cộng qua số thực ⇒ 1 ca hỏng.
+
 ## [0.7.1] — 2026-11-29
 <!-- [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — lane R phát hành (LANES §1). -->
 

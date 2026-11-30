@@ -248,6 +248,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane kia cần biết / cần làm:** chạy thật open-ketoan trên lõi lần đầu: **9 tệp hỏng mới** (40 §4). Ai đổi sổ đăng ký trong bộ nhớ của lõi (G-10) hoặc quyền / phạm vi app (G-11) — báo lane R. Chạy làn: `KETOAN_TEST_DATABASE_URL=postgres://…/ketoan_test node tools/ma-tran-app.mjs --ketoan <repo> --only ketoan --chay-that` (~40 phút; mốc dùng lại).
 - Việc kế tiếp của lane: S004-W1-12 (G-10, G-11); #57 chờ merge.
 
+### 2026-11-29 11:37 PM · lane T · R-MONEY-11 đối soát chứng từ đã ghi <!-- [2026-11-29 11:37 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 §3b luật 3 — đối soát chứng từ đã ghi ⇒ việc cần sửa + dòng Hoạt động -->
+- PR: `feat/r-money-11c-doi-soat` (mở, xếp trên #104). Không migration, không bảng mới.
+- Tệp chung đã chạm: `packages/module-sdk/src/index.ts` (thêm `registerDocumentLines`, `DocumentLinesProvider`), CHANGELOG khối riêng.
+- **App cần biết:** muốn lõi đối soát được loại chứng từ của mình, gọi `registerDocumentLines('<module>.<loại>', (tx, tenantId, docRefs) => Map<docRef, MoneyLine[]>)` lúc nạp module.
+
 ### 2026-11-29 06:36 PM · lane T · S005-F7-3 quy tắc thông báo + kênh + chuông <!-- [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — defineNotificationRule + kênh ngoài + chuông, migration 0011 -->
 - PR: `feat/s005-f7-3-quy-tac-thong-bao` (mở), tạo từ `origin/main` sau #71.
 - Tệp chung đã chạm:
@@ -283,6 +288,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Mọi lane cần làm:** trỏ remote sang tên mới trong thư mục của mình: `git remote set-url origin https://github.com/hoanganh8389/open-silk.git` (tên cũ vẫn chạy nhờ chuyển hướng, đổi để tránh nhầm). Không cần đổi tên thư mục cục bộ.
 - **Repo app** (open-cake, open-ketoan): link `.tgz` cũ vẫn chạy; đổi sang `open-silk` khi nâng bản lõi kế tiếp. Repo nhận: open-cake, open-ketoan · việc đề xuất: đổi URL cài lõi.
 - Mã định danh app `open-core` (bảng điểm, `requires`) **không đổi** — là hợp đồng.
+
+### 2026-11-29 10:50 PM · lane T · R-MONEY-11 bất biến tiền truy được <!-- [2026-11-29 10:50 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-11 — bất biến tiền truy được; trục chứng từ chặn ghi khi Σ dòng ≠ tổng -->
+- PR: `feat/r-money-11-bat-bien-chung-tu` (mở). Không migration.
+- Tệp chung đã chạm: `document-spine.ts` (thêm tuỳ chọn `lines`, không đổi hành vi khi không truyền), `module-sdk/src/index.ts` (thêm xuất), `contracts/src/decimal.ts` (đếm số lẻ như người gõ), CHANGELOG khối riêng.
+- **Mọi lane / app cần biết:** action ghi chứng từ có dòng tiền nên truyền `lines` cho `ctx.documents.create / update` (hoặc gọi `assertLinesTotal` / `assertBalanced` từ module-sdk) để lỗi lệch tổng chặn ngay và chỉ đúng chứng từ + dòng. Đầu vào `"1.000"` / `"12.500"` cho tiền nay bị từ chối có gợi ý.
+- Repo nhận: open-ketoan · việc: dùng `assertBalanced` cho kiểm Nợ = Có ở cửa ghi sổ khi lên lõi (R-FLOW).
 
 ### 2026-11-29 11:17 PM · lane T · R-MONEY-8 máy kiểm tĩnh tiền <!-- [2026-11-29 11:17 PM Johnny Chu - Chu Hoàng Anh] R-MONEY-8 — máy kiểm tĩnh tools/kiem-tien.mjs (cùng heuristic SC-STD-5 của open-ketoan) -->
 - PR: `feat/r-money-8-kiem-tien` (mở). Không migration.
