@@ -144,3 +144,20 @@ export function inboxDecision(existingHash: string | undefined, incomingHash: st
   if (existingHash === undefined) return { outcome: 'accepted', http: 202 };
   return existingHash === incomingHash ? { outcome: 'duplicate', http: 200 } : { outcome: 'conflict', http: 409 };
 }
+
+// [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — biên nhận nghiệp vụ (bizcity_sync@1 §7) + loại sự kiện mang nó về bản cài nguồn
+/** Loại sự kiện mang biên nhận nghiệp vụ về bản cài nguồn; kênh gửi chỉ đưa tới bản cài có mã = `data.source`. */
+export const RECEIPT_EVENT_TYPE = 'bizcity.sync.receipt.issued';
+/** `BusinessReceipt`: kết quả nghiệp vụ ở bản cài nhận — khác `DeliveryReceipt` (chỉ là đã nhận). `posted` chỉ sau khi Accounting Kernel ghi sổ. */
+export interface BusinessReceipt {
+  contract: typeof SYNC_CONTRACT;
+  kind: 'business';
+  eventId: string;
+  /** Bản cài đã gửi gói gốc (= nơi biên nhận phải về). */
+  source: string;
+  target: SyncTarget;
+  outcome: 'processed' | 'pending_approval' | 'posted' | 'rejected' | 'buffered' | 'quarantined';
+  reason?: string;
+  produced?: string[];
+  at: string;
+}
