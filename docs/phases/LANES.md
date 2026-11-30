@@ -264,6 +264,10 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane I cần biết (S007-I-5):** khối Đồng bộ trên Bàn soi đọc được các quyết định `insert · update · tombstone · skip · quarantine` + lý do, và năm loại lệch của `diffDigest` — sổ nhận (phần 2) sẽ lưu đúng các giá trị này.
 - <!-- [2026-11-30 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 — chủ duyệt meta.owner + ChangeRow.ref vào bizcity_master_data@1 1.2.0 (bizcity-platform #49) --> **bizcity-platform** #49: hợp đồng 1.2.0 đã thêm hai trường (chủ duyệt). Repo nhận: **open-ketoan** · phát `meta.owner` (từ `data_authority`) + `ref {code, as_of}` cho `partners` / `branches` ở `modules/sync`.
 
+### 2026-11-30 08:08 PM · lane T · S005-F1-2c nhãn giá trị enum <!-- [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — nhãn giá trị enum -->
+- PR: `feat/enum-nhan` (mở, xếp trên #122). Không migration.
+- **Lane I cần biết (§9.4):** `valueLabels` có ở `form.fields[]`, `list.columns[]`, `list.filters[]` của `core.meta.screens` (PHASE-005 · 40 §2b). Thiếu nhãn ⇒ hiện mã. Gửi lên vẫn là mã.
+
 ### 2026-11-30 07:00 PM · lane T · S005-F1-2 field.ref + cờ theo người xem <!-- [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — field.ref + cờ theo người xem trong metadata màn -->
 - PR: `feat/s005-f1-2-ref-co-truong` (mở). Không migration (ref là cột của bảng app).
 - Tệp chung đã chạm: CHANGELOG khối riêng. Không chạm `packages/web-shell` (của lane I).
