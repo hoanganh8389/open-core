@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S002-4 — ADR-0003 giao nhận xuyên app; lane T)
+- 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003 --> **ADR-0003** (Đề xuất; hướng đi chủ duyệt 2026-11-30): mỗi app một CSDL, HTTPS trực tiếp, không broker / WAL; subscriber nội bộ giữ một giao dịch, giao tới app khác theo nhận – gửi – chốt; một điểm nhận + một sổ nhận chống trùng theo (nguồn, mã, băm); biên nhận giao nhận tách biên nhận nghiệp vụ; không phụ thuộc mới. PHASE-002: S002-4 chia 4a…4e, thêm S002-7b, ma trận nghiệm thu T01–T23. CLAIMS giữ migration 0012, 0013. Không đổi mã.
+
 ### Thêm (S002-4a — bộ ca đặc tả Event Engine; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4a --> `event-engine-spec.test.mjs`: khoá hành vi giao dịch của outbox / việc giao **trước** khi thêm bộ giao tới app khác (S002-4b) và sổ nhận (S002-4c). Chỉ test, không đổi mã.
   - **5 ca, Postgres thật:** T01 huỷ giao dịch ⇒ không sự kiện ma, không việc giao · T02 commit rồi không chạy dispatcher ⇒ sự kiện còn, giao sau đúng một lần · T06 handler lỗi giữa chừng ⇒ ghi bảng và sự kiện con qua `ctx` cùng bị huỷ, thử lại ra đúng một hiệu ứng, `causation_id` đúng · T07 hai `dispatchOnce` cùng lúc ⇒ handler chạy một lần · T21 subscriber **nội bộ**: việc đầu `dead` thì việc sau cùng subject vẫn được giao — giữ có chủ ý; bộ giao tới app khác sẽ làm ngược lại (ADR-0003).
