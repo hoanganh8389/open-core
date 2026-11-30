@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-2 — action-client HTTP + app mẫu chạy trên trình duyệt)
+- 2026-11-30 — <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `@bizcity/web-shell/action-client` (`createHttpCall`, `buildRequest`): gọi action theo mã qua REST của lõi từ bảng tuyến của app, trả đầu ra action, ném phong bì lỗi của lõi, `Idempotency-Key` mới mỗi lần ghi. `examples/server.mjs` + `examples/web/`: hai app mẫu chạy thật trên trình duyệt (ảnh ở `examples/anh/`). Sửa app mẫu: quyền Duyệt là quyền module `vidu:duyet-nghi` (bản trước dùng nhầm `payments:approve` — không có trong lõi); migration đổi số `9001`/`9002` (bộ chạy gộp mọi nguồn theo tên, phải sau lõi).
+
+### Thêm (S007-V-2 — hai app mẫu: sổ tài sản, đơn xin nghỉ)
+- 2026-11-30 — <!-- [2026-11-30 07:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> `examples/so-tai-san` (23 dòng mã) và `examples/don-xin-nghi` (44 dòng, có action Duyệt) — mỗi app một tệp khai báo + một migration; web-shell vẽ màn từ metadata máy chủ. Test `app-mau.test.mjs` chạy thật trên Postgres. Đo được một lỗ hổng của lõi (báo lane T): dòng danh sách không có `id` (bấm dòng không mở được chi tiết).
+
 ### Sửa (S002-4b phần 2 — webhook app ngoài không còn gọi mạng trong giao dịch; lane T)
 - 2026-11-30 — <!-- [2026-11-30 07:58 PM Johnny Chu - Chu Hoàng Anh] S002-4b phần 2 --> ADR-0003 D-4. Trước đây subscriber `<app>.webhook` gọi `fetch` **trong** giao dịch của dispatcher, giữ khoá dòng giao tới 5 giây, và một app chậm làm chậm mọi subscriber trong lượt.
   - `core/peer-delivery.ts` tổng quát thành **kênh gửi ra ngoài** (`registerOutboundChannel`): `registerPeer` và webhook app ngoài dùng chung bộ nhận – gửi – chốt; mỗi kênh tự dựng yêu cầu (`prepare`) và đọc phản hồi (`classify`), chọn có chặn subject khi việc đầu chết hay không.
