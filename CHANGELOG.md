@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4d — khung thử hai bản cài / hai CSDL thật; lane T)
+- 2026-11-30 — <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] S002-4d --> Chỉ test (*fixture*, không phải app thật). Lõi giữ kết nối CSDL theo tiến trình ⇒ bản cài B chạy ở **tiến trình con** `test/hai-ban-cai/nut-b.mjs` (CSDL B, mã `oc-b`, điểm nhận, vòng xử lý sổ nhận, vòng gửi biên nhận về A; tiêm lỗi `FAULT_DROP_SUBJECT`); bản cài A là tiến trình test (CSDL A, `oc-a`). Hai bên nối nhau chỉ bằng HTTP + `bizcity_sync@1`; test đọc CSDL B chỉ để KIỂM.
+  - **`hai-ban-cai.test.mjs` 4 / 4:** chuỗi đi hết qua hai CSDL (A phát ⇒ B nhận + ghi sổ ⇒ biên nhận nghiệp vụ `posted` quay về A, băm A tính = băm B lưu) · **T03 thật** (B ghi sổ nhận xong rồi cắt kết nối ⇒ A gửi lại cùng mã ⇒ biên nhận đã lưu, B một phiếu, một dòng sổ nhận) · **B tắt** (A vẫn phát, lỗi mạng = tạm, gói sau cùng subject chờ) **rồi bật lại cùng địa chỉ** (bắt kịp đủ 5, đúng thứ tự, không nhân đôi) · hai CSDL không có bảng nghiệp vụ / sự kiện gốc của nhau. Chạy ba lần liền 4 / 4. Đột biến: coi lỗi mạng là vĩnh viễn ⇒ T03 và ca B tắt hỏng. `pnpm test` 402: 401 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - **Bẫy khi dựng khung (ghi để người sau khỏi vấp):** lõi đọc `DATABASE_URL` và `BIZCITY_INSTANCE` **một lần lúc nạp** (ở `csdlMoi` đầu tiên) ⇒ đặt mã bản cài trước, dựng CSDL của tiến trình test trước.
+
 ### Sửa (LOI-DA-GAP L-01 · L-02 · L-11 · L-12 — bốn lỗi lõi mở)
 - 2026-12-01 — <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) -->
   - **L-01 route công khai đọc phiên tuỳ chọn** (`core/auth.ts`): có khoá / phiên hợp lệ ⇒ gắn `req.auth`, nên `core.meta.menu` / `screens` / `about` qua HTTP trả đúng theo người xem; không có, sai, hết hạn ⇒ như khách, **không 401**. App đang tự gắn các route này bằng `runAction` (đường vòng) có thể bỏ.
