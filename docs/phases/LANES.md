@@ -649,6 +649,11 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 
 ### 9.5 Nhật ký bàn giao của lane I
 
+### 2026-11-30 07:17 PM · lane I · S007-V-2 bước 2 — ô tham chiếu + che / chỉ xem
+- Hợp đồng: lane T PR #122 (PHASE-005 · 40 §2b). Giao diện chạy được cả khi máy chủ chưa gửi các khoá mới (thiếu `ref` / cờ ⇒ như cũ).
+- `RefPicker` / `RefLabel` (prop `target` — `ref` là prop dành riêng của React, test bắt được), `formInput` bỏ ô chỉ đọc / bị che khi lưu. Test `ref-field.test.mjs` 5 / 5; web-shell 41 / 41; `pnpm test` 314 / 314.
+- Chưa có: CSS cho `bz-ref*` (app tự định kiểu theo tiền tố `bz-` như các thành phần khác); ref trong `extension.fields` (lõi chưa có). Kế tiếp: app mẫu sổ tài sản + đơn xin nghỉ ở `examples/`.
+
 ### 2026-11-30 07:05 PM · lane I · S007-V-2 bước 1 — sổ kiểu trường
 - Theo hợp đồng lane T gửi (7 kiểu trường + metadata màn hiện có; `masked` / `readOnly` / `scale` và `ref` lane T làm sau).
 - `web-shell/src/field-kinds.ts`: hiện / nhập / kiểm theo kiểu; số và tiền là chuỗi thập phân (sửa lỗi `Number(v)` cũ). `validateForm` và renderer đi qua sổ. Test `field-kinds.test.mjs` 5 / 5 (so khớp `checkDecimal` của lõi); `pnpm test` 309 / 309.

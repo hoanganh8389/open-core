@@ -4,10 +4,15 @@
  * Kiểu metadata khớp đầu ra `screenMeta` của `@bizcity/platform/entity/screen` (core.meta.screens). Web-shell không import platform (PHASE-005 · 10 §3):
  * kiểu chép ở đây; đổi khuôn metadata ⇒ đổi cả hai nơi (test so khuôn ở platform/test/web-shell.test.mjs).
  */
-export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date';
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — kiểu ref (S005-F1-2, PHASE-005 · 40 §2b)
+export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date' | 'ref';
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — tham chiếu: ô chọn gọi list với q + cursor, hiện nhãn qua get
+export interface RefMeta { entity: string; list: string; get: string; value: string; display: string }
 // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — scale: số chữ số lẻ của number / money (lõi gửi khi có)
 import { fieldKind } from './field-kinds.js';
-export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; scale?: number; default?: unknown; storage?: string }
+export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; scale?: number; default?: unknown; storage?: string;
+  /** kind = ref. */ ref?: RefMeta;
+  /** Cờ theo người xem (máy chủ tính): giá trị đã che · không ghi được. */ masked?: boolean; readOnly?: boolean }
 export interface ActionMeta { verb: string; id: string; label: string; effect: 'read' | 'write'; permission: string }
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-F3-3 — màn chứng từ: kind, list.fixed (lọc sẵn loại), detail.document (workflow, ghi chú, nhãn trạng thái)
 export interface ScreenMeta {
@@ -88,12 +93,21 @@ export function validateForm(fields: FieldMeta[], values: Record<string, unknown
   for (const f of fields) {
     const v = values[f.name];
     const empty = v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+    // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chỉ đọc (thiếu quyền ghi / bị che) không kiểm và không gửi — máy chủ giữ giá trị
+    if (f.readOnly) continue;
     if (empty) { if (f.required) err[f.name] = `${f.label} bắt buộc — Cách sửa: nhập ${f.label.toLowerCase()}`; continue; }
     // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mỗi kiểu tự kiểm qua sổ kiểu trường (số / tiền là chuỗi thập phân, không Number())
     const bad = fieldKind(f.kind).check?.(v, f);
     if (bad) err[f.name] = bad;
   }
   return err;
+}
+
+/** Đầu vào gửi lên từ form: bỏ ô rỗng và ô CHỈ ĐỌC (giá trị đã che gửi lại sẽ ghi đè dữ liệu thật). */
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — không gửi ô readOnly / masked
+export function formInput(fields: FieldMeta[], values: Record<string, unknown>): Record<string, unknown> {
+  const ro = new Set(fields.filter((f) => f.readOnly || f.masked).map((f) => f.name));
+  return Object.fromEntries(Object.entries(values).filter(([k, v]) => !ro.has(k) && v !== '' && v !== undefined));
 }
 
 /** Lỗi máy chủ (`{ code, message, details: { field } }`) ⇒ lỗi theo ô; không gắn được ô thì vào `_form`. */

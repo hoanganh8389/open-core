@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
-import { filterChips, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type ScreenMeta, type ViewState } from './model.js';
+import { filterChips, formInput, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -97,13 +97,70 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   );
 }
 
-function Input({ f, value, onChange }: { f: FieldMeta; value: unknown; onChange: (v: unknown) => void }): ReactElement {
-  // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — loại ô theo sổ kiểu trường; số / tiền là ô chữ inputMode=decimal, gửi CHUỖI (không type=number làm tròn)
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chọn tham chiếu (kind ref, PHASE-005 · 40 §2b): tải LƯỜI khi mở, gọi ref.list với q + cursor (quyền do action kiểm), "Tải thêm" theo con trỏ.
+//   Không tải cả bảng; không tự kiểm quyền — FORBIDDEN của máy chủ hiện thành câu báo trong ô.
+export function RefPicker({ id, target: ref, value, call, disabled, onChange, initialOptions }: {
+  id?: string; /** ref của trường (không dùng tên prop 'ref' — React giữ riêng). */ target: RefMeta; value: unknown; call: Call; disabled?: boolean; onChange: (v: string) => void;
+  /** Danh sách sẵn (render máy chủ / test); có thì ô mở sẵn. */ initialOptions?: Record<string, unknown>[];
+}): ReactElement {
+  const [open, setOpen] = useState(!!initialOptions);
+  const [q, setQ] = useState('');
+  const [rows, setRows] = useState<Record<string, unknown>[] | null>(initialOptions ?? null);
+  const [next, setNext] = useState<string | null>(null);
+  const [err, setErr] = useState<Err>(null);
+  const load = (query: string, cursor?: string) => {
+    setErr(null);
+    call(ref.list, { ...(query ? { q: query } : {}), ...(cursor ? { cursor } : {}) }).then((r) => {
+      const data: Record<string, unknown>[] = r?.data ?? [];
+      setRows((old) => (cursor && old ? [...old, ...data] : data)); setNext(r?.meta?.nextCursor ?? null);
+    }, setErr);
+  };
+  const label = (r: Record<string, unknown>) => String(r[ref.display] ?? r[ref.value] ?? '');
+  return (
+    <div className={`bz-ref${open ? ' bz-open' : ''}`}>
+      <div className="bz-ref-value">
+        <span>{value ? <RefLabel target={ref} id={String(value)} call={call} /> : <span className="bz-hint">Chưa chọn</span>}</span>
+        {!disabled && <button type="button" id={id} aria-expanded={open} onClick={() => { const o = !open; setOpen(o); if (o && !rows) load(q); }}>Chọn…</button>}
+      </div>
+      {open && !disabled && (
+        <div className="bz-ref-pop" role="listbox" aria-label={`Chọn ${ref.entity}`}>
+          <input type="search" className="bz-search" placeholder="Tìm…" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); load(q); } }} />
+          {err ? <div className="bz-state bz-error" role="alert">{err.code === 'FORBIDDEN' ? `Bạn chưa có quyền xem ${ref.entity} — nhờ quản trị cấp quyền.` : err.message ?? 'Không tải được danh sách'}</div>
+            : rows === null ? <div className="bz-state bz-loading" role="status">Đang tải…</div>
+            : rows.length === 0 ? <div className="bz-state bz-empty">Không có kết quả</div>
+            : <ul>{rows.map((r) => {
+                const v = String(r[ref.value] ?? '');
+                return <li key={v} role="option" aria-selected={v === String(value ?? '')}><button type="button" onClick={() => { onChange(v); setOpen(false); }}>{label(r)}</button></li>;
+              })}</ul>}
+          {next && <button type="button" className="bz-more" onClick={() => load(q, next)}>Tải thêm</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — nhãn của một tham chiếu: đọc qua ref.get (quyền do action kiểm); chưa đọc xong / lỗi ⇒ hiện mã
+export function RefLabel({ target: ref, id, call, initial }: { target: RefMeta; id: string; call: Call; initial?: string }): ReactElement {
+  const [text, setText] = useState<string | null>(initial ?? null);
+  useEffect(() => {
+    if (initial !== undefined) return;
+    let live = true;
+    call(ref.get, { id }).then((r) => { const row = r?.data ?? r; if (live) setText(String(row?.[ref.display] ?? id)); }, () => { if (live) setText(id); });
+    return () => { live = false; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="bz-ref-label" title={id}>{text ?? id}</span>;
+}
+
+function Input({ f, value, onChange, call }: { f: FieldMeta; value: unknown; onChange: (v: unknown) => void; call: Call }): ReactElement {
+  // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — loại ô theo sổ kiểu trường; số / tiền là ô chữ inputMode=decimal, gửi CHUỖI (không type=number làm tròn)
   const kind = fieldKind(f.kind).input;
-  if (kind === 'select') return <select id={`bz-f-${f.name}`} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{v}</option>)}</select>;
-  if (kind === 'checkbox') return <input id={`bz-f-${f.name}`} type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
-  if (kind === 'decimal') return <input id={`bz-f-${f.name}`} type="text" inputMode="decimal" autoComplete="off" value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value)} />;
-  return <input id={`bz-f-${f.name}`} type={kind === 'date' ? 'date' : 'text'} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
+  // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chỉ đọc / bị che (máy chủ tính theo người xem): khoá, không gửi lại khi lưu (formInput)
+  const ro = !!(f.readOnly || f.masked);
+  if (kind === 'ref' && f.ref) return <RefPicker id={`bz-f-${f.name}`} target={f.ref} value={value} call={call} disabled={ro} onChange={onChange} />;
+  if (kind === 'select') return <select id={`bz-f-${f.name}`} disabled={ro} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}><option value="" />{f.values!.map((v) => <option key={v} value={v}>{v}</option>)}</select>;
+  if (kind === 'checkbox') return <input id={`bz-f-${f.name}`} type="checkbox" disabled={ro} checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
+  if (kind === 'decimal') return <input id={`bz-f-${f.name}`} type="text" inputMode="decimal" autoComplete="off" readOnly={ro} value={value == null ? '' : String(value)} onChange={(e) => onChange(e.target.value)} />;
+  return <input id={`bz-f-${f.name}`} type={kind === 'date' ? 'date' : 'text'} readOnly={ro} value={value == null ? '' : String(value)} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
 }
 
 export interface FormProps {
@@ -123,7 +180,8 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
     setErrors(local);
     if (Object.keys(local).length || !action) return;
     setBusy(true);
-    const input = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '' && v !== undefined));
+    // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — bỏ ô chỉ đọc / bị che khỏi đầu vào (giá trị đã che gửi lại sẽ ghi đè dữ liệu thật)
+    const input = formInput(fields, values);
     call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => { setBusy(false); onDone?.(r); }, (e) => { setBusy(false); setErrors(serverErrors(e ?? {})); });
   };
   return (
@@ -133,8 +191,8 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
       {errors._form && <div className="bz-state bz-error" role="alert">{errors._form}</div>}
       <div className="bz-fields">{fields.map((f) => (
         <div key={f.name} className={`bz-field${errors[f.name] ? ' bz-invalid' : ''}`}>
-          <label htmlFor={`bz-f-${f.name}`}>{f.label}{f.required ? ' *' : ''}</label>
-          <Input f={f} value={values[f.name]} onChange={(v) => setValues({ ...values, [f.name]: v })} />
+          <label htmlFor={`bz-f-${f.name}`}>{f.label}{f.required && !f.readOnly ? ' *' : ''}{f.masked ? <span className="bz-hint"> · đã che</span> : f.readOnly ? <span className="bz-hint"> · chỉ xem</span> : null}</label>
+          <Input f={f} value={values[f.name]} call={call} onChange={(v) => setValues({ ...values, [f.name]: v })} />
           {errors[f.name] && <p className="bz-field-error" role="alert">{errors[f.name]}</p>}
         </div>
       ))}</div>
@@ -165,7 +223,7 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
         {meta.actions.filter((a) => !['create', 'update'].includes(a.verb)).map((a) => <button key={a.id} type="button" onClick={() => call(a.id, { id }).then(setRow, setError)}>{a.label}</button>)}
         <Slot name={slotId('detail', meta.key, 'header-trailing')} ctx={{ call, screen: meta, record: row! }} />
       </header>
-      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
+      <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>

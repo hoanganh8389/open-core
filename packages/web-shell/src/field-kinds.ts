@@ -64,7 +64,8 @@ export function checkDecimalField(v: unknown, f: Pick<FieldMeta, 'label' | 'kind
   return null;
 }
 
-export type InputKind = 'text' | 'decimal' | 'date' | 'checkbox' | 'select';
+// [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chọn tham chiếu
+export type InputKind = 'text' | 'decimal' | 'date' | 'checkbox' | 'select' | 'ref';
 export interface FieldKindDef {
   /** Hiện giá trị (bảng, chi tiết). */
   display(v: unknown, f?: Partial<FieldMeta>): string;
@@ -88,6 +89,8 @@ const kinds = new Map<string, FieldKindDef>([
   ['money', decimal],
   ['bool', { display: (v) => (v == null ? '' : v ? 'Có' : 'Không'), input: 'checkbox' }],
   ['enum', { display: (v) => (v == null ? '' : String(v)), input: 'select', check: (v, f) => (f.values?.includes(String(v)) ? null : `${f.label} không có giá trị "${String(v)}" — Cách sửa: chọn trong danh sách`) }],
+  // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mã bản ghi đích; nhãn do ô / màn đọc qua ref.get
+  ['ref', { display: (v) => (v == null ? '' : String(v)), input: 'ref', check: (v, f) => (typeof v === 'string' && v.trim() ? null : `${f.label} chưa chọn — Cách sửa: chọn trong danh sách`) }],
   ['date', { display: (v) => (v == null ? '' : String(v)), input: 'date', check: (v, f) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`) }],
 ]);
 
