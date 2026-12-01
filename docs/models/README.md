@@ -7,7 +7,7 @@ Bản Node gọi **đúng hàm luật thật** của `@bizcity/contracts` (`deci
 
 | Mô hình | Trục | Bất biến | Kết quả |
 |---|---|---|---|
-| [chu-du-lieu](chu-du-lieu.model.mjs) · [ChuDuLieu.tla](ChuDuLieu.tla) | chuyển chủ qua hai bản cài + nhận feed | bản chiếu không ghi · theo đúng chủ đã đóng băng · **nhận được thay đổi mới của chủ** · epoch trong khoảng | đạt (28 trạng thái); biến thể `giao_thuc_cu` tái hiện **L-96** |
+| [chu-du-lieu](chu-du-lieu.model.mjs) · [ChuDuLieu.tla](ChuDuLieu.tla) | chuyển chủ qua **ba** bản cài (A giao, K nhận, R bản chiếu không tham gia) + nhận feed | bản chiếu không ghi · theo đúng chủ đã đóng băng · **nhận được thay đổi mới của chủ** · **bản chiếu thứ ba không bao giờ kẹt** · epoch trong khoảng | đạt (38 trạng thái); biến thể `giao_thuc_cu` tái hiện **L-96**, `ban_chieu_thu_ba_cu` tái hiện **L-98**. <!-- [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 --> `ChuDuLieu.tla` chưa có R và bước follow |
 | [nhan-feed](nhan-feed.model.mjs) · [NhanFeed.tla](NhanFeed.tla) | phía nhận feed (lặp, sai thứ tự, xoá, khôi phục) | version không lùi · bản chiếu là đúng một dòng chủ đã phát · đã xoá thì chỉ bản mới hơn hồi sinh | đạt (15 trạng thái) |
 
 **Chạy**

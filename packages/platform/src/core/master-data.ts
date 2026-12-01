@@ -216,9 +216,15 @@ export const dataAuthority = {
     await dataAuthority.ensureLocal(tx, tenantId, axis, x.instance);
     return transition(tx, tenantId, axis, { op: 'accept', instance: x.instance, fromEpoch: x.fromEpoch }, x.actor, { from: x.from, fromEpoch: x.fromEpoch });
   },
+  // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — bản chiếu KHÔNG tham gia chuyển chủ theo chủ mới (bước thủ công, chủ duyệt 2026-12-01):
+  //   replica ⇒ replica, owner = to, epoch = epoch chủ mới công bố (> epoch đang biết). Dòng của chủ mới đã bị cách ly (NOT_OWNER / EPOCH_AHEAD) KHÔNG mất:
+  //   con trỏ với chủ mới dừng trước dòng cách ly đầu tiên, lượt kéo sau áp lại và đánh dấu dòng cách ly đó là đã áp (syncReceiver).
+  async follow(tx: Db, tenantId: string, axis: string, x: { instance: string; to: string; ownerEpoch: number; actor: string; reason?: string }): Promise<DataAuthority> {
+    return transition(tx, tenantId, axis, { op: 'follow', instance: x.instance, to: x.to, epoch: x.ownerEpoch }, x.actor, { to: x.to, epoch: x.ownerEpoch, ...(x.reason ? { reason: x.reason } : {}) });
+  },
 };
 
-const OP_LABEL: Record<TransitionOp['op'], string> = { freeze: 'đóng băng', cancel: 'huỷ chuyển', activate: 'kích hoạt chủ mới cho', accept: 'nhận chủ' };
+const OP_LABEL: Record<TransitionOp['op'], string> = { freeze: 'đóng băng', cancel: 'huỷ chuyển', activate: 'kích hoạt chủ mới cho', accept: 'nhận chủ', follow: 'theo chủ mới cho' };
 async function transition(tx: Db, tenantId: string, axis: string, op: TransitionOp, actor: string, note: Record<string, unknown>): Promise<DataAuthority> {
   assertKey(axis, 'axis');
   assertText(actor, 'actor');
