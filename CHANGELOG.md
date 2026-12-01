@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S004-DM-4a — `defineAxis`: sổ khai trục dữ liệu chủ + bản ghi để đề xuất ánh xạ)
+- 2026-12-01 — <!-- [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a --> Chủ: "code tiếp defineAxis". Chỉ thêm, không migration (bảng bản sao = 4b, sau).
+  - `core/axes.ts`: `defineAxis({ axis, label, module, entityType, eventPrefix, records?, count? })` (xuất ở `@bizcity/module-sdk`), `getAxis`, `listAxes`; khai sai ⇒ dừng lúc nạp; một trục một module khai.
+  - **`core.authority.records`** `GET /api/v1/authority/:axis/records` (`documents:read`, `cursor?`, `limit?` ≤ 10 000) ⇒ `{ axis, instance, at, entityType, items: [{ id, code, kind | null, name }], nextCursor }` — dòng sai khuôn của app ⇒ lỗi rõ; trục chưa khai ⇒ `NOT_FOUND`; không có records ⇒ `CONFLICT AXIS_NO_RECORDS`.
+  - `core.authority.list` thêm `axes` (mọi trục đã khai kể cả chưa có dòng chủ dữ liệu, kèm `count`); `get` thêm `axisDef` và tự lấy tiền tố sự kiện của trục cho `pendingOutbox`; `activate`: `eventPrefix` / `entityType` lấy từ khai báo (gửi lệch ⇒ lỗi).
+  - `@bizcity/catalog` khai năm trục (`item`, `partner`, `org_unit`, `warehouse`, `category`) qua `defineCatalogAxis` — đọc qua cổng `catalogGate`, phân trang đúng kiểu id (ULID / bigint), không SQL thô.
+  - **L-102** sửa: `entityType` một quy tắc (`AXIS_KEY_RE`).
+  - Kiểm: `define-axis.test.mjs` 4/4, `catalog/test/truc-du-lieu.test.mjs` 4/4 (bản ghi thật; bigint qua mốc 9 ⇒ 10). Cần cho open-ketoan đổi nguồn: không.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 3 duyệt ánh xạ + bước 4 kích hoạt)
 - 2026-12-01 — <!-- [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ + bước 4 kích hoạt --> `@bizcity/web-shell/authority-mapping`: `MappingStep` (bên giao: danh sách ở đây + tệp bên kia, kiểm tệp đúng trục / bản cài / không cũ hơn lời mời, bốn thẻ khớp · trùng · chỉ ở đây · chỉ ở bên kia, người chọn chỗ trùng, kích hoạt khoá tới khi chọn hết, xác nhận gõ mã trục ⇒ `core.authority.activate`); `RecordsDownload` (bên nhận tải tệp danh sách). `DataAuthorityScreen` nhận `proposeMapping` từ app; `AxisDef.entityType`. Dựng theo hợp đồng `core.authority.records` đã thống nhất với lane T — action đó chưa có trên main.
 
