@@ -18,15 +18,18 @@
  */
 import { sql } from 'kysely';
 import { db, type Db } from '../db/client.js';
-import { defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
+import { dbAfterMs, defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
 import { metrics } from './metrics.js';
 import { logError } from './logger.js';
 import { instanceOrUndefined, selfInstance } from './instance.js';
 import { siteMode } from '../db/site.js';
+import { currentRequest } from './request-context.js';
 import { RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
 
-export interface Lane { concurrency: number; leaseMs: number; timeoutMs: number; maxAttempts: number; baseDelayMs: number; maxDelayMs: number; maxRetryAfterSec: number; maxCrashes: number }
-const LANE: Lane = { concurrency: 4, leaseMs: 30_000, timeoutMs: 10_000, maxAttempts: 12, baseDelayMs: 5_000, maxDelayMs: 3_600_000, maxRetryAfterSec: 3_600, maxCrashes: 3 };
+// [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng":
+//   breakerAfter lỗi tạm liên tiếp ⇒ ngắt; breakerBaseMs / breakerMaxMs thời gian ngắt (nhân đôi mỗi lần dò hỏng, có trần).
+export interface Lane { concurrency: number; leaseMs: number; timeoutMs: number; maxAttempts: number; baseDelayMs: number; maxDelayMs: number; maxRetryAfterSec: number; maxCrashes: number; breakerAfter: number; breakerBaseMs: number; breakerMaxMs: number }
+const LANE: Lane = { concurrency: 4, leaseMs: 30_000, timeoutMs: 10_000, maxAttempts: 12, baseDelayMs: 5_000, maxDelayMs: 3_600_000, maxRetryAfterSec: 3_600, maxCrashes: 3, breakerAfter: 5, breakerBaseMs: 30_000, breakerMaxMs: 600_000 };
 
 /** Việc giao đã nhận (bước ①): dòng outbox + mã đơn vị + mã giữ chỗ. */
 export interface ClaimedDelivery {
@@ -61,6 +64,7 @@ export function registerOutboundChannel(ch: OutboundChannel): SubscriberDef {
   const lane = { ...LANE, ...ch.lane };
   // Bất biến ADR-0003 §2.3: hạn gọi < hạn giữ chỗ — không thì hai tiến trình cùng gửi một việc.
   if (lane.timeoutMs >= lane.leaseMs) throw new Error(`Kênh ${ch.id}: timeoutMs (${lane.timeoutMs}) phải nhỏ hơn leaseMs (${lane.leaseMs})`);
+  if (!(lane.breakerAfter >= 1) || !(lane.breakerBaseMs > 0) || lane.breakerMaxMs < lane.breakerBaseMs) throw new Error(`Kênh ${ch.id}: ngắt mạch cần breakerAfter ≥ 1, 0 < breakerBaseMs ≤ breakerMaxMs`);
   if (channels.has(ch.id)) throw new Error(`Kênh ${ch.id} khai hai lần`);
   const sub = defineSubscriber({
     id: ch.id, module: ch.module, on: ch.on, external: true, accepts: ch.accepts,
@@ -159,7 +163,41 @@ export function peerRetryDelayMs(lane: Pick<Lane, 'baseDelayMs' | 'maxDelayMs'>,
   return Math.round(d / 2 + rnd() * (d / 2));
 }
 
-export interface PeerDispatchResult { done: number; retry: number; dead: number; crash: number; skipped: number; lost: number }
+/** `paused` = số kênh đang ngắt mạch nên lượt này không nhận việc. */
+export interface PeerDispatchResult { done: number; retry: number; dead: number; crash: number; skipped: number; lost: number; paused: number }
+
+// [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — trạng thái theo (site, kênh), trong bộ nhớ tiến trình (không bảng mới):
+//   đóng ⇒ lỗi tạm liên tiếp ≥ breakerAfter ⇒ MỞ (không nhận việc tới openUntil) ⇒ hết hạn ⇒ NỬA MỞ (nhận đúng MỘT việc để dò) ⇒ xong ⇒ đóng;
+//   dò hỏng ⇒ mở lại, thời gian gấp đôi (trần breakerMaxMs). Retry-After của đích kéo dài lần mở (trần maxRetryAfterSec).
+//   Mục đích: đích tắt lâu thì hàng nghìn việc chờ KHÔNG bị gửi thử vô ích và không tiêu số lần thử tới dead; đích khác không bị ảnh hưởng.
+//   Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (chấp nhận: mỗi tiến trình tối đa một lần dò mỗi kỳ).
+interface Circuit { fails: number; opens: number; openUntil: number }
+export type CircuitState = 'closed' | 'open' | 'half-open';
+const circuits = new Map<string, Circuit>();
+const circuitKey = (consumer: string): string => `${currentRequest()?.siteId ?? ''}|${consumer}`;
+const stateOf = (cb: Circuit | undefined, now: number): CircuitState => (!cb || cb.opens === 0 ? 'closed' : cb.openUntil > now ? 'open' : 'half-open');
+
+/** Thời gian mở lần thứ `opens` (≥ 1): base · 2^(opens−1), trần max, jitter trong [d/2, d]. */
+export function breakerOpenMs(lane: Pick<Lane, 'breakerBaseMs' | 'breakerMaxMs'>, opens: number, rnd: () => number = Math.random): number {
+  const d = Math.min(lane.breakerMaxMs, lane.breakerBaseMs * 2 ** Math.max(0, opens - 1));
+  return Math.round(d / 2 + rnd() * (d / 2));
+}
+
+/** Trạng thái ngắt mạch của các kênh (site hiện tại) — cho màn kết nối / chẩn đoán. */
+export function peerCircuits(): { consumer: string; state: CircuitState; failures: number; openUntil: string | null }[] {
+  const now = Date.now();
+  return [...channels.keys()].map((id) => {
+    const cb = circuits.get(circuitKey(id));
+    const state = stateOf(cb, now);
+    return { consumer: id, state, failures: cb?.fails ?? 0, openUntil: state === 'open' ? new Date(cb!.openUntil).toISOString() : null };
+  });
+}
+
+/** Chỉ cho test: đóng mọi mạch. */
+export function resetPeerCircuitsForTest(): void { circuits.clear(); }
+
+/** Tín hiệu của một việc về sức khoẻ đích: ok (đích trả lời được việc), fail (lỗi tạm), none (không gửi / lỗi vĩnh viễn của riêng gói). */
+type Signal = { net: 'ok' | 'fail' | 'none'; retryAfterSec?: number };
 
 /** ① NHẬN — giao dịch ngắn. Việc đầu của mỗi (đơn vị, subject) chưa xong. */
 async function claim(r: Registered, limit: number): Promise<ClaimedDelivery[]> {
@@ -193,7 +231,7 @@ async function claim(r: Registered, limit: number): Promise<ClaimedDelivery[]> {
 type Outcome =
   | { status: 'done'; receipt?: unknown }
   | { status: 'skipped' }
-  | { status: 'pending' | 'dead'; errorClass: 'transient' | 'permanent' | 'crash'; error: string; nextAt?: Date };
+  | { status: 'pending' | 'dead'; errorClass: 'transient' | 'permanent' | 'crash'; error: string; /** chờ bao lâu (ms) trước lần sau — mốc tính bằng đồng hồ CSDL (HOTFIX-CLOCK) */ delayMs?: number };
 
 /** ③ CHỐT — giao dịch ngắn, chỉ khi lease_token còn là của mình. Trả false nếu đã mất chỗ (tiến trình khác đã nhận lại). */
 async function settle(consumer: string, c: ClaimedDelivery, o: Outcome): Promise<boolean> {
@@ -204,7 +242,7 @@ async function settle(consumer: string, c: ClaimedDelivery, o: Outcome): Promise
       : sql`${base}, status = 'done', done_at = now(), last_error = NULL, error_class = NULL, receipt = ${JSON.stringify(o.receipt)}::jsonb, receipt_at = now()`)
     : o.status === 'skipped'
       ? sql`${base}, status = 'skipped', done_at = now(), last_error = NULL, error_class = NULL`
-      : sql`${base}, status = ${o.status}, last_error = ${o.error.slice(0, 500)}, error_class = ${o.errorClass}, next_at = ${o.nextAt ?? new Date()}`;
+      : sql`${base}, status = ${o.status}, last_error = ${o.error.slice(0, 500)}, error_class = ${o.errorClass}, next_at = ${dbAfterMs(o.delayMs ?? 0)}`;
   const r = await sql`UPDATE event_deliveries SET ${set}
      WHERE consumer = ${consumer} AND event_id = ${c.event_id}::uuid AND lease_token = ${c.lease_token}::uuid AND status = 'pending'`.execute(db);
   return Number(r.numAffectedRows ?? 0) === 1;
@@ -228,7 +266,7 @@ async function send(lane: Lane, p: Extract<Prepared, { url: string }>): Promise<
   return { status: res.status, receipt, ...(retryAfter !== undefined ? { retryAfter } : {}) };
 }
 
-async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult): Promise<void> {
+async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult): Promise<Signal> {
   const { ch, lane } = r;
   const record = async (o: Outcome, result: 'done' | 'retry' | 'dead' | 'skipped') => {
     if (!(await settle(ch.id, c, o))) { out.lost += 1; return; }
@@ -238,17 +276,41 @@ async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult
   // Việc làm tiến trình chết lặp lại (đã nhận nhiều lần mà chưa lần nào chốt) ⇒ dừng, không gửi nữa.
   if (c.started_attempts - c.attempts > lane.maxCrashes) {
     out.crash += 1;
-    return record({ status: 'dead', errorClass: 'crash', error: `đã nhận ${c.started_attempts} lần, chỉ chốt ${c.attempts} lần: tiến trình dừng giữa chừng lặp lại` }, 'dead');
+    await record({ status: 'dead', errorClass: 'crash', error: `đã nhận ${c.started_attempts} lần, chỉ chốt ${c.attempts} lần: tiến trình dừng giữa chừng lặp lại` }, 'dead');
+    return { net: 'none' };
   }
   const p = await ch.prepare(c);
-  if ('skip' in p) return record(p.skip === 'done' ? { status: 'done' } : { status: 'skipped' }, p.skip);
+  if ('skip' in p) { await record(p.skip === 'done' ? { status: 'done' } : { status: 'skipped' }, p.skip); return { net: 'none' }; }
   const resp = await send(lane, p);
   const cls = ch.classify(resp, c, p);
-  if (cls.class === 'done') return record({ status: 'done', receipt: 'status' in resp ? resp.receipt : undefined }, 'done');
+  if (cls.class === 'done') { await record({ status: 'done', receipt: 'status' in resp ? resp.receipt : undefined }, 'done'); return { net: 'ok' }; }
   const n = c.attempts + 1;
   const dead = cls.class === 'permanent' || n >= lane.maxAttempts;
-  const delay = Math.max((cls.class === 'retry' ? cls.retryAfterSec ?? 0 : 0) * 1000, peerRetryDelayMs(lane, n));
-  return record({ status: dead ? 'dead' : 'pending', errorClass: cls.class === 'permanent' ? 'permanent' : 'transient', error: `${ch.id}: ${cls.reason}`, nextAt: new Date(Date.now() + delay) }, dead ? 'dead' : 'retry');
+  const retryAfterSec = cls.class === 'retry' ? cls.retryAfterSec : undefined;
+  const delay = Math.max((retryAfterSec ?? 0) * 1000, peerRetryDelayMs(lane, n));
+  await record({ status: dead ? 'dead' : 'pending', errorClass: cls.class === 'permanent' ? 'permanent' : 'transient', error: `${ch.id}: ${cls.reason}`, delayMs: delay }, dead ? 'dead' : 'retry');
+  // Lỗi vĩnh viễn = đích có trả lời (gói sai), không phải đích hỏng ⇒ tính là đích còn sống.
+  return cls.class === 'permanent' ? { net: 'ok' } : { net: 'fail', ...(retryAfterSec !== undefined ? { retryAfterSec } : {}) };
+}
+
+/** Cập nhật mạch sau một lượt của kênh. Trả 'opened' | 'closed' khi đổi trạng thái (để ghi log). */
+function updateCircuit(r: Registered, signals: Signal[], halfOpen: boolean, now: number): 'opened' | 'closed' | null {
+  const k = circuitKey(r.ch.id);
+  const cb = circuits.get(k) ?? { fails: 0, opens: 0, openUntil: 0 };
+  if (signals.some((s) => s.net === 'ok')) {
+    const was = cb.opens > 0;
+    circuits.delete(k);
+    return was ? 'closed' : null;
+  }
+  const fails = signals.filter((s) => s.net === 'fail');
+  if (!fails.length) { if (cb.fails || cb.opens) circuits.set(k, cb); return null; }
+  cb.fails += fails.length;
+  if (!halfOpen && cb.fails < r.lane.breakerAfter) { circuits.set(k, cb); return null; }
+  cb.opens += 1;
+  const ra = Math.min(r.lane.maxRetryAfterSec, Math.max(0, ...fails.map((s) => s.retryAfterSec ?? 0))) * 1000;
+  cb.openUntil = now + Math.max(ra, breakerOpenMs(r.lane, cb.opens));
+  circuits.set(k, cb);
+  return 'opened';
 }
 
 let peerLog: { warn: (o: object, m?: string) => void; error: (o: object, m?: string) => void } | null = null;
@@ -259,16 +321,27 @@ export function setPeerLogger(log: typeof peerLog): void { peerLog = log; }
  * `concurrency` việc cùng lúc.
  */
 export async function dispatchPeersOnce(opts: { instances?: string[]; channels?: string[] } = {}): Promise<PeerDispatchResult> {
-  const out: PeerDispatchResult = { done: 0, retry: 0, dead: 0, crash: 0, skipped: 0, lost: 0 };
+  const out: PeerDispatchResult = { done: 0, retry: 0, dead: 0, crash: 0, skipped: 0, lost: 0, paused: 0 };
   const want = opts.instances ? new Set(opts.instances.map(peerConsumer)) : opts.channels ? new Set(opts.channels) : null;
   const list = [...channels.values()].filter((r) => !want || want.has(r.ch.id));
   await Promise.all(list.map(async (r) => {
     try {
-      const claimed = await claim(r, r.lane.concurrency);
-      await Promise.all(claimed.map((c) => runOne(r, c, out).catch((err) => {
+      // S002-4b ngắt mạch: mở ⇒ không nhận việc; nửa mở ⇒ dò bằng đúng một việc.
+      const st = stateOf(circuits.get(circuitKey(r.ch.id)), Date.now());
+      if (st === 'open') { out.paused += 1; return; }
+      const halfOpen = st === 'half-open';
+      const claimed = await claim(r, halfOpen ? 1 : r.lane.concurrency);
+      const signals = await Promise.all(claimed.map((c) => runOne(r, c, out).catch((err): Signal => {
         // Lỗi ngoài luồng gửi (vd đọc khoá hỏng): không chốt ⇒ giữ chỗ hết hạn ⇒ lượt sau nhận lại; bộ đếm started − attempts bắt vòng lặp.
         if (peerLog) logError(peerLog, err, { evt: 'bizcity.sync.peer_failed', job: 'peer-delivery', fn: r.ch.id, module: r.ch.module, eventId: c.event_id }, `Gửi ra ngoài (${r.ch.id}) lỗi`);
+        return { net: 'none' };
       })));
+      const change = updateCircuit(r, signals, halfOpen, Date.now());
+      if (change && peerLog) {
+        const cb = circuits.get(circuitKey(r.ch.id));
+        if (change === 'opened') peerLog.warn({ evt: 'bizcity.sync.peer_paused', consumer: r.ch.id, failures: cb?.fails, opens: cb?.opens, until: cb ? new Date(cb.openUntil).toISOString() : null }, `Tạm ngắt gửi tới ${r.ch.id}: lỗi liên tiếp`);
+        else peerLog.warn({ evt: 'bizcity.sync.peer_resumed', consumer: r.ch.id }, `Gửi tới ${r.ch.id} chạy lại`);
+      }
     } catch (err) {
       if (peerLog) logError(peerLog, err, { evt: 'bizcity.sync.peer_failed', job: 'peer-delivery', fn: r.ch.id, module: r.ch.module }, `Nhận việc gửi ra ngoài (${r.ch.id}) lỗi`);
     }
