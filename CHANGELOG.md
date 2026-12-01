@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
+- 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt, theo chủ mới: chờ action của lane T.
+
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
   - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
