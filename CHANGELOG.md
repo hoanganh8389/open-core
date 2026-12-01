@@ -10,6 +10,9 @@
   - `tools/sinh-ban-sao.mjs --module <app> --out <thư mục migration> --so NNNN` ghi `NNNN_<module>_ban_sao_<trục>.sql`; không sinh đè; `--check` bắt tệp sửa tay / thiếu.
   - Kiểm: `ban-sao.test.mjs` 6/6 trên CSDL thật (công cụ, RLS, thêm / sửa / bia mộ, huỷ cả trang khi sai kiểu, API danh sách sinh sẵn đọc được bản sao). Cần cho open-ketoan đổi nguồn: không.
 
+### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
+- 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
+
 ### Sửa (S006-I5 Q-I5-3 — ngưỡng "câu trùng" của Bàn soi, lane I)
 - 2026-12-01 — <!-- [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — --> Bàn soi tô "trùng" khi cùng một câu SQL lặp từ **3** lần trong một lượt (trước: 2), chỉnh bằng biến môi trường mới `INSPECTOR_DUP_MIN` (2…50) — đúng đề xuất chủ đã chốt cho mockup i1…i5. Ngưỡng nghi N+1 không đổi (5).
 

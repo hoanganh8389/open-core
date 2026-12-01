@@ -8,7 +8,8 @@
  * Màu CHỈ token `var(--…)` (SC-UX-1). Không định kiểu khung trang của app (menu, thanh trên) — đó là việc của app.
  * Điện thoại (≤ 640 px): bảng thành thẻ theo nhãn cột (`data-l` nếu có), form một cột, nút đủ rộng để chạm.
  */
-import { createElement, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
+import { styleEl } from './style-el.js';
 
 const v = (name: string, fallback?: string) => (fallback ? `var(--${name}, ${fallback})` : `var(--${name})`);
 const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foreground'), mfg = v('muted-foreground');
@@ -86,5 +87,6 @@ export const SCREEN_CSS = `
 
 /** Chèn SCREEN_CSS một lần. */
 export function ScreenStyles(): ReactElement {
-  return createElement('style', { 'data-bz': 'screens' }, SCREEN_CSS);
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('screens', SCREEN_CSS);
 }

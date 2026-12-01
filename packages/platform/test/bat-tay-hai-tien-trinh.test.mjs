@@ -58,8 +58,9 @@ before(async () => {
   tA = (await cA.query("SELECT id::text FROM tenants WHERE code = 'cong-ty'")).rows[0].id;
   for (const axis of ['item', 'partner']) await db.transaction().execute((trx) => dataAuthority.ensureLocal(trx, tA, axis, 'oc-a'));
   await batK();
+  // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
   P.registerPeer({ instance: 'oc-k', url: `http://127.0.0.1:${portK}/api/v1/sync/inbound`, on: [...HANDOVER_EVENTS.toReceiver], key: async () => ({ keyId: 'k', secret: KEY }),
-    lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, leaseMs: 10_000 } });
+    lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, leaseMs: 10_000 } });
 });
 after(async () => { if (k) { const ch = k; const done = new Promise((ok) => ch.once('exit', ok)); ch.kill(); await done; } await cA?.end(); await cK?.end(); await appA.close(); await db.destroy(); });
 
