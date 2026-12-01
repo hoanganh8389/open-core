@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b --> Chủ chọn "Mã 4 số chỉ cho phần nhập tay": khoá kết nối vẫn nhập tay; mã 4 số tính từ bí mật khoá (HMAC-SHA256, "so số" kiểu Bluetooth) để hai người xác nhận đã dán đúng. `core/pair-check.ts` (`pairCheckCode`, `keyFingerprint`, `pairKeys`, `pairCheck`) + action `core.sync.pair-code` / `core.sync.pair-check` (`settings:write`, không mở cho trợ lý; nhóm `PAIR_CHECK_ACTIONS`); đối chiếu cả chiều gửi và chiều nhận (khoá cũ còn nhận khi xoay). Vector chung `pair-check.vectors.json` 5 ca, kết quả tính bằng openssl (cài đặt độc lập) — ca bí mật có dấu + emoji bắt được bẫy Windows đổi bảng mã tham số dòng lệnh. `pair-check.test.mjs` 4/4. Cần cho open-ketoan đổi nguồn: không.
+
 > **Lưu ý khi nâng — chuyển chủ dữ liệu ĐỔI HÀNH VI** <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> (chủ 2026-12-01: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn")
 > - `core.authority.accept` nhận `{ axis, pairingToken }` (mã ghép 4 số của lời mời đang chờ) thay cho `{ axis, from, fromEpoch }`; trục ở bản cài nhận chỉ đổi khi bên giao xác nhận mã đúng. Chưa app nào dùng action này ở 0.7.4.
 > - `core.authority.activate`: `to` / `ownerEpoch` thành tuỳ chọn (lấy từ lời mời đã được bên kia đồng ý; gửi kèm thì phải khớp); chưa đồng ý ⇒ `CONFLICT NOT_CONFIRMED`.
