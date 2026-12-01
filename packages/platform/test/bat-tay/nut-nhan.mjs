@@ -16,7 +16,8 @@ const KEY = process.env.SYNC_KEY;
 const A = process.env.PEER_A;
 const ME = process.env.BIZCITY_INSTANCE;
 S.registerPeerSource({ instance: A, on: [...HANDOVER_EVENTS.toReceiver, 'bizcity.sync.receipt.issued'], keys: async () => ({ active: { k: KEY } }) });
-P.registerPeer({ instance: A, url: process.env.PEER_A_URL, on: [...HANDOVER_EVENTS.toGiver], key: async () => ({ keyId: 'k', secret: KEY }), lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000 } });
+// [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
+P.registerPeer({ instance: A, url: process.env.PEER_A_URL, on: [...HANDOVER_EVENTS.toGiver], key: async () => ({ keyId: 'k', secret: KEY }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000 } });
 
 const tenantId = async () => String((await db.selectFrom('tenants').select('id').where('code', '=', process.env.TENANT).executeTakeFirstOrThrow()).id);
 const app = Fastify();
