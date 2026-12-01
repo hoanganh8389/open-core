@@ -6,10 +6,11 @@
 /** Khuôn đầu ra `core.authority.get` (packages/platform/src/entity/authority.ts). */
 export interface AuthorityView { axis: string; ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica'; since: string }
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — pendingOutbox (#164): số gói của trục chờ gửi; null khi app không đưa eventPrefix
-export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null }
+export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null; offer?: Offer | null }
 
 /** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý; `eventPrefix` (vd `catalog.item.`) để lõi đếm gói chờ gửi. */
-export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string }
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — entityType (vd catalog.item) — activate ghi ánh xạ theo loại thực thể này
+export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string; entityType?: string }
 
 export type RowKind = 'own' | 'transferring' | 'replica' | 'other-owner' | 'none';
 
@@ -41,16 +42,19 @@ export function rowActions(kind: RowKind, canWrite: boolean): { freeze: boolean;
   return { freeze: false, cancel: false };
 }
 
-const OP: Record<string, string> = { freeze: 'Đóng băng', cancel: 'Huỷ chuyển', activate: 'Kích hoạt chủ mới', accept: 'Nhận chủ', follow: 'Theo chủ mới', decline: 'Từ chối nhận chủ', init: 'Bắt đầu làm chủ' };
+// [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — các bước bắt tay của #174 (reissue, consent…, peer_*) đọc được; test HTTP bắt được màn hiện nguyên mã 'reissue'
+const OP: Record<string, string> = { freeze: 'Đóng băng', cancel: 'Huỷ chuyển', activate: 'Kích hoạt chủ mới', accept: 'Nhận chủ', follow: 'Theo chủ mới', decline: 'Từ chối nhận chủ', init: 'Bắt đầu làm chủ',
+  reissue: 'Cấp mã ghép mới', offered: 'Nhận lời mời chuyển chủ', consent: 'Gửi lời đồng ý (mã ghép)', consent_ok: 'Bên nhận gõ đúng mã', consent_wrong: 'Bên nhận gõ sai mã',
+  peer_accepted: 'Bên nhận đã nhận chủ', peer_declined: 'Bên nhận từ chối', peer_withdrawn: 'Bên giao rút lời mời' };
 const STATE: Record<string, string> = { local: 'chủ', transferring: 'đang chuyển', replica: 'bản chiếu' };
 
 /** Lịch sử trục ⇒ dòng đọc được, mới nhất trước. */
 export function historyLines(history: Record<string, unknown>[]): { title: string; detail: string; from?: string }[] {
   return [...history].reverse().map((h) => {
     const op = String(h.op ?? '');
-    const target = typeof h.to === 'string' ? ` → ${h.to}` : typeof h.from === 'string' && op === 'accept' ? ` ← ${h.from}` : '';
+    const target = typeof h.to === 'string' ? ` → ${h.to}` : typeof h.from === 'string' ? ` ← ${h.from}` : '';
     const at = typeof h.at === 'string' ? h.at.slice(0, 16).replace('T', ' ') : '';
-    const bits = [at, typeof h.actor === 'string' ? h.actor : '', typeof h.reason === 'string' ? `"${h.reason}"` : ''].filter(Boolean);
+    const bits = [at, typeof h.actor === 'string' ? h.actor : '', typeof h.reason === 'string' && op !== 'consent_wrong' ? `"${h.reason}"` : '', typeof h.epoch === 'number' && op === 'peer_accepted' ? `epoch ${h.epoch}` : '', typeof h.attemptsLeft === 'number' ? `còn ${h.attemptsLeft} lần` : ''].filter(Boolean);
     const f = h.from && typeof h.from === 'object' ? (h.from as { state?: string; epoch?: number }) : null;
     return { title: `${OP[op] ?? op}${target}`, detail: bits.join(' · '), ...(f ? { from: `từ: ${STATE[f.state ?? ''] ?? f.state} · epoch ${f.epoch}` } : {}) };
   });
@@ -107,3 +111,93 @@ export function mergeAxes(declared: AxisDef[], listed: { axis: string }[] | unde
   for (const it of listed ?? []) if (!out.some((d) => d.axis === it.axis)) out.push({ axis: it.axis, label: it.axis });
   return out;
 }
+
+// [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — bắt tay chuyển chủ (#174): lời mời hai phía, câu cho người theo trạng thái, lý do lỗi mới.
+export interface GiverOffer { role: 'giver'; id: string; seq: number; to: string; fromEpoch: number; status: 'open' | 'confirmed' | 'declined' | 'locked' | 'withdrawn' | 'activated'; attemptsLeft: number; expiresAt: string; peerEpoch: number | null; declineReason: string | null; at: string }
+export interface ReceiverOffer { role: 'receiver'; id: string; seq: number; from: string; fromEpoch: number; status: 'offered' | 'consent_sent' | 'declined' | 'code_dead' | 'accepted' | 'withdrawn'; attemptsLeft: number | null; note: string | null; at: string }
+export type Offer = GiverOffer | ReceiverOffer;
+export type Tone = 'ok' | 'warn' | 'bad' | 'mute';
+
+/** Bên giao: đang ở bước nào (2 chờ đồng ý · 3 duyệt ánh xạ · 4 kích hoạt) và câu cho người. */
+export function giverView(o: GiverOffer): { step: 2 | 3 | 4 | null; tone: Tone; title: string; detail: string; showCode: boolean; canReissue: boolean; canCancel: boolean } {
+  switch (o.status) {
+    case 'open': return { step: 2, tone: 'warn', title: `Chờ ${o.to} đồng ý`, detail: o.attemptsLeft < 5 ? `Bên kia đã gõ sai mã — còn ${o.attemptsLeft} lần.` : 'Đọc mã ghép cho người quản trị bên kia; họ gõ mã để đồng ý.', showCode: true, canReissue: true, canCancel: true };
+    case 'confirmed': return o.peerEpoch == null
+      ? { step: 2, tone: 'warn', title: `${o.to} đã đồng ý — chờ bên kia báo nhận xong`, detail: 'Bên kia đang nhận chủ; màn tự đọc lại.', showCode: false, canReissue: false, canCancel: true }
+      : { step: 3, tone: 'ok', title: `${o.to} đã nhận chủ · epoch ${o.peerEpoch}`, detail: 'Bước tiếp: duyệt ánh xạ rồi kích hoạt.', showCode: false, canReissue: false, canCancel: true };
+    case 'declined': return { step: null, tone: 'bad', title: `${o.to} từ chối nhận chủ`, detail: o.declineReason ? `Lý do: "${o.declineReason}". Trục vẫn đóng băng tới khi bạn bấm Huỷ chuyển.` : 'Trục vẫn đóng băng tới khi bạn bấm Huỷ chuyển.', showCode: false, canReissue: false, canCancel: true };
+    case 'locked': return { step: 2, tone: 'bad', title: 'Mã ghép đã khoá (sai 5 lần)', detail: 'Cấp mã mới rồi đọc lại cho bên kia.', showCode: false, canReissue: true, canCancel: true };
+    case 'withdrawn': return { step: null, tone: 'mute', title: 'Đã rút lời mời', detail: 'Trục đã huỷ chuyển.', showCode: false, canReissue: false, canCancel: false };
+    default: return { step: 4, tone: 'ok', title: `Đã kích hoạt — ${o.to} là chủ`, detail: 'Bản cài này giờ là bản chiếu của trục.', showCode: false, canReissue: false, canCancel: false };
+  }
+}
+
+/** Bên nhận: câu cho người + được làm gì. */
+export function receiverView(o: ReceiverOffer): { tone: Tone; title: string; detail: string; canAccept: boolean; canDecline: boolean; codeError: string | null } {
+  switch (o.status) {
+    case 'offered': return { tone: 'warn', title: `${o.from} đang chuyển chủ trục cho bạn`, detail: 'Gõ mã ghép 4 số đang hiện ở màn bên giao để đồng ý, hoặc từ chối kèm lý do.', canAccept: true, canDecline: true, codeError: o.attemptsLeft != null && o.attemptsLeft < 5 ? `Sai mã — còn ${o.attemptsLeft} lần.` : null };
+    case 'consent_sent': return { tone: 'warn', title: 'Đã gửi lời đồng ý — chờ bên giao xác nhận mã', detail: 'Màn tự đọc lại; trục chưa đổi cho tới khi bên giao xác nhận.', canAccept: false, canDecline: false, codeError: null };
+    case 'code_dead': return { tone: 'bad', title: 'Mã ghép đã chết (hết hạn hoặc sai quá 5 lần)', detail: `Nhờ người quản trị ${o.from} cấp mã mới rồi gõ lại.`, canAccept: false, canDecline: true, codeError: null };
+    case 'accepted': return { tone: 'ok', title: 'Bạn đã nhận chủ trục', detail: `Chờ ${o.from} kích hoạt; sau đó bạn sửa được trục này.`, canAccept: false, canDecline: false, codeError: null };
+    case 'declined': return { tone: 'mute', title: 'Bạn đã từ chối lời mời', detail: o.note ?? '', canAccept: false, canDecline: false, codeError: null };
+    default: return { tone: 'mute', title: `${o.from} đã rút lời mời`, detail: '', canAccept: false, canDecline: false, codeError: null };
+  }
+}
+
+/** Lời mời bên nhận còn cần người làm gì (để hiện băng ở danh sách). */
+export const receiverNeedsAction = (o: Offer | null | undefined): o is ReceiverOffer => !!o && o.role === 'receiver' && (o.status === 'offered' || o.status === 'code_dead');
+
+Object.assign(REASON, {
+  PAIRING_CODE_WRONG: { message: 'Mã ghép không đúng.', hint: 'Đọc lại mã ở màn bên giao rồi gõ lại.' },
+  PAIRING_CODE_EXPIRED: { message: 'Mã ghép đã hết hạn.', hint: 'Nhờ bên giao bấm Cấp mã mới.' },
+  PAIRING_CODE_LOCKED: { message: 'Mã ghép đã khoá vì sai quá 5 lần.', hint: 'Nhờ bên giao bấm Cấp mã mới.' },
+  PAIRING_CODE_DEAD: { message: 'Mã ghép đã chết.', hint: 'Nhờ bên giao bấm Cấp mã mới.' },
+  WAITING_CONFIRMATION: { message: 'Đã gửi lời đồng ý, đang chờ bên giao xác nhận.', hint: 'Chờ một lát rồi đọc lại.' },
+  OFFER_CLOSED: { message: 'Lời mời đã đóng (đã nhận, từ chối hoặc rút).', hint: 'Đọc lại màn.' },
+  ALREADY_ACCEPTED: { message: 'Bạn đã nhận chủ trục này.', hint: 'Chờ bên giao kích hoạt.' },
+  NO_OFFER: { message: 'Không có lời mời chuyển chủ nào cho trục này.', hint: 'Đọc lại màn; nhờ bên giao gửi lại lời mời.' },
+  OFFER_PENDING: { message: 'Trục đang có lời mời chưa xong.', hint: 'Huỷ chuyển lời mời cũ trước.' },
+  OFFER_MISMATCH: { message: 'Lời mời không khớp với trục / bản cài.', hint: 'Đọc lại màn; nhờ bên giao mời lại.' },
+  NOT_TARGET: { message: 'Lời mời không gửi cho bản cài này.', hint: 'Kiểm tên bản cài bên giao đã chọn.' },
+  EPOCH_MISMATCH: { message: 'Epoch của lời mời không khớp trục hiện tại.', hint: 'Nhờ bên giao huỷ rồi mời lại.' },
+  NOT_CONFIRMED: { message: 'Bên nhận chưa đồng ý nhận chủ.', hint: 'Chờ bên kia gõ mã ghép.' },
+  PEER_EPOCH_UNKNOWN: { message: 'Bên nhận đã đồng ý nhưng chưa báo nhận xong.', hint: 'Chờ một lát rồi đọc lại; kiểm kết nối hai bên.' },
+});
+
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ (mockup c4): tệp danh sách bản ghi bên kia, bốn nhóm của proposeMapping,
+//   người chọn chỗ trùng, cặp đã duyệt ⇒ core.authority.activate. proposeMapping do app truyền vào (web-shell không phụ thuộc @bizcity/contracts).
+export interface RecordItem { id: string; code: string; kind: string | null; name: string }
+export interface RecordsFile { axis: string; instance: string; at: string; items: RecordItem[] }
+export interface MappingProposalLike { exact: { localId: string; remoteId: string; code: string; kind: string }[]; ambiguous: { code: string; kind: string; localIds: string[]; remoteIds: string[] }[]; localOnly: string[]; remoteOnly: string[] }
+export type ProposeMapping = (local: readonly { id: string; code: string; kind?: string }[], remote: readonly { id: string; code: string; kind?: string }[]) => MappingProposalLike;
+
+/** Kiểm tệp bên kia trước khi ghép: đúng trục, đúng bản cài nhận, không cũ hơn lời mời, đúng khuôn. */
+export function checkRecordsFile(raw: unknown, want: { axis: string; instance: string; notBefore?: string }): { ok: true; file: RecordsFile } | { ok: false; message: string; hint: string } {
+  const f = raw as Partial<RecordsFile> | null;
+  const bad = (message: string, hint: string) => ({ ok: false as const, message, hint });
+  if (!f || typeof f !== 'object' || !Array.isArray(f.items) || typeof f.axis !== 'string' || typeof f.instance !== 'string' || typeof f.at !== 'string') return bad('Tệp không đúng khuôn danh sách bản ghi.', 'Tải lại tệp bằng nút "Tải danh sách cho bên giao" ở bản cài bên kia.');
+  if (f.axis !== want.axis) return bad(`Tệp là của trục ${f.axis}, không phải ${want.axis}.`, 'Chọn đúng tệp của trục này.');
+  if (f.instance !== want.instance) return bad(`Tệp từ bản cài ${f.instance}, không phải bản cài nhận ${want.instance}.`, 'Nhờ người quản trị bản cài nhận tải lại tệp.');
+  if (want.notBefore && f.at < want.notBefore) return bad('Tệp cũ hơn lời mời hiện tại.', 'Nhờ bên kia tải lại danh sách mới.');
+  for (const it of f.items) if (!it || typeof it.id !== 'string' || typeof it.code !== 'string') return bad('Tệp có dòng thiếu mã hoặc id.', 'Tải lại tệp từ bản cài bên kia.');
+  return { ok: true, file: f as RecordsFile };
+}
+
+const kOf = (a: { code: string; kind: string }) => `${a.kind}\u0000${a.code}`;
+export type AmbiguousChoice = { localId: string; remoteId: string } | null;
+
+/** Cặp sẽ ghi khi kích hoạt + số đếm; sẵn sàng khi mọi chỗ trùng đã được người chọn (ghép một cặp hoặc "không ghép"). */
+export function mappingResult(p: MappingProposalLike, choices: Record<string, AmbiguousChoice | undefined>, skipped: ReadonlySet<string> = new Set()): {
+  pairs: { localId: string; remoteId: string }[]; pending: number; keptApart: number; ready: boolean;
+} {
+  const pairs = p.exact.filter((x) => !skipped.has(x.localId)).map((x) => ({ localId: x.localId, remoteId: x.remoteId }));
+  let pending = 0, keptApart = p.localOnly.length + (p.exact.length - pairs.length);
+  for (const a of p.ambiguous) {
+    const k = kOf(a);
+    if (!(k in choices)) { pending++; continue; }
+    const c = choices[k];
+    if (c) { pairs.push(c); keptApart += a.localIds.length - 1; } else keptApart += a.localIds.length;
+  }
+  return { pairs, pending, keptApart, ready: pending === 0 };
+}
+export const ambiguousKey = kOf;
