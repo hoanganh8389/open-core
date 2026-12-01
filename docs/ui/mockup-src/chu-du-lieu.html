@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- [2026-12-01 02:46 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu (chủ 2026-12-01: "Màn chuyển chủ dữ liệu cần làm mockup"). Chờ chủ duyệt.
+<!-- [2026-12-01 02:46 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu (chủ 2026-12-01: "Màn chuyển chủ dữ liệu cần làm mockup"). Chủ DUYỆT [2026-12-01 05:18 PM Johnny Chu - Chu Hoàng Anh]: đặt ở Kết nối · gõ mã trục, tên gợi ý · thêm action từ chối riêng.
      Khung 1800 × 1100, mở #c1…#c8 để chụp từng khung. Cùng khuôn và lớp ds-/kn- của ket-noi.html (k1…k5 đã duyệt); lớp mới tiền tố cd-.
      Hợp đồng: core.authority.get / freeze / accept / activate / cancel / follow (packages/platform/src/entity/authority.ts), proposeMapping (@bizcity/contracts),
      lý do CONFLICT của decideTransition + OUTBOX_NOT_DRAINED · AXIS_TRANSFERRING · AXIS_READ_ONLY (core/master-data.ts). Mọi tên, mã, số liệu là MINH HOẠ. -->
@@ -108,6 +108,8 @@
   .cd-wait { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; border: 1px dashed var(--border-strong, #b9c0cc); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
   .cd-wait .kn-dot { margin-top: 5px; } .cd-wait small { display: block; color: var(--muted-foreground); font-size: 13px; margin-top: 2px; }
   .cd-wait.ok { border-style: solid; border-color: var(--border); background: var(--background); }
+  .cd-hint { color: var(--muted-foreground); font-weight: 400; }
+  .cd-wait.no { border-style: solid; border-color: var(--destructive); background: var(--destructive-soft); }
   .cd-other { background: var(--background); border-style: dashed; }
   .cd-tabs { display: flex; gap: 4px; align-items: center; border-bottom: 1px solid var(--border); }
   .cd-tabs a { padding: 10px 14px; font-size: 15px; color: var(--muted-foreground); border-bottom: 2px solid transparent; }
@@ -235,7 +237,7 @@
       <div class="cd-overlay"><div class="cd-dialog">
         <h3>Đóng băng Mặt hàng?</h3>
         <p>Từ bây giờ <b>418 mặt hàng</b> tạm dừng sửa ở đây cho tới khi kích hoạt chủ mới hoặc huỷ chuyển. Bản cài nhận: <span class="mono">kt-tiem-banh-a</span>.</p>
-        <label class="cd-note"><span>Gõ <b class="mono">item</b> để xác nhận</span><div class="ds-in" style="margin-top:6px">item</div></label>
+        <label class="cd-note"><span>Gõ mã trục <b class="mono">item</b> để xác nhận <span class="cd-hint">(Mặt hàng)</span></span><div class="ds-in" style="margin-top:6px">item</div></label>
         <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Huỷ</span><span class="ds-btn pri">Đóng băng</span></div>
       </div></div>
     </main>
@@ -262,6 +264,7 @@
           <h3>Chờ <span class="mono">kt-tiem-banh-a</span> nhận chủ <small>đọc lại mỗi 30 giây</small></h3>
           <div class="cd-wait"><span class="kn-dot w"></span><div><b>Chưa thấy bên nhận làm chủ.</b><small>Gói mới nhất từ kt-tiem-banh-a (10:39) vẫn mang chủ <span class="mono">cake-tiem-banh-a · epoch 3</span>.</small></div></div>
           <div class="cd-wait ok"><span class="kn-dot ok"></span><div><b>Khi bên kia bấm "Nhận chủ"</b> — gói tới mang <span class="mono">meta.owner = kt-tiem-banh-a · epoch 4</span>, dòng này xanh và mở bước 3.<small>Epoch mới phải <b>lớn hơn 3</b>; nhỏ hơn hoặc bằng ⇒ không kích hoạt được (EPOCH_NOT_AHEAD).</small></div></div>
+          <div class="cd-wait no"><span class="kn-dot r"></span><div><b>Nếu bên kia bấm "Từ chối"</b> — dòng này đỏ kèm lý do của họ; trục ở đây vẫn đóng băng tới khi bạn bấm <b>Huỷ chuyển</b> (không tự huỷ).<small>Lý do minh hoạ: "Kế toán chưa sẵn sàng nhận danh mục tháng này".</small></div></div>
           <h3 style="margin-top:8px">Việc của người quản trị bên nhận</h3>
           <ol class="cd-list"><li>Mở Open Kế Toán › Kết nối › Chủ dữ liệu.</li><li>Dòng "Mặt hàng — cake-tiem-banh-a đang chuyển cho bạn" › <b>Nhận chủ…</b></li><li>Xác nhận. Bên nhận chưa sửa được Mặt hàng cho tới khi bên này kích hoạt.</li></ol>
           <div style="display:flex;gap:8px"><span class="ds-btn">📋 Chép đường dẫn gửi người bên kia</span><span class="ds-btn">⟳ Đọc lại ngay</span></div>
@@ -270,8 +273,8 @@
           <h3>Màn ở bản cài nhận <small class="mono">kt-tiem-banh-a</small></h3>
           <div class="kn-rc"><h4>Mặt hàng <span class="ds-tag w">được chuyển cho bạn</span></h4>
             <dl><dt>Từ</dt><dd class="mono">cake-tiem-banh-a · epoch 3</dd><dt>Đóng băng lúc</dt><dd>hôm nay 10:02 · Lan</dd><dt>Lý do</dt><dd>Kế toán quản lý danh mục mặt hàng từ tháng 12</dd><dt>Sau khi nhận</dt><dd>bạn là chủ <b>epoch 4</b>; sửa được sau khi bên giao kích hoạt</dd></dl>
-            <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Không nhận</span><span class="ds-btn pri">Nhận chủ…</span></div></div>
-          <div class="cd-note"><span class="mono">core.authority.accept { axis: "item", from: "cake-tiem-banh-a", fromEpoch: 3 }</span> — trả <span class="mono">epoch 4</span>.</div>
+            <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Từ chối…</span><span class="ds-btn pri">Nhận chủ…</span></div></div>
+          <div class="cd-note"><span class="mono">core.authority.accept { axis: "item", from: "cake-tiem-banh-a", fromEpoch: 3 }</span> — trả <span class="mono">epoch 4</span>. Từ chối: <span class="mono">core.authority.decline { axis, from, fromEpoch, reason }</span> — bản cài nhận không đổi.</div>
         </div>
       </div>
     </main>
@@ -341,7 +344,7 @@
       <div class="cd-overlay"><div class="cd-dialog">
         <h3>Kích hoạt chủ mới cho Mặt hàng?</h3>
         <p>Bản cài này sẽ <b>chỉ đọc</b> Mặt hàng; <span class="mono">kt-tiem-banh-a</span> thành chủ (epoch 4). <b>413 cặp</b> ánh xạ được ghi. Không quay lại bằng một nút.</p>
-        <label class="cd-note"><span>Gõ <b class="mono">item</b> để xác nhận</span><div class="ds-in" style="margin-top:6px">it</div></label>
+        <label class="cd-note"><span>Gõ mã trục <b class="mono">item</b> để xác nhận <span class="cd-hint">(Mặt hàng)</span></span><div class="ds-in" style="margin-top:6px">it</div></label>
         <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Huỷ</span><span class="ds-btn danger off">Kích hoạt</span></div>
       </div></div>
     </main>
