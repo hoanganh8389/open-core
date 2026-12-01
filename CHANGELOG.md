@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S004-DG — đánh giá tiến độ tách open-ketoan; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:42 PM Johnny Chu - Chu Hoàng Anh] S004-DG --> `docs/phases/PHASE-004-CORE-DOC-LAP/60-DANH-GIA-TIEN-DO-TACH.md`: phiên bản nào open-ketoan dùng được, cổng ①–④ đo lại, 11 khoảng trống, lộ trình 7 bước tới "chính thức dùng open-silk độc lập".
+
 ### Sửa (S004-DG K-4, K-5 — công cụ đổi nguồn; lane R)
 - 2026-12-01 — <!-- [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-4 K-5 --> `tools/doi-nguon/bat-troi.mjs --do` gọi `git log` không qua shell — trước hỏng trên Windows (`bad revision '%s'`). `tools/ma-tran-app.mjs` chạy `pnpm install --frozen-lockfile` trước khi dựng lõi — `node_modules` cũ sau khi lock đổi (zod 3 → 4) cho lỗi kiểu giả ở chính lõi.
 
