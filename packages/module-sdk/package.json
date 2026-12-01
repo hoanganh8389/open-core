@@ -25,8 +25,8 @@
   "dependencies": {
     "@bizcity/contracts": "workspace:*",
     "@bizcity/platform": "workspace:*",
-    "kysely": "0.27.4",
-    "zod": "3.25.76"
+    "kysely": "0.28.20",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "20.17.6",
