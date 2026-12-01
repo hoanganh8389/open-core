@@ -11,7 +11,7 @@
 1. **Chưa đổi nguồn.** open-ketoan vẫn chạy trên nền riêng `@bizcity/platform` **0.1.0** — kể cả bản Docker trên máy (cổng 8088). Vì vậy giao diện chưa thể ghi "Open Silk phiên bản x": lõi đang chạy không phải open-silk.
 2. **Về kỹ thuật, dòng 0.7 đã sẵn sàng.** Khớp tên 656 / 656 import; ma trận `--strict`, làn tgz và làn chạy thật đạt trên 0.7.3; diễn tập nâng cấp CSDL dev đạt. Còn **một** chỗ trôi (cột `supplier_products.tax_code`) phải chép sang lõi trước.
 3. **"Bản mới nhất" đang dịch chuyển.** `main` của open-silk vừa lên **zod 4.6.7 · kysely 0.28.20 · fastify-type-provider-zod 7.0.0** (dfb754f, SEC-1, chủ duyệt 2026-12-01). Với `main`, open-ketoan có **52 lỗi kiểu mới**: 51 do zod 3 → 4, 1 do trôi `tax_code`. Kế hoạch [50 §4b](50-KE-HOACH-0-8.md) xếp việc nâng này vào 0.8; nay nó đã nằm trên `main` trước khi open-ketoan đổi nguồn.
-4. **Đề xuất — hai bước, không gộp:** **(a)** đổi nguồn trên **0.7.5** (dòng 0.7, zod 3; nhánh phát hành cắt từ thẻ `v0.7.4`, chỉ thêm phần bắt trôi). **(b)** Lên 0.8 (zod 4) bằng một PR riêng của open-ketoan, sau khi chạy ổn trên 0.7.5. Gộp hai việc thì khi test hỏng sẽ không biết do đổi nguồn hay do zod 4.
+4. **Đề xuất — hai bước, không gộp:** **(a)** đổi nguồn trên **dòng 0.7** (đã phát hành tới **0.7.7**) (dòng 0.7, zod 3; nhánh phát hành cắt từ thẻ `v0.7.4`, chỉ thêm phần bắt trôi). **(b)** Lên 0.8 (zod 4) bằng một PR riêng của open-ketoan, sau khi chạy ổn trên 0.7.5. Gộp hai việc thì khi test hỏng sẽ không biết do đổi nguồn hay do zod 4.
 
 ## 2. Phiên bản
 
@@ -21,8 +21,11 @@
 | 0.7.1 | 2026-11-29 | ✓ | bản đầu tiên đổi nguồn được |
 | 0.7.2 | 2026-11-30 | ✓ | sửa tranh chấp tạo vai module, bắt trôi, migration 0012 |
 | 0.7.3 | 2026-11-30 | ✓ | bảo mật: fastify 5.12.8 (app phải ghim cùng bản), 0013–0015 |
-| **0.7.4** | 2026-12-01 | ✓ (thiếu `tax_code`) | **mới nhất đã phát hành**; LOI-DA-GAP L-01, L-02, L-11, L-12 |
-| `main` (chưa phát hành) | — | ✗ — 52 lỗi kiểu mới | zod 4, kysely 0.28, fastify-type-provider-zod 7 |
+| 0.7.4 | 2026-12-01 | ✓ (thiếu `tax_code`) | LOI-DA-GAP L-01, L-02, L-11, L-12 |
+| 0.7.5 | 2026-12-01 | ⚠️ việc nền lỗi mỗi giây (K-12) | <!-- [2026-12-01 08:51 PM Johnny Chu - Chu Hoàng Anh] S004-DG — 0.7.5…0.7.7 dòng bảo trì release/0.7 --> nhánh bảo trì `release/0.7` (từ `v0.7.4`, zod 3); bắt trôi `tax_code`; công cụ K-4 / K-5 |
+| 0.7.6 | 2026-12-01 | ✗ cài **mới** dừng ở 0012 (K-12b) | sửa K-12 (0012 "chạy") — CSDL cũ đạt, CSDL mới hỏng |
+| **0.7.7** | 2026-12-01 | ✓ | **bản để đổi nguồn**: `runLast` — 0012 áp sau migration app; chạy thật trên CSDL mới đạt trước khi phát hành |
+| `main` (chưa phát hành) | — | ✗ — 51 lỗi kiểu mới | zod 4, kysely 0.28, fastify-type-provider-zod 7 (có sẵn K-12, K-12b) |
 
 ## 3. Tiến độ theo hạng mục
 
@@ -63,7 +66,10 @@
 | **K-8** | open-silk #168 (`examples` vào workspace) ghim zod 3 / kysely 0.27 — lệch `main` | `examples` dùng hai bản zod | lane R: cập nhật #168 |
 | **K-9** | open-ketoan còn **53 tệp mã + 21 tài liệu** trỏ thẳng nền riêng ([10 §8](10-BAN-DO-TUONG-THICH-OPEN-KETOAN.md)) | hỏng ngay khi xoá nền riêng | PR đổi nguồn (bước 5 của §7.1) |
 | **K-10** | Web của open-ketoan không dùng `@bizcity/web-shell` ⇒ không có chân trang "Open Silk phiên bản x" | người dùng không biết lõi nào đang chạy | open-ketoan (dòng CLAIMS riêng): chân trang đọc `core.meta.about` **sau** khi đổi nguồn |
-| **K-11** | 0.7.4 được phát hành từ một phiên khác, trong khi LANES ghi lane R là người phát hành duy nhất | hai nơi phát hành ⇒ lệch số / ghi chú | **chủ** xác nhận |
+| **K-11** | 0.7.4 được phát hành từ một phiên khác, trong khi LANES ghi lane R là người phát hành duy nhất — **đã rõ**: lane I phát hành 0.7.4 theo chỉ đạo của chủ (ghi đầu mục 0.7.4 của CHANGELOG) | hai nơi phát hành ⇒ lệch số / ghi chú | **chủ** xác nhận có giữ luật "chỉ lane R" |
+| **K-12** | <!-- [2026-12-01 08:51 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-12 --> Migration lõi 0012 bị **hoãn** cho CSDL open-ketoan nhưng `core/peer-delivery.ts` đọc cột của nó cho mọi kênh (webhook module `tgs-wp`) ⇒ việc nền lỗi mỗi giây sau đổi nguồn. Ma trận / typecheck / vitest không thấy — chỉ ảnh Docker chạy thật mới thấy | **đã sửa 0.7.6** (#181, #182): loại quyết định thứ ba "chạy" | lane R |
+| **K-12b** | 0.7.6 cho 0012 "chạy" nhưng bộ chạy xếp theo số ⇒ CSDL **mới** áp 0012 trước migration app tạo `event_deliveries` ⇒ cài mới dừng | **đã sửa 0.7.7** (#184, #185): `MigrationHooks.runLast`; ghi chú v0.7.6 có cảnh báo | lane R |
+| **K-13** | Hành vi lõi 0.7 khác nền riêng mà app nhìn thấy: (a) `dispatchOnce` **bỏ qua** consumer external — webhook app giao bằng `dispatchPeersOnce` (job `peer-delivery`), mỗi lượt một mẻ nhỏ; (b) lỗi giao ghi `<kênh>: http:500` (cũ `HTTP 500`); (c) `/system/health` `kernel` = phiên bản lõi open-silk (cũ = phiên bản app); (d) quyền kế toán (`catalog:*`, `ledger:read`, `payments:approve*`, `periods:lock`) nằm ở `core/authz-ketoan-legacy.ts`, không còn trong `core/authz/catalog.ts` | 3 tệp test open-ketoan hỏng **chỉ** khi lên lõi (`apps`, `self-service`, `phan-quyen-tgs`) — đã sửa trong bản đổi nguồn (chưa commit), thư viện TGS sinh lại **không đổi** | PR đổi nguồn ở open-ketoan; ghi vào [10 §3](10-BAN-DO-TUONG-THICH-OPEN-KETOAN.md) |
 
 ## 6. Lộ trình đề xuất
 
@@ -71,10 +77,10 @@
 |---|---|---|---|
 | 1 | Chủ đóng dấu migration 0195; đóng dòng NT-MH-032 | chủ · kiennt | CLAIMS không còn dòng chồng phạm vi đổi nguồn |
 | 2 | Sửa K-4, K-5; bắt trôi `tax_code`; sửa CHECKLIST (K-6) | lane R | `bat-troi --do <da_bat_toi> origin/dev` = 0 tệp |
-| 3 | Phát hành **0.7.5** từ nhánh `release/0.7` (cắt từ `v0.7.4` + bắt trôi) | lane R | ma trận `--strict` + làn tgz + làn chạy thật đạt trên dev mới nhất |
+| 3 | ✅ Phát hành **0.7.7** từ nhánh `release/0.7` (0.7.5 bắt trôi → 0.7.6 K-12 → 0.7.7 K-12b) | lane R | ma trận `--strict` + làn tgz + làn chạy thật đạt trên dev mới nhất |
 | 4 | Diễn tập trên bản sao CSDL thật | lane R + chủ cấp bản sao | bất biến lệch = 0 (cổng ③) |
 | 5 | open-ketoan phát hành **0.2.0** trên nền riêng (đợt 2, 3 của PHAT-HANH-0.2.0) | người giữ mã · chủ | cổng RELEASE.md xanh, tag `v0.2.0` |
-| 6 | **PR đổi nguồn** ở open-ketoan theo §7.1 với `--ban 0.7.5` + sửa 53 tệp / 21 tài liệu (K-9) + chân trang (K-10) | lane R (dòng CLAIMS) | build, `npm test` không kém nền riêng, diễn tập đạt; giao diện ghi "Open Silk phiên bản 0.7.5" |
+| 6 | **PR đổi nguồn** ở open-ketoan theo §7.1 với `--ban 0.7.7` + sửa 53 tệp / 21 tài liệu (K-9) + chân trang (K-10) | lane R (dòng CLAIMS) | build, `npm test` không kém nền riêng, diễn tập đạt; giao diện ghi "Open Silk phiên bản 0.7.5" |
 | 7 | Lên **0.8** (zod 4, kysely 0.28) — PR riêng; rồi ba đợt A → B → C của kế hoạch 50, lõi xoá khu cách ly | lane R + open-ketoan | sổ nợ ranh giới về 0 |
 
 Bước 5 và bước 2–4 chạy song song. Nếu chủ muốn đổi nguồn **trước** 0.2.0, đổi thứ tự 5 ↔ 6 — đánh đổi: không còn mốc "0.2.0 nền riêng" để so khi diễn tập.
@@ -92,7 +98,7 @@ Bước 5 và bước 2–4 chạy song song. Nếu chủ muốn đổi nguồn 
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| Q-DG-1 | Đổi nguồn lên dòng **0.7 (zod 3)** trước, hay chờ lên thẳng **0.8 (zod 4)**? | 0.7.5 trước (§1 điểm 4) |
+| Q-DG-1 | Đổi nguồn lên dòng **0.7 (zod 3)** trước, hay chờ lên thẳng **0.8 (zod 4)**? | **chủ chốt 2026-12-01: dòng 0.7 trước** — bản dùng: 0.7.7 |
 | Q-DG-2 | Đóng dấu migration 0195 (NT-MH-032)? | đóng — mã đã merge |
 | Q-DG-3 | Cấp bản sao CSDL thật (ẩn danh) cho cổng ③? | cần trước bước 6 |
 | Q-DG-4 | 0.2.0 trên nền riêng **trước** hay **sau** đổi nguồn? | trước (PHAT-HANH-0.2.0 §3) |
