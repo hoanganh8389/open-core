@@ -20,12 +20,13 @@ const fg = v('foreground');
 const mfg = v('muted-foreground');
 const primary = v('primary');
 
+// [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — .bz-btn trong phạm vi .bz-dashboard (lớp của ui-kit; trước: trần, và `font:600 14px inherit` không hợp lệ nên trình duyệt bỏ cả dòng phông)
 export const DASHBOARD_CSS = `
 .bz-dashboard{display:grid;gap:16px;align-content:start;color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
 .bz-dashboard .bz-head{display:flex;align-items:center;gap:12px}
 .bz-dashboard .bz-head h1{margin:0;font-size:26px;flex:1}
-.bz-btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};font:600 14px inherit;cursor:pointer}
-.bz-btn:hover{background:${muted}}
+.bz-dashboard .bz-btn{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.bz-dashboard .bz-btn:hover{background:${muted}}
 .bz-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 .bz-dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
 .bz-card.bz-dash-card{background:${card};border:1px solid ${border};border-radius:12px;padding:16px 18px;display:grid;gap:12px;align-content:start;min-width:0}
