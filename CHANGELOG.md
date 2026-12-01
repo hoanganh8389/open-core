@@ -5,6 +5,23 @@
 ### Tài liệu (S004-DG-2 — bảng kiểm đánh giá đổi nguồn + bài học; lane R)
 - 2026-12-01 — <!-- [2026-12-01 10:26 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 --> `docs/phases/PHASE-004-CORE-DOC-LAP/70-BANG-KIEM-DANH-GIA-DOI-NGUON.md`: đổi nguồn open-ketoan lên 0.7.7 trên dữ liệu sinh bằng test (53 → 444 đơn vị) — diễn tập B1–B4 ĐẠT, 78 / 80 mục giống hệt trước / sau (chỉ lược đồ đổi), L-2 / L-4 / L-6 = 0, test và bộ kiểm chuẩn không kém nền riêng; đếm lỗi / xung đột / khoảng trống của lõi và nghiệp vụ. `docs/LOI-DA-GAP.md` nhóm E (L-103…L-114) + phép kiểm 10.
 
+### Thêm (S004-DM-4b — bảng bản sao sinh từ khai báo)
+- 2026-12-01 — <!-- [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b --> PHASE-005 · 20 §3: thực thể `class: 'replica'` + `replica: { axis }` + `fields` ⇒ lõi sinh bảng bản sao và đổ feed vào, thay migration bản sao viết tay. Lõi không tạo bảng lúc chạy (ADR-0001 D2): bảng là migration CỦA APP.
+  - `entity/replica.ts`: `replicaDdl(entity)` (cột lõi cần + cột đồng bộ cùng nghĩa `sync_inbox` + trường có kiểu, enum ⇒ CHECK, UNIQUE (đơn vị, bên phát, remote_id), RLS FORCE; chạy lại vô hại) · `replicaProjector(entity)` = móc `onApply` của `syncReceiver`: kiểm kiểu theo trường đã khai, upsert, bia mộ giữ dòng; dòng sai kiểu ⇒ cả trang huỷ, con trỏ đứng yên; gắn nhầm trục ⇒ lỗi.
+  - `defineEntity`: `replica: { axis }` bắt buộc với lớp replica, cấm ở lớp khác; trường không trùng cột đồng bộ (`REPLICA_SYSTEM_COLUMNS`).
+  - `syncReceiver`: `onApply` nhận thêm tham số thứ năm `{ peer, axis, ownerEpoch, ownerUnverified }` (gọi cũ vẫn chạy).
+  - `tools/sinh-ban-sao.mjs --module <app> --out <thư mục migration> --so NNNN` ghi `NNNN_<module>_ban_sao_<trục>.sql`; không sinh đè; `--check` bắt tệp sửa tay / thiếu.
+  - Kiểm: `ban-sao.test.mjs` 6/6 trên CSDL thật (công cụ, RLS, thêm / sửa / bia mộ, huỷ cả trang khi sai kiểu, API danh sách sinh sẵn đọc được bản sao). Cần cho open-ketoan đổi nguồn: không.
+
+### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
+- 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
+
+### Thêm (S007-I-5 k2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k2b — --> `@bizcity/web-shell/peer-pair`: `PairCodeCard` (bên đọc: mã 4 số + vân tay của mỗi khoá gửi đi / nhận về, `core.sync.pair-code`) và `PairCheckCard` (bên gõ: 4 ô ⇒ `core.sync.pair-check` ⇒ khớp / không khớp, không nhận lại mã) + `PeerPairStyles`. Theo quyết định "mã 4 số chỉ cho phần nhập tay": khoá vẫn dán tay, mã để so — không lời mời, không hạn. Mockup k2 / k2b vẽ lại (bước 3 — đối chiếu khoá).
+
+### Đổi (S007-I-6 — màn Chủ dữ liệu nối #189 defineAxis + records)
+- 2026-12-01 — <!-- [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 --> `DataAuthorityScreen`: trục lấy từ `core.authority.list` → `axes` (tên, `entityType`, tiền tố sự kiện, số bản ghi); `axes` của app thành tuỳ chọn (chỉ để đè tên). Bước 3 đọc `core.authority.records` thật; kích hoạt gửi `{ axis, pairs }`. Trục không khai cách đọc bản ghi ⇒ nút duyệt ánh xạ khoá, nói vì sao. **Sửa:** tệp tải cho bên giao giữ `entityType`.
+
 ### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
 - 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
 
