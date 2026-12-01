@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
+- 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). **Theo chủ mới** (băng cảnh báo khi bản chiếu bị cách ly vì chủ đã đổi, đề xuất từ `core.sync.quarantine`, xác nhận gõ mã trục ⇒ `core.authority.follow`), danh sách trục từ `core.authority.list`, số gói chờ gửi (`eventPrefix`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt: chờ lát 2 của lane T. `examples/app.mjs`: `buildViDuApp({ extraActions })` cho test gắn thêm action lõi.
+
 ### Thêm (S007-I-6 lát 2 bước 1 — luật bắt tay chuyển chủ + mã ghép 4 số, chưa nối vào lõi)
 - 2026-12-01 — <!-- [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 --> Chủ: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn"; "mã ghép 4 số digi cho nhanh. Áp dụng cho cả bước ghép cặp 2 ứng dụng". Hàm thuần ở `@bizcity/contracts` (`handover-offer.ts`): `decidePairingAttempt` (4 chữ số, hạn 10 phút, sai 5 lần ⇒ khoá; dùng chung cho ghép cặp hai ứng dụng), `decideGiverOffer`, `decideReceiverOffer`, `PAIRING`. 34 vector chung viết tay. Mô hình trạng thái mới `bat-tay-chuyen-chu` (kênh giao lặp + sai thứ tự) tìm ra L-100 trước khi viết mã lõi. Migration 0016 (cột `data_authority.offer`), sự kiện qua kết nối và action `decline` / cấp mã mới: bước sau.
 
