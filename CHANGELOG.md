@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k2b — --> `@bizcity/web-shell/peer-pair`: `PairCodeCard` (bên đọc: mã 4 số + vân tay của mỗi khoá gửi đi / nhận về, `core.sync.pair-code`) và `PairCheckCard` (bên gõ: 4 ô ⇒ `core.sync.pair-check` ⇒ khớp / không khớp, không nhận lại mã) + `PeerPairStyles`. Theo quyết định "mã 4 số chỉ cho phần nhập tay": khoá vẫn dán tay, mã để so — không lời mời, không hạn. Mockup k2 / k2b vẽ lại (bước 3 — đối chiếu khoá).
+
 ### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
 - 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
 
