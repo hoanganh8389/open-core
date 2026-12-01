@@ -259,6 +259,8 @@ function cakeRuntime(dir) {
 
 mkdirSync(WORK, { recursive: true });
 log(`open-core @ ${sh('git rev-parse --short HEAD', CORE).trim()} — dựng gói lõi…`);
+// [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-5 — cài lại theo pnpm-lock.yaml trước khi dựng: node_modules cũ (lock đã đổi, vd zod 3 → 4) cho lỗi kiểu giả ở chính lõi
+sh('pnpm install --frozen-lockfile', CORE);
 sh('pnpm run -s build', CORE);
 let fail = 0;
 for (const [name, fn] of [['open-ketoan', ketoan], ...(process.argv.includes('--tgz') ? [['open-ketoan-tgz', ketoanTgz]] : []), ['open-cake', cake]]) {

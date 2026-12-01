@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (S004-DG K-4, K-5 — công cụ đổi nguồn; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-4 K-5 --> `tools/doi-nguon/bat-troi.mjs --do` gọi `git log` không qua shell — trước hỏng trên Windows (`bad revision '%s'`). `tools/ma-tran-app.mjs` chạy `pnpm install --frozen-lockfile` trước khi dựng lõi — `node_modules` cũ sau khi lock đổi (zod 3 → 4) cho lỗi kiểu giả ở chính lõi.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
 - 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). **Theo chủ mới** (băng cảnh báo khi bản chiếu bị cách ly vì chủ đã đổi, đề xuất từ `core.sync.quarantine`, xác nhận gõ mã trục ⇒ `core.authority.follow`), danh sách trục từ `core.authority.list`, số gói chờ gửi (`eventPrefix`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt: chờ lát 2 của lane T. `examples/app.mjs`: `buildViDuApp({ extraActions })` cho test gắn thêm action lõi.
 
