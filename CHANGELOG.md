@@ -2,6 +2,21 @@
 
 ## [Chưa phát hành]
 
+## [0.7.7] — 2026-12-01
+<!-- [2026-12-01 07:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.7 — K-12b: 0.7.6 làm hỏng cài MỚI open-ketoan -->
+
+> **Bản bảo trì dòng 0.7. 0.7.6 KHÔNG dùng để cài open-ketoan mới** — dùng 0.7.7. CSDL open-ketoan đang chạy (nâng từ nền riêng) không bị ảnh hưởng ở 0.7.6.
+
+### Sửa (K-12b — cài MỚI open-ketoan dừng ở migration 0012)
+- Triệu chứng (0.7.6): CSDL open-ketoan **mới** ⇒ job db-migrate dừng: `Migration 0012_platform_giao_ban_cai_khac.sql lỗi: relation "event_deliveries" does not exist`.
+- Nguyên nhân: bộ chạy gộp migration mọi nguồn theo số ⇒ 0012 lõi chạy trước migration của open-ketoan tạo `event_deliveries` (số lớn hơn). CSDL cũ đã có bảng nên 0.7.6 thử trên CSDL cũ không thấy.
+- Sửa: `MigrationHooks.runLast(file, source)` — tệp đánh dấu áp **sau** mọi tệp còn lại của lần chạy (trước `afterApply`), ghi sổ như thường. `ketoanLegacyHooks.runLast` = tệp lõi loại "chạy".
+- Test: `migrate.test.mjs` 13 / 13 — `runLast` chung (không có ⇒ lỗi "relation does not exist"; có ⇒ áp sau, ghi sổ, không chạy lại); CSDL open-ketoan mới: 0012 áp sau migration tạo `event_deliveries`, có cột.
+- Chạy thật: `node dist/db/setup.js` của open-ketoan (đã đổi nguồn) trên CSDL mới — migrate + seed đạt, 0012 áp cuối, có `locked_until` / `lease_token` / `receipt`.
+
+### Nâng cấp từ 0.7.6 / 0.7.5
+- Đổi URL gói `@bizcity/*` sang `0.7.7`. Không đổi API.
+
 ## [0.7.6] — 2026-12-01
 <!-- [2026-12-01 07:30 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.6 — K-12: lỗi tìm ra khi chạy open-ketoan thật trên 0.7.5 (ảnh Docker dựng từ tgz Release, CSDL mới) -->
 
