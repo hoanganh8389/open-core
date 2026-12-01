@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (T18 — khung thử BA bản cài / BA CSDL thật; lane T)
+- 2026-12-01 — <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> Chỉ test (*fixture*, không phải app thật). `test/ba-ban-cai.test.mjs` + `test/ba-ban-cai/nut.mjs` (một tệp nút, cấu hình qua `NUT_CFG`): A = tiến trình test (`oc-a`, bán hàng), B = tiến trình con (`oc-b`, kế toán: ghi phiếu rồi **phát tiếp** cùng giao dịch), C = tiến trình con (`oc-c`, kho). Chỉ HTTP + `bizcity_sync@1`, không broker; test đọc từng CSDL **riêng** để kiểm, không JOIN chéo.
+  - **3 / 3:** chuỗi A ⇒ B ⇒ C, mỗi chặng có biên nhận `posted`; **truy vết** từ gói A tới phiếu kho chỉ bằng `correlationId` / `causationId` (B giữ chuỗi khi phát tiếp, phong bì đưa nguyên chuỗi sang C) · **C tắt**: A–B vẫn chạy hết, B giữ 5 gói cho C (lỗi mạng = tạm, không `dead`); C bật lại cùng địa chỉ ⇒ bắt kịp đủ, không nhân đôi; **đối soát** tám con số trên ba CSDL khớp số gói A phát · ba CSDL không có bảng nghiệp vụ của nhau, A không giao thẳng cho C.
+  - Chạy ba lần liền 3 / 3. Đột biến: bỏ `causationId` khi handler sổ nhận phát tiếp ⇒ hai ca hỏng.
+  - **Chỗ hở ghi lại:** phong bì gửi đi chưa mang `docRef` (`syncEnvelope` không đặt) ⇒ hộp thư cột "chứng từ" luôn trống; xử lý cùng S002-5 / S002-6.
+
 ## [0.7.4] — 2026-12-01
 <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
 
