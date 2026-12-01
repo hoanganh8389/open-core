@@ -5,6 +5,9 @@
 ### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
 - 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
 
+### Thêm (S007-I-5 k2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k2b — --> `@bizcity/web-shell/peer-pair`: `PairCodeCard` (bên đọc: mã 4 số + vân tay của mỗi khoá gửi đi / nhận về, `core.sync.pair-code`) và `PairCheckCard` (bên gõ: 4 ô ⇒ `core.sync.pair-check` ⇒ khớp / không khớp, không nhận lại mã) + `PeerPairStyles`. Theo quyết định "mã 4 số chỉ cho phần nhập tay": khoá vẫn dán tay, mã để so — không lời mời, không hạn. Mockup k2 / k2b vẽ lại (bước 3 — đối chiếu khoá).
+
 ### Đổi (S007-I-6 — màn Chủ dữ liệu nối #189 defineAxis + records)
 - 2026-12-01 — <!-- [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 --> `DataAuthorityScreen`: trục lấy từ `core.authority.list` → `axes` (tên, `entityType`, tiền tố sự kiện, số bản ghi); `axes` của app thành tuỳ chọn (chỉ để đè tên). Bước 3 đọc `core.authority.records` thật; kích hoạt gửi `{ axis, pairs }`. Trục không khai cách đọc bản ghi ⇒ nút duyệt ánh xạ khoá, nói vì sao. **Sửa:** tệp tải cho bên giao giữ `entityType`.
 
