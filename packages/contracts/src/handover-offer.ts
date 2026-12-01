@@ -30,8 +30,9 @@ export function decidePairingAttempt(s: PairingCodeState, x: { now: number; matc
 /** Thông điệp bên giao gửi bên nhận (qua kết nối, sự kiện core.authority.*). Không bao giờ mang mã. */
 export type ToReceiver =
   // [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — seq tăng dần theo mỗi lần mời: mô hình bắt lời mời CŨ tới trễ ghi đè lời mời mới ở bên nhận
-  | { kind: 'offered'; offerId: string; seq: number; axis: string; from: string; fromEpoch: number; reason: string | null }
-  | { kind: 'reissued'; offerId: string }
+  // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — salt công khai: bên nhận gửi proof = sha256(offerId|salt|mã), MÃ KHÔNG BAO GIỜ đi qua kết nối
+  | { kind: 'offered'; offerId: string; seq: number; axis: string; from: string; fromEpoch: number; reason: string | null; salt: string }
+  | { kind: 'reissued'; offerId: string; salt: string }
   | { kind: 'wrong'; offerId: string; attemptsLeft: number }
   | { kind: 'code_dead'; offerId: string; reason: 'PAIRING_CODE_LOCKED' | 'PAIRING_CODE_EXPIRED' }
   | { kind: 'confirmed'; offerId: string }
@@ -54,7 +55,7 @@ export type GiverEvent =
   | { kind: 'consent'; offerId: string; from: string; matches: boolean; now: number }
   | { kind: 'declined'; offerId: string; from: string; reason: string }
   | { kind: 'accepted'; offerId: string; from: string; epoch: number }
-  | { kind: 'reissue'; now: number }
+  | { kind: 'reissue'; now: number; salt: string }
   | { kind: 'withdraw' }
   | { kind: 'activate' };
 export type GiverReason = 'NO_OFFER' | 'OFFER_MISMATCH' | 'NOT_TARGET' | 'OFFER_CLOSED' | 'NOT_CONFIRMED' | 'PEER_EPOCH_UNKNOWN' | 'EPOCH_NOT_AHEAD' | PairingReason;
@@ -91,7 +92,7 @@ export function decideGiverOffer(o: GiverOffer | undefined, e: GiverEvent): Give
       return { ok: true, next: { ...o, peerEpoch: e.epoch }, reply: null };
     case 'reissue':
       if (o.status !== 'open' && o.status !== 'locked') return { ok: false, reason: 'OFFER_CLOSED', reply: null };
-      return { ok: true, next: { ...o, status: 'open', code: { expiresAt: e.now + PAIRING.ttlMs, attempts: 0 } }, reply: { kind: 'reissued', offerId: o.id } };
+      return { ok: true, next: { ...o, status: 'open', code: { expiresAt: e.now + PAIRING.ttlMs, attempts: 0 } }, reply: { kind: 'reissued', offerId: o.id, salt: e.salt } };
     case 'withdraw':
       if (o.status === 'activated') return { ok: false, reason: 'OFFER_CLOSED', reply: null };
       return { ok: true, next: { ...o, status: 'withdrawn' }, reply: { kind: 'withdrawn', offerId: o.id } };
@@ -110,6 +111,8 @@ export function newGiverOffer(x: { id: string; seq: number; to: string; fromEpoc
 export type ReceiverStatus = 'offered' | 'consent_sent' | 'declined' | 'code_dead' | 'accepted' | 'withdrawn';
 export interface ReceiverOffer {
   id: string; seq: number; axis: string; from: string; fromEpoch: number; status: ReceiverStatus;
+  /** salt hiện hành của mã (công khai, đổi khi bên mời cấp mã mới) */
+  salt: string;
   /** số lần thử còn lại bên giao báo (null = chưa sai lần nào) */
   attemptsLeft: number | null;
   /** lý do bên giao ghi lúc mời, hoặc lý do mã chết */
@@ -127,7 +130,7 @@ export function decideReceiverOffer(o: ReceiverOffer | undefined, e: ReceiverEve
   if (e.kind === 'offered') {
     if (o && o.id === e.offerId) return { ok: true, next: o, send: null }; // giao lặp
     if (o && e.seq <= o.seq) return { ok: false, reason: 'OFFER_MISMATCH' }; // lời mời cũ tới trễ (sai thứ tự) ⇒ không ghi đè lời mời mới hơn
-    return { ok: true, next: { id: e.offerId, seq: e.seq, axis: e.axis, from: e.from, fromEpoch: e.fromEpoch, status: 'offered', attemptsLeft: null, note: e.reason }, send: null };
+    return { ok: true, next: { id: e.offerId, seq: e.seq, axis: e.axis, from: e.from, fromEpoch: e.fromEpoch, status: 'offered', salt: e.salt, attemptsLeft: null, note: e.reason }, send: null };
   }
   if (!o) return { ok: false, reason: 'NO_OFFER' };
   if ('offerId' in e && e.offerId !== o.id) return { ok: false, reason: 'OFFER_MISMATCH' };
@@ -151,7 +154,7 @@ export function decideReceiverOffer(o: ReceiverOffer | undefined, e: ReceiverEve
       return { ok: true, next: { ...o, status: 'code_dead', attemptsLeft: 0, note: e.reason }, send: null };
     case 'reissued':
       if (final) return { ok: true, next: o, send: null };
-      return { ok: true, next: { ...o, status: 'offered', attemptsLeft: null }, send: null };
+      return { ok: true, next: { ...o, status: 'offered', salt: e.salt, attemptsLeft: null }, send: null };
     case 'confirmed':
       // chỉ khi ĐANG chờ xác nhận; đã rút / đã từ chối ⇒ bỏ qua. Người gọi nâng epoch (acceptOwnership) rồi gửi accepted { epoch }.
       if (o.status === 'accepted') return { ok: true, next: o, send: null };
