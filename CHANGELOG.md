@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (bắt trôi open-ketoan tới dev ba9b560; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:56 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> `ketoan-legacy/db-types.ts`: `SupplierProductsTable.tax_code` (open-ketoan 0195, NT-MH-032). `troi-ketoan.json` → ba9b560. Cùng nội dung bản bảo trì 0.7.5 (#176) — giữ `main` không thiếu cột này khi lên 0.8.
+
 ### Thêm (S007-I-6 — mã ghép 4 số trong ui-kit)
 - 2026-12-01 — <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> `@bizcity/web-shell/ui-kit`: `PinDisplay` (bên mời: mã 4 chữ số to, đếm ngược hạn, "Cấp mã mới") và `PinInput` (bên kia: 4 ô số, bàn phím số, mã điện thoại tự điền, dán "47 29" điền cả 4, gõ vào ô đã có số thì thay) + hàm thuần `normalizePin`, `pinEdit`, `pinCountdown`. Dùng chung cho chuyển chủ (c3) và ghép cặp hai ứng dụng (k2b). Thành phần không giữ, không gửi mã.
 
