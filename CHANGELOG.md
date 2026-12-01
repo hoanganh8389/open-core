@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
+- 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
+  - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.
+  - **`core.authority.get`** nhận thêm `eventPrefix` tuỳ chọn ⇒ trả `pendingOutbox` (số lần giao sự kiện của trục còn chờ — cùng phép đếm với cổng `OUTBOX_NOT_DRAINED` của `activate`); không gửi ⇒ `null`.
+  - **`core.sync.quarantine`** (`GET /api/v1/sync/quarantine/:axis`, `documents:read`): dòng đang cách ly của một trục, `peer` tuỳ chọn, `limit` ≤ 1000; mỗi dòng `{ id, peer, remoteId, version, reason, pageOwner: { instance, epoch } | null, at }`. `syncReceiver.quarantine` nay nhận `peer` tuỳ chọn và trả kèm `peer`.
+  - **`AUTHORITY_ACTIONS`** (bảy action chuyển chủ) và **`SYNC_RECEIVER_ACTIONS`** để app gắn một lần bằng `mountActions` — trước đây các action chuyển chủ có nhưng không có nhóm để gắn.
+
 ### Thêm (T18 — khung thử BA bản cài / BA CSDL thật; lane T)
 - 2026-12-01 — <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> Chỉ test (*fixture*, không phải app thật). `test/ba-ban-cai.test.mjs` + `test/ba-ban-cai/nut.mjs` (một tệp nút, cấu hình qua `NUT_CFG`): A = tiến trình test (`oc-a`, bán hàng), B = tiến trình con (`oc-b`, kế toán: ghi phiếu rồi **phát tiếp** cùng giao dịch), C = tiến trình con (`oc-c`, kho). Chỉ HTTP + `bizcity_sync@1`, không broker; test đọc từng CSDL **riêng** để kiểm, không JOIN chéo.
   - **3 / 3:** chuỗi A ⇒ B ⇒ C, mỗi chặng có biên nhận `posted`; **truy vết** từ gói A tới phiếu kho chỉ bằng `correlationId` / `causationId` (B giữ chuỗi khi phát tiếp, phong bì đưa nguyên chuỗi sang C) · **C tắt**: A–B vẫn chạy hết, B giữ 5 gói cho C (lỗi mạng = tạm, không `dead`); C bật lại cùng địa chỉ ⇒ bắt kịp đủ, không nhân đôi; **đối soát** tám con số trên ba CSDL khớp số gói A phát · ba CSDL không có bảng nghiệp vụ của nhau, A không giao thẳng cho C.
