@@ -98,7 +98,14 @@ test('open-ketoan: mọi migration lõi đều có quyết định cho CSDL open
   const core = planMigrations({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }] }).map((m) => m.file);
   assert.deepEqual(core, Object.keys(CORE_COVERED_BY_KETOAN).sort(), 'thêm migration lõi ⇒ quyết định nó có chạy trên CSDL open-ketoan không (PHASE-001 R-4)');
   // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mỗi tệp đúng MỘT trong hai: đã có (ghi sổ) hoặc hoãn (không ghi sổ)
-  for (const f of core) assert.ok(Boolean(ketoanLegacyHooks.coveredBy(f, 'platform')) !== Boolean(ketoanLegacyHooks.deferred(f, 'platform')), f);
+  // [2026-12-01 07:30 PM Johnny Chu - Chu Hoàng Anh] K-12 — thêm loại thứ ba "chạy …": không ghi-sổ-bỏ-qua, không hoãn ⇒ áp như mọi CSDL. Mỗi tệp đúng MỘT trong ba.
+  for (const f of core) {
+    const chay = CORE_COVERED_BY_KETOAN[f].startsWith('chạy');
+    assert.equal([Boolean(ketoanLegacyHooks.coveredBy(f, 'platform')), Boolean(ketoanLegacyHooks.deferred(f, 'platform')), chay].filter(Boolean).length, 1, f);
+  }
+  // 0012: mã giao của lõi (peer-delivery) đọc locked_until cho mọi kênh ⇒ phải CHẠY trên CSDL open-ketoan (trước: hoãn ⇒ việc nền lỗi mỗi giây sau đổi nguồn)
+  assert.equal(ketoanLegacyHooks.coveredBy('0012_platform_giao_ban_cai_khac.sql', 'platform'), null);
+  assert.equal(ketoanLegacyHooks.deferred('0012_platform_giao_ban_cai_khac.sql', 'platform'), null);
   assert.ok(ketoanLegacyHooks.deferred('0005_platform_truc_chung_tu.sql', 'platform'));
   assert.equal(ketoanLegacyHooks.deferred('0003_platform_external_sub.sql', 'platform'), null);
   assert.equal(ketoanLegacyHooks.coveredBy('0186_doc_bao_cao_pos.sql', 'app'), null);
@@ -145,11 +152,13 @@ test('CSDL open-ketoan cũ + runMigrations() không tham số sau installKetoanL
   const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0031_thue_kkkn.sql': 'CREATE TABLE kkkn (id int);', '0190_moi.sql': 'CREATE TABLE moi (id int);' });
   try {
     await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-    await c.query("CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    // event_deliveries có sẵn ở CSDL open-ketoan (bảng giao sự kiện của nền riêng) — 0012 ("chạy") thêm cột vào đó
+    await c.query("CREATE TABLE tenants (id bigint PRIMARY KEY); CREATE TABLE kkkn (id int); CREATE TABLE event_deliveries (id bigint PRIMARY KEY); CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
     await c.query("INSERT INTO schema_migrations (name) VALUES ('0067_danh_muc_hang_chuan.sql'), ('0028_thue_kkkn.sql')");
     registerMigrationDefaults({ sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
     const applied = await runMigrations(() => {});
-    assert.deepEqual(applied, ['0190_moi.sql'], 'chỉ tệp mới của app; tệp gốc / đổi tên / lõi không chạy');
+    assert.deepEqual(applied, ['0190_moi.sql', '0012_platform_giao_ban_cai_khac.sql'], 'tệp mới của app + tệp lõi "chạy" (áp sau cùng — runLast); tệp gốc / đổi tên / lõi "đã có" / "chờ" không chạy');
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')")).rows[0].n, 3, 'K-12: cột giao của 0012 có trên CSDL kế toán');
     const names = new Set((await c.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
     for (const [f, why] of Object.entries(CORE_COVERED_BY_KETOAN)) assert.equal(names.has(f), !why.startsWith('chờ'), `${f}: đã có ⇒ ghi sổ; chờ ⇒ không ghi sổ`);
     assert.ok(names.has('0001_goc_nen_tang.sql') && names.has('0031_thue_kkkn.sql'));
@@ -157,4 +166,33 @@ test('CSDL open-ketoan cũ + runMigrations() không tham số sau installKetoanL
     assert.deepEqual(await runMigrations(() => {}), []);
     assert.equal((await c.query("SELECT to_regclass('document_activities')::text AS t")).rows[0].t, null, '0005 hoãn — chưa chạm CSDL kế toán');
   } finally { resetMigrationDefaults(); await c.end(); }
+});
+
+// [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — runLast: tệp lõi sửa bảng do app tạo ở số lớn hơn phải áp SAU dãy chính (0.7.6: CSDL open-ketoan MỚI lỗi ở 0012 "relation event_deliveries does not exist")
+test('runLast: tệp được đánh dấu áp sau mọi tệp còn lại, vẫn ghi sổ', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const p = dir({ '0012_sua_bang_app.sql': 'ALTER TABLE giao ADD COLUMN khoa timestamptz;' });
+    const a = dir({ '0001_goc.sql': 'CREATE TABLE goc (id int);', '0099_tao_giao.sql': 'CREATE TABLE giao (id int);' });
+    const run = (hooks) => runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: p }, { name: 'app', dir: a }], hooks });
+    await assert.rejects(run({}), /0012_sua_bang_app\.sql lỗi: relation "giao" does not exist/, 'không runLast: chạy theo số ⇒ bảng chưa có');
+    assert.deepEqual(await run({ runLast: (f, s) => s === 'platform' && f.startsWith('0012') }), ['0099_tao_giao.sql', '0012_sua_bang_app.sql']);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM schema_migrations WHERE name = '0012_sua_bang_app.sql'")).rows[0].n, 1);
+    assert.deepEqual(await run({ runLast: () => true }), [], 'lần sau không chạy lại');
+  } finally { await c.end(); }
+});
+
+test('CSDL open-ketoan MỚI: 0012 lõi ("chạy") áp sau migration app tạo event_deliveries — không lỗi, có cột', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const { ketoanLegacyHooks } = await import('../dist/db/migrate-ketoan-legacy.js');
+  const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    // dãy app kiểu open-ketoan: bảng nền ở 0001, event_deliveries ở số lớn hơn 0012
+    const ketoan = dir({ '0001_goc_nen_tang.sql': 'CREATE TABLE tenants (id bigint PRIMARY KEY);', '0050_su_kien.sql': 'CREATE TABLE event_deliveries (id bigint PRIMARY KEY);' });
+    const applied = await runMigrations(() => {}, { connectionString: url, sources: [{ name: 'platform', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'app', dir: ketoan }], hooks: ketoanLegacyHooks });
+    assert.deepEqual(applied, ['0001_goc_nen_tang.sql', '0050_su_kien.sql', '0012_platform_giao_ban_cai_khac.sql']);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')")).rows[0].n, 3);
+  } finally { await c.end(); }
 });

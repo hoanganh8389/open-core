@@ -47,6 +47,8 @@ export function registerPeerSource(def: PeerSourceDef): void {
   if (sources.has(def.instance)) throw new Error(`Nguồn ${def.instance} khai hai lần`);
   sources.set(def.instance, def);
 }
+// [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b — đọc khai báo nguồn (đối chiếu khoá đã dán, core/pair-check.ts); không lộ ra ngoài lõi qua HTTP
+export const peerSourceOf = (instance: string): PeerSourceDef | undefined => sources.get(instance);
 
 const fail = (code: ErrorCode, reason: string, message: string, extra: Record<string, unknown> = {}) =>
   new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...extra });
