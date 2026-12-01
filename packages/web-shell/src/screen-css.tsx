@@ -15,6 +15,8 @@ const card = v('card'), border = v('border'), muted = v('muted'), fg = v('foregr
 const primary = v('primary'), primarySoft = v('primary-soft'), primaryFg = v('primary-foreground');
 const bad = v('destructive'), badSoft = v('destructive-soft'), ok = v('success'), okSoft = v('success-soft');
 
+// [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — lớp do ui-kit làm chủ (bz-search · bz-chip · bz-badge · bz-state · bz-btn) KHÔNG định kiểu trần ở đây: nạp cùng UiKitStyles thì hai định nghĩa đè nhau theo thứ tự thẻ <style>.
+//   Mỗi lớp đó được định kiểu trong phạm vi màn (tổ tiên / lớp kèm) và tự đặt lại display · padding · viền, nên kết quả như nhau dù có ui-kit hay không.
 export const SCREEN_CSS = `
 .bz-list,.bz-detail,.bz-sheet{color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
 .bz-toolbar,.bz-detail>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -24,10 +26,11 @@ export const SCREEN_CSS = `
 .bz-list button:disabled,.bz-detail button:disabled,.bz-sheet button:disabled{opacity:.55;cursor:default}
 .bz-list .bz-primary,.bz-sheet .bz-primary{background:${primary};border-color:${primary};color:${primaryFg}}
 .bz-list input,.bz-list select,.bz-sheet input,.bz-sheet select,.bz-ref input{font:inherit;height:36px;padding:0 10px;border-radius:8px;border:1px solid ${v('input')};background:${card};color:${fg};box-sizing:border-box}
-.bz-search{min-width:260px}
+.bz-toolbar .bz-search,.bz-ref-pop .bz-search{display:inline-block;min-width:260px}
+.bz-ref-pop .bz-search{min-width:0;width:100%}
 .bz-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.bz-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:14px;background:${primarySoft};color:${primary};font-size:13px}
-.bz-chip button{height:22px;padding:0 6px;border:0;background:none;color:inherit}
+.bz-chips .bz-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:auto;padding:2px 4px 2px 10px;border:0;border-radius:14px;cursor:default;background:${primarySoft};color:${primary};font-size:13px}
+.bz-chips .bz-chip button{height:22px;padding:0 6px;border:0;background:none;color:inherit}
 .bz-table{width:100%;border-collapse:collapse;background:${card};border:1px solid ${border};border-radius:10px;overflow:hidden}
 .bz-table th,.bz-table td{padding:9px 12px;text-align:left;border-bottom:1px solid ${border}}
 .bz-table th{font-size:12px;color:${mfg};background:${muted}}
@@ -37,13 +40,16 @@ export const SCREEN_CSS = `
 .bz-col-money,.bz-col-number{text-align:right;font-variant-numeric:tabular-nums}
 .bz-more{margin-top:10px}
 .bz-bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:8px;background:${primarySoft}}
-.bz-state{padding:14px;border-radius:10px;margin:8px 0}
+.bz-state:is(.bz-loading,.bz-empty,.bz-error,.bz-ok,.bz-forbidden):not(.bz-dash-card *){display:block;text-align:left;justify-items:normal;padding:14px;border-radius:10px;margin:8px 0}
 .bz-loading,.bz-empty{color:${mfg};background:${card};border:1px dashed ${border}}
 .bz-error{background:${badSoft};color:${bad}}
 .bz-ok{background:${okSoft};color:${ok}}
 .bz-forbidden{background:${muted};color:${mfg}}
+.bz-state:is(.bz-loading,.bz-empty,.bz-forbidden):not(.bz-dash-card *){color:${mfg}}
+.bz-state.bz-error:not(.bz-dash-card *){color:${bad}}
+.bz-state.bz-ok:not(.bz-dash-card *){color:${ok}}
 .bz-hint{color:${mfg};font-size:13px}
-.bz-badge{padding:2px 8px;border-radius:10px;background:${muted};font-size:12px}
+.bz-detail .bz-badge,.bz-bell .bz-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:${muted};color:${mfg};font-size:12px;font-weight:600}
 .bz-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 20px;background:${card};border:1px solid ${border};border-radius:10px;padding:16px 18px;margin:0}
 .bz-info dt{font-size:12px;color:${mfg}}
 .bz-info dd{margin:2px 0 0;font-weight:600}
@@ -66,7 +72,7 @@ export const SCREEN_CSS = `
 .bz-ref-pop li[aria-selected=true] button{background:${primarySoft};color:${primary};font-weight:600}
 .bz-slot{display:contents}
 @media (max-width:640px){
-  .bz-search{min-width:0;flex:1 1 100%}
+  .bz-toolbar .bz-search{min-width:0;flex:1 1 100%}
   .bz-table thead{display:none}
   .bz-table,.bz-table tbody,.bz-table tr,.bz-table td{display:block;width:auto}
   .bz-table tr{border-bottom:1px solid ${border};padding:8px 12px}
