@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S004-DG-2 — bảng kiểm đánh giá đổi nguồn + bài học; lane R)
+- 2026-12-01 — <!-- [2026-12-01 10:26 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 --> `docs/phases/PHASE-004-CORE-DOC-LAP/70-BANG-KIEM-DANH-GIA-DOI-NGUON.md`: đổi nguồn open-ketoan lên 0.7.7 trên dữ liệu sinh bằng test (53 → 444 đơn vị) — diễn tập B1–B4 ĐẠT, 78 / 80 mục giống hệt trước / sau (chỉ lược đồ đổi), L-2 / L-4 / L-6 = 0, test và bộ kiểm chuẩn không kém nền riêng; đếm lỗi / xung đột / khoảng trống của lõi và nghiệp vụ. `docs/LOI-DA-GAP.md` nhóm E (L-103…L-114) + phép kiểm 10.
+
 ### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
 - 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
 
