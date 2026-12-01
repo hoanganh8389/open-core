@@ -42,3 +42,4 @@ export * from './master-data-core.js'; // [2026-11-28 11:47 PM Johnny Chu - Chu 
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 — vouchers, invoices, costing-formula, intake-findings, print-profile, print-templates, quy-tac/*, nội dung luật nhắc + căn cứ VN ⇒ @bizcity/accounting-contracts (gói đó xuất lại toàn bộ gói này).
 export * from './identity-authority.js'; // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — định danh + chủ dữ liệu (hàm thuần + vector)
 export * from './sync.js'; // [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1
+export * from './handover-offer.js'; // [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — mã ghép 4 số + bắt tay chuyển chủ
