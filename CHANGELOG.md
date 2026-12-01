@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S004-DG-2 — bảng kiểm đánh giá đổi nguồn + bài học; lane R)
+- 2026-12-01 — <!-- [2026-12-01 10:26 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 --> `docs/phases/PHASE-004-CORE-DOC-LAP/70-BANG-KIEM-DANH-GIA-DOI-NGUON.md`: đổi nguồn open-ketoan lên 0.7.7 trên dữ liệu sinh bằng test (53 → 444 đơn vị) — diễn tập B1–B4 ĐẠT, 78 / 80 mục giống hệt trước / sau (chỉ lược đồ đổi), L-2 / L-4 / L-6 = 0, test và bộ kiểm chuẩn không kém nền riêng; đếm lỗi / xung đột / khoảng trống của lõi và nghiệp vụ. `docs/LOI-DA-GAP.md` nhóm E (L-103…L-114) + phép kiểm 10.
+
 ### Thêm (S004-DM-4b — bảng bản sao sinh từ khai báo)
 - 2026-12-01 — <!-- [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b --> PHASE-005 · 20 §3: thực thể `class: 'replica'` + `replica: { axis }` + `fields` ⇒ lõi sinh bảng bản sao và đổ feed vào, thay migration bản sao viết tay. Lõi không tạo bảng lúc chạy (ADR-0001 D2): bảng là migration CỦA APP.
   - `entity/replica.ts`: `replicaDdl(entity)` (cột lõi cần + cột đồng bộ cùng nghĩa `sync_inbox` + trường có kiểu, enum ⇒ CHECK, UNIQUE (đơn vị, bên phát, remote_id), RLS FORCE; chạy lại vô hại) · `replicaProjector(entity)` = móc `onApply` của `syncReceiver`: kiểm kiểu theo trường đã khai, upsert, bia mộ giữ dòng; dòng sai kiểu ⇒ cả trang huỷ, con trỏ đứng yên; gắn nhầm trục ⇒ lỗi.
