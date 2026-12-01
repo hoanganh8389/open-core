@@ -379,6 +379,8 @@ export interface DataAuthorityTable {
   state: Generated<'local' | 'transferring' | 'replica'>;
   since: TimestampDefault;
   history: ColumnType<unknown[], string | undefined, string>;
+  /** 0016 (S007-I-6 lát 2.2): lời đề nghị chuyển chủ hiện hành (vai giver / receiver) — mã ghép chỉ ở bên giao, không vào history */
+  offer: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
 }
 
 /** 0045 (documents.links): tham chiếu giữa chứng từ. */

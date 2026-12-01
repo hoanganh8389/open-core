@@ -57,8 +57,10 @@ test('core.sync.quarantine: theo trục (mọi bên phát) / theo một bên; k�
   assert.equal(await ma(goi(Q.syncQuarantineAction, { axis: 'warehouse' }, nguoi(t1, 3))), 'FORBIDDEN');
 });
 
-test('AUTHORITY_ACTIONS đủ bảy action; action ghi đều đóng với trợ lý', () => {
-  assert.deepEqual(A.AUTHORITY_ACTIONS.map((d) => d.id).sort(), ['core.authority.accept', 'core.authority.activate', 'core.authority.cancel', 'core.authority.follow', 'core.authority.freeze', 'core.authority.get', 'core.authority.list']);
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — thêm decline, reissue, pairing (mười action)
+test('AUTHORITY_ACTIONS đủ mười action; action ghi + action xem mã đều đóng với trợ lý', () => {
+  assert.deepEqual(A.AUTHORITY_ACTIONS.map((d) => d.id).sort(), ['core.authority.accept', 'core.authority.activate', 'core.authority.cancel', 'core.authority.decline', 'core.authority.follow', 'core.authority.freeze', 'core.authority.get', 'core.authority.list', 'core.authority.pairing', 'core.authority.reissue']);
+  assert.deepEqual([A.authorityPairingAction.expose.mcp, A.authorityPairingAction.expose.ai], [false, 'deny'], 'xem mã ghép không mở cho trợ lý');
   for (const d of A.AUTHORITY_ACTIONS.filter((x) => x.effect === 'write')) assert.deepEqual([d.expose.mcp, d.expose.ai], [false, 'deny'], d.id);
   assert.deepEqual(Q.SYNC_RECEIVER_ACTIONS.map((d) => d.id), ['core.sync.quarantine']);
 });

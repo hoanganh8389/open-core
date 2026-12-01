@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+> **Lưu ý khi nâng — chuyển chủ dữ liệu ĐỔI HÀNH VI** <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> (chủ 2026-12-01: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn")
+> - `core.authority.accept` nhận `{ axis, pairingToken }` (mã ghép 4 số của lời mời đang chờ) thay cho `{ axis, from, fromEpoch }`; trục ở bản cài nhận chỉ đổi khi bên giao xác nhận mã đúng. Chưa app nào dùng action này ở 0.7.4.
+> - `core.authority.activate`: `to` / `ownerEpoch` thành tuỳ chọn (lấy từ lời mời đã được bên kia đồng ý; gửi kèm thì phải khớp); chưa đồng ý ⇒ `CONFLICT NOT_CONFIRMED`.
+> - `core.authority.freeze` = mời: trả thêm `offer` + `pairingToken` (mã chỉ trả một lần; phản hồi lưu cho gửi lặp đã che).
+> - **Migration 0016** (`data_authority.offer`, chỉ thêm cột).
+> - Kết nối hai bản cài: thêm `HANDOVER_EVENTS.toReceiver` vào `on` của `registerPeer` (bên giao) / `registerPeerSource` (bên nhận), `HANDOVER_EVENTS.toGiver` theo chiều ngược lại.
+
+### Thêm (S007-I-6 lát 2.2 — bắt tay chuyển chủ + mã ghép 4 số nối vào lõi)
+- 2026-12-01 — <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> `core/handover.ts`: mời (đóng băng + mã 4 số `crypto.randomInt`) · cấp mã mới · huỷ (báo rút) · kích hoạt (chỉ khi đã xác nhận + biết epoch bên nhận) · đồng ý (gõ mã ⇒ proof) · từ chối. Chín sự kiện `bizcity.authority.*` đi qua peer-delivery + sổ nhận; handler kiểm bản cài đã ký (`SOURCE_MISMATCH`). Mã chỉ ở `offer.pin` của bên giao; qua kết nối chỉ có `proof = sha256(offerId|salt|mã)`, so bằng `timingSafeEqual`.
+  - **Action mới:** `core.authority.decline` `{ axis, reason }` · `core.authority.reissue` `{ axis }` ⇒ `{ offer, pairingToken }` · `core.authority.pairing` (đọc, `settings:write`, không mở cho trợ lý) ⇒ `{ offer, pairingToken | null }`. `get` / `list` trả `offer` (vai giver / receiver, trạng thái, `attemptsLeft`, `peerEpoch`, lý do từ chối — không bao giờ có mã).
+  - **Kiểm:** `bat-tay-chuyen-chu.test.mjs` 6/6 trên CSDL thật (đường event_outbox ⇒ event_inbox ⇒ processInboxOnce): trọn chuỗi có một lần sai · từ chối rồi huỷ · năm lần sai ⇒ khoá ⇒ cấp mã mới · gói giả nguồn · L-100 · mã không lọt vào sự kiện / sổ nhận / lịch sử. Kiểm ngược: bên giao coi mọi mã là đúng ⇒ 2 ca hỏng.
+
 ### Tài liệu (S004-DG — đánh giá tiến độ tách open-ketoan; lane R)
 - 2026-12-01 — <!-- [2026-12-01 06:42 PM Johnny Chu - Chu Hoàng Anh] S004-DG --> `docs/phases/PHASE-004-CORE-DOC-LAP/60-DANH-GIA-TIEN-DO-TACH.md`: phiên bản nào open-ketoan dùng được, cổng ①–④ đo lại, 11 khoảng trống, lộ trình 7 bước tới "chính thức dùng open-silk độc lập".
 

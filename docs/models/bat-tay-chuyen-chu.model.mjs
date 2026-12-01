@@ -39,10 +39,10 @@ function next(s, o = variants.mac_dinh) {
   if (fz.ok && s.offers < o.offers) {
     const id = `o${s.offers + 1}`;
     go(`A.moi(${id})`, { a: fz.next, offers: s.offers + 1, late: false, ao: C.newGiverOffer({ id, seq: s.offers + 1, to: K, fromEpoch: s.a.epoch, now: 0 }),
-      toK: put(s.toK, { kind: 'offered', offerId: id, seq: s.offers + 1, axis: 'item', from: A, fromEpoch: s.a.epoch, reason: null }) });
+      toK: put(s.toK, { kind: 'offered', offerId: id, seq: s.offers + 1, axis: 'item', from: A, fromEpoch: s.a.epoch, reason: null, salt: 's' }) });
   }
   if (s.ao) {
-    const re = C.decideGiverOffer(s.ao, { kind: 'reissue', now: now(s) });
+    const re = C.decideGiverOffer(s.ao, { kind: 'reissue', now: now(s), salt: 's' });
     if (re.ok && (s.late || s.ao.status === 'locked')) go('A.capMaMoi', { ao: { ...re.next, code: { ...re.next.code, expiresAt: TTL } }, late: false, toK: put(s.toK, re.reply) });
     const cn = C.decideTransition(s.a, { op: 'cancel', instance: A });
     const wd = C.decideGiverOffer(s.ao, { kind: 'withdraw' });

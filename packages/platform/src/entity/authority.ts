@@ -6,9 +6,14 @@
 //   core.authority.activate  (ghi, settings:write)  kích hoạt chủ mới với các cặp ánh xạ người duyệt đã chọn
 // Chủ hiện tại = mã bản cài của lõi (selfInstance, S002-0). Ba action ghi KHÔNG mở cho MCP / trợ lý (ai: 'deny'): chuyển chủ là quyết định của người.
 // Đề xuất ánh xạ là hàm thuần proposeMapping (@bizcity/contracts) — màn gọi với danh sách hai phía; action chỉ nhận các cặp ĐÃ duyệt.
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chuyển chủ như ghép đôi hai thiết bị (core/handover.ts): freeze = MỜI (kèm mã 4 số),
+//   accept = gõ mã ⇒ gửi lời đồng ý (không còn nhận chủ bằng from/fromEpoch gõ tay), activate chỉ khi bên kia đã xác nhận mã và công bố epoch; thêm decline, reissue, pairing.
+//   Mã nằm trong trường `pairingToken` ⇒ redactSecrets che ở kết quả lưu cho idempotency và ở bằng chứng (đuôi "token").
 import { z } from 'zod';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Db } from '../db/client.js';
+import { Errors } from '../core/errors.js';
+import { handover, offerView } from '../core/handover.js';
 import { selfInstance } from '../core/instance.js';
 import { dataAuthority } from '../core/master-data.js';
 
@@ -17,6 +22,17 @@ const Instance = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,119}$/, 'mã bản cà
 const Authority = z.object({ axis: z.string(), ownerInstance: z.string(), epoch: z.number().int(), state: z.enum(['local', 'transferring', 'replica']), since: z.string() });
 const History = z.array(z.record(z.string(), z.unknown()));
 const out = (a: { axis: string; ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica'; since: string }) => ({ axis: a.axis, ownerInstance: a.ownerInstance, epoch: a.epoch, state: a.state, since: a.since });
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — khuôn lời mời cho màn (không bao giờ có mã, không có salt)
+const Offer = z.discriminatedUnion('role', [
+  z.object({ role: z.literal('giver'), id: z.string(), seq: z.number().int(), to: z.string(), fromEpoch: z.number().int(),
+    status: z.enum(['open', 'confirmed', 'declined', 'locked', 'withdrawn', 'activated']), attemptsLeft: z.number().int(), expiresAt: z.string(),
+    peerEpoch: z.number().int().nullable(), declineReason: z.string().nullable(), at: z.string() }),
+  z.object({ role: z.literal('receiver'), id: z.string(), seq: z.number().int(), from: z.string(), fromEpoch: z.number().int(),
+    status: z.enum(['offered', 'consent_sent', 'declined', 'code_dead', 'accepted', 'withdrawn']), attemptsLeft: z.number().int().nullable(), note: z.string().nullable(), at: z.string() }),
+]);
+const PairingToken = z.string().regex(/^\d{4}$/, 'mã ghép gồm đúng 4 chữ số');
+const offerOf = async (tx: Db, tenantId: string, axis: string) =>
+  offerView(((await tx.selectFrom('data_authority').select('offer').where('tenant_id', '=', tenantId).where('axis', '=', axis).executeTakeFirst()) as { offer: unknown } | undefined)?.offer ?? null);
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — eventPrefix tuỳ chọn ⇒ pendingOutbox (c2, c5 báo trước OUTBOX_NOT_DRAINED); không gửi ⇒ null (lõi không biết tiền tố sự kiện của trục)
 const EventPrefix = z.string().max(80).regex(/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/, 'tiền tố sự kiện dạng <module>.<thực-thể>. (vd catalog.item.)');
@@ -24,43 +40,49 @@ const selfOrNull = () => { try { return selfInstance(); } catch { return null; }
 export const authorityGetAction = defineAction({
   id: 'core.authority.get', title: 'Chủ dữ liệu của một trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, eventPrefix: EventPrefix.optional() }),
-  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
+  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), offer: Offer.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
   expose: { http: { method: 'GET', path: '/api/v1/authority/:axis' }, mcp: true, ai: 'read' },
   async handler(ctx, { axis, eventPrefix }) {
     const tx = ctx.data.tx as Db;
     const a = await dataAuthority.get(tx, ctx.tenant.id, axis);
-    const h = a ? ((await tx.selectFrom('data_authority').select('history').where('tenant_id', '=', ctx.tenant.id).where('axis', '=', axis).executeTakeFirst()) as { history: unknown } | undefined)?.history : [];
+    const row = a ? ((await tx.selectFrom('data_authority').select(['history', 'offer']).where('tenant_id', '=', ctx.tenant.id).where('axis', '=', axis).executeTakeFirst()) as { history: unknown; offer: unknown } | undefined) : undefined;
     const pendingOutbox = eventPrefix ? await dataAuthority.pendingOutbox(tx, ctx.tenant.id, eventPrefix) : null;
-    return { self: selfOrNull(), authority: a ? out(a) : null, history: (Array.isArray(h) ? h.slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
+    return { self: selfOrNull(), authority: a ? out(a) : null, offer: offerView(row?.offer ?? null), history: (Array.isArray(row?.history) ? (row!.history as unknown[]).slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
   },
 });
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — màn Chủ dữ liệu c1: mọi trục của đơn vị (không kèm lịch sử — mở một trục thì gọi get)
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — kèm lời mời hiện hành (bên nhận thấy "được chuyển cho bạn" ngay ở danh sách)
 export const authorityListAction = defineAction({
   id: 'core.authority.list', title: 'Chủ dữ liệu của mọi trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
-  output: z.object({ self: z.string().nullable(), items: z.array(Authority) }),
+  output: z.object({ self: z.string().nullable(), items: z.array(Authority.extend({ offer: Offer.nullable() })) }),
   expose: { http: { method: 'GET', path: '/api/v1/authority' }, mcp: true, ai: 'read' },
   async handler(ctx) {
-    return { self: selfOrNull(), items: (await dataAuthority.list(ctx.data.tx as Db, ctx.tenant.id)).map(out) };
+    const tx = ctx.data.tx as Db;
+    const offers = new Map(((await tx.selectFrom('data_authority').select(['axis', 'offer']).where('tenant_id', '=', ctx.tenant.id).execute()) as { axis: string; offer: unknown }[]).map((r) => [r.axis, offerView(r.offer)]));
+    return { self: selfOrNull(), items: (await dataAuthority.list(tx, ctx.tenant.id)).map((a) => ({ ...out(a), offer: offers.get(a.axis) ?? null })) };
   },
 });
 
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — đóng băng = MỜI bản cài kia nhận chủ (sự kiện offered) + mã ghép 4 số hiện cho người bấm
 export const authorityFreezeAction = defineAction({
-  id: 'core.authority.freeze', title: 'Đóng băng trục để chuyển chủ', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
-  input: z.object({ axis: Axis, to: Instance, reason: z.string().max(500).optional() }), output: Authority,
+  id: 'core.authority.freeze', title: 'Mời bản cài khác nhận chủ trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
+  input: z.object({ axis: Axis, to: Instance, reason: z.string().max(500).optional() }),
+  output: Authority.extend({ offer: Offer, pairingToken: PairingToken }),
   expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/freeze' }, mcp: false, ai: 'deny' },
   async handler(ctx, { axis, to, reason }) {
-    return out(await dataAuthority.freeze(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, actor: ctx.actor.id, ...(reason ? { reason } : {}) }));
+    const r = await handover.offer(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, actor: ctx.actor.id, ...(reason ? { reason } : {}) });
+    return { ...out(r.authority), offer: r.offer, pairingToken: r.pin };
   },
 });
 
 export const authorityCancelAction = defineAction({
-  id: 'core.authority.cancel', title: 'Huỷ chuyển chủ', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
+  id: 'core.authority.cancel', title: 'Huỷ chuyển chủ', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
   input: z.object({ axis: Axis, reason: z.string().max(500).optional() }), output: Authority,
   expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/cancel' }, mcp: false, ai: 'deny' },
   async handler(ctx, { axis, reason }) {
-    return out(await dataAuthority.cancel(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), actor: ctx.actor.id, ...(reason ? { reason } : {}) }));
+    return out(await handover.withdraw(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), actor: ctx.actor.id, ...(reason ? { reason } : {}) }));
   },
 });
 
@@ -69,9 +91,10 @@ const Pair = z.object({ localId: z.string().min(1).max(64), remoteId: z.string()
 export const authorityActivateAction = defineAction({
   id: 'core.authority.activate', title: 'Kích hoạt chủ mới', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
   input: z.object({
-    axis: Axis, to: Instance,
-    /** epoch chủ mới công bố (meta.owner.epoch của feed chủ mới, sau khi bên đó nhận chủ) — L-96 */
-    ownerEpoch: z.number().int().positive(),
+    axis: Axis,
+    // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chủ mới + epoch lấy từ lời mời đã được bên kia đồng ý; `to` / `ownerEpoch` gửi kèm thì phải khớp
+    to: Instance.optional(),
+    ownerEpoch: z.number().int().positive().optional(),
     eventPrefix: z.string().max(80).nullable(),
     entityType: z.string().regex(/^[a-z][a-z0-9_.-]{0,62}$/),
     pairs: z.array(Pair).max(10_000),
@@ -79,18 +102,57 @@ export const authorityActivateAction = defineAction({
   output: Authority.extend({ links: z.number().int() }),
   expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/activate' }, mcp: false, ai: 'deny' },
   async handler(ctx, { axis, to, ownerEpoch, eventPrefix, entityType, pairs }) {
-    const a = await dataAuthority.activate(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, actor: ctx.actor.id, ownerEpoch, eventPrefix, mapping: { entityType, pairs } });
+    const tx = ctx.data.tx as Db;
+    const cur = await offerOf(tx, ctx.tenant.id, axis);
+    if (to && cur?.role === 'giver' && cur.to !== to) {
+      throw Errors.conflict(`Lời mời của trục ${axis} là cho ${cur.to}, không phải ${to}`, { reason: 'TARGET_MISMATCH' });
+    }
+    const a = await handover.activate(tx, ctx.tenant.id, axis, { instance: selfInstance(), actor: ctx.actor.id, eventPrefix, mapping: { entityType, pairs }, ...(ownerEpoch !== undefined ? { ownerEpoch } : {}) });
     return { ...out(a), links: pairs.length };
   },
 });
 
 // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía chủ mới: nhận chủ trục từ bản cài đang giao; trả epoch mới để bên giao kích hoạt đúng epoch này
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — ĐỔI HÀNH VI (0.7.4 ⇒ tiếp): nhận chủ = gõ mã ghép của lời mời đang chờ ⇒ gửi lời đồng ý;
+//   trục ở đây chỉ đổi (epoch vượt bên giao) khi bên giao xác nhận mã đúng. Không còn nhận chủ bằng from / fromEpoch gõ tay ("bên kia đồng ý thì mới gắn").
 export const authorityAcceptAction = defineAction({
-  id: 'core.authority.accept', title: 'Nhận chủ trục từ bản cài khác', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
-  input: z.object({ axis: Axis, from: Instance, fromEpoch: z.number().int().positive() }), output: Authority,
+  id: 'core.authority.accept', title: 'Đồng ý nhận chủ trục (gõ mã ghép)', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata', 'external'],
+  input: z.object({ axis: Axis, pairingToken: PairingToken }), output: Offer,
   expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/accept' }, mcp: false, ai: 'deny' },
-  async handler(ctx, { axis, from, fromEpoch }) {
-    return out(await dataAuthority.acceptOwnership(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), from, fromEpoch, actor: ctx.actor.id }));
+  async handler(ctx, { axis, pairingToken }) {
+    return handover.consent(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), pin: pairingToken, actor: ctx.actor.id });
+  },
+});
+
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chủ 2026-12-01 "thêm action riêng": từ chối nhận chủ (không cần mã); bên giao thấy lý do, tự bấm Huỷ chuyển
+export const authorityDeclineAction = defineAction({
+  id: 'core.authority.decline', title: 'Từ chối nhận chủ trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['external'],
+  input: z.object({ axis: Axis, reason: z.string().trim().min(1, 'ghi lý do để bên kia biết').max(500) }), output: Offer,
+  expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/decline' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { axis, reason }) {
+    return handover.decline(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), reason, actor: ctx.actor.id });
+  },
+});
+
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — cấp mã ghép mới (mã hết hạn 10 phút hoặc đã khoá sau năm lần sai)
+export const authorityReissueAction = defineAction({
+  id: 'core.authority.reissue', title: 'Cấp mã ghép mới', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['external'],
+  input: z.object({ axis: Axis }), output: z.object({ offer: Offer, pairingToken: PairingToken }),
+  expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/reissue' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { axis }) {
+    const r = await handover.reissue(ctx.data.tx as Db, ctx.tenant.id, axis, { actor: ctx.actor.id });
+    return { offer: r.offer, pairingToken: r.pin };
+  },
+});
+
+// [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — màn c3 hiện lại mã sau khi tải lại trang: CHỈ người có quyền chuyển chủ, không mở cho trợ lý; hết hạn / đã khoá ⇒ null
+export const authorityPairingAction = defineAction({
+  id: 'core.authority.pairing', title: 'Mã ghép của lời mời chuyển chủ', permission: 'settings:write', effect: 'read', idempotency: 'natural',
+  input: z.object({ axis: Axis }), output: z.object({ offer: Offer, pairingToken: PairingToken.nullable() }),
+  expose: { http: { method: 'GET', path: '/api/v1/authority/:axis/pairing' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { axis }) {
+    const r = await handover.pinOf(ctx.data.tx as Db, ctx.tenant.id, axis);
+    return { offer: r.offer, pairingToken: r.pin };
   },
 });
 
@@ -107,5 +169,6 @@ export const authorityFollowAction = defineAction({
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — nhóm action chuyển chủ để app gắn một lần: mountActions(app, AUTHORITY_ACTIONS) (lõi không tự mở đường)
 export const AUTHORITY_ACTIONS: readonly AnyActionDef[] = [
-  authorityGetAction, authorityListAction, authorityFreezeAction, authorityCancelAction, authorityActivateAction, authorityAcceptAction, authorityFollowAction,
+  authorityGetAction, authorityListAction, authorityFreezeAction, authorityCancelAction, authorityActivateAction, authorityAcceptAction,
+  authorityDeclineAction, authorityReissueAction, authorityPairingAction, authorityFollowAction,
 ] as AnyActionDef[];

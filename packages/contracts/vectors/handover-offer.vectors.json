@@ -1,5 +1,5 @@
 {
-  "$comment": "[2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — vector chung mã ghép 4 số + bắt tay chuyển chủ (packages/contracts/src/handover-offer.ts). Kết quả mong đợi viết tay.",
+  "$comment": "[2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — vector chung (2.2: thêm salt) mã ghép 4 số + bắt tay chuyển chủ (packages/contracts/src/handover-offer.ts). Kết quả mong đợi viết tay.",
   "pairing": {
     "cases": [
       {
@@ -625,7 +625,8 @@
         },
         "event": {
           "kind": "reissue",
-          "now": 100
+          "now": 100,
+          "salt": "s2"
         },
         "expect": {
           "ok": true,
@@ -644,7 +645,8 @@
           },
           "reply": {
             "kind": "reissued",
-            "offerId": "o2"
+            "offerId": "o2",
+            "salt": "s2"
           }
         }
       },
@@ -665,7 +667,8 @@
         },
         "event": {
           "kind": "reissue",
-          "now": 100
+          "now": 100,
+          "salt": "s2"
         },
         "expect": {
           "ok": false,
@@ -725,7 +728,8 @@
           "axis": "item",
           "from": "cake-1",
           "fromEpoch": 1,
-          "reason": null
+          "reason": null,
+          "salt": "s1"
         },
         "expect": {
           "ok": true,
@@ -736,6 +740,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "offered",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": null
           },
@@ -751,6 +756,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "accepted",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -761,7 +767,8 @@
           "axis": "item",
           "from": "cake-1",
           "fromEpoch": 1,
-          "reason": null
+          "reason": null,
+          "salt": "s0"
         },
         "expect": {
           "ok": false,
@@ -777,6 +784,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "offered",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -792,6 +800,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "consent_sent",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": null
           },
@@ -810,6 +819,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "consent_sent",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -830,6 +840,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "consent_sent",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -847,6 +858,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "offered",
+            "salt": "s1",
             "attemptsLeft": 3,
             "note": null
           },
@@ -862,6 +874,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "consent_sent",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -879,6 +892,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "code_dead",
+            "salt": "s1",
             "attemptsLeft": 0,
             "note": "PAIRING_CODE_LOCKED"
           },
@@ -894,6 +908,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "consent_sent",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -910,6 +925,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "accepted",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": null
           },
@@ -925,6 +941,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "offered",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -941,6 +958,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "offered",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": null
           },
@@ -956,6 +974,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "withdrawn",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -972,6 +991,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "withdrawn",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": null
           },
@@ -987,6 +1007,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "offered",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
@@ -1003,6 +1024,7 @@
             "from": "cake-1",
             "fromEpoch": 1,
             "status": "declined",
+            "salt": "s1",
             "attemptsLeft": null,
             "note": "chưa sẵn sàng"
           },
@@ -1014,6 +1036,40 @@
         }
       },
       {
+        "name": "cấp mã mới ⇒ gõ lại với salt mới",
+        "offer": {
+          "id": "o2",
+          "seq": 2,
+          "axis": "item",
+          "from": "cake-1",
+          "fromEpoch": 1,
+          "status": "code_dead",
+          "salt": "s1",
+          "attemptsLeft": 0,
+          "note": null
+        },
+        "event": {
+          "kind": "reissued",
+          "offerId": "o2",
+          "salt": "s2"
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "id": "o2",
+            "seq": 2,
+            "axis": "item",
+            "from": "cake-1",
+            "fromEpoch": 1,
+            "status": "offered",
+            "salt": "s2",
+            "attemptsLeft": null,
+            "note": null
+          },
+          "send": null
+        }
+      },
+      {
         "name": "đã nhận thì không từ chối được",
         "offer": {
           "id": "o2",
@@ -1022,6 +1078,7 @@
           "from": "cake-1",
           "fromEpoch": 1,
           "status": "accepted",
+          "salt": "s1",
           "attemptsLeft": null,
           "note": null
         },
