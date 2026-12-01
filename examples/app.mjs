@@ -31,7 +31,9 @@ const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
 
 export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
 
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du' } = {}) {
+// [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [] } = {}) {
+  const mounted = [...ACTIONS, ...extraActions];
   // 1. Lược đồ: lõi rồi tới bảng của từng app mẫu (số 9xxx — sau dải của lõi, L-06)
   await runMigrations(log, { sources: [
     { name: 'core', dir: PLATFORM_MIGRATIONS_DIR },
@@ -58,9 +60,9 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du' } = {}
   registerErrorHandler(app);
   await app.register(authPlugin);
   // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — lõi đã đọc phiên trên route công khai ⇒ bỏ đường vòng, gắn đúng như lõi tự gắn
-  mountActions(app, ACTIONS);
+  mountActions(app, mounted);
   // bảng tuyến cho action-client của web-shell: mã ⇒ method + đường dẫn (chỉ action đã gắn)
-  const routes = Object.fromEntries(ACTIONS.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
+  const routes = Object.fromEntries(mounted.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
   app.get('/vi-du/tuyen', async () => routes);
   return { app, routes, key, tenantId, db };
 }

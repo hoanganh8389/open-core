@@ -5,10 +5,11 @@
 
 /** Khuôn đầu ra `core.authority.get` (packages/platform/src/entity/authority.ts). */
 export interface AuthorityView { axis: string; ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica'; since: string }
-export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[] }
+// [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — pendingOutbox (#164): số gói của trục chờ gửi; null khi app không đưa eventPrefix
+export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null }
 
-/** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý. */
-export interface AxisDef { axis: string; label: string; count?: number }
+/** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý; `eventPrefix` (vd `catalog.item.`) để lõi đếm gói chờ gửi. */
+export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string }
 
 export type RowKind = 'own' | 'transferring' | 'replica' | 'other-owner' | 'none';
 
@@ -81,3 +82,28 @@ export function authorityError(e: ScreenError): { message: string; hint?: string
 
 /** Chủ chốt 2026-12-01: xác nhận bằng MÃ TRỤC (xuyên suốt) — đúng từng ký tự, bỏ khoảng trắng hai đầu. */
 export const confirmMatches = (typed: string, axis: string) => typed.trim() === axis;
+
+// [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — đề xuất "Theo chủ mới" (c6, L-98) từ dòng cách ly của core.sync.quarantine (#164).
+export interface QuarantineRow { id: string; peer: string; remoteId: string; version: number; reason: 'NOT_REPLICA' | 'NOT_OWNER' | 'STALE_EPOCH' | 'EPOCH_AHEAD'; pageOwner: { instance: string; epoch: number } | null; at: string }
+
+/**
+ * Bản chiếu nhận gói mang chủ KHÁC chủ nó đang tin ⇒ đề xuất theo chủ mới.
+ * Chỉ dòng NOT_OWNER có pageOwner, chủ khác chủ hiện tại, epoch LỚN HƠN epoch đang tin (không thì lõi trả EPOCH_NOT_AHEAD).
+ * Nhiều chủ trên trang ⇒ lấy epoch cao nhất. Không đề xuất ⇒ null (trang không mang meta.owner thì không đoán).
+ */
+export function followSuggestion(g: AuthorityGet | undefined, rows: QuarantineRow[] | undefined): { to: string; ownerEpoch: number; count: number; since: string } | null {
+  const a = g?.authority;
+  if (!a || a.state !== 'replica' || !rows?.length) return null;
+  const ok = rows.filter((r) => r.reason === 'NOT_OWNER' && r.pageOwner && r.pageOwner.instance !== a.ownerInstance && r.pageOwner.epoch > a.epoch);
+  if (!ok.length) return null;
+  const best = ok.reduce((x, r) => (r.pageOwner!.epoch > x.pageOwner!.epoch ? r : x));
+  const same = ok.filter((r) => r.pageOwner!.instance === best.pageOwner!.instance && r.pageOwner!.epoch === best.pageOwner!.epoch);
+  return { to: best.pageOwner!.instance, ownerEpoch: best.pageOwner!.epoch, count: same.length, since: same.map((r) => r.at).sort()[0]! };
+}
+
+/** Dòng màn = trục app khai (có tên) ∪ trục lõi biết (core.authority.list) — trục lõi biết mà app chưa khai vẫn hiện, tên = mã. */
+export function mergeAxes(declared: AxisDef[], listed: { axis: string }[] | undefined): AxisDef[] {
+  const out = [...declared];
+  for (const it of listed ?? []) if (!out.some((d) => d.axis === it.axis)) out.push({ axis: it.axis, label: it.axis });
+  return out;
+}

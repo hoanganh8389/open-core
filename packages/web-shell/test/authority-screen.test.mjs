@@ -96,3 +96,36 @@ test('CSS của màn: chỉ token, có bản điện thoại, chèn không cần
   assert.ok(!AUTHORITY_CSS.includes('"'), 'không có dấu nháy ⇒ render máy chủ không thoát ký tự');
   assert.match(renderToStaticMarkup(h(AuthorityStyles)), /^<style data-bz="authority">\s*\.bz-auth\{/);
 });
+
+// [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — Theo chủ mới (c6, L-98) từ core.sync.quarantine; trục lõi biết mà app chưa khai vẫn hiện
+const q = (owner, epoch, at = '2026-12-01T10:12:00Z', reason = 'NOT_OWNER') => ({ id: at + owner + epoch, peer: 'kiot-q1', remoteId: '7781', version: 1, reason, pageOwner: owner ? { instance: owner, epoch } : null, at });
+
+test('followSuggestion: chỉ NOT_OWNER mang chủ khác với epoch lớn hơn; nhiều chủ ⇒ epoch cao nhất; trang không có chủ ⇒ không đoán', () => {
+  const rep = g('replica', 'kiot-q1', 4);
+  assert.deepEqual(m.followSuggestion(rep, [q('kt-tiem-banh-a', 5, '2026-12-01T10:31:00Z'), q('kt-tiem-banh-a', 5, '2026-12-01T10:12:00Z')]), { to: 'kt-tiem-banh-a', ownerEpoch: 5, count: 2, since: '2026-12-01T10:12:00Z' });
+  assert.equal(m.followSuggestion(rep, [q('kt-tiem-banh-a', 4)]), null, 'epoch không vượt ⇒ lõi sẽ trả EPOCH_NOT_AHEAD, không đề xuất');
+  assert.equal(m.followSuggestion(rep, [q('kiot-q1', 9)]), null, 'cùng chủ đang tin');
+  assert.equal(m.followSuggestion(rep, [q(null, 0)]), null, 'trang không mang meta.owner');
+  assert.equal(m.followSuggestion(rep, [q('kt-tiem-banh-a', 5, undefined, 'STALE_EPOCH')]), null);
+  assert.equal(m.followSuggestion(g('local', SELF, 3), [q('kt-tiem-banh-a', 5)]), null, 'chỉ bản chiếu theo chủ mới');
+  assert.equal(m.followSuggestion(rep, [q('a', 5), q('b', 7)]).to, 'b');
+});
+
+test('mergeAxes: trục app khai giữ tên; trục lõi biết mà app chưa khai ⇒ thêm dòng, tên = mã', () => {
+  assert.deepEqual(m.mergeAxes([{ axis: 'item', label: 'Mặt hàng' }], [{ axis: 'item' }, { axis: 'warehouse' }]), [{ axis: 'item', label: 'Mặt hàng' }, { axis: 'warehouse', label: 'warehouse' }]);
+  assert.deepEqual(m.mergeAxes([{ axis: 'item', label: 'Mặt hàng' }], undefined), [{ axis: 'item', label: 'Mặt hàng' }]);
+});
+
+test('c1 + c6: bản chiếu bị cách ly ⇒ băng cảnh báo + nhãn "đã đổi chủ?" + nút Theo chủ mới; thiếu quyền ⇒ nút khoá; trục chỉ lõi biết vẫn hiện', () => {
+  const init = { item: { data: g('local', SELF, 3) }, uom: { data: g('local', SELF, 2) }, partner: { data: g('replica', 'kt-tiem-banh-a', 6) }, supplier: { data: g('replica', 'kiot-q1', 4) }, warehouse: { data: g('replica', 'kiot-q1', 1) } };
+  const iq = { supplier: [q('kt-tiem-banh-a', 5), q('kt-tiem-banh-a', 5, '2026-12-01T10:31:00Z')] };
+  const vh = (canWrite) => renderToStaticMarkup(h(DataAuthorityScreen, { axes, peers, canWrite, call: async () => ({}), initial: init, initialQuarantine: iq, initialListed: [{ axis: 'warehouse' }] }));
+  const html = vh(true);
+  assert.match(html, /data-banner="supplier"[^>]*>[^]*?Nhà cung cấp đã đổi chủ\?[^]*?kt-tiem-banh-a[^]*?epoch 5[^]*?2 thay đổi đang bị cách ly/);
+  assert.ok(!/data-banner="partner"/.test(html), 'bản chiếu không bị cách ly ⇒ không băng');
+  const sup = row(html, 'supplier');
+  assert.match(sup, /đã đổi chủ\?/); assert.match(sup, /Theo chủ mới…/);
+  assert.match(row(html, 'warehouse'), /<b>warehouse<\/b>/);
+  const ro = row(vh(false), 'supplier');
+  assert.match(ro, /bz-locked/); assert.match(ro, /settings:write/);
+});

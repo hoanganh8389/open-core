@@ -55,12 +55,12 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 
 | Mục | Khung | Lớp | Trạng thái |
 |---|---|---|---|
-| Danh sách trục + lịch sử + băng cảnh báo cách ly | c1 | 3 | ◐ <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `DataAuthorityScreen` (`@bizcity/web-shell/authority-screen`): danh sách + lịch sử + nút theo quyền · ảnh mã thật `mockup-shots/that-c1-chu-du-lieu.png`. Băng cảnh báo cách ly chờ `core.sync.quarantine` (lane T #164) |
+| Danh sách trục + lịch sử + băng cảnh báo cách ly | c1 | 3 | ◐ <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `DataAuthorityScreen` (`@bizcity/web-shell/authority-screen`): danh sách + lịch sử + nút theo quyền · ảnh mã thật `mockup-shots/that-c1-chu-du-lieu.png`. Băng cảnh báo cách ly + nhãn "đã đổi chủ?" từ `core.sync.quarantine`; trục lõi biết mà app chưa khai vẫn hiện (`core.authority.list`) <!-- [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — nối #164 --> |
 | Bước 1 đóng băng + hộp xác nhận gõ lại | c2 | 3 | ☑ sheet Đóng băng + hộp xác nhận gõ mã trục (tên gợi ý) · `that-c2-dong-bang.png`; Huỷ chuyển cũng có hộp xác nhận |
 | Bước 2 chờ bên nhận; màn "Nhận chủ" ở bên nhận | c3 | 3 | ☐ |
 | Bước 3 duyệt ánh xạ (bốn nhóm, chọn chỗ trùng, nút khoá) | c4 | 3 | ☐ |
 | Bước 4 kích hoạt + lỗi trong hộp | c5 | 3 | ☐ |
-| Theo chủ mới (sheet trước → sau) | c6 | 3 | ☐ |
+| Theo chủ mới (sheet trước → sau) | c6 | 3 | ☑ sheet trước → sau + cảnh báo + lý do ⇒ hộp xác nhận gõ mã trục ⇒ `core.authority.follow`; đề xuất từ `followSuggestion` (chỉ NOT_OWNER, chủ khác, epoch lớn hơn) |
 | Bốn trạng thái, nút khoá, câu cho từng lý do CONFLICT | c7 | — | ☑ `authority-model.ts` (`authorityError`) + test `authority-screen.test.mjs` |
 | Điện thoại | c8 | — | ◐ danh sách thành thẻ, nút đủ rộng · `that-c8-dien-thoai.png`; sheet Theo chủ mới chưa có |
 
@@ -69,13 +69,14 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 | Mục | Ai | Trạng thái |
 |---|---|---|
 | `core.authority.decline` (§3) + action đọc thiếu ở §4 | lane T | ☐ đã gửi yêu cầu 2026-12-01 (LANES §9.4) |
-| `DataAuthorityScreen` trong `@bizcity/web-shell` dùng `ui-kit` (Sheet, Confirm, State, Locked) | lane I | ◐ lát 1: đọc từng trục bằng `core.authority.get` (app khai `axes`), đóng băng, huỷ chuyển. Chuyển sang `core.authority.list` khi #164 vào main |
+| `DataAuthorityScreen` trong `@bizcity/web-shell` dùng `ui-kit` (Sheet, Confirm, State, Locked) | lane I | ◐ lát 1 + 1b: `core.authority.list` ∪ trục app khai, `get` (+ `eventPrefix` ⇒ số gói chờ gửi trong sheet Đóng băng), đóng băng, huỷ chuyển, theo chủ mới |
 | Self-check trình duyệt đọc `core.authority.get` (chỉ đọc) | lane I | ☐ |
-| Test HTTP: bốn bước trên hai bản cài thật + theo chủ mới trên bản thứ ba | lane I + T | ☐ |
+| Test HTTP: bốn bước trên hai bản cài thật + theo chủ mới trên bản thứ ba | lane I + T | ◐ `authority-http.test.mjs`: danh sách ⇒ đọc ⇒ đóng băng ⇒ huỷ, và cách ly ⇒ theo chủ mới, qua HTTP thật (một bản cài). Hai bản cài thật chờ lát 2 của lane T |
 
 ## Bằng chứng
 
 <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) -->
 - `node --test packages/web-shell/test/authority-screen.test.mjs`: 9/9 (loại dòng, nút theo quyền, lịch sử, câu lỗi CONFLICT, xác nhận bằng mã trục, bốn trạng thái, một trục lỗi không kéo trục khác, CSS chỉ token).
 - Ảnh render thật (React render máy chủ + Edge headless): `node packages/web-shell/test/chup/chup-chu-du-lieu.mjs` ⇒ `that-c1-chu-du-lieu.png`, `that-c2-dong-bang.png`, `that-c8-dien-thoai.png`.
-- **Chưa có:** chạy thật qua HTTP trên app (chưa app nào gắn màn), self-check trình duyệt, khác mockup: nhãn "Chủ" dùng màu thành công thay đỏ thương hiệu.
+- <!-- [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — nối #164 --> `authority-http.test.mjs` 2/2: action-client ⇒ Fastify ⇒ authPlugin ⇒ mountActions(AUTHORITY_ACTIONS + SYNC_RECEIVER_ACTIONS) ⇒ Postgres, cùng lời gọi + hàm thuần màn dùng. `authority-screen.test.mjs` 12/12.
+- **Chưa có:** màn gắn vào một app thật (open-cake), self-check trình duyệt, khác mockup: nhãn "Chủ" dùng màu thành công thay đỏ thương hiệu.

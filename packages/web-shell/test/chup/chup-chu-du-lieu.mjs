@@ -29,7 +29,9 @@ const initial = {
   supplier: g('replica', 'kiot-q1', 4, '2026-10-20T08:00:00Z'),
 };
 const peers = [{ instance: 'kt-tiem-banh-a', label: 'Open Kế Toán' }, { instance: 'kiot-q1', label: 'Open Kiot' }];
-const man = h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial });
+// [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — Nhà cung cấp bị cách ly (gói mang chủ kt-tiem-banh-a, epoch 5) ⇒ băng cảnh báo + Theo chủ mới
+const qr = (id, at) => ({ id, peer: 'kiot-q1', remoteId: id, version: 1, reason: 'NOT_OWNER', pageOwner: { instance: 'kt-tiem-banh-a', epoch: 5 }, at });
+const man = h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial, initialQuarantine: { supplier: Array.from({ length: 18 }, (_, i) => qr('S' + i, '2026-12-01T10:' + String(12 + i).padStart(2, '0') + ':00Z')) } });
 
 // c2: sheet Đóng băng + hộp xác nhận gõ mã trục (dựng bằng chính thành phần ui-kit mà màn dùng, mở sẵn để chụp)
 const c2 = h('div', { className: 'grid2' },
