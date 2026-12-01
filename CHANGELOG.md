@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (K-12b — cài mới open-ketoan dừng ở 0012; lane R)
+- 2026-12-01 — <!-- [2026-12-01 08:08 PM Johnny Chu - Chu Hoàng Anh] K-12b --> `MigrationHooks.runLast`: tệp lõi sửa bảng do app tạo ở số lớn hơn áp sau dãy chính; `ketoanLegacyHooks.runLast` = loại "chạy" (0012). Trước đó (#182) CSDL open-ketoan MỚI lỗi "relation event_deliveries does not exist". Cùng nội dung 0.7.7 (#184).
+
 ### Kiểm (S007-I-6 lát 2.3 — bắt tay chuyển chủ qua hai tiến trình, hai CSDL thật)
 - 2026-12-01 — <!-- [2026-12-01 07:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.3 --> Chỉ test (fixture). A = tiến trình test, K = tiến trình con `test/bat-tay/nut-nhan.mjs` (CSDL riêng, mã bản cài riêng); nối nhau chỉ bằng HTTP + `bizcity_sync@1` có chữ ký, khai đúng `HANDOVER_EVENTS` vào peer / peer source như app thật. `bat-tay-hai-tien-trinh.test.mjs` 2/2 (chạy hai lần liền): mời ⇒ sai mã ⇒ đúng mã ⇒ K nhận chủ (epoch 2) ⇒ A kích hoạt; A⇒K đúng ba thông điệp `offered` · `wrong` · `confirmed`, đều giao xong có biên nhận; sổ nhận mỗi bên ghi đúng bản cài đã ký; mã không có ở `event_outbox` / `event_inbox` / `event_deliveries` / `history` của **cả hai** CSDL. Từ chối kèm lý do về tới A, A vẫn đang chuyển và không kích hoạt được. Cần cho open-ketoan đổi nguồn: không.
 

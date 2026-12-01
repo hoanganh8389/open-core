@@ -46,6 +46,9 @@ export interface MigrationHooks {
   // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — "chờ" khác "đã có": coveredBy ghi sổ ⇒ bỏ mục đó sau này tệp cũng KHÔNG BAO GIỜ chạy.
   /** Trả lý do ⇒ HOÃN: lần này không chạy, KHÔNG ghi sổ, không tính là chưa áp. App bỏ hoãn ⇒ lần chạy sau áp như thường. */
   deferred?(file: string, source: string): string | null | undefined;
+  // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi cần bảng do APP tạo ở số lớn hơn (open-ketoan: 0012 lõi sửa event_deliveries, bảng sinh ở migration app sau đó)
+  /** true ⇒ áp SAU mọi tệp còn lại của lần chạy này (giữ thứ tự cũ giữa chúng), trước afterApply. Ghi sổ và pendingMigrations như thường. */
+  runLast?(file: string, source: string): boolean;
 }
 
 // [2026-11-29 03:58 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — cấu hình migration MẶC ĐỊNH của app: lời gọi không tham số (`runMigrations()`, `pendingMigrations()`,
@@ -117,19 +120,7 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
     await client.query('SELECT pg_advisory_lock(727001)');
     try {
       const done = new Set((await client.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
-      await opts.hooks?.beforeApply?.(client, done, log);
-      for (const m of plan) {
-        if (done.has(m.file)) continue;
-        // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
-        const wait = opts.hooks?.deferred?.(m.file, m.source);
-        if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
-        const cover = opts.hooks?.coveredBy?.(m.file, m.source);
-        if (cover) {
-          await client.query('INSERT INTO schema_migrations (name, source) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.file, m.source]);
-          done.add(m.file);
-          log(`→ ${m.file} (${m.source}) đã có ở ${cover} — ghi nhận, không chạy`);
-          continue;
-        }
+      const applyOne = async (m: (typeof plan)[number]) => {
         const sql = await readFile(m.full, 'utf8');
         log(`→ Áp migration ${m.file}${m.source === 'app' ? '' : ` (${m.source})`}`);
         await client.query('BEGIN');
@@ -143,7 +134,25 @@ export async function runMigrations(log: (msg: string) => void = console.log, gi
           // [2026-11-22 01:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1b (G12): giữ lỗi gốc của Postgres (mã PG, bảng, ràng buộc, stack) trong cause
           throw new Error(`Migration ${m.file} lỗi: ${(err as Error).message}`, { cause: err });
         }
+      };
+      await opts.hooks?.beforeApply?.(client, done, log);
+      const last: typeof plan = []; // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b — tệp runLast: áp sau dãy chính
+      for (const m of plan) {
+        if (done.has(m.file)) continue;
+        if (opts.hooks?.runLast?.(m.file, m.source)) { last.push(m); continue; }
+        // [2026-11-28 05:08 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 S001-3 — nội dung đã có ở nguồn khác ⇒ ghi nhận, không chạy lại (chống tạo trùng bảng)
+        const wait = opts.hooks?.deferred?.(m.file, m.source);
+        if (wait) { log(`→ ${m.file} (${m.source}) hoãn: ${wait} — không chạy, không ghi nhận`); continue; }
+        const cover = opts.hooks?.coveredBy?.(m.file, m.source);
+        if (cover) {
+          await client.query('INSERT INTO schema_migrations (name, source) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.file, m.source]);
+          done.add(m.file);
+          log(`→ ${m.file} (${m.source}) đã có ở ${cover} — ghi nhận, không chạy`);
+          continue;
+        }
+        await applyOne(m);
       }
+      for (const m of last) await applyOne(m);
       await opts.hooks?.afterApply?.(client, log);
     } finally {
       await client.query('SELECT pg_advisory_unlock(727001)');
