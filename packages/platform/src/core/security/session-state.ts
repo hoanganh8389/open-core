@@ -23,6 +23,11 @@ const CACHE_MS = 15_000;
 const sessions = defineCache<{ version: number; active: boolean } | null>({ name: 'core.auth.session-state', scope: 'site', ttlMs: CACHE_MS, max: 10_000,
   invalidatedBy: ['hết hạn 15 giây', 'bumpSession (đổi / đặt lại mật khẩu, đăng xuất máy khác)', 'forgetSession (khoá / mở khoá tài khoản)'] });
 
+// [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm SAU commit: xoá ngay (như cũ) VÀ xoá lại khi giao dịch commit — yêu cầu khác đọc giữa lúc xoá và lúc commit
+//   (thấy dòng cũ, nạp lại vào đệm) không còn giữ giá trị cũ tới hết hạn. Truyền ctx của action (ctx.afterCommit); không truyền ⇒ như cũ.
+/** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
+export interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
+
 /** Vé còn dùng được: tài khoản còn hoạt động và số phiên bản phiên trong vé đúng bằng số hiện tại. */
 export async function sessionStillValid(userId: string, sv: number): Promise<boolean> {
   // [2026-11-29 04:11 PM Johnny Chu - Chu Hoàng Anh] S006-C2-2 — đệm trạng thái phiên dời sang defineCache (ADR-0007): lõi tự ghép site vào khoá; hạn 15 s; người dùng không tồn tại vẫn không lưu đệm
@@ -50,13 +55,17 @@ export async function checkSession(userId: string, sv: number, conn: Db = db): P
 }
 
 /** Thu hồi mọi vé đang có của người dùng (tăng số phiên bản phiên); trả số mới để cấp vé mới cho máy đang thao tác (nếu cần). */
-export async function bumpSession(trx: Db, userId: string): Promise<number> {
+export async function bumpSession(trx: Db, userId: string, after?: AfterCommit): Promise<number> {
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => sessions.forget(userId));
   const row = await trx.updateTable('users').set({ session_version: sql`session_version + 1` }).where('id', '=', userId).returning('session_version').executeTakeFirstOrThrow();
   sessions.forget(userId);
   return Number(row.session_version);
 }
 
 /** Bỏ nhớ đệm của người dùng (vd vừa khoá / mở khoá tài khoản). */
-export function forgetSession(userId: string): void {
+export function forgetSession(userId: string, after?: AfterCommit): void {
   sessions.forget(userId);
+  // [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — after ⇒ xoá lại sau commit
+  after?.afterCommit(() => sessions.forget(userId));
 }
