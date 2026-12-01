@@ -7,7 +7,7 @@
   "runtime": "node-ts",
   "license": "GPL-2.0-or-later",
   "paid": false,
-  "version": "0.7.3",
+  "version": "0.7.4",
   "axes": {
     "owns": [],
     "uses": ["tenant", "user", "document"]

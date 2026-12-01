@@ -234,6 +234,13 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-01 12:37 AM · lane I · phát hành 0.7.4 (chủ chỉ đạo)
+- PR: nhánh `release/0.7.4` <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 -->.
+- Tệp chung đã chạm (của lane R, theo chỉ đạo của chủ): `package.json` (gốc + 6 gói) 0.7.3 → 0.7.4, `bizcity.app.json`, `scoreboard.json` (chỉ số phiên bản), README, `doi-nguon.test.mjs` không đổi.
+- Gồm: #150 (state machine tường minh, L-96), #152 (ui-kit), #153 (máy kiểm bảo mật), #149 (test 55006), #156 (L-01 · L-02 · L-11 · L-12).
+- **Lane kia cần biết:** không migration mới; hợp đồng chuyển chủ đổi (accept + ownerEpoch); app có thể bỏ đường vòng L-01.
+- Việc kế tiếp: open-cake lên 0.7.4 và bỏ `core-reads.ts` phần about / inspect nếu chuyển sang `mountActions` (còn chặn bởi L-05).
+
 ### 2026-11-30 11:13 PM · lane R · phát hành 0.7.3 (bảo mật)
 - PR: (mở) nhánh `release/0.7.3` <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 — bàn giao -->.
 - Tệp chung đã chạm: `package.json` (gốc + 6 gói) 0.7.2 → 0.7.3, `bizcity.app.json`, `scoreboard.json`, README, `tools/ma-tran-app.mjs` (mốc kiểu làn tgz).
@@ -727,6 +734,7 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-11-30 | I → R | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 (app mẫu chạy thật) --> **Nâng mức yêu cầu "route public không đọc phiên" (dòng 2026-11-30 05:56 PM).** Không chỉ `core.meta.about`: `core.meta.menu` và `core.meta.screens` cũng khai `public` ⇒ `mountActions` gắn route công khai ⇒ qua HTTP LUÔN chạy như người lạ ⇒ menu rỗng, màn `[]` dù gửi khoá đúng ⇒ **web-shell không chạy được qua HTTP với route lõi tự gắn**. Đo thật ở `examples/server.mjs` (đường vòng: gắn hai action trên route có xác thực). Đề nghị: `authPlugin` đọc phiên TUỲ CHỌN trên route công khai (có header hợp lệ ⇒ gắn `req.auth`; sai ⇒ bỏ qua, không 401). | mở |
 | 2026-11-30 | I → T | <!-- [2026-11-30 08:02 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 --> Metadata màn: thêm **nhãn cho từng giá trị `enum`** (vd `values: [{ value: 'may-tinh', label: 'Máy tính' }]` hoặc `valueLabels`) — hiện web-shell chỉ có mã thô (`cho-duyet`). Lane I sẽ vẽ nhãn khi metadata có. | mở |
 | 2026-12-01 | I → R | <!-- [2026-12-01 12:04 AM Johnny Chu - Chu Hoàng Anh] M2 S003-12 --> **M2 ui-kit:** mã đã có ở `packages/web-shell/src/ui-kit*.ts(x)` (đường `@bizcity/web-shell/ui-kit`, khớp `exports "./*"` sẵn có — lane I không sửa `package.json`). Nhờ lane R: (1) tạo gói `@bizcity/ui-kit` theo PHASE-005 10-GOI (G-1/G-2: app dùng ui-kit mà không cần shell), mã dời sang đó, đường cũ thành tệp chuyển tiếp (R-CORE-2) — hoặc giữ đường con nếu R thấy chưa đủ điều kiện tách; (2) đưa vào build / test / `dong-goi` của bản kế tiếp. | mở |
+| 2026-12-01 | I → R | <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) --> **Chủ chỉ đạo lane I sửa bốn lỗi lõi mở để phát hành hôm nay** — lane I đã chạm tệp của lane R: `core/auth.ts` (L-01, một khối trong `authPlugin`), `core/actions.ts` (L-02 một dòng `redactSecrets`; L-11 thêm `ctx.afterCommit`), `core/version.ts` (L-12). Chỉ thêm, không đổi hành vi route cần quyền. Nhờ lane R soát lại khi gộp việc của mình. | báo |
 
 ### 9.5 Nhật ký bàn giao của lane I
 

@@ -14,8 +14,8 @@
 | S002-4a | bộ ca đặc tả Event Engine trên Postgres thật (T01, T02, T06, T07, T21) | ☑ #123 `4c00d1f` (pnpm test 300 / 300) |
 | S002-4b | bộ giao tới app khác: nhận – gửi – chốt, không giao dịch mở khi gọi mạng; giãn nhịp có jitter; lớp lỗi; làn theo app đích; webhook app ngoài dùng chung (migration 0012) | ☑ #128 `26f7307` + #130 `b3c0bfb` (pnpm test 341 / 341 trên main); ngắt tạm đích lỗi liên tiếp: chưa làm |
 | S002-4c | điểm nhận chung + sổ nhận: chữ ký cặp bản cài, nhận trùng trả biên nhận cũ, cùng mã khác nội dung ⇒ 409 + cách ly (migration 0013) | ☑ #139 `8895073` (nhận + chống trùng + biên nhận giao nhận) |
-| S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☐ |
-| S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ◐ phần 1 ☑ #142 `4afcc61` (xử lý, đệm, cách ly theo chủ, biên nhận nghiệp vụ); phần 2 PR `feat/s002-4e2-hop-thu` (hộp thư: xem, mở gói, thử lại, mở lại từ cách ly; quyền module `sync:manage`, `sync:quarantine`) |
+| S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ◐ PR `feat/s002-4d-hai-ban-cai` (hai tiến trình, hai CSDL thật; *fixture*) |
+| S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ☑ phần 1 #142 `4afcc61` + phần 2 #143 `f3599da` (hộp thư: xem, mở gói, thử lại, mở lại từ cách ly; quyền module `sync:manage`, `sync:quarantine`) |
 | S002-5 | `core.trace.lookup` | ☐ |
 | S002-6 | `tools/kiem-doc-ref.mjs` | ☐ |
 | S002-7 | open-cake dùng đường chung | ☐ |
@@ -30,7 +30,7 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 |---|---|---|---|---|---|
 | T01 | nghiệp vụ bên gửi huỷ giao dịch | không sự kiện ma | — | S002-4a | ☑ #123 |
 | T02 | sập sau commit, trước khi giao | sự kiện còn, giao tiếp được | SYNC-03 | S002-4a | ☑ #123 |
-| T03 | bên nhận commit rồi mất phản hồi | gửi lại cùng mã; một dòng sổ nhận, một hiệu ứng | SYNC-03 | S002-4c, 4d | ☑ #139 |
+| T03 | bên nhận commit rồi mất phản hồi | gửi lại cùng mã; một dòng sổ nhận, một hiệu ứng | SYNC-03 | S002-4c, 4d | ☑ #139 (một CSDL) + PR 4d (hai CSDL, mất phản hồi thật) |
 | T04 | cùng sự kiện 100 lần đồng thời | một hiệu ứng; cùng biên nhận | SYNC-02 | S002-4c, 4d | ☑ #139 |
 | T05 | cùng mã, khác nội dung | 409 + cách ly; không ghi đè | SYNC-05 | S002-4c | ☑ #139 |
 | T06 | sập giữa giao dịch handler | huỷ hết hiệu ứng tại chỗ; chạy lại an toàn | SYNC-03 | S002-4a, 4e | ☑ #123 (nội bộ) + #142 (sổ nhận) |
@@ -45,7 +45,7 @@ Một ca chỉ ☑ khi có lệnh + mã thoát + commit trong PR. Cột **NC-008
 | T15 | snapshot khi nguồn đang ghi + tiếp con trỏ | không mất thay đổi ở ranh giới | SYNC-01, SYNC-08 | S002-3 | ☐ |
 | T16 | dọn, lưu trữ rồi phát lại | chống trùng theo chính sách + định danh nghiệp vụ vẫn chặn | — | đo tải | ☐ |
 | T17 | chuyển chủ, chủ cũ ghi muộn | không ghi hai chủ; kiểm epoch | MD-06 | S004-DB-4 | ◐ <!-- [2026-11-30 09:34 PM Johnny Chu - Chu Hoàng Anh] S007-T-11 — chuyển chủ dữ liệu (S004-DB-4) --> lõi: chủ cũ ghi ⇒ AXIS_READ_ONLY, epoch cũ ⇒ STALE_EPOCH (`handover.test.mjs`); chưa chạy hai bản cài |
-| T18 | ba app, ba CSDL, một app tắt | truy vết + đối soát đủ; không JOIN chéo; không broker | E2E-01…03 | S002-4d → S004-DB | ☐ |
+| T18 | ba app, ba CSDL, một app tắt | truy vết + đối soát đủ; không JOIN chéo; không broker | E2E-01…03 | S002-4d → S004-DB | ◐ PR 4d: hai bản cài / hai CSDL, một bản tắt rồi bật (chưa đủ ba) |
 | T19 | nâng cấp N / N−1 | hỗ trợ hoặc từ chối an toàn; diễn tập migration | MIG-01, REL-01 | phát hành | ☐ |
 | T20 | app mới dùng SDK | khai module + handler; không tự dựng giao tiếp | — | S002-7b | ☐ |
 | T21 | việc đầu của một subject chết | subscriber nội bộ: việc sau vẫn giao (giữ); giao tới app khác: chặn subject của app đó | — | S002-4a (nội bộ), 4b | ☑ #123 (nội bộ) + #128 (app khác) |

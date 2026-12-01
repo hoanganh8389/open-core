@@ -2,6 +2,36 @@
 
 ## [Chưa phát hành]
 
+## [0.7.4] — 2026-12-01
+<!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
+
+> **Lưu ý khi nâng từ 0.7.3**
+> - **Không có migration mới.** Phụ thuộc không đổi (`fastify` vẫn 5.12.8).
+> - **Route công khai nay đọc phiên tuỳ chọn** (L-01): app đang tự gắn `core.meta.menu` / `screens` bằng `runAction` trên route có xác thực có thể bỏ đường vòng. Route cần quyền không đổi.
+> - **Chuyển chủ dữ liệu đổi hợp đồng** (L-96): thêm bước `core.authority.accept` ở bản cài chủ mới; `core.authority.activate` **bắt buộc** `ownerEpoch` (lớn hơn epoch bên giao, không thì `CONFLICT EPOCH_NOT_AHEAD`). Chưa app nào dùng action này ở 0.7.3.
+> - `ctx.afterCommit(fn)` (mới) và `@bizcity/web-shell/ui-kit` (mới) — chỉ thêm.
+> - `BUILD_VERSION.kernel` nay là phiên bản gói lõi (trước: phiên bản app).
+
+### Thêm (S002-4d — khung thử hai bản cài / hai CSDL thật; lane T)
+- 2026-11-30 — <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] S002-4d --> Chỉ test (*fixture*, không phải app thật). Lõi giữ kết nối CSDL theo tiến trình ⇒ bản cài B chạy ở **tiến trình con** `test/hai-ban-cai/nut-b.mjs` (CSDL B, mã `oc-b`, điểm nhận, vòng xử lý sổ nhận, vòng gửi biên nhận về A; tiêm lỗi `FAULT_DROP_SUBJECT`); bản cài A là tiến trình test (CSDL A, `oc-a`). Hai bên nối nhau chỉ bằng HTTP + `bizcity_sync@1`; test đọc CSDL B chỉ để KIỂM.
+  - **`hai-ban-cai.test.mjs` 4 / 4:** chuỗi đi hết qua hai CSDL (A phát ⇒ B nhận + ghi sổ ⇒ biên nhận nghiệp vụ `posted` quay về A, băm A tính = băm B lưu) · **T03 thật** (B ghi sổ nhận xong rồi cắt kết nối ⇒ A gửi lại cùng mã ⇒ biên nhận đã lưu, B một phiếu, một dòng sổ nhận) · **B tắt** (A vẫn phát, lỗi mạng = tạm, gói sau cùng subject chờ) **rồi bật lại cùng địa chỉ** (bắt kịp đủ 5, đúng thứ tự, không nhân đôi) · hai CSDL không có bảng nghiệp vụ / sự kiện gốc của nhau. Chạy ba lần liền 4 / 4. Đột biến: coi lỗi mạng là vĩnh viễn ⇒ T03 và ca B tắt hỏng. `pnpm test` 402: 401 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - **Bẫy khi dựng khung (ghi để người sau khỏi vấp):** lõi đọc `DATABASE_URL` và `BIZCITY_INSTANCE` **một lần lúc nạp** (ở `csdlMoi` đầu tiên) ⇒ đặt mã bản cài trước, dựng CSDL của tiến trình test trước.
+
+### Sửa (LOI-DA-GAP L-01 · L-02 · L-11 · L-12 — bốn lỗi lõi mở)
+- 2026-12-01 — <!-- [2026-12-01 12:22 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — bốn lỗi lõi mở, sửa cho 0.7.4 (chủ chỉ đạo 2026-12-01: hoàn thiện core để phát hành) -->
+  - **L-01 route công khai đọc phiên tuỳ chọn** (`core/auth.ts`): có khoá / phiên hợp lệ ⇒ gắn `req.auth`, nên `core.meta.menu` / `screens` / `about` qua HTTP trả đúng theo người xem; không có, sai, hết hạn ⇒ như khách, **không 401**. App đang tự gắn các route này bằng `runAction` (đường vòng) có thể bỏ.
+  - **L-02 `redactSecrets`** chỉ che giá trị chuỗi / số: đầu ra có object tên `key` (vd `{ keyId, prefix }`) gửi lặp trả lại đúng khuôn, bí mật bên trong vẫn che.
+  - **L-11 `ctx.afterCommit(fn)`** — móc chạy sau khi giao dịch của action commit; huỷ, chạy thử, gửi lặp ⇒ không chạy; móc lỗi không làm hỏng kết quả.
+  - **L-12 `BUILD_VERSION.kernel`** = phiên bản gói `@bizcity/platform` đang chạy (trước: `package.json` gốc app).
+  - Test: `packages/platform/test/loi-core-0-7-4.test.mjs`, `packages/web-shell/test/app-mau-http.test.mjs` (ca L-01 hết skip).
+
+### Sửa (HOTFIX-TEST — tệp test hỏng "cả tệp" chập chờn khi nhiều lane dùng chung máy Postgres thử)
+- 2026-11-30 — <!-- [2026-11-30 11:36 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> Nguyên nhân: `CREATE DATABASE` sao từ `template1`; phiên khác đang ở `template1` (lane khác cũng đang dựng CSDL thử) quá 5 giây ⇒ Postgres từ chối **55006** "source database template1 is being accessed by other users" ⇒ `csdlMoi` / `csdlTrong` ném ở cấp tệp ⇒ tệp báo "test failed" mà không ca nào trượt. Gặp 4 lần ngày 2026-11-30 (`dien-tap`, `event-engine-spec`, `item-uom`, `documents-events`); chạy lại thì đạt.
+  - **Tái hiện** (tập lệnh ngoài bộ test): giữ một kết nối ở `template1` rồi `CREATE DATABASE` ⇒ `55006` sau ~5 giây.
+  - **Sửa:** `test/_csdl.mjs` thêm `taoCsdl(admin, name)` — thử lại khi gặp 55006, giãn nhịp có jitter (50 ms → 1,5 s, tối đa 40 lần); lỗi khác ném ngay. `csdlMoi` và `csdlTrong` dùng hàm này.
+  - **Kiểm:** `csdl-tao.test.mjs` 2 / 2 (55006 hai lần ⇒ thử lại rồi được; hết lượt ⇒ ném 55006; lỗi khác — tên đã có `42P04` — không bị nuốt). Đột biến bỏ thử lại ⇒ ca 1 hỏng. Không đưa ca "giữ template1 thật" vào bộ test chung: nó gây đúng lỗi này cho lane khác chạy cùng lúc. `pnpm test` 411: 410 đạt, 1 bỏ qua có sẵn, mã thoát 0.
+  - <!-- [2026-12-01 12:10 AM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> **Sửa kèm — thứ tự bước trong `pnpm test`:** `tools/kiem-mo-hinh.mjs` (từ #150) chạy TRƯỚC `pnpm run build`, mà các mô hình `docs/models/*.model.mjs` nạp `packages/contracts/dist` ⇒ đọc bản dựng cũ (worktree có `dist` cũ hơn `main`: báo vi phạm giả "STALE_EPOCH" của bản trước L-96) hoặc hỏng hẳn ở bản sao mới chưa có `dist`. Dời bước này ra sau `pnpm run build`. Đã kiểm: dựng lại rồi chạy ⇒ ĐẠT.
+
 ### Thêm (SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét; lane T, chủ duyệt)
 - 2026-12-01 — <!-- [2026-12-01 12:07 AM Johnny Chu - Chu Hoàng Anh] SEC-1 — máy kiểm bảo mật tĩnh + chính sách quét -->
   - `tools/kiem-bao-mat.mjs` trong `pnpm test` (`--check`): SEC-1 `sql.raw` · SEC-2 `eval` / `new Function` / `node:vm` · SEC-3 `dangerouslySetInnerHTML` · SEC-4 chuỗi giống bí mật trong mọi tệp git theo dõi (che khi in, không bỏ qua được) · SEC-5 `.query()` ghép chuỗi · SEC-6 action ghi mở MCP chưa khai `ai`. Sổ nợ `docs/scoreboard/bao-mat.json` (48 mục mốc đầu, không mục nào là lỗ hổng đã biết) chỉ được giảm.
