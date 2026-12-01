@@ -66,7 +66,7 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 
 **Hệ quả cho lõi:**
 1. **Nhánh bảo trì `release/0.7.x`** (tạo từ tag `v0.7.4` khi cần bản vá đầu tiên): mọi phần bắt trôi (`bat-troi.mjs`) và sửa lỗi open-ketoan cần **trong lúc đổi nguồn** ra bản 0.7.5, 0.7.6… trên nhánh này, đồng thời gộp xuôi vào `main`. `main` không quay lại `zod` 3.
-2. Trôi đã thấy: 2 tệp sau 6acfd6f (`SupplierProductsTable.tax_code`, `fastify` 5.12.8 trong `packages/platform/package.json`) ⇒ bắt vào cả `main` và `release/0.7.x` ngay trước commit đổi nguồn (10 §7.1 bước 0).
+2. Trôi đã thấy: 2 tệp sau 6acfd6f (`SupplierProductsTable.tax_code`, `fastify` 5.12.8 trong `packages/platform/package.json`) ⇒ bắt vào cả `main` và `release/0.7.x` ngay trước commit đổi nguồn (10 §7.1 bước 0). **`main`: đã bắt tới ba9b560 (#177).** `release/0.7.x`: chưa — bắt khi tạo nhánh.
 3. Đợt A–C ở §2 và bước nâng `zod` của open-ketoan dùng 0.8.0-beta.N — bước nâng `zod` đi **trước** đợt A (beta.1 đã có `zod` 4).
 4. Thứ tự toàn bộ: open-ketoan phát hành 0.2.0 trên nền riêng (open-ketoan `docs/ops/PHAT-HANH-0.2.0.md`) → đổi nguồn sang 0.7.x (10 §7.1, cổng ①–④) → nâng `zod` 4 trên 0.8.0-beta.1 → đợt A → B → C → 0.8.0.
 
