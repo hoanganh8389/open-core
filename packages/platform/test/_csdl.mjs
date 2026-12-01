@@ -1,6 +1,7 @@
 // [2026-11-28 07:41 PM Johnny Chu - Chu Hoàng Anh] S001-T — khung test chạy thật cho lõi: mỗi tệp test một CSDL mới trên máy chủ TEST_DATABASE_URL,
 // áp migration lõi (packages/platform/db/migrations), rồi mới nạp mã dist (mã đọc DATABASE_URL lúc nạp). Không có TEST_DATABASE_URL ⇒ test CSDL bỏ qua.
-// Dựng máy chủ thử: docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
+// [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — --shm-size=1g (mặc định 64 MB của Docker làm máy thử sập khi nhiều phiên); dọn CSDL cũ: node tools/don-csdl-thu.mjs
+// Dựng máy chủ thử: docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine
 //                  TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test
 import pg from 'pg';
 // [2026-11-29 04:34 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL thử có hậu tố theo worktree: nhiều lane dùng chung một máy Postgres thử; tên cố định ⇒ DROP DATABASE … WITH (FORCE) của lane này cắt kết nối test của lane kia (tệp hỏng lúc nạp, chập chờn)

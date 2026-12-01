@@ -137,7 +137,7 @@ Sứ mệnh: **dân chủ hoá việc xây dựng và làm chủ phần mềm qu
 "@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-catalog-0.7.4.tgz"
 ```
 
-Test trên Postgres 16 thật: `docker run -d --name oc-test-pg -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua.
+Test trên Postgres 16 thật: `docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua. <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> Mỗi worktree để lại khoảng 75 CSDL `oc_t_…` trên máy thử; xoá worktree không xoá chúng. Xem và dọn: `node tools/don-csdl-thu.mjs` (chỉ liệt kê) · `--xoa` (xoá CSDL của worktree không còn, tạo quá 24 giờ, không ai đang nối).
 
 ## Giấy phép
 
