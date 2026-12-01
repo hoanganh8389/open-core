@@ -9,6 +9,10 @@
   - Mới: `peerCircuits()` (trạng thái từng kênh cho màn kết nối), `breakerOpenMs()`, `PeerDispatchResult.paused`; log `bizcity.sync.peer_paused` / `peer_resumed`. Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (mỗi kỳ tối đa một lần dò mỗi tiến trình).
   - `peer-circuit.test.mjs` 5 / 5; ba đột biến (bỏ chặn khi mở · nửa mở nhận đủ 4 · coi 4xx là đích hỏng) đều bị bắt. Khung ba bản cài đặt thời gian ngắt ngắn cho ca C tắt.
 
+### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
+- 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
+  - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
+
 ### Thêm (T18 — khung thử BA bản cài / BA CSDL thật; lane T)
 - 2026-12-01 — <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> Chỉ test (*fixture*, không phải app thật). `test/ba-ban-cai.test.mjs` + `test/ba-ban-cai/nut.mjs` (một tệp nút, cấu hình qua `NUT_CFG`): A = tiến trình test (`oc-a`, bán hàng), B = tiến trình con (`oc-b`, kế toán: ghi phiếu rồi **phát tiếp** cùng giao dịch), C = tiến trình con (`oc-c`, kho). Chỉ HTTP + `bizcity_sync@1`, không broker; test đọc từng CSDL **riêng** để kiểm, không JOIN chéo.
   - **3 / 3:** chuỗi A ⇒ B ⇒ C, mỗi chặng có biên nhận `posted`; **truy vết** từ gói A tới phiếu kho chỉ bằng `correlationId` / `causationId` (B giữ chuỗi khi phát tiếp, phong bì đưa nguyên chuỗi sang C) · **C tắt**: A–B vẫn chạy hết, B giữ 5 gói cho C (lỗi mạng = tạm, không `dead`); C bật lại cùng địa chỉ ⇒ bắt kịp đủ, không nhân đôi; **đối soát** tám con số trên ba CSDL khớp số gói A phát · ba CSDL không có bảng nghiệp vụ của nhau, A không giao thẳng cho C.
