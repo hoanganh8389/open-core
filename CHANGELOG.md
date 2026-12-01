@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
+- 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
+  - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.
+  - **`core.authority.get`** nhận thêm `eventPrefix` tuỳ chọn ⇒ trả `pendingOutbox` (số lần giao sự kiện của trục còn chờ — cùng phép đếm với cổng `OUTBOX_NOT_DRAINED` của `activate`); không gửi ⇒ `null`.
+  - **`core.sync.quarantine`** (`GET /api/v1/sync/quarantine/:axis`, `documents:read`): dòng đang cách ly của một trục, `peer` tuỳ chọn, `limit` ≤ 1000; mỗi dòng `{ id, peer, remoteId, version, reason, pageOwner: { instance, epoch } | null, at }`. `syncReceiver.quarantine` nay nhận `peer` tuỳ chọn và trả kèm `peer`.
+  - **`AUTHORITY_ACTIONS`** (bảy action chuyển chủ) và **`SYNC_RECEIVER_ACTIONS`** để app gắn một lần bằng `mountActions` — trước đây các action chuyển chủ có nhưng không có nhóm để gắn.
+
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
   - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
