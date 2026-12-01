@@ -5,6 +5,15 @@
 ### Sửa (S004-DG K-4, K-5 — công cụ đổi nguồn; lane R)
 - 2026-12-01 — <!-- [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-4 K-5 --> `tools/doi-nguon/bat-troi.mjs --do` gọi `git log` không qua shell — trước hỏng trên Windows (`bad revision '%s'`). `tools/ma-tran-app.mjs` chạy `pnpm install --frozen-lockfile` trước khi dựng lõi — `node_modules` cũ sau khi lock đổi (zod 3 → 4) cho lỗi kiểu giả ở chính lõi.
 
+### Tài liệu (S004-W1-7 — chủ chốt thứ tự đổi nguồn open-ketoan)
+- 2026-12-01 — <!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" --> open-ketoan đổi nguồn trên lõi **0.7.x** (`zod` 3), nâng `zod` 4 / `kysely` 0.28 sau như một bước riêng cùng 0.8.0-beta; nhánh bảo trì `release/0.7.x` cho bản vá trong lúc chuyển. Số đo: trên 0.7.4 lỗi kiểu mới 0, trên `main` (`zod` 4) 52. Cổng ④ (claim tệp nền) đạt. PHASE-004 · 50 §4a, 10 §7; PHASE-001 S001-6 hết chặn.
+
+### Sửa (bắt trôi open-ketoan tới dev ba9b560; lane R)
+- 2026-12-01 — <!-- [2026-12-01 06:56 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> `ketoan-legacy/db-types.ts`: `SupplierProductsTable.tax_code` (open-ketoan 0195, NT-MH-032). `troi-ketoan.json` → ba9b560. Cùng nội dung bản bảo trì 0.7.5 (#176) — giữ `main` không thiếu cột này khi lên 0.8.
+
+### Thêm (S007-I-6 — mã ghép 4 số trong ui-kit)
+- 2026-12-01 — <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> `@bizcity/web-shell/ui-kit`: `PinDisplay` (bên mời: mã 4 chữ số to, đếm ngược hạn, "Cấp mã mới") và `PinInput` (bên kia: 4 ô số, bàn phím số, mã điện thoại tự điền, dán "47 29" điền cả 4, gõ vào ô đã có số thì thay) + hàm thuần `normalizePin`, `pinEdit`, `pinCountdown`. Dùng chung cho chuyển chủ (c3) và ghép cặp hai ứng dụng (k2b). Thành phần không giữ, không gửi mã.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
 - 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). **Theo chủ mới** (băng cảnh báo khi bản chiếu bị cách ly vì chủ đã đổi, đề xuất từ `core.sync.quarantine`, xác nhận gõ mã trục ⇒ `core.authority.follow`), danh sách trục từ `core.authority.list`, số gói chờ gửi (`eventPrefix`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt: chờ lát 2 của lane T. `examples/app.mjs`: `buildViDuApp({ extraActions })` cho test gắn thêm action lõi.
 

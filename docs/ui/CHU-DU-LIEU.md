@@ -57,7 +57,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 |---|---|---|---|
 | Danh sách trục + lịch sử + băng cảnh báo cách ly | c1 | 3 | ◐ <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `DataAuthorityScreen` (`@bizcity/web-shell/authority-screen`): danh sách + lịch sử + nút theo quyền · ảnh mã thật `mockup-shots/that-c1-chu-du-lieu.png`. Băng cảnh báo cách ly + nhãn "đã đổi chủ?" từ `core.sync.quarantine`; trục lõi biết mà app chưa khai vẫn hiện (`core.authority.list`) <!-- [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — nối #164 --> |
 | Bước 1 đóng băng + hộp xác nhận gõ lại | c2 | 3 | ☑ sheet Đóng băng + hộp xác nhận gõ mã trục (tên gợi ý) · `that-c2-dong-bang.png`; Huỷ chuyển cũng có hộp xác nhận |
-| Bước 2 chờ bên nhận; màn "Nhận chủ" ở bên nhận | c3 | 3 | ☐ |
+| Bước 2 chờ bên nhận; màn "Nhận chủ" ở bên nhận | c3 | 3 | ◐ <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> ô mã ghép: `PinDisplay` / `PinInput` (ui-kit) · ảnh `that-uk1-bo-thanh-phan.png`. Luồng bắt tay chờ lát 2 lane T (#171) |
 | Bước 3 duyệt ánh xạ (bốn nhóm, chọn chỗ trùng, nút khoá) | c4 | 3 | ☐ |
 | Bước 4 kích hoạt + lỗi trong hộp | c5 | 3 | ☐ |
 | Theo chủ mới (sheet trước → sau) | c6 | 3 | ☑ sheet trước → sau + cảnh báo + lý do ⇒ hộp xác nhận gõ mã trục ⇒ `core.authority.follow`; đề xuất từ `followSuggestion` (chỉ NOT_OWNER, chủ khác, epoch lớn hơn) |
