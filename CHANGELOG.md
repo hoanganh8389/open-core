@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S004-DM-4a — `defineAxis`: sổ khai trục dữ liệu chủ + bản ghi để đề xuất ánh xạ)
+- 2026-12-01 — <!-- [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a --> Chủ: "code tiếp defineAxis". Chỉ thêm, không migration (bảng bản sao = 4b, sau).
+  - `core/axes.ts`: `defineAxis({ axis, label, module, entityType, eventPrefix, records?, count? })` (xuất ở `@bizcity/module-sdk`), `getAxis`, `listAxes`; khai sai ⇒ dừng lúc nạp; một trục một module khai.
+  - **`core.authority.records`** `GET /api/v1/authority/:axis/records` (`documents:read`, `cursor?`, `limit?` ≤ 10 000) ⇒ `{ axis, instance, at, entityType, items: [{ id, code, kind | null, name }], nextCursor }` — dòng sai khuôn của app ⇒ lỗi rõ; trục chưa khai ⇒ `NOT_FOUND`; không có records ⇒ `CONFLICT AXIS_NO_RECORDS`.
+  - `core.authority.list` thêm `axes` (mọi trục đã khai kể cả chưa có dòng chủ dữ liệu, kèm `count`); `get` thêm `axisDef` và tự lấy tiền tố sự kiện của trục cho `pendingOutbox`; `activate`: `eventPrefix` / `entityType` lấy từ khai báo (gửi lệch ⇒ lỗi).
+  - `@bizcity/catalog` khai năm trục (`item`, `partner`, `org_unit`, `warehouse`, `category`) qua `defineCatalogAxis` — đọc qua cổng `catalogGate`, phân trang đúng kiểu id (ULID / bigint), không SQL thô.
+  - **L-102** sửa: `entityType` một quy tắc (`AXIS_KEY_RE`).
+  - Kiểm: `define-axis.test.mjs` 4/4, `catalog/test/truc-du-lieu.test.mjs` 4/4 (bản ghi thật; bigint qua mốc 9 ⇒ 10). Cần cho open-ketoan đổi nguồn: không.
+
 ### Thêm (S007-I-6 lát 2b — đối chiếu khoá kết nối bằng mã 4 số)
 - 2026-12-01 — <!-- [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b --> Chủ chọn "Mã 4 số chỉ cho phần nhập tay": khoá kết nối vẫn nhập tay; mã 4 số tính từ bí mật khoá (HMAC-SHA256, "so số" kiểu Bluetooth) để hai người xác nhận đã dán đúng. `core/pair-check.ts` (`pairCheckCode`, `keyFingerprint`, `pairKeys`, `pairCheck`) + action `core.sync.pair-code` / `core.sync.pair-check` (`settings:write`, không mở cho trợ lý; nhóm `PAIR_CHECK_ACTIONS`); đối chiếu cả chiều gửi và chiều nhận (khoá cũ còn nhận khi xoay). Vector chung `pair-check.vectors.json` 5 ca, kết quả tính bằng openssl (cài đặt độc lập) — ca bí mật có dấu + emoji bắt được bẫy Windows đổi bảng mã tham số dòng lệnh. `pair-check.test.mjs` 4/4. Cần cho open-ketoan đổi nguồn: không.
 

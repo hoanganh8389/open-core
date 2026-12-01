@@ -13,12 +13,14 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
-import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart } from './khung.js';
+import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart, defineCatalogAxis } from './khung.js';
 
 const PART = 'item';
 const AXIS = 'item';
 const KEY = 'catalog.item';
 const TABLE = 'cc_items';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục cho màn Chủ dữ liệu (tên gợi ý, entityType, tiền tố sự kiện, bản ghi để đề xuất ánh xạ)
+defineCatalogAxis({ axis: AXIS, part: PART, label: 'Mặt hàng', key: KEY, table: TABLE, entityType: AXIS, idType: 'text' });
 export const ITEM_STATUSES = ['draft', 'active', 'retired'] as const;
 /** Chuyển trạng thái được phép (MD-1: ngừng là cuối, không xoá). */
 const NEXT: Record<string, readonly string[]> = { draft: ['active', 'retired'], active: ['retired'], retired: [] };

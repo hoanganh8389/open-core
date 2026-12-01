@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Db } from '../db/client.js';
 import { Errors } from '../core/errors.js';
+import { AXIS_RECORDS_MAX, axisRecords, getAxis, listAxes, type AxisDef } from '../core/axes.js';
 import { handover, offerView } from '../core/handover.js';
 import { selfInstance } from '../core/instance.js';
 import { dataAuthority } from '../core/master-data.js';
@@ -31,6 +32,11 @@ const Offer = z.discriminatedUnion('role', [
     status: z.enum(['offered', 'consent_sent', 'declined', 'code_dead', 'accepted', 'withdrawn']), attemptsLeft: z.number().int().nullable(), note: z.string().nullable(), at: z.string() }),
 ]);
 const PairingToken = z.string().regex(/^\d{4}$/, 'mã ghép gồm đúng 4 chữ số');
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — thông tin trục đã khai (defineAxis) cho màn: tên gợi ý, module, entityType, tiền tố sự kiện, có đọc bản ghi không, số bản ghi
+const AxisInfo = z.object({ axis: z.string(), label: z.string(), module: z.string(), entityType: z.string(), eventPrefix: z.string().nullable(), hasRecords: z.boolean(), count: z.number().int().nullable() });
+const axisInfo = async (tx: Db, tenantId: string, d: AxisDef) => ({
+  axis: d.axis, label: d.label, module: d.module, entityType: d.entityType, eventPrefix: d.eventPrefix, hasRecords: !!d.records, count: d.count ? await d.count(tx, tenantId) : null,
+});
 const offerOf = async (tx: Db, tenantId: string, axis: string) =>
   offerView(((await tx.selectFrom('data_authority').select('offer').where('tenant_id', '=', tenantId).where('axis', '=', axis).executeTakeFirst()) as { offer: unknown } | undefined)?.offer ?? null);
 
@@ -40,14 +46,17 @@ const selfOrNull = () => { try { return selfInstance(); } catch { return null; }
 export const authorityGetAction = defineAction({
   id: 'core.authority.get', title: 'Chủ dữ liệu của một trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, eventPrefix: EventPrefix.optional() }),
-  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), offer: Offer.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
+  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), axisDef: AxisInfo.nullable(), offer: Offer.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
   expose: { http: { method: 'GET', path: '/api/v1/authority/:axis' }, mcp: true, ai: 'read' },
   async handler(ctx, { axis, eventPrefix }) {
     const tx = ctx.data.tx as Db;
     const a = await dataAuthority.get(tx, ctx.tenant.id, axis);
     const row = a ? ((await tx.selectFrom('data_authority').select(['history', 'offer']).where('tenant_id', '=', ctx.tenant.id).where('axis', '=', axis).executeTakeFirst()) as { history: unknown; offer: unknown } | undefined) : undefined;
-    const pendingOutbox = eventPrefix ? await dataAuthority.pendingOutbox(tx, ctx.tenant.id, eventPrefix) : null;
-    return { self: selfOrNull(), authority: a ? out(a) : null, offer: offerView(row?.offer ?? null), history: (Array.isArray(row?.history) ? (row!.history as unknown[]).slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
+    // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — trục đã khai (defineAxis) ⇒ tiền tố sự kiện mặc định lấy từ khai báo, màn không phải khai lại
+    const def = getAxis(axis);
+    const prefix = eventPrefix ?? def?.eventPrefix ?? null;
+    const pendingOutbox = prefix ? await dataAuthority.pendingOutbox(tx, ctx.tenant.id, prefix) : null;
+    return { self: selfOrNull(), authority: a ? out(a) : null, axisDef: def ? await axisInfo(tx, ctx.tenant.id, def) : null, offer: offerView(row?.offer ?? null), history: (Array.isArray(row?.history) ? (row!.history as unknown[]).slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
   },
 });
 
@@ -56,12 +65,30 @@ export const authorityGetAction = defineAction({
 export const authorityListAction = defineAction({
   id: 'core.authority.list', title: 'Chủ dữ liệu của mọi trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
-  output: z.object({ self: z.string().nullable(), items: z.array(Authority.extend({ offer: Offer.nullable() })) }),
+  // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — `axes`: mọi trục đã khai (defineAxis) kể cả trục chưa có dòng chủ dữ liệu — thay danh sách màn phải tự khai
+  output: z.object({ self: z.string().nullable(), items: z.array(Authority.extend({ offer: Offer.nullable() })), axes: z.array(AxisInfo) }),
   expose: { http: { method: 'GET', path: '/api/v1/authority' }, mcp: true, ai: 'read' },
   async handler(ctx) {
     const tx = ctx.data.tx as Db;
     const offers = new Map(((await tx.selectFrom('data_authority').select(['axis', 'offer']).where('tenant_id', '=', ctx.tenant.id).execute()) as { axis: string; offer: unknown }[]).map((r) => [r.axis, offerView(r.offer)]));
-    return { self: selfOrNull(), items: (await dataAuthority.list(tx, ctx.tenant.id)).map((a) => ({ ...out(a), offer: offers.get(a.axis) ?? null })) };
+    const axes = await Promise.all(listAxes().map((d) => axisInfo(tx, ctx.tenant.id, d)));
+    return { self: selfOrNull(), items: (await dataAuthority.list(tx, ctx.tenant.id)).map((a) => ({ ...out(a), offer: offers.get(a.axis) ?? null })), axes };
+  },
+});
+
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — bước 3 (duyệt ánh xạ, c4): bản ghi của trục ở bản cài này, theo trang ≤ 10 000. Bên NHẬN tải về tệp cho bên giao;
+//   bên GIAO đọc của chính mình + nạp tệp bên kia ⇒ proposeMapping. Kèm axis + instance + thời điểm để màn từ chối tệp sai trục / sai bản cài / cũ hơn lời mời; kèm entityType cho activate.
+export const authorityRecordsAction = defineAction({
+  id: 'core.authority.records', title: 'Bản ghi của một trục (để đề xuất ánh xạ)', permission: 'documents:read', effect: 'read', idempotency: 'natural',
+  input: z.object({ axis: Axis, cursor: z.string().max(500).optional(), limit: z.coerce.number().int().min(1).max(AXIS_RECORDS_MAX).optional() }),
+  output: z.object({ axis: z.string(), instance: z.string().nullable(), at: z.string(), entityType: z.string(), items: z.array(z.object({ id: z.string(), code: z.string(), kind: z.string().nullable(), name: z.string() })), nextCursor: z.string().nullable() }),
+  expose: { http: { method: 'GET', path: '/api/v1/authority/:axis/records' }, mcp: true, ai: 'read' },
+  async handler(ctx, { axis, cursor, limit }) {
+    const def = getAxis(axis);
+    if (!def) throw Errors.notFound(`Trục ${axis} chưa được khai ở bản cài này (defineAxis)`);
+    const page = await axisRecords(ctx.data.tx as Db, ctx.tenant.id, axis, { cursor: cursor ?? null, limit: limit ?? AXIS_RECORDS_MAX });
+    if (!page) throw Errors.conflict(`Trục ${axis} không khai cách đọc bản ghi (records) — chưa đề xuất ánh xạ được`, { reason: 'AXIS_NO_RECORDS', axis });
+    return { axis, instance: selfOrNull(), at: new Date().toISOString(), entityType: def.entityType, items: page.items, nextCursor: page.nextCursor };
   },
 });
 
@@ -95,8 +122,9 @@ export const authorityActivateAction = defineAction({
     // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — chủ mới + epoch lấy từ lời mời đã được bên kia đồng ý; `to` / `ownerEpoch` gửi kèm thì phải khớp
     to: Instance.optional(),
     ownerEpoch: z.number().int().positive().optional(),
-    eventPrefix: z.string().max(80).nullable(),
-    entityType: z.string().regex(/^[a-z][a-z0-9_.-]{0,62}$/),
+    // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — trục đã khai ⇒ eventPrefix / entityType lấy từ defineAxis (gửi kèm thì phải khớp); trục chưa khai ⇒ bắt buộc gửi
+    eventPrefix: z.string().max(80).nullable().optional(),
+    entityType: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'entityType dạng chữ thường, số, _ (khoá entity_links; L-102)').optional(),
     pairs: z.array(Pair).max(10_000),
   }),
   output: Authority.extend({ links: z.number().int() }),
@@ -107,7 +135,14 @@ export const authorityActivateAction = defineAction({
     if (to && cur?.role === 'giver' && cur.to !== to) {
       throw Errors.conflict(`Lời mời của trục ${axis} là cho ${cur.to}, không phải ${to}`, { reason: 'TARGET_MISMATCH' });
     }
-    const a = await handover.activate(tx, ctx.tenant.id, axis, { instance: selfInstance(), actor: ctx.actor.id, eventPrefix, mapping: { entityType, pairs }, ...(ownerEpoch !== undefined ? { ownerEpoch } : {}) });
+    const def = getAxis(axis);
+    if (def && eventPrefix !== undefined && eventPrefix !== def.eventPrefix) throw Errors.validation(`Trục ${axis} khai tiền tố sự kiện ${def.eventPrefix ?? 'null'}, không phải ${eventPrefix ?? 'null'}`, { field: 'eventPrefix' });
+    if (def && entityType !== undefined && entityType !== def.entityType) throw Errors.validation(`Trục ${axis} khai entityType ${def.entityType}, không phải ${entityType}`, { field: 'entityType' });
+    const prefix = eventPrefix !== undefined ? eventPrefix : def ? def.eventPrefix : undefined;
+    const type = entityType ?? def?.entityType;
+    if (prefix === undefined) throw Errors.validation(`Trục ${axis} chưa khai (defineAxis) — gửi eventPrefix (hoặc null nếu trục không phát sự kiện)`, { field: 'eventPrefix' });
+    if (!type) throw Errors.validation(`Trục ${axis} chưa khai (defineAxis) — gửi entityType`, { field: 'entityType' });
+    const a = await handover.activate(tx, ctx.tenant.id, axis, { instance: selfInstance(), actor: ctx.actor.id, eventPrefix: prefix, mapping: { entityType: type, pairs }, ...(ownerEpoch !== undefined ? { ownerEpoch } : {}) });
     return { ...out(a), links: pairs.length };
   },
 });
@@ -170,5 +205,5 @@ export const authorityFollowAction = defineAction({
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — nhóm action chuyển chủ để app gắn một lần: mountActions(app, AUTHORITY_ACTIONS) (lõi không tự mở đường)
 export const AUTHORITY_ACTIONS: readonly AnyActionDef[] = [
   authorityGetAction, authorityListAction, authorityFreezeAction, authorityCancelAction, authorityActivateAction, authorityAcceptAction,
-  authorityDeclineAction, authorityReissueAction, authorityPairingAction, authorityFollowAction,
+  authorityDeclineAction, authorityReissueAction, authorityPairingAction, authorityFollowAction, authorityRecordsAction,
 ] as AnyActionDef[];
