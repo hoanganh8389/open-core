@@ -79,3 +79,17 @@ test('đổi nguồn: fastify / kysely / zod của app về đúng bản lõi gh
   assert.equal(j.dependencies['left-pad'], '1.0.0'); assert.equal(j.peerDependencies.fastify, '^5');
   traLai(r);
 });
+
+// [2026-12-01 09:22 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-14 — điểm vào có nhãn lớp ở dòng đầu: nhãn giữ dòng 1, import tệp nạp ở dòng 2 (SC-LAYER-1 của open-ketoan)
+test('đổi nguồn: điểm vào có "// @bizcity-layer" ở dòng đầu ⇒ nhãn giữ nguyên dòng 1, import tệp nạp ngay sau', () => {
+  const d = mkdtempSync(path.join(tmpdir(), 'doi-nguon-nhan-'));
+  for (const rel of Object.keys(DIEM_VAO)) put(d, `apps/api/${rel}`, '// @bizcity-layer P cli\n// [dấu cũ]\nimport { x } from "y";\n');
+  put(d, 'apps/api/package.json', JSON.stringify({ name: '@ketoan/api', dependencies: {} }));
+  doiNguon(d, {});
+  for (const [rel, imp] of Object.entries(DIEM_VAO)) {
+    const ls = readFileSync(path.join(d, 'apps/api', rel), 'utf8').split('\n');
+    assert.equal(ls[0], '// @bizcity-layer P cli', rel);
+    assert.ok(ls[1].startsWith(`import '${imp}';`), rel);
+    assert.equal(ls[2], '// [dấu cũ]', rel);
+  }
+});
