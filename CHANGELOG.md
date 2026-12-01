@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP L-97 — dọn CSDL thử mồ côi)
+- 2026-12-01 — <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> `node tools/don-csdl-thu.mjs`: liệt kê CSDL thử `oc_t_…` theo hậu tố worktree; `--xoa` xoá CSDL mồ côi (worktree không còn, tạo quá 24 giờ, không ai đang nối), `--hau-to` xoá đúng một hậu tố, `--giu` giữ hậu tố của bản sao repo khác. Lệnh dựng máy thử thêm `--shm-size=1g`. Không đổi mã lõi.
+
 ## [0.7.4] — 2026-12-01
 <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
 
