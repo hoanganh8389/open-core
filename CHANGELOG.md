@@ -4,6 +4,7 @@
 
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
+  - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
 
 ### Thêm (LOI-DA-GAP L-97 — dọn CSDL thử mồ côi)
 - 2026-12-01 — <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> `node tools/don-csdl-thu.mjs`: liệt kê CSDL thử `oc_t_…` theo hậu tố worktree; `--xoa` xoá CSDL mồ côi (worktree không còn, tạo quá 24 giờ, không ai đang nối), `--hau-to` xoá đúng một hậu tố, `--giu` giữ hậu tố của bản sao repo khác. Lệnh dựng máy thử thêm `--shm-size=1g`. Không đổi mã lõi.

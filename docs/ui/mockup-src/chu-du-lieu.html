@@ -267,19 +267,19 @@
         </div>
         <div class="ds-card ds-pad">
           <h3>Chờ <span class="mono">kt-tiem-banh-a</span> đồng ý <small>đọc lại mỗi 30 giây</small></h3>
-          <div class="cd-code"><div><small>Mã ghép — đọc cho người quản trị bên nhận</small><div class="cd-pin"><b>7</b><b>K</b><b>4</b><b>Q</b></div></div><div class="cd-code-m"><span>Hết hạn sau <b>9:41</b></span><span>Sai 5 lần ⇒ mã bỏ, cấp mã mới</span><span class="ds-btn sm">Cấp mã mới</span></div></div>
+          <div class="cd-code"><div><small>Mã ghép — đọc cho người quản trị bên nhận</small><div class="cd-pin"><b>4</b><b>7</b><b>2</b><b>9</b></div></div><div class="cd-code-m"><span>Hết hạn sau <b>9:41</b></span><span>Sai 5 lần ⇒ mã bỏ, cấp mã mới</span><span class="ds-btn sm">Cấp mã mới</span></div></div>
           <div class="cd-wait"><span class="kn-dot w"></span><div><b>Chưa thấy bên nhận làm chủ.</b><small>Gói mới nhất từ kt-tiem-banh-a (10:39) vẫn mang chủ <span class="mono">cake-tiem-banh-a · epoch 3</span>.</small></div></div>
           <div class="cd-wait ok"><span class="kn-dot ok"></span><div><b>Khi bên kia bấm "Nhận chủ"</b> — gói tới mang <span class="mono">meta.owner = kt-tiem-banh-a · epoch 4</span>, dòng này xanh và mở bước 3.<small>Epoch mới phải <b>lớn hơn 3</b>; nhỏ hơn hoặc bằng ⇒ không kích hoạt được (EPOCH_NOT_AHEAD).</small></div></div>
           <div class="cd-wait no"><span class="kn-dot r"></span><div><b>Nếu bên kia bấm "Từ chối"</b> — dòng này đỏ kèm lý do của họ; trục ở đây vẫn đóng băng tới khi bạn bấm <b>Huỷ chuyển</b> (không tự huỷ).<small>Lý do minh hoạ: "Kế toán chưa sẵn sàng nhận danh mục tháng này".</small></div></div>
           <h3 style="margin-top:8px">Việc của người quản trị bên nhận</h3>
-          <ol class="cd-list"><li>Mở Open Kế Toán › Kết nối › Chủ dữ liệu.</li><li>Dòng "Mặt hàng — cake-tiem-banh-a đang chuyển cho bạn" › <b>Nhận chủ…</b></li><li>Gõ <b>mã ghép 4 ký tự</b> đang hiện ở màn này rồi xác nhận. Bên nhận chưa sửa được Mặt hàng cho tới khi bên này kích hoạt.</li></ol>
+          <ol class="cd-list"><li>Mở Open Kế Toán › Kết nối › Chủ dữ liệu.</li><li>Dòng "Mặt hàng — cake-tiem-banh-a đang chuyển cho bạn" › <b>Nhận chủ…</b></li><li>Gõ <b>mã ghép 4 số</b> đang hiện ở màn này rồi xác nhận. Bên nhận chưa sửa được Mặt hàng cho tới khi bên này kích hoạt.</li></ol>
           <div style="display:flex;gap:8px"><span class="ds-btn">📋 Chép đường dẫn gửi người bên kia</span><span class="ds-btn">⟳ Đọc lại ngay</span></div>
         </div>
         <div class="ds-card ds-pad cd-other">
           <h3>Màn ở bản cài nhận <small class="mono">kt-tiem-banh-a</small></h3>
           <div class="kn-rc"><h4>Mặt hàng <span class="ds-tag w">được chuyển cho bạn</span></h4>
             <dl><dt>Từ</dt><dd class="mono">cake-tiem-banh-a · epoch 3</dd><dt>Đóng băng lúc</dt><dd>hôm nay 10:02 · Lan</dd><dt>Lý do</dt><dd>Kế toán quản lý danh mục mặt hàng từ tháng 12</dd><dt>Sau khi nhận</dt><dd>bạn là chủ <b>epoch 4</b>; sửa được sau khi bên giao kích hoạt</dd></dl>
-            <label class="cd-note"><span>Mã ghép hiện ở màn bên giao</span><div class="cd-pin in"><b>7</b><b>K</b><b>4</b><b class="cur"></b></div></label>
+            <label class="cd-note"><span>Mã ghép hiện ở màn bên giao</span><div class="cd-pin in"><b>4</b><b>7</b><b>2</b><b class="cur"></b></div></label>
             <div style="display:flex;gap:8px;justify-content:flex-end"><span class="ds-btn">Từ chối…</span><span class="ds-btn pri off">Nhận chủ…</span></div></div>
           <div class="cd-note"><span class="mono">core.authority.accept { axis: "item", from: "cake-tiem-banh-a", fromEpoch: 3 }</span> — trả <span class="mono">epoch 4</span>. Từ chối: <span class="mono">core.authority.decline { axis, from, fromEpoch, reason }</span> — bản cài nhận không đổi.</div>
         </div>
