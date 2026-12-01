@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4b — ngắt mạch theo đích; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch --> ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng" (`core/peer-delivery.ts`, áp cho mọi kênh gửi ra ngoài: bản cài khác và webhook app ngoài). Không bảng mới, không migration: trạng thái theo (site, kênh) trong bộ nhớ tiến trình.
+  - **Đóng ⇒ mở:** `breakerAfter` (mặc định 5) lỗi tạm liên tiếp (mạng, 5xx, 429, biên nhận không khớp) ⇒ kênh ngừng NHẬN việc trong `breakerBaseMs` (30 s), nhân đôi mỗi lần dò hỏng, trần `breakerMaxMs` (10 phút); `Retry-After` của đích kéo dài lần mở. Việc chưa nhận **giữ nguyên số lần thử** ⇒ đích tắt lâu không đẩy hàng nghìn việc tới `dead`.
+  - **Nửa mở:** hết hạn ⇒ dò bằng đúng một việc; xong ⇒ đóng, chạy lại đủ song song. Lỗi vĩnh viễn (4xx) là lỗi của gói ⇒ không mở mạch.
+  - Mới: `peerCircuits()` (trạng thái từng kênh cho màn kết nối), `breakerOpenMs()`, `PeerDispatchResult.paused`; log `bizcity.sync.peer_paused` / `peer_resumed`. Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (mỗi kỳ tối đa một lần dò mỗi tiến trình).
+  - `peer-circuit.test.mjs` 5 / 5; ba đột biến (bỏ chặn khi mở · nửa mở nhận đủ 4 · coi 4xx là đích hỏng) đều bị bắt. Khung ba bản cài đặt thời gian ngắt ngắn cho ca C tắt.
+
 ### Thêm (T18 — khung thử BA bản cài / BA CSDL thật; lane T)
 - 2026-12-01 — <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> Chỉ test (*fixture*, không phải app thật). `test/ba-ban-cai.test.mjs` + `test/ba-ban-cai/nut.mjs` (một tệp nút, cấu hình qua `NUT_CFG`): A = tiến trình test (`oc-a`, bán hàng), B = tiến trình con (`oc-b`, kế toán: ghi phiếu rồi **phát tiếp** cùng giao dịch), C = tiến trình con (`oc-c`, kho). Chỉ HTTP + `bizcity_sync@1`, không broker; test đọc từng CSDL **riêng** để kiểm, không JOIN chéo.
   - **3 / 3:** chuỗi A ⇒ B ⇒ C, mỗi chặng có biên nhận `posted`; **truy vết** từ gói A tới phiếu kho chỉ bằng `correlationId` / `causationId` (B giữ chuỗi khi phát tiếp, phong bì đưa nguyên chuỗi sang C) · **C tắt**: A–B vẫn chạy hết, B giữ 5 gói cho C (lỗi mạng = tạm, không `dead`); C bật lại cùng địa chỉ ⇒ bắt kịp đủ, không nhân đôi; **đối soát** tám con số trên ba CSDL khớp số gói A phát · ba CSDL không có bảng nghiệp vụ của nhau, A không giao thẳng cho C.
