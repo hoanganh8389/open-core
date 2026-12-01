@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Confirm, Locked, Sheet, State, UI_TEXT, type UiError } from './ui-kit.js';
-import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, receiverNeedsAction, rowActions, rowKind, transferTarget, type AuthorityGet, type AxisDef, type GiverOffer, type QuarantineRow, type RowKind, type ScreenError } from './authority-model.js';
+import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, receiverNeedsAction, rowActions, rowKind, transferTarget, type AuthorityGet, type AxisDef, type GiverOffer, type ProposeMapping, type QuarantineRow, type RowKind, type ScreenError } from './authority-model.js';
 import { GiverHandover, ReceiverHandover } from './authority-handover.js';
 
 export type AxisResult = { data: AuthorityGet } | { error: ScreenError };
@@ -28,13 +28,15 @@ export interface DataAuthorityProps {
   initialQuarantine?: Record<string, QuarantineRow[]>;
   /** Trục lõi biết (core.authority.list) đã có. */
   initialListed?: { axis: string }[];
+  // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — proposeMapping của @bizcity/contracts — bước 3 duyệt ánh xạ (web-shell không tự phụ thuộc gói contracts) */
+  proposeMapping?: ProposeMapping;
 }
 
 const TONE: Record<RowKind, 'success' | 'warning' | 'info' | 'danger' | undefined> = { own: 'success', transferring: 'warning', replica: 'info', 'other-owner': 'danger', none: undefined };
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed }: DataAuthorityProps): ReactElement {
+export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, proposeMapping }: DataAuthorityProps): ReactElement {
   // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — dòng = trục app khai ∪ trục lõi biết (core.authority.list, #164); dòng cách ly để đề xuất Theo chủ mới (c6)
   const [listed, setListed] = useState<{ axis: string }[] | undefined>(initialListed);
   const axes = mergeAxes(declared, listed);
@@ -180,7 +182,7 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
         </div>}
       </Sheet>
 
-      {hand && handDef && handOffer?.role === 'giver' && !ask && <GiverHandover def={handDef} offer={handOffer as GiverOffer} call={call} initialCode={freshCode[hand.axis] ?? null}
+      {hand && handDef && handOffer?.role === 'giver' && !ask && <GiverHandover def={handDef} offer={handOffer as GiverOffer} call={call} initialCode={freshCode[hand.axis] ?? null} {...(proposeMapping ? { propose: proposeMapping } : {})}
         onChanged={() => loadAxis(handDef)} onClose={() => setHand(null)} onCancel={() => { setErr(null); setAsk({ op: 'cancel', def: handDef }); }} />}
       {hand && handDef && handOffer?.role === 'receiver' && <ReceiverHandover def={handDef} offer={handOffer} call={call} onChanged={() => loadAxis(handDef)} onClose={() => setHand(null)} />}
 
@@ -226,6 +228,13 @@ export const AUTHORITY_CSS = `
 .bz-auth-steps li{padding:var(--space-2);border-radius:var(--radius-sm);background:var(--muted);color:var(--muted-foreground)}
 .bz-auth-steps li.bz-done{background:var(--success-soft);color:var(--success)}.bz-auth-steps li.bz-cur{background:var(--primary-soft);color:var(--primary);font-weight:700}
 .bz-auth-dl{display:grid;grid-template-columns:120px 1fr;gap:var(--space-1) var(--space-3);margin:0;font-size:var(--fs-sm);font-weight:400}.bz-auth-dl dt{color:var(--muted-foreground)}.bz-auth-dl dd{margin:0}
+.bz-auth-map{display:grid;gap:var(--space-3);font-weight:400}
+.bz-auth-map-src{display:grid;gap:var(--space-2);font-size:var(--fs-sm)}.bz-auth-form .bz-auth-map-src label{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);font-weight:400}.bz-auth-map-src code,.bz-auth-map-row code{font-family:var(--font-mono)}
+.bz-auth-map-list{display:grid;gap:var(--space-1);max-height:320px;overflow:auto}
+.bz-auth-map-row{display:grid;grid-template-columns:auto auto 1fr;gap:var(--space-2) var(--space-3);align-items:center;padding:var(--space-2);border-bottom:1px solid var(--border);font-size:var(--fs-sm)}
+.bz-auth-map-row small{grid-column:1/-1}.bz-auth-map-pick{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.bz-auth-map-bar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:var(--fs-sm)}.bz-auth-map-bar span{flex:1}
+.bz-auth-dl-file{display:grid;gap:var(--space-1);justify-items:start}
 .bz-auth-done{padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);background:var(--success-soft);color:var(--success)}
 .bz-auth-form{display:grid;gap:var(--space-4)}.bz-auth-form label{display:grid;gap:var(--space-1);font-size:var(--fs-sm);font-weight:600}.bz-auth-form small{font-weight:400;color:var(--muted-foreground)}
 .bz-auth-form select,.bz-auth-form textarea{font:inherit;font-weight:400;padding:var(--space-2) var(--space-3);border:1px solid var(--input);border-radius:var(--radius-sm);background:var(--card);color:var(--foreground)}

@@ -9,7 +9,8 @@ export interface AuthorityView { axis: string; ownerInstance: string; epoch: num
 export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null; offer?: Offer | null }
 
 /** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý; `eventPrefix` (vd `catalog.item.`) để lõi đếm gói chờ gửi. */
-export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string }
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — entityType (vd catalog.item) — activate ghi ánh xạ theo loại thực thể này
+export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string; entityType?: string }
 
 export type RowKind = 'own' | 'transferring' | 'replica' | 'other-owner' | 'none';
 
@@ -162,3 +163,41 @@ Object.assign(REASON, {
   NOT_CONFIRMED: { message: 'Bên nhận chưa đồng ý nhận chủ.', hint: 'Chờ bên kia gõ mã ghép.' },
   PEER_EPOCH_UNKNOWN: { message: 'Bên nhận đã đồng ý nhưng chưa báo nhận xong.', hint: 'Chờ một lát rồi đọc lại; kiểm kết nối hai bên.' },
 });
+
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ (mockup c4): tệp danh sách bản ghi bên kia, bốn nhóm của proposeMapping,
+//   người chọn chỗ trùng, cặp đã duyệt ⇒ core.authority.activate. proposeMapping do app truyền vào (web-shell không phụ thuộc @bizcity/contracts).
+export interface RecordItem { id: string; code: string; kind: string | null; name: string }
+export interface RecordsFile { axis: string; instance: string; at: string; items: RecordItem[] }
+export interface MappingProposalLike { exact: { localId: string; remoteId: string; code: string; kind: string }[]; ambiguous: { code: string; kind: string; localIds: string[]; remoteIds: string[] }[]; localOnly: string[]; remoteOnly: string[] }
+export type ProposeMapping = (local: readonly { id: string; code: string; kind?: string }[], remote: readonly { id: string; code: string; kind?: string }[]) => MappingProposalLike;
+
+/** Kiểm tệp bên kia trước khi ghép: đúng trục, đúng bản cài nhận, không cũ hơn lời mời, đúng khuôn. */
+export function checkRecordsFile(raw: unknown, want: { axis: string; instance: string; notBefore?: string }): { ok: true; file: RecordsFile } | { ok: false; message: string; hint: string } {
+  const f = raw as Partial<RecordsFile> | null;
+  const bad = (message: string, hint: string) => ({ ok: false as const, message, hint });
+  if (!f || typeof f !== 'object' || !Array.isArray(f.items) || typeof f.axis !== 'string' || typeof f.instance !== 'string' || typeof f.at !== 'string') return bad('Tệp không đúng khuôn danh sách bản ghi.', 'Tải lại tệp bằng nút "Tải danh sách cho bên giao" ở bản cài bên kia.');
+  if (f.axis !== want.axis) return bad(`Tệp là của trục ${f.axis}, không phải ${want.axis}.`, 'Chọn đúng tệp của trục này.');
+  if (f.instance !== want.instance) return bad(`Tệp từ bản cài ${f.instance}, không phải bản cài nhận ${want.instance}.`, 'Nhờ người quản trị bản cài nhận tải lại tệp.');
+  if (want.notBefore && f.at < want.notBefore) return bad('Tệp cũ hơn lời mời hiện tại.', 'Nhờ bên kia tải lại danh sách mới.');
+  for (const it of f.items) if (!it || typeof it.id !== 'string' || typeof it.code !== 'string') return bad('Tệp có dòng thiếu mã hoặc id.', 'Tải lại tệp từ bản cài bên kia.');
+  return { ok: true, file: f as RecordsFile };
+}
+
+const kOf = (a: { code: string; kind: string }) => `${a.kind}\u0000${a.code}`;
+export type AmbiguousChoice = { localId: string; remoteId: string } | null;
+
+/** Cặp sẽ ghi khi kích hoạt + số đếm; sẵn sàng khi mọi chỗ trùng đã được người chọn (ghép một cặp hoặc "không ghép"). */
+export function mappingResult(p: MappingProposalLike, choices: Record<string, AmbiguousChoice | undefined>, skipped: ReadonlySet<string> = new Set()): {
+  pairs: { localId: string; remoteId: string }[]; pending: number; keptApart: number; ready: boolean;
+} {
+  const pairs = p.exact.filter((x) => !skipped.has(x.localId)).map((x) => ({ localId: x.localId, remoteId: x.remoteId }));
+  let pending = 0, keptApart = p.localOnly.length + (p.exact.length - pairs.length);
+  for (const a of p.ambiguous) {
+    const k = kOf(a);
+    if (!(k in choices)) { pending++; continue; }
+    const c = choices[k];
+    if (c) { pairs.push(c); keptApart += a.localIds.length - 1; } else keptApart += a.localIds.length;
+  }
+  return { pairs, pending, keptApart, ready: pending === 0 };
+}
+export const ambiguousKey = kOf;

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 3 duyệt ánh xạ + bước 4 kích hoạt)
+- 2026-12-01 — <!-- [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ + bước 4 kích hoạt --> `@bizcity/web-shell/authority-mapping`: `MappingStep` (bên giao: danh sách ở đây + tệp bên kia, kiểm tệp đúng trục / bản cài / không cũ hơn lời mời, bốn thẻ khớp · trùng · chỉ ở đây · chỉ ở bên kia, người chọn chỗ trùng, kích hoạt khoá tới khi chọn hết, xác nhận gõ mã trục ⇒ `core.authority.activate`); `RecordsDownload` (bên nhận tải tệp danh sách). `DataAuthorityScreen` nhận `proposeMapping` từ app; `AxisDef.entityType`. Dựng theo hợp đồng `core.authority.records` đã thống nhất với lane T — action đó chưa có trên main.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 2: bên kia đồng ý bằng mã 4 số)
 - 2026-12-01 — <!-- [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — bước 2 bắt tay (#174) --> `@bizcity/web-shell/authority-handover`: `GiverHandover` (mã ghép to + hạn + Cấp mã mới, trạng thái lời mời, Huỷ chuyển) và `ReceiverHandover` (gõ 4 số ⇒ `core.authority.accept`, Từ chối có lý do ⇒ `decline`); màn tự đọc lại khi đang chờ bên kia. Danh sách trục: băng + nhãn "được mời nhận chủ", nút Tiếp tục / Xem lời mời; sau khi đóng băng mở thẳng bước 2 với mã vừa cấp. `authority-model`: `giverView`, `receiverView`, câu + cách sửa cho 14 lý do mới, câu cho 9 bước lịch sử mới. **Sửa:** lịch sử từng hiện nguyên mã bước (`reissue`…) — có test canh trôi đọc mọi `op` lõi ghi; CSS của màn bỏ dấu nháy (render máy chủ thoát ký tự làm mất số bước / nhãn ô trên điện thoại).
 

@@ -17,6 +17,9 @@ const { UiKitStyles, Confirm, Sheet, Btn, UI_TEXT } = await import('../../dist/u
 const { DataAuthorityScreen, AuthorityStyles } = await import('../../dist/authority-screen.js');
 // [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — c3: sheet bên giao (mã ghép) + sheet bên nhận (gõ mã), mở sẵn để chụp
 const { GiverHandover, ReceiverHandover } = await import('../../dist/authority-handover.js');
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — c4 duyệt ánh xạ với proposeMapping thật của lõi
+const { MappingStep } = await import('../../dist/authority-mapping.js');
+const { proposeMapping } = await import('../../../contracts/dist/index.js');
 const noop = () => {};
 
 const SELF = 'cake-tiem-banh-a';
@@ -55,15 +58,21 @@ const rO = { role: 'receiver', id: 'o1', seq: 1, from: 'cake-tiem-banh-a', fromE
 const c3 = h('div', { className: 'grid2' },
   h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: gO, call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, initialCode: '4729', now: Date.parse('2026-12-01T10:02:19Z') }),
   h(ReceiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rO, call: async () => ({}), onChanged: noop, onClose: noop }));
+const rec = (id, code, name) => ({ id, code, kind: null, name });
+const LOC = { axis: 'item', instance: 'cake-tiem-banh-a', at: '2026-12-01T10:20:00Z', items: [rec('12', 'BM-001', 'Bánh mì bơ tỏi'), rec('13', 'BM-002', 'Bánh mì hoa cúc'), rec('188', 'BM-TIRA', 'Tiramisu'), rec('191', 'BM-TIRA', 'Tiramisu (ngưng bán)'), rec('400', 'CU-01', 'Bánh quy cũ')] };
+const REM = { axis: 'item', instance: 'kt-tiem-banh-a', at: '2026-12-01T10:30:00Z', items: [rec('5104', 'BM-001', 'Bánh mì bơ tỏi'), rec('5105', 'BM-002', 'Bánh mì hoa cúc 300 g'), rec('5521', 'BM-TIRA', 'Tiramisu'), rec('6000', 'MOI-01', 'Bánh mới')] };
+const c4 = h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng', entityType: 'catalog.item' }, offer: { ...gO, status: 'confirmed', peerEpoch: 4 }, call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, propose: proposeMapping });
+const c4b = h(MappingStep, { def: { axis: 'item', label: 'Mặt hàng', entityType: 'catalog.item' }, offer: { ...gO, status: 'confirmed', peerEpoch: 4 }, call: async () => ({}), propose: proposeMapping, onDone: noop, local: LOC, remote: REM });
 const out = mkdtempSync(path.join(tmpdir(), 'chu-du-lieu-'));
 const f1 = path.join(out, 'c1.html'); writeFileSync(f1, trang(renderToStaticMarkup(man)));
 const f2 = path.join(out, 'c2.html'); writeFileSync(f2, trang(renderToStaticMarkup(c2)));
 const f3 = path.join(out, 'c3.html'); writeFileSync(f3, trang(renderToStaticMarkup(c3)));
+const f4 = path.join(out, 'c4.html'); writeFileSync(f4, trang(renderToStaticMarkup(h('div', { className: 'grid2' }, c4, h('div', { className: 'bz-card' }, c4b)))));
 const shots = path.join(root, 'docs/ui/mockup-shots');
 const edge = process.env.EDGE || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 let chup = 0;
-if (edge) for (const [ten, f, w, hgt] of [['that-c1-chu-du-lieu', f1, 1500, 760], ['that-c2-dong-bang', f2, 1100, 640], ['that-c3-ben-kia-dong-y', f3, 1200, 720], ['that-c8-dien-thoai', f1, 520, 1500]]) {
+if (edge) for (const [ten, f, w, hgt] of [['that-c1-chu-du-lieu', f1, 1500, 760], ['that-c2-dong-bang', f2, 1100, 640], ['that-c3-ben-kia-dong-y', f3, 1200, 720], ['that-c4-duyet-anh-xa', f4, 1300, 760], ['that-c8-dien-thoai', f1, 520, 1500]]) {
   const r = spawnSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${path.join(out, 'p')}`, `--window-size=${w},${hgt}`, `--screenshot=${path.join(shots, `${ten}.png`)}`, pathToFileURL(f).href]);
   if (r.status === 0) chup++;
 }
-console.log(edge ? `ĐẠT: chụp ${chup} / 4 ảnh vào docs/ui/mockup-shots/that-c*.png · HTML: ${out}` : `SKIP: không có Edge (đặt EDGE=…) · HTML: ${out}`);
+console.log(edge ? `ĐẠT: chụp ${chup} / 5 ảnh vào docs/ui/mockup-shots/that-c*.png · HTML: ${out}` : `SKIP: không có Edge (đặt EDGE=…) · HTML: ${out}`);
