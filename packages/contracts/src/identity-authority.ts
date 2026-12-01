@@ -72,11 +72,21 @@ export type TransitionOp =
   | { op: 'freeze'; instance: string; to: string }
   | { op: 'cancel'; instance: string }
   | { op: 'activate'; instance: string; to: string; epoch: number }
-  | { op: 'accept'; instance: string; fromEpoch: number };
-export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL' | 'EPOCH_NOT_AHEAD';
+  | { op: 'accept'; instance: string; fromEpoch: number }
+  // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — bản chiếu KHÔNG tham gia chuyển chủ theo chủ mới (chủ duyệt 2026-12-01: bước thủ công)
+  | { op: 'follow'; instance: string; to: string; epoch: number };
+export type TransitionReason = 'NO_AUTHORITY' | 'NOT_OWNER' | 'NOT_LOCAL' | 'NOT_TRANSFERRING' | 'SAME_OWNER' | 'TARGET_MISMATCH' | 'REPLICA_FINAL' | 'EPOCH_NOT_AHEAD' | 'NOT_REPLICA';
 export function decideTransition(a: AuthorityView | undefined, x: TransitionOp, target?: string | null):
   { ok: true; next: AuthorityView } | { ok: false; reason: TransitionReason } {
   if (!a) return { ok: false, reason: 'NO_AUTHORITY' };
+  // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — follow: chỉ bản chiếu; vẫn là bản chiếu (không bao giờ thành chủ — ADR-P3 §5); chủ mới ≠ chính mình;
+  //   epoch lấy từ chủ mới công bố và phải LỚN HƠN epoch đang biết (chặn quay về chủ cũ / epoch cũ). Cùng chủ + epoch lớn hơn cũng hợp lệ (chủ đã nhận lại).
+  if (x.op === 'follow') {
+    if (a.state !== 'replica') return { ok: false, reason: 'NOT_REPLICA' };
+    if (x.to === x.instance) return { ok: false, reason: 'SAME_OWNER' };
+    if (!Number.isInteger(x.epoch) || x.epoch <= a.epoch) return { ok: false, reason: 'EPOCH_NOT_AHEAD' };
+    return { ok: true, next: { ownerInstance: x.to, epoch: x.epoch, state: 'replica' } };
+  }
   if (a.state === 'replica') return { ok: false, reason: 'REPLICA_FINAL' };
   if (a.ownerInstance !== x.instance) return { ok: false, reason: 'NOT_OWNER' };
   // [2026-11-30 11:25 PM Johnny Chu - Chu Hoàng Anh] L-96 — phía CHỦ MỚI nhận chủ: còn là chủ local của mình, nâng epoch vượt epoch bên giao (để thay đổi của mình được bản chiếu nhận)

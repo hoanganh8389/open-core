@@ -765,6 +765,122 @@
           "ok": false,
           "reason": "REPLICA_FINAL"
         }
+      },
+      {
+        "name": "L-98: bản chiếu thứ ba theo chủ mới với epoch chủ mới công bố",
+        "authority": {
+          "ownerInstance": "cake-1",
+          "epoch": 1,
+          "state": "replica"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "kiot-1",
+          "to": "ketoan-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "ownerInstance": "ketoan-1",
+            "epoch": 2,
+            "state": "replica"
+          }
+        }
+      },
+      {
+        "name": "L-98: theo chủ với epoch không lớn hơn ⇒ từ chối (chặn quay về chủ / epoch cũ)",
+        "authority": {
+          "ownerInstance": "ketoan-1",
+          "epoch": 2,
+          "state": "replica"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "kiot-1",
+          "to": "cake-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": false,
+          "reason": "EPOCH_NOT_AHEAD"
+        }
+      },
+      {
+        "name": "L-98: cùng chủ, epoch lớn hơn (chủ đã nhận lại) ⇒ hợp lệ",
+        "authority": {
+          "ownerInstance": "ketoan-1",
+          "epoch": 2,
+          "state": "replica"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "kiot-1",
+          "to": "ketoan-1",
+          "epoch": 4
+        },
+        "expect": {
+          "ok": true,
+          "next": {
+            "ownerInstance": "ketoan-1",
+            "epoch": 4,
+            "state": "replica"
+          }
+        }
+      },
+      {
+        "name": "L-98: bản chiếu không tự theo chính mình (không thành chủ bằng follow)",
+        "authority": {
+          "ownerInstance": "cake-1",
+          "epoch": 1,
+          "state": "replica"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "kiot-1",
+          "to": "kiot-1",
+          "epoch": 5
+        },
+        "expect": {
+          "ok": false,
+          "reason": "SAME_OWNER"
+        }
+      },
+      {
+        "name": "L-98: chủ local không dùng follow",
+        "authority": {
+          "ownerInstance": "cake-1",
+          "epoch": 1,
+          "state": "local"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "cake-1",
+          "to": "ketoan-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": false,
+          "reason": "NOT_REPLICA"
+        }
+      },
+      {
+        "name": "L-98: đang chuyển không dùng follow",
+        "authority": {
+          "ownerInstance": "cake-1",
+          "epoch": 1,
+          "state": "transferring"
+        },
+        "op": {
+          "op": "follow",
+          "instance": "cake-1",
+          "to": "ketoan-1",
+          "epoch": 2
+        },
+        "expect": {
+          "ok": false,
+          "reason": "NOT_REPLICA"
+        }
       }
     ]
   },
