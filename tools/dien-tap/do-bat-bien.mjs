@@ -59,11 +59,15 @@ export const MUC = [
   { ma: 'L-3', nhom: 'L', bb: 'ketoan', ten: 'số phát sinh theo (đơn vị, tài khoản, tháng)', kieu: 'bang', can: { ledger_lines: ['tenant_id', 'account_code', 'posting_date', 'debit', 'credit'] },
     sql: `SELECT count(*)::text AS n, ${ROW_HASH(['t.tenant_id', 't.account_code', 't.m', 't.no', 't.co'])} AS h FROM (SELECT tenant_id, account_code, date_trunc('month', posting_date)::date AS m, sum(debit) AS no, sum(credit) AS co FROM ledger_lines GROUP BY 1, 2, 3) t`,
     chiTiet: `SELECT tenant_id::text AS tenant, account_code AS tk, to_char(date_trunc('month', posting_date), 'YYYY-MM') AS thang, sum(debit)::text AS no, sum(credit)::text AS co FROM ledger_lines GROUP BY 1, 2, 3 ORDER BY 1, 2, 3` },
+  // [2026-12-01 10:14 PM Johnny Chu - Chu Hoàng Anh] DG-KIEM L-4 — so theo (đơn vị, chi nhánh, tài khoản, ngày), KHÔNG theo đối tượng: số dư ngày chỉ tách đối tượng ở tài khoản
+  //   theo dõi đối tượng (còn lại partner_id = 0 — NO_PARTNER_ID), dòng sổ mang partner_id thật (hoặc NULL). So kèm partner ⇒ báo lệch GIẢ
+  //   (đo 2026-12-01: 1527 trên dữ liệu đúng; đúng luật: 0). Cùng luật với chẩn đoán của open-ketoan (kernel ledger.diagnostics.ts).
   { ma: 'L-4', nhom: 'L', bb: 'ketoan', ten: 'số dư ngày khớp tính lại từ dòng sổ (phải 0 lệch)', kieu: 'khong',
-    can: { ledger_balances_daily: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'partner_id', 'debit', 'credit'], ledger_lines: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'partner_id', 'debit', 'credit'] },
-    sql: `WITH l AS (SELECT tenant_id, branch_id, account_code, posting_date, partner_id, sum(debit) d, sum(credit) c FROM ledger_lines GROUP BY 1, 2, 3, 4, 5)
-          SELECT count(*)::text AS n FROM l FULL JOIN ledger_balances_daily b USING (tenant_id, branch_id, account_code, posting_date, partner_id)
-          WHERE coalesce(l.d, 0) <> coalesce(b.debit, 0) OR coalesce(l.c, 0) <> coalesce(b.credit, 0)` },
+    can: { ledger_balances_daily: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'debit', 'credit'], ledger_lines: ['tenant_id', 'branch_id', 'account_code', 'posting_date', 'debit', 'credit'] },
+    sql: `WITH l AS (SELECT tenant_id, branch_id, account_code, posting_date, sum(debit) d, sum(credit) c FROM ledger_lines GROUP BY 1, 2, 3, 4),
+               b AS (SELECT tenant_id, branch_id, account_code, posting_date, sum(debit) d, sum(credit) c FROM ledger_balances_daily GROUP BY 1, 2, 3, 4)
+          SELECT count(*)::text AS n FROM l FULL JOIN b USING (tenant_id, branch_id, account_code, posting_date)
+          WHERE coalesce(l.d, 0) <> coalesce(b.d, 0) OR coalesce(l.c, 0) <> coalesce(b.c, 0)` },
   { ma: 'L-5', nhom: 'L', bb: 'ketoan', ten: 'băm nội dung bút toán (content_hash, body_hash)', kieu: 'bang', can: { ledger_entries: ['id', 'content_hash', 'body_hash'] },
     sql: hashOf('ledger_entries', ['t.id', 't.content_hash', 't.body_hash']), chiTiet: hashByTenant('ledger_entries', ['t.id', 't.content_hash', 't.body_hash']) },
   { ma: 'L-6', nhom: 'L', bb: 'ketoan', ten: 'bút toán đảo mồ côi (phải 0)', kieu: 'khong', can: { ledger_entries: ['id', 'is_reversal', 'reverses_entry_id'] },
