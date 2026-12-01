@@ -191,7 +191,7 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   };
 }
 
-const Out = z.object({ screens: z.array(z.record(z.unknown())) });
+const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())) });
 /** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
 export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',

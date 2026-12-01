@@ -297,7 +297,7 @@ export function defineListAction(def: ListDef): { list: AnyActionDef; export?: A
   const list = defineAction({
     id: def.id, title: def.label, permission: def.permission, effect: 'read', idempotency: 'natural',
     description: `Danh sách ${def.label} theo bizcity_list@1.`,
-    input: z.object({}).passthrough(), output: z.object({ data: z.array(z.record(z.unknown())), meta: z.record(z.unknown()) }),
+    input: z.object({}).passthrough(), output: z.object({ data: z.array(z.record(z.string(), z.unknown())), meta: z.record(z.string(), z.unknown()) }),
     expose: { http: { method: 'GET', path, query: z.object({}).passthrough() }, mcp: true, ai: 'read' },
     async handler(ctx, input) {
       const page = await listEngine.run(ctx.data.tx, ctx.tenant.id, def, parseListQuery(input as Record<string, string>), scopeOf(def, ctx), viewerOf(ctx));

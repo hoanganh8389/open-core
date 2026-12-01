@@ -72,7 +72,7 @@ const Ref = z.string().regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:.+$/, 'docRef 
 /** `core.document.detail` — đầu phiếu + nhãn trạng thái + hoạt động + chuỗi chứng từ + nút workflow người gọi được phép. */
 export const documentDetailAction = defineAction({
   id: 'core.document.detail', title: 'Xem chứng từ', permission: 'documents:read', effect: 'read', idempotency: 'natural',
-  input: z.object({ docRef: Ref }), output: z.record(z.unknown()),
+  input: z.object({ docRef: Ref }), output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/api/v1/documents/:docRef/detail' }, mcp: true, ai: 'read' },
   async handler(ctx, { docRef }) {
     const tx = ctx.data.tx;
@@ -93,7 +93,7 @@ export const documentDetailAction = defineAction({
 /** `core.document.transition` — chuyển trạng thái qua workflow (quyền của bước, tách nhiệm, lý do); không có đường ghi trạng thái khác. */
 export const documentTransitionAction = defineAction({
   id: 'core.document.transition', title: 'Chuyển trạng thái chứng từ', permission: 'documents:read', effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ docRef: Ref, verb: z.string().regex(/^[a-z][a-z0-9_-]*$/), reason: z.string().max(500).optional() }), output: z.record(z.unknown()),
+  input: z.object({ docRef: Ref, verb: z.string().regex(/^[a-z][a-z0-9_-]*$/), reason: z.string().max(500).optional() }), output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/api/v1/documents/:docRef/transition' }, mcp: true },
   async handler(ctx, { docRef, verb, reason }) {
     const r = await documentSpine.transition(ctx.data.tx, ctx.tenant.id, docRef, verb, { id: ctx.actor.id, can: (p: Permission) => ctx.can(p) }, { reason });

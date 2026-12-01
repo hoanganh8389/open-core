@@ -15,7 +15,7 @@ import { dataAuthority } from '../core/master-data.js';
 const Axis = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'trục dạng chữ thường, số, _ (vd item, partner, org_unit)');
 const Instance = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,119}$/, 'mã bản cài dạng chữ thường, số, . _ -');
 const Authority = z.object({ axis: z.string(), ownerInstance: z.string(), epoch: z.number().int(), state: z.enum(['local', 'transferring', 'replica']), since: z.string() });
-const History = z.array(z.record(z.unknown()));
+const History = z.array(z.record(z.string(), z.unknown()));
 const out = (a: { axis: string; ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica'; since: string }) => ({ axis: a.axis, ownerInstance: a.ownerInstance, epoch: a.epoch, state: a.state, since: a.since });
 
 // [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — eventPrefix tuỳ chọn ⇒ pendingOutbox (c2, c5 báo trước OUTBOX_NOT_DRAINED); không gửi ⇒ null (lõi không biết tiền tố sự kiện của trục)

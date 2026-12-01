@@ -185,7 +185,7 @@ export interface ActionContext {
   readonly legacyAuth: AuthContext;
 }
 
-export interface ActionDef<I extends z.AnyZodObject = z.AnyZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
+export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
   /** `<module>.<thực thể>.<động từ>` (STD-ACT-6), không đổi sau khi phát hành. */
   id: string;
   title: string;
@@ -204,7 +204,7 @@ export interface ActionDef<I extends z.AnyZodObject = z.AnyZodObject, O extends 
   dryRun?: boolean;
   expose: {
     // [2026-11-03 07:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5: query = trường lấy từ query string của POST/PUT/PATCH (gộp vào input); bodyLimit = cỡ thân tối đa (byte)
-    http?: { method: HttpMethod; path: string; status?: 200 | 201; query?: z.AnyZodObject; bodyLimit?: number };
+    http?: { method: HttpMethod; path: string; status?: 200 | 201; query?: z.ZodObject; bodyLimit?: number };
     mcp?: boolean;
     ai?: 'deny' | 'read' | 'propose' | 'execute';
     /** Công cụ MCP huỷ / đảo cái đã có (annotations.destructiveHint): client cảnh báo rõ hơn trước khi xác nhận. */
@@ -366,7 +366,7 @@ function withAuditNotes(notes: Record<string, unknown>, scope: ActionScope): Rec
 const registry = new Map<string, AnyActionDef>();
 
 /** Khai báo action; kiểm các luật đọc được từ khai báo (STD-ACT-2, -4, -6) ngay lúc nạp. */
-export function defineAction<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
+export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>): ActionDef<I, O> {
   if (!ID_RE.test(def.id)) throw new Error(`Mã action không đúng dạng <module>.<thực thể>.<động từ>: ${def.id}`);
   if (!def.permission) throw new Error(`Action ${def.id} thiếu permission (STD-ACT-2)`);
   if (def.effect === 'write' && def.idempotency === 'none') throw new Error(`Action ghi ${def.id} phải có idempotency 'required' hoặc 'natural' (STD-ACT-4)`);
@@ -422,7 +422,7 @@ export interface ActionResult<T = unknown> {
  * Span `action <id>` (S3, ADR-0010): bizcity.module = tiền tố của id (STD-ACT-6) — module không tự khai nên không khai sai; mọi
  * span con (cổng Kernel, CSDL, sự kiện, bước ctx.trace.step) nằm dưới nó → lỗi khoanh được tới module / bước.
  */
-export function runAction<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
+export function runAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const dryRun = call.dryRun === true;
   return withSpan(`action ${def.id}`, {
     attributes: {
@@ -445,7 +445,7 @@ export async function assertNotSampleTenant(conn: Db, tenantId: string, what: st
   if (r.rows[0]?.is_sample) throw Errors.conflict(`Công ty Mẫu (dữ liệu hư cấu) không ${what} — đăng nhập đơn vị của bạn để làm việc này`, { reason: 'SAMPLE_TENANT' });
 }
 
-async function runActionUntraced<I extends z.AnyZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
+async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(def: ActionDef<I, O>, rawInput: unknown, call: ActionCall): Promise<ActionResult<z.infer<O>>> {
   const auth = call.auth;
   if (def.permission !== 'public') {
     if (!auth) throw Errors.unauthorized();
