@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b --> Chủ chọn "Mã 4 số chỉ cho phần nhập tay": khoá kết nối vẫn nhập tay; mã 4 số tính từ bí mật khoá (HMAC-SHA256, "so số" kiểu Bluetooth) để hai người xác nhận đã dán đúng. `core/pair-check.ts` (`pairCheckCode`, `keyFingerprint`, `pairKeys`, `pairCheck`) + action `core.sync.pair-code` / `core.sync.pair-check` (`settings:write`, không mở cho trợ lý; nhóm `PAIR_CHECK_ACTIONS`); đối chiếu cả chiều gửi và chiều nhận (khoá cũ còn nhận khi xoay). Vector chung `pair-check.vectors.json` 5 ca, kết quả tính bằng openssl (cài đặt độc lập) — ca bí mật có dấu + emoji bắt được bẫy Windows đổi bảng mã tham số dòng lệnh. `pair-check.test.mjs` 4/4. Cần cho open-ketoan đổi nguồn: không.
+
 ### Sửa (K-12b — cài mới open-ketoan dừng ở 0012; lane R)
 - 2026-12-01 — <!-- [2026-12-01 08:08 PM Johnny Chu - Chu Hoàng Anh] K-12b --> `MigrationHooks.runLast`: tệp lõi sửa bảng do app tạo ở số lớn hơn áp sau dãy chính; `ketoanLegacyHooks.runLast` = loại "chạy" (0012). Trước đó (#182) CSDL open-ketoan MỚI lỗi "relation event_deliveries does not exist". Cùng nội dung 0.7.7 (#184).
 
