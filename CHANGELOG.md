@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (K-12 — migration 0012 chạy trên CSDL open-ketoan; lane R)
+- 2026-12-01 — <!-- [2026-12-01 07:39 PM Johnny Chu - Chu Hoàng Anh] K-12 --> `migrate-ketoan-legacy.ts`: loại quyết định thứ ba "chạy …"; `0012_platform_giao_ban_cai_khac.sql` từ "hoãn" sang "chạy" — `core/peer-delivery.ts` đọc `locked_until` cho mọi kênh (webhook module open-ketoan) ⇒ trước đây việc nền lỗi mỗi giây sau đổi nguồn. Cùng nội dung bản 0.7.6 (#181).
+
 > **Lưu ý khi nâng — chuyển chủ dữ liệu ĐỔI HÀNH VI** <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> (chủ 2026-12-01: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn")
 > - `core.authority.accept` nhận `{ axis, pairingToken }` (mã ghép 4 số của lời mời đang chờ) thay cho `{ axis, from, fromEpoch }`; trục ở bản cài nhận chỉ đổi khi bên giao xác nhận mã đúng. Chưa app nào dùng action này ở 0.7.4.
 > - `core.authority.activate`: `to` / `ownerEpoch` thành tuỳ chọn (lấy từ lời mời đã được bên kia đồng ý; gửi kèm thì phải khớp); chưa đồng ý ⇒ `CONFLICT NOT_CONFIRMED`.
