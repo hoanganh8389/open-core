@@ -26,6 +26,7 @@
  * (voucherService…). Không đưa vào SDK — packages/module-sdk/API.md §5.
  */
 import { createHash } from 'node:crypto';
+import { userMetaFor, type UserMetaApi } from './user-meta.js'; // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — ctx.userMeta
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { sql, type Transaction } from 'kysely';
 import { asModuleRole } from '../db/module-db.js';
@@ -97,6 +98,8 @@ export interface ActionContext {
    * `fn` lỗi không làm hỏng kết quả action (dữ liệu đã lưu) — lỗi được ghi log.
    */
   afterCommit(fn: () => void | Promise<void>): void;
+  // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân của CHÍNH người gọi (≈ wp_usermeta; khoá đăng ký bằng registerUserMetaKeys). Khoá API / công khai ⇒ UNAUTHORIZED khi gọi.
+  readonly userMeta: UserMetaApi;
   /**
    * Thư viện dùng chung (bizcity_library@1) trong action — [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 S030-51a: `validate` (không ném lỗi) và `require`
    * (block → Errors.validation mã LIB-*, warn → ctx.meta('libraryWarnings')), đã áp cấu hình đơn vị; ghi bằng chứng `libraries`
@@ -527,6 +530,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
         },
         evidence: { note: (k, v) => { notes[k] = v; } },
         afterCommit: (fn) => { committed.push(fn); },
+        userMeta: userMetaFor(trx, tenantId, auth?.kind === 'user' ? auth.actor : ''), // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2
         meta: ctxMeta,
         libraries: makeLibraryContext({ trx, tenantId, actionId: def.id, dryRun, note: (k, v) => { notes[k] = v; }, meta: (k, v) => ctxMeta(k, v) }),
         events: {

@@ -371,6 +371,16 @@ export interface EntityLinksTable {
 
 // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-3 — lõi 0007: chủ của trục danh mục trong tenant
 /** Lõi 0007: chủ dữ liệu theo trục (NC-008 ADR-P3 §2). */
+// [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — 0017 tuỳ chọn cá nhân (≈ wp_usermeta)
+export interface UserMetaValuesTable {
+  tenant_id: string;
+  user_id: string;
+  key: string;
+  value: ColumnType<unknown, string, string>;
+  updated_at: ColumnType<Date, string | undefined, string>;
+  updated_by: string;
+}
+
 export interface DataAuthorityTable {
   tenant_id: string;
   axis: string;
@@ -465,6 +475,7 @@ export interface CoreDatabase {
   // [2026-11-28 11:47 PM Johnny Chu - Chu Hoàng Anh] S004-DM-2/3 — bảng cơ chế danh mục lõi 0007 (LANES §4: lane T chỉ thêm)
   entity_links: EntityLinksTable;
   data_authority: DataAuthorityTable;
+  user_meta_values: UserMetaValuesTable; // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2
   document_versions: DocumentVersionsTable;
   document_links: DocumentLinksTable;
   document_attachments: DocumentAttachmentsTable;
