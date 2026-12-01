@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+> **Lưu ý khi nâng — ĐỔI PHỤ THUỘC, phá vỡ với app** <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — chủ duyệt 2026-12-01: "nâng kysely lên ≥ 0.28.17 và nâng zod lên 4" -->
+> - **zod 3.25.76 ⇒ 4.6.7** ở mọi gói (vá lỗ hổng ngốn bộ nhớ, `pnpm audit` mức high). `@bizcity/contracts` xuất lược đồ zod ⇒ **app phải lên zod 4 cùng lúc** (ghép lược đồ zod 3 của app với lược đồ zod 4 của lõi là hỏng). Việc phải sửa trong app: `z.record(X)` ⇒ `z.record(z.string(), X)`; `z.AnyZodObject` ⇒ `z.ZodObject`; `ZodError.errors` ⇒ `.issues`; issue đổi khuôn (`type` ⇒ `origin`, `invalid_enum_value` ⇒ `invalid_value` + `values`, không còn `received`). Hướng dẫn chính thức: zod.dev/v4/changelog.
+> - **kysely 0.27.4 ⇒ 0.28.20** (vá 3 lỗ hổng: JSON path, `sql.lit` MySQL, `JSONPathBuilder`). Lõi không gọi các API đó; không đổi mã.
+> - **fastify-type-provider-zod 4.0.2 ⇒ 7.0.0** (bản 4 chỉ chạy với zod 3).
+
+### Bảo mật (SEC-1 — nâng phụ thuộc có lỗ hổng)
+- 2026-12-01 — `node tools/kiem-bao-mat.mjs --check --phu-thuoc`: **4 lỗ hổng high ⇒ 0 (ĐẠT)**. Build 0 lỗi; `pnpm test` đạt hết.
+- **Câu lỗi tiếng Việt giữ nguyên dưới zod 4** (`core/http.ts` `issueText`): zod 4 đổi khuôn issue nên câu dịch sai im lặng ("không được để trống" thành "không được nhỏ hơn 1", danh sách giá trị hợp lệ thành "không hợp lệ") — build và bộ test cũ không bắt được (L-99). Test mới `zod-issue-texts.test.mjs`; kiểm ngược: lắp `issueText` cũ ⇒ hỏng.
+
 ### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
 - 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
   - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.

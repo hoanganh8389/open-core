@@ -113,7 +113,7 @@ for (const f of fresh) print(f, '✗ MỚI');
 for (const d of paid) console.log(`  ↓ đã sửa: ${d.rule} ${d.file}:${d.line} (chạy --ghi để bỏ khỏi sổ nợ)`);
 let depFail = false;
 if (flag('--phu-thuoc')) {
-  const r = spawnSync('pnpm', ['audit', '--prod', '--audit-level=high'], { cwd: here, encoding: 'utf8', shell: true });
+  const r = spawnSync('pnpm audit --prod --audit-level=high', { cwd: here, encoding: 'utf8', shell: true }); // một chuỗi hằng: không ghép tham số vào shell (DEP0190)
   console.log((r.stdout || r.stderr || '').trim().split('\n').slice(-6).join('\n'));
   depFail = r.status !== 0;
   console.log(`phụ thuộc (pnpm audit --prod, mức high): ${depFail ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);

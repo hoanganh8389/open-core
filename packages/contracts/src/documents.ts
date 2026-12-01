@@ -147,7 +147,7 @@ const baseDocument = {
    */
   sourceRef: z.object({ type: z.string().trim().max(64), id: z.string().trim().max(64), label: z.string().trim().max(120).optional(), url: z.string().trim().max(500).optional() }).optional(),
   /** Dữ liệu thêm của hệ thống nguồn, lưu nguyên để tra cứu, không dùng để định khoản. */
-  extra: z.record(z.unknown()).optional(),
+  extra: z.record(z.string(), z.unknown()).optional(),
   // [2026-11-07 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8): chính sách nghiệp vụ nguồn đã dùng để lập chứng từ; tuỳ chọn, nguồn cũ không đổi
   policyRefs: z.array(policyRefSchema).max(50).optional(),
 };
@@ -439,7 +439,9 @@ export interface IngestResult {
  */
 export const APPROVABLE_DOC_TYPES = ['sale', 'sale_return', 'purchase', 'purchase_return', 'transfer', 'stock_adjustment', 'cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal'] as const;
 export type ApprovableDocType = (typeof APPROVABLE_DOC_TYPES)[number];
-export const postingModesSchema = z.object(Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, z.enum(['auto', 'approve']).default('approve')])) as Record<ApprovableDocType, z.ZodDefault<z.ZodEnum<['auto', 'approve']>>>);
+// [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — zod 4: ZodEnum nhận bản đồ giá trị thay cho bộ chuỗi; khuôn dữ liệu không đổi
+const postingModeSchema = z.enum(['auto', 'approve']).default('approve');
+export const postingModesSchema = z.object(Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, postingModeSchema])) as Record<ApprovableDocType, typeof postingModeSchema>);
 export type PostingModes = z.infer<typeof postingModesSchema>;
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): hàm thuần đọc chế độ ghi sổ từ tenants.settings — ở contracts để Platform (route cấu hình) và Kernel cùng dùng
 /** Chế độ ghi sổ của đơn vị từ tenants.settings (thiếu / sai khuôn → mặc định). */

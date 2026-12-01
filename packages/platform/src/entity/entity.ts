@@ -91,7 +91,7 @@ export interface EntityInput {
 }
 
 export interface EntityDef extends EntityInput {
-  schemas: { create: z.AnyZodObject; patch: z.AnyZodObject; output: z.AnyZodObject };
+  schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
   listDef: ListDef;
   actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import', AnyActionDef>>;
 }
@@ -305,7 +305,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     async handler(ctx, { id }) { return maskFor(toOut(await findById(ctx.data.tx, ctx.tenant.id, id)), ctx.can); },
   });
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — <key>.activities (đọc) + <key>.note (ghi chú; chỉ thêm dòng hoạt động, không đổi dữ liệu thực thể ⇒ có cả ở lớp master)
-  const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.unknown()), actor: z.string(), at: z.string() });
+  const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.string(), z.unknown()), actor: z.string(), at: z.string() });
   const activities = defineAction({
     id: `${input.key}.activities`, title: `Hoạt động của ${input.label.toLowerCase()}`, permission: input.permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }), output: z.object({ activities: z.array(Activity) }), expose: { http: { method: 'GET', path: `${path}/:id/activities` }, mcp: true, ai: 'read' },
@@ -641,7 +641,7 @@ export function extensionActions(key: string, app: string, permissions: { read: 
     .filter(([, f]) => f.sensitive).map(([n, f]) => [n, f.sensitive === true ? permissions.write : f.sensitive as Permission]);
   const get = defineAction({
     id: `${base}.get`, title: `Xem phần ${app} của ${key}`, permission: permissions.read, effect: 'read', idempotency: 'natural',
-    input: z.object({ id: z.string() }).merge(Scope), output: z.object({ values: z.record(z.object({ value: z.unknown(), source: z.string().nullable() })) }),
+    input: z.object({ id: z.string() }).merge(Scope), output: z.object({ values: z.record(z.string(), z.object({ value: z.unknown(), source: z.string().nullable() })) }),
     expose: { http: { method: 'GET', path }, mcp: true, ai: 'read' },
     // [2026-11-29 07:59 PM Johnny Chu - Chu Hoàng Anh] S005-F4-2 — che trường sensitive của phần mở rộng (TP-17) — sensitive: true ⇒ quyền ghi phần mở rộng (permissions.write của extensionActions)
     async handler(ctx, { id, ...at }) {
@@ -652,7 +652,7 @@ export function extensionActions(key: string, app: string, permissions: { read: 
   });
   const set = defineAction({
     id: `${base}.set`, title: `Sửa phần ${app} của ${key}`, permission: permissions.write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
-    input: z.object({ id: z.string(), values: z.record(z.unknown()), scope: z.object({ type: z.enum(['tenant', 'org', 'branch']), id: z.string().optional() }).default({ type: 'tenant' }) }),
+    input: z.object({ id: z.string(), values: z.record(z.string(), z.unknown()), scope: z.object({ type: z.enum(['tenant', 'org', 'branch']), id: z.string().optional() }).default({ type: 'tenant' }) }),
     output: z.object({ ok: z.boolean() }), expose: { http: { method: 'PUT', path }, mcp: true },
     async handler(ctx, { id, values, scope }) {
       if (scope.type !== 'tenant' && !scope.id) throw Errors.validation('Phạm vi org / branch cần id', { field: 'scope.id' });
@@ -690,6 +690,6 @@ export function entityMeta(def: EntityDef, app?: string) {
 /** `core.meta.entities` — GET /api/v1/meta/entities: thực thể người gọi được đọc (lọc theo quyền read). */
 export const entitiesMetaAction = defineAction({
   id: 'core.meta.entities', title: 'Danh mục thực thể', permission: 'public', effect: 'read', idempotency: 'natural',
-  input: z.object({}), output: z.object({ entities: z.array(z.record(z.unknown())) }), expose: { http: { method: 'GET', path: '/api/v1/meta/entities' }, mcp: true, ai: 'read' },
+  input: z.object({}), output: z.object({ entities: z.array(z.record(z.string(), z.unknown())) }), expose: { http: { method: 'GET', path: '/api/v1/meta/entities' }, mcp: true, ai: 'read' },
   async handler(ctx) { return { entities: listEntities().filter((e) => ctx.can(e.permissions.read)).map((e) => entityMeta(e)) }; },
 });

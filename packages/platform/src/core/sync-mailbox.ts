@@ -48,7 +48,7 @@ const iso = (d: unknown) => new Date(d as string).toISOString();
 export const syncMailboxListAction = defineAction({
   id: 'core.sync.mailbox.list', title: 'Hộp thư kết nối: danh sách gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ folder: z.enum(FOLDERS).default('inbox'), peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }),
-  output: z.object({ folder: z.enum(FOLDERS), counts: z.record(z.number()), rows: z.array(row) }),
+  output: z.object({ folder: z.enum(FOLDERS), counts: z.record(z.string(), z.number()), rows: z.array(row) }),
   expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox' }, mcp: true, ai: 'read' },
   async handler(ctx, { folder, peer, limit }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
@@ -89,7 +89,7 @@ const REF = z.string().regex(/^(\d{1,18}|[a-z0-9][a-z0-9-]{1,62}\/[0-9a-f-]{36})
 export const syncMailboxOpenAction = defineAction({
   id: 'core.sync.mailbox.open', title: 'Hộp thư kết nối: mở một gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox/:dir/:ref' }, mcp: true, ai: 'read' },
   async handler(ctx, { dir, ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
