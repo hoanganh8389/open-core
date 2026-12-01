@@ -8,7 +8,7 @@
 ## 1. Kết luận
 
 - **Không có dữ liệu sai, không có gãy do đổi nguồn.** Sổ cân (Nợ = Có), số dư khớp dòng sổ, báo cáo dựng lại bằng nhau trước / sau nâng cấp; mọi tệp test hỏng trên lõi 0.7.7 cũng hỏng y hệt trên nền riêng.
-- **Lõi open-silk: 7 lỗi · 5 xung đột · 4 khoảng trống** tìm ra trong đợt đổi nguồn — **đã xử lý cả 16** (5 lỗi đã phát hành / merge, 2 lỗi chờ merge PR; xung đột và khoảng trống xử lý ở lõi hoặc ở PR đổi nguồn).
+- **Lõi open-silk: 7 lỗi · 5 xung đột · 4 khoảng trống** tìm ra trong đợt đổi nguồn — **đã xử lý cả 16** (7 lỗi đã phát hành / merge; xung đột và khoảng trống xử lý ở lõi hoặc ở PR đổi nguồn).
 - **open-ketoan (nghiệp vụ): 2 nhóm lỗi có sẵn · 2 xung đột · 5 khoảng trống** — lỗi có sẵn **không do đổi nguồn** (cùng xuất hiện trên nền riêng), giữ ở đợt 2 / 3 của PHAT-HANH-0.2.0; xung đột mới: luật danh mục của app ↔ ADR-0001 MD-2 (§4.2 #3, open-ketoan #833).
 - **#830, #831 đã merge vào `dev`** (chủ chốt 2026-12-01). Còn trước khi lên `main` / bản cài thật: diễn tập trên **bản sao CSDL thật** (cổng ③ — ở đây đo trên dữ liệu sinh bằng test); dòng NT-MH-032 chờ dấu duyệt 0195.
 
@@ -43,18 +43,18 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 | 1 | lỗi | K-12 | migration 0012 hoãn cho CSDL kế toán nhưng `peer-delivery` cần ⇒ việc nền lỗi mỗi giây | ✅ 0.7.6 (#181, #182) |
 | 2 | lỗi | K-12b | 0.7.6: CSDL **mới** dừng ở 0012 (bảng app chưa có) | ✅ 0.7.7 `runLast` (#184, #185) |
 | 3 | lỗi | K-14 | codemod chèn import trên nhãn lớp dòng đầu | ✅ #193, #194 |
-| 4 | lỗi | K-14b | tệp nạp do codemod tạo thiếu nhãn lớp + dấu chủ | ⏳ #197, #198 |
+| 4 | lỗi | K-14b | tệp nạp do codemod tạo thiếu nhãn lớp + dấu chủ | ✅ #197, #198 |
 | 5 | lỗi | K-4 | `bat-troi --do` hỏng trên Windows | ✅ #175 |
 | 6 | lỗi | K-5 | ma trận dựng lõi bằng `node_modules` cũ ⇒ lỗi kiểu giả | ✅ #175 |
-| 7 | lỗi | — | bộ đo L-4 so kèm đối tượng ⇒ báo 1 527 lệch giả (dữ liệu đúng) | ⏳ #200, #201 |
+| 7 | lỗi | — | bộ đo L-4 so kèm đối tượng ⇒ báo 1 527 lệch giả (dữ liệu đúng) | ✅ #200, #201 |
 | 8 | xung đột | K-1 | `main` lên zod 4 / kysely 0.28 trước khi app đổi nguồn | ✅ dòng bảo trì `release/0.7` (zod 3) |
 | 9–12 | xung đột | K-13 a–d | hành vi app thấy được: `dispatchOnce` bỏ consumer external · chuỗi lỗi giao · `kernel` ở health · quyền kế toán dời `authz-ketoan-legacy.ts` | ✅ test app sửa ở #831; ghi 60 K-13 |
 | 13 | khoảng trống | K-2 | trôi `supplier_products.tax_code` | ✅ 0.7.5 |
-| 14 | khoảng trống | K-15 | `module-sdk` không có `API.md` / `README.md` | ⏳ #197, #198 |
+| 14 | khoảng trống | K-15 | `module-sdk` không có `API.md` / `README.md` | ✅ #197, #198 |
 | 15 | khoảng trống | — | 14 reason mới của lõi (`SYNC_*`, `AXIS_*`) chưa có ở tài liệu lỗi của app | ✅ #831 |
 | 16 | khoảng trống | — | biến môi trường mới `INSPECTOR`, `BIZCITY_INSTANCE` chưa khai cho app | ✅ #831 |
 
-**Tổng lõi: 7 lỗi · 5 xung đột · 4 khoảng trống = 16; đã xong 13, chờ merge 3 PR (#197/#198, #200/#201).**
+**Tổng lõi: 7 lỗi · 5 xung đột · 4 khoảng trống = 16; đã xong cả 16** (K-14b, K-15, L-4 merge 2026-12-01).
 
 ### 4.2 open-ketoan (nghiệp vụ)
 
@@ -81,7 +81,6 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 |---|---|
 | Dấu duyệt migration 0195; đóng dòng NT-MH-032 | chủ |
 | Diễn tập B1–B4 trên **bản sao CSDL thật** (ẩn danh) — cổng ③, trước khi `dev` → `main` / bản cài thật | chủ cấp bản sao · lane R chạy |
-| Merge #197 / #198 (K-15, K-14b), #200 / #201 (L-4) | chủ |
 | Chốt MD-2 ↔ ADR-0001 (open-ketoan #833) | chủ · người giữ danh mục |
 
 ## 6. Chạy lại
