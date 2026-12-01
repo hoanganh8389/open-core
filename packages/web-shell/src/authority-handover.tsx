@@ -5,7 +5,8 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Btn, PinDisplay, PinInput, PIN_LENGTH, Sheet, type UiError } from './ui-kit.js';
-import { authorityError, giverView, receiverView, type AxisDef, type GiverOffer, type ReceiverOffer, type ScreenError, type Tone } from './authority-model.js';
+import { authorityError, giverView, receiverView, type AxisDef, type GiverOffer, type ProposeMapping, type ReceiverOffer, type ScreenError, type Tone } from './authority-model.js';
+import { MappingStep, RecordsDownload } from './authority-mapping.js';
 
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 const ErrLine = ({ err }: { err: UiError | null }) => err ? <p className="bz-auth-cerr" role="alert"><b>{err.message}</b>{err.hint ? ` Cách sửa: ${err.hint}` : ''} <code>{[err.code, err.requestId].filter(Boolean).join(' · ')}</code></p> : null;
@@ -16,8 +17,10 @@ function usePoll(on: boolean, fn: () => void, ms = 5000) {
   useEffect(() => { if (!on) return; const t = setInterval(fn, ms); return () => clearInterval(t); }, [on, fn, ms]);
 }
 
-export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, initialCode, now }: {
+export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, initialCode, now, propose }: {
   def: AxisDef; offer: GiverOffer; call: Call; onChanged: () => void; onCancel: () => void; onClose: () => void;
+  // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — hàm ghép mã của @bizcity/contracts (app truyền vào) */
+  propose?: ProposeMapping;
   /** Mã vừa nhận từ freeze / reissue — khỏi gọi lại pairing. */
   initialCode?: string | null; now?: number;
 }): ReactElement {
@@ -49,7 +52,7 @@ export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, 
           ? <PinDisplay code={code} expiresAt={expiresAt} {...(now != null ? { now } : {})} {...(v.canReissue ? { onRenew: () => void reissue(), renewBusy: busy } : {})} />
           : <p className="bz-hint">{err ? 'Không đọc được mã ghép.' : 'Đang đọc mã ghép…'}</p>)}
         {!v.showCode && v.canReissue && <Btn tone="primary" busy={busy} onClick={() => void reissue()}>Cấp mã mới</Btn>}
-        {v.step === 3 && <p className="bz-hint">Duyệt ánh xạ và kích hoạt sẽ mở khi lõi có danh sách bản ghi bên kia (lát kế tiếp).</p>}
+        {v.step === 3 && <MappingStep def={def} offer={offer} call={call} propose={propose} onDone={() => { onChanged(); onClose(); }} />}
         <ErrLine err={err} />
         <p className="bz-hint">Lời mời gửi lúc {offer.at.slice(0, 16).replace('T', ' ')} · từ epoch {offer.fromEpoch} · lần mời {offer.seq}.</p>
       </div>
@@ -84,6 +87,7 @@ export function ReceiverHandover({ def, offer, call, onChanged, onClose }: {
         <Status tone={v.tone} title={v.title} detail={v.detail} />
         <dl className="bz-auth-dl"><dt>Từ</dt><dd className="bz-mono">{offer.from} · epoch {offer.fromEpoch}</dd><dt>Gửi lúc</dt><dd>{offer.at.slice(0, 16).replace('T', ' ')}</dd>
           <dt>Sau khi nhận</dt><dd>bạn là chủ {def.label}; sửa được sau khi bên giao kích hoạt</dd></dl>
+        {(offer.status === 'consent_sent' || offer.status === 'accepted') && <RecordsDownload def={def} call={call} />}
         {mode === 'accept' && v.canAccept && <PinInput value={pin} onChange={setPin} error={v.codeError} idPrefix={`bz-pin-${def.axis}`} />}
         {mode === 'decline' && <label>Lý do từ chối <small>bắt buộc — bên giao đọc được, ≤ 500 ký tự</small>
           <textarea maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>}

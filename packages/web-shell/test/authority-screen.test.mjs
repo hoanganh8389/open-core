@@ -198,3 +198,50 @@ test('canh trôi: mọi bước lịch sử lõi ghi (op trong core/handover.ts,
   const thieu = ops.filter((op) => m.historyLines([{ op }])[0].title === op);
   assert.deepEqual(thieu, [], 'op chưa có câu — thêm vào OP trong authority-model.ts');
 });
+
+// [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ: kiểm tệp bên kia, bốn nhóm từ proposeMapping THẬT, cặp đã duyệt
+const { proposeMapping } = await import('../../contracts/dist/index.js');
+const { MappingStep } = await import('../dist/authority-mapping.js');
+const rec = (id, code, name) => ({ id, code, kind: null, name });
+const LOCAL = { axis: 'item', instance: 'cake-tiem-banh-a', at: '2026-12-01T10:20:00Z', items: [rec('12', 'BM-001', 'Bánh mì bơ tỏi'), rec('13', 'BM-002', 'Bánh mì hoa cúc'), rec('188', 'BM-TIRA', 'Tiramisu'), rec('191', 'BM-TIRA', 'Tiramisu (ngưng)'), rec('400', 'CU-01', 'Chỉ ở đây')] };
+const REMOTE = { axis: 'item', instance: 'kt-tiem-banh-a', at: '2026-12-01T10:30:00Z', items: [rec('5104', 'BM-001', 'Bánh mì bơ tỏi'), rec('5105', 'BM-002', 'Bánh mì hoa cúc 300 g'), rec('5521', 'BM-TIRA', 'Tiramisu'), rec('6000', 'MOI-01', 'Chỉ bên kia')] };
+
+test('checkRecordsFile: đúng khuôn ⇒ nhận; sai trục / sai bản cài / cũ hơn lời mời / không phải danh sách ⇒ câu + cách sửa', () => {
+  const w = { axis: 'item', instance: 'kt-tiem-banh-a', notBefore: '2026-12-01T10:02:00Z' };
+  assert.equal(m.checkRecordsFile(REMOTE, w).ok, true);
+  assert.match(m.checkRecordsFile({ ...REMOTE, axis: 'uom' }, w).message, /trục uom/);
+  assert.match(m.checkRecordsFile({ ...REMOTE, instance: 'kiot-q1' }, w).message, /kiot-q1/);
+  assert.match(m.checkRecordsFile({ ...REMOTE, at: '2026-12-01T09:00:00Z' }, w).message, /cũ hơn lời mời/);
+  assert.equal(m.checkRecordsFile({ x: 1 }, w).ok, false);
+  assert.equal(m.checkRecordsFile({ ...REMOTE, items: [{ id: 1 }] }, w).ok, false);
+});
+
+test('mappingResult (proposeMapping thật): khớp mã ⇒ cặp sẵn; trùng mã chờ chọn ⇒ chưa sẵn sàng; chọn cặp / không ghép; bỏ chọn cặp khớp ⇒ giữ riêng', () => {
+  const p = proposeMapping(LOCAL.items, REMOTE.items);
+  assert.equal(p.exact.length, 2); assert.equal(p.ambiguous.length, 1); assert.deepEqual(p.localOnly, ['400']); assert.deepEqual(p.remoteOnly, ['6000']);
+  const k = m.ambiguousKey(p.ambiguous[0]);
+  assert.deepEqual(m.mappingResult(p, {}), { pairs: [{ localId: '12', remoteId: '5104' }, { localId: '13', remoteId: '5105' }], pending: 1, keptApart: 1, ready: false });
+  const chon = m.mappingResult(p, { [k]: { localId: '188', remoteId: '5521' } });
+  assert.deepEqual([chon.pairs.length, chon.pending, chon.keptApart, chon.ready], [3, 0, 2, true]);
+  const khong = m.mappingResult(p, { [k]: null }, new Set(['13']));
+  assert.deepEqual([khong.pairs.map((x) => x.localId), khong.keptApart, khong.ready], [['12'], 4, true]);
+});
+
+test('c4 vẽ: bốn thẻ có số, thẻ Trùng mã mở trước với các cặp để chọn + "không ghép"; nút kích hoạt khoá nói vì sao; thiếu proposeMapping / entityType ⇒ khoá', () => {
+  const offer = { role: 'giver', id: 'o1', seq: 1, to: 'kt-tiem-banh-a', fromEpoch: 3, status: 'confirmed', attemptsLeft: 5, expiresAt: '2026-12-01T10:12:00Z', peerEpoch: 4, declineReason: null, at: '2026-12-01T10:02:00Z' };
+  const def = { axis: 'item', label: 'Mặt hàng', entityType: 'catalog.item', eventPrefix: 'catalog.item.' };
+  const html = renderToStaticMarkup(h(MappingStep, { def, offer, call: async () => ({}), propose: proposeMapping, onDone: () => {}, local: LOCAL, remote: REMOTE }));
+  for (const [t, n] of [['Trùng mã — cần chọn', 1], ['Khớp mã', 2], ['Chỉ ở đây', 1], ['Chỉ ở bên kia', 1]]) assert.match(html, new RegExp(`${t}<span class="bz-n">${n}</span>`));
+  assert.match(html, /data-amb="BM-TIRA"/); assert.match(html, /Tiramisu #188 ↔ Tiramisu #5521/); assert.match(html, /Tiramisu \(ngưng\) #191 ↔ Tiramisu #5521/); assert.match(html, /không ghép/);
+  assert.match(html, /<b>2 cặp<\/b> sẽ ghép/); assert.match(html, /1 mã trùng chưa chọn/);
+  assert.match(html, /bz-locked[^]*Sang bước 4 — kích hoạt…[^]*Còn 1 mã trùng chưa chọn\./);
+  assert.match(renderToStaticMarkup(h(MappingStep, { def, offer, call: async () => ({}), propose: undefined, onDone: () => {} })), /chưa truyền hàm proposeMapping/);
+  assert.match(renderToStaticMarkup(h(MappingStep, { def: { axis: 'item', label: 'Mặt hàng' }, offer, call: async () => ({}), propose: proposeMapping, onDone: () => {} })), /chưa khai entityType/);
+});
+
+test('bên giao ở bước 3 ⇒ sheet có duyệt ánh xạ; bên nhận đã gửi đồng ý ⇒ có nút tải danh sách cho bên giao', () => {
+  const noop = () => {};
+  const g3 = renderToStaticMarkup(h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng', entityType: 'catalog.item' }, offer: gOffer('confirmed', { peerEpoch: 4 }), call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, propose: proposeMapping }));
+  assert.match(g3, /<li class="bz-cur">3\. Duyệt ánh xạ<\/li>/); assert.match(g3, /Tệp bản ghi của <code>kt-tiem-banh-a<\/code>/);
+  assert.match(renderToStaticMarkup(h(ReceiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rOffer('consent_sent'), call: async () => ({}), onChanged: noop, onClose: noop })), /Tải danh sách cho bên giao/);
+});
