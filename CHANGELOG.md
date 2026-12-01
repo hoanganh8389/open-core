@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 — mã ghép 4 số trong ui-kit)
+- 2026-12-01 — <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> `@bizcity/web-shell/ui-kit`: `PinDisplay` (bên mời: mã 4 chữ số to, đếm ngược hạn, "Cấp mã mới") và `PinInput` (bên kia: 4 ô số, bàn phím số, mã điện thoại tự điền, dán "47 29" điền cả 4, gõ vào ô đã có số thì thay) + hàm thuần `normalizePin`, `pinEdit`, `pinCountdown`. Dùng chung cho chuyển chủ (c3) và ghép cặp hai ứng dụng (k2b). Thành phần không giữ, không gửi mã.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, lát 1)
 - 2026-12-01 — <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) --> `@bizcity/web-shell/authority-screen`: `DataAuthorityScreen` + `AuthorityStyles` — danh sách trục danh mục (chủ · đang chuyển · bản chiếu, epoch, từ lúc), lịch sử trục, **Đóng băng** (sheet + xác nhận gõ mã trục) và **Huỷ chuyển** qua `core.authority.get / freeze / cancel`; bốn trạng thái; nút khoá nói vì sao; lỗi CONFLICT ra câu + cách sửa (`authority-model.ts`). **Theo chủ mới** (băng cảnh báo khi bản chiếu bị cách ly vì chủ đã đổi, đề xuất từ `core.sync.quarantine`, xác nhận gõ mã trục ⇒ `core.authority.follow`), danh sách trục từ `core.authority.list`, số gói chờ gửi (`eventPrefix`). Bước bên kia đồng ý (mã 4 số), duyệt ánh xạ, kích hoạt: chờ lát 2 của lane T. `examples/app.mjs`: `buildViDuApp({ extraActions })` cho test gắn thêm action lõi.
 
