@@ -33,6 +33,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 2. **Chỗ đặt:** mục **Kết nối › Chủ dữ liệu**, cạnh Liên kết ứng dụng và Hộp thư kết nối.
 3. **Xác nhận bằng mã trục** (`item`) — mã là thứ xuyên suốt mọi bản cài và mọi lời gọi; tên trục ("Mặt hàng") chỉ hiện bên cạnh để gợi ý.
 4. **Từ chối nhận chủ có action riêng** — `core.authority.decline` ở bản cài nhận (thay cho "bên giao tự huỷ"). Bên giao thấy lý do và vẫn tự bấm **Huỷ chuyển** (không tự huỷ: đổi trạng thái trục là việc của người ở bản cài đó).
+5. **Chuyển chủ như ghép đôi hai thiết bị** <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — chủ: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn" --> — bên giao chỉ **gửi lời đề nghị**; trục chỉ gắn sang chủ mới khi **bên nhận đồng ý** trên màn của chính họ. Không có đường nào để một bên tự gắn trục sang bên kia, kể cả gõ tay epoch. Lane T làm bằng bắt tay qua kết nối: đóng băng ⇒ lời đề nghị tới bên nhận ⇒ nhận chủ / từ chối chỉ hợp lệ khi khớp lời đề nghị ⇒ kết quả tự báo về bên giao ⇒ huỷ chuyển rút lại lời đề nghị. Hệ quả: `core.authority.accept` của 0.7.4 sẽ đòi có lời đề nghị (đổi hành vi — ghi trong bản phát hành sau); bước 4 bỏ ô epoch gõ tay.
 
 | Action mới | Ở đâu | Đề xuất hợp đồng (lane T chốt) |
 |---|---|---|
