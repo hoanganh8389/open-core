@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-CLOCK — hạn thử lại theo đồng hồ CSDL; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK --> Bộ giao trộn hai đồng hồ: hạn `next_at` / `next_check_at` ghi bằng giờ **máy app** (`new Date(Date.now() + …)`), còn bước chọn việc đến hạn so với `now()` của **CSDL** ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "thử lại ngay" trễ bấy nhiêu. Gặp thật: T06 (`event-engine-spec`) đỏ chập chờn khi đồng hồ VM Docker trôi (`r2.done` = 0 dù khoảng chờ 0). Năm chỗ ghi hạn (`events.ts` ×2, `peer-delivery.ts`, `sync-inbox.ts` ×2) nay dùng `dbAfterMs(ms)` = `clock_timestamp() + make_interval(…)`.
+  - `dong-ho-csdl.test.mjs` 2 / 2: giả máy app nhanh 60 s ⇒ việc thử lại ngay vẫn đến hạn ngay. Trên mã cũ cả hai ca hỏng.
+
 > **Lưu ý khi nâng — ĐỔI PHỤ THUỘC, phá vỡ với app** <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — chủ duyệt 2026-12-01: "nâng kysely lên ≥ 0.28.17 và nâng zod lên 4" -->
 > - **zod 3.25.76 ⇒ 4.6.7** ở mọi gói (vá lỗ hổng ngốn bộ nhớ, `pnpm audit` mức high). `@bizcity/contracts` xuất lược đồ zod ⇒ **app phải lên zod 4 cùng lúc** (ghép lược đồ zod 3 của app với lược đồ zod 4 của lõi là hỏng). Việc phải sửa trong app: `z.record(X)` ⇒ `z.record(z.string(), X)`; `z.AnyZodObject` ⇒ `z.ZodObject`; `ZodError.errors` ⇒ `.issues`; issue đổi khuôn (`type` ⇒ `origin`, `invalid_enum_value` ⇒ `invalid_value` + `values`, không còn `received`). Hướng dẫn chính thức: zod.dev/v4/changelog.
 > - **kysely 0.27.4 ⇒ 0.28.20** (vá 3 lỗ hổng: JSON path, `sql.lit` MySQL, `JSONPathBuilder`). Lõi không gọi các API đó; không đổi mã.

@@ -18,7 +18,7 @@
  */
 import { sql } from 'kysely';
 import { db, type Db } from '../db/client.js';
-import { defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
+import { dbAfterMs, defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
 import { metrics } from './metrics.js';
 import { logError } from './logger.js';
 import { instanceOrUndefined, selfInstance } from './instance.js';
@@ -193,7 +193,7 @@ async function claim(r: Registered, limit: number): Promise<ClaimedDelivery[]> {
 type Outcome =
   | { status: 'done'; receipt?: unknown }
   | { status: 'skipped' }
-  | { status: 'pending' | 'dead'; errorClass: 'transient' | 'permanent' | 'crash'; error: string; nextAt?: Date };
+  | { status: 'pending' | 'dead'; errorClass: 'transient' | 'permanent' | 'crash'; error: string; /** chờ bao lâu (ms) trước lần sau — mốc tính bằng đồng hồ CSDL (HOTFIX-CLOCK) */ delayMs?: number };
 
 /** ③ CHỐT — giao dịch ngắn, chỉ khi lease_token còn là của mình. Trả false nếu đã mất chỗ (tiến trình khác đã nhận lại). */
 async function settle(consumer: string, c: ClaimedDelivery, o: Outcome): Promise<boolean> {
@@ -204,7 +204,7 @@ async function settle(consumer: string, c: ClaimedDelivery, o: Outcome): Promise
       : sql`${base}, status = 'done', done_at = now(), last_error = NULL, error_class = NULL, receipt = ${JSON.stringify(o.receipt)}::jsonb, receipt_at = now()`)
     : o.status === 'skipped'
       ? sql`${base}, status = 'skipped', done_at = now(), last_error = NULL, error_class = NULL`
-      : sql`${base}, status = ${o.status}, last_error = ${o.error.slice(0, 500)}, error_class = ${o.errorClass}, next_at = ${o.nextAt ?? new Date()}`;
+      : sql`${base}, status = ${o.status}, last_error = ${o.error.slice(0, 500)}, error_class = ${o.errorClass}, next_at = ${dbAfterMs(o.delayMs ?? 0)}`;
   const r = await sql`UPDATE event_deliveries SET ${set}
      WHERE consumer = ${consumer} AND event_id = ${c.event_id}::uuid AND lease_token = ${c.lease_token}::uuid AND status = 'pending'`.execute(db);
   return Number(r.numAffectedRows ?? 0) === 1;
@@ -248,7 +248,7 @@ async function runOne(r: Registered, c: ClaimedDelivery, out: PeerDispatchResult
   const n = c.attempts + 1;
   const dead = cls.class === 'permanent' || n >= lane.maxAttempts;
   const delay = Math.max((cls.class === 'retry' ? cls.retryAfterSec ?? 0 : 0) * 1000, peerRetryDelayMs(lane, n));
-  return record({ status: dead ? 'dead' : 'pending', errorClass: cls.class === 'permanent' ? 'permanent' : 'transient', error: `${ch.id}: ${cls.reason}`, nextAt: new Date(Date.now() + delay) }, dead ? 'dead' : 'retry');
+  return record({ status: dead ? 'dead' : 'pending', errorClass: cls.class === 'permanent' ? 'permanent' : 'transient', error: `${ch.id}: ${cls.reason}`, delayMs: delay }, dead ? 'dead' : 'retry');
 }
 
 let peerLog: { warn: (o: object, m?: string) => void; error: (o: object, m?: string) => void } | null = null;
