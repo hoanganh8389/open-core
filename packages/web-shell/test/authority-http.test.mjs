@@ -90,3 +90,27 @@ test('qua HTTP: bản chiếu bị cách ly ⇒ followSuggestion từ core.sync.
   assert.deepEqual([g2.authority.ownerInstance, g2.authority.epoch, g2.authority.state], ['kt-tiem-banh-a', 5, 'replica']);
   assert.equal(m.followSuggestion(g2, (await k('core.sync.quarantine', { axis: 'supplier' })).items), null, 'đã theo ⇒ hết đề xuất');
 });
+
+// [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — bước 3 qua HTTP thật (#189): trục khai bằng defineAxis ⇒ list.axes ⇒ records (theo trang) ⇒ tệp ⇒ proposeMapping
+test('qua HTTP: trục defineAxis hiện ở danh sách với tên + đếm; records đọc theo trang thành tệp hợp lệ; proposeMapping + mappingResult ra cặp', { skip }, async () => {
+  const { defineAxis } = await import('../../platform/dist/core/axes.js');
+  const { proposeMapping } = await import('../../contracts/dist/index.js');
+  const { loadAllRecords } = await import('../dist/authority-mapping.js');
+  const ITEMS = [{ id: '12', code: 'BM-001', kind: null, name: 'Bánh mì bơ tỏi' }, { id: '13', code: 'BM-002', kind: null, name: 'Bánh mì hoa cúc' }, { id: '188', code: 'BM-TIRA', kind: null, name: 'Tiramisu' }];
+  defineAxis({ axis: 'thu_ban_ghi', label: 'Bánh (thử)', module: 'vidu', entityType: 'thu_ban_ghi', eventPrefix: null,
+    async records(_tx, _t, { cursor, limit }) { const from = cursor ? Number(cursor) : 0; const items = ITEMS.slice(from, from + Math.min(limit, 2)); const next = from + items.length; return { items, nextCursor: next < ITEMS.length ? String(next) : null }; },
+    async count() { return ITEMS.length; } });
+  const k = call();
+  const l = await k('core.authority.list', {});
+  const ax = m.mergeAxes([], l.items, l.axes).find((d) => d.axis === 'thu_ban_ghi');
+  assert.deepEqual([ax?.label, ax?.entityType, ax?.hasRecords, ax?.count], ['Bánh (thử)', 'thu_ban_ghi', true, 3]);
+  const file = await loadAllRecords(k, 'thu_ban_ghi');
+  assert.deepEqual([file.items.length, file.instance, file.entityType], [3, 'cake-tiem-banh-a', 'thu_ban_ghi'], 'đọc đủ hai trang');
+  const chk = m.checkRecordsFile(file, { axis: 'thu_ban_ghi', instance: 'cake-tiem-banh-a' });
+  assert.equal(chk.ok, true);
+  const remote = [{ id: '5104', code: 'BM-001' }, { id: '5105', code: 'BM-002' }, { id: '7000', code: 'MOI' }];
+  const p = proposeMapping(file.items.map((r) => ({ id: r.id, code: r.code })), remote);
+  assert.deepEqual(m.mappingResult(p, {}).pairs, [{ localId: '12', remoteId: '5104' }, { localId: '13', remoteId: '5105' }]);
+  const e = await loi(k('core.authority.records', { axis: 'chua_khai' }));
+  assert.equal(e?.code, 'NOT_FOUND', 'trục chưa khai ⇒ NOT_FOUND');
+});

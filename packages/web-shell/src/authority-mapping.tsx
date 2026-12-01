@@ -12,10 +12,11 @@ const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as S
 
 /** Đọc hết danh sách bản ghi của trục (theo trang). */
 export async function loadAllRecords(call: Call, axis: string): Promise<RecordsFile> {
-  let cursor: string | null = null; const items: RecordItem[] = []; let head: { axis: string; instance: string; at: string } | null = null;
+  let cursor: string | null = null; const items: RecordItem[] = []; let head: { axis: string; instance: string | null; at: string; entityType?: string } | null = null;
   do {
     const r = await call('core.authority.records', { axis, ...(cursor ? { cursor } : {}) }) as RecordsFile & { nextCursor?: string | null };
-    head ??= { axis: r.axis, instance: r.instance, at: r.at };
+    // [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — giữ entityType trong tệp (test HTTP bắt được bị rơi)
+    head ??= { axis: r.axis, instance: r.instance, at: r.at, ...(r.entityType ? { entityType: r.entityType } : {}) };
     items.push(...r.items); cursor = r.nextCursor ?? null;
   } while (cursor);
   return { ...head!, items };
@@ -64,7 +65,8 @@ export function MappingStep({ def, offer, call, propose, onDone, local: local0, 
   const res = proposal ? mappingResult(proposal, choices, skipped) : null;
 
   if (!propose) return <Locked label="Duyệt ánh xạ" why="App chưa truyền hàm proposeMapping cho màn." how="Truyền proposeMapping từ @bizcity/contracts vào DataAuthorityScreen." />;
-  if (!def.entityType) return <Locked label="Duyệt ánh xạ" why={`App chưa khai entityType cho trục ${def.axis}.`} how="Khai entityType trong danh sách trục (axes) của màn." />;
+  // [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 (defineAxis + core.authority.records): lõi tự lấy entityType + eventPrefix từ defineAxis ⇒ không còn bắt app khai; trục khai mà không có cách đọc bản ghi ⇒ khoá nói vì sao */
+  if (def.hasRecords === false) return <Locked label="Duyệt ánh xạ" why={`Trục ${def.axis} chưa khai cách đọc bản ghi (records).`} how="Module sở hữu trục thêm records vào defineAxis." />;
   const onFile = async (file: File | undefined) => {
     if (!file) return; setFileErr(null);
     try { const c = checkRecordsFile(JSON.parse(await file.text()), { axis: def.axis, instance: offer.to, notBefore: offer.at }); if (c.ok) { setRemote(c.file); setChoices({}); setSkipped(new Set()); } else setFileErr(c); }
@@ -72,7 +74,8 @@ export function MappingStep({ def, offer, call, propose, onDone, local: local0, 
   };
   const activate = async () => {
     if (!res) return; setBusy(true); setActErr(null);
-    try { await call('core.authority.activate', { axis: def.axis, eventPrefix: def.eventPrefix ?? null, entityType: def.entityType, pairs: res.pairs }); setAsk(false); onDone(); }
+    // lõi lấy entityType + eventPrefix từ defineAxis (gửi lệch ⇒ VALIDATION_ERROR) ⇒ chỉ gửi axis + pairs
+    try { await call('core.authority.activate', { axis: def.axis, pairs: res.pairs }); setAsk(false); onDone(); }
     catch (e) { setActErr(uiErr(e)); } finally { setBusy(false); }
   };
   const label = (m: Map<string, string>, id: string) => `${m.get(id) ?? ''} #${id}`.trim();
