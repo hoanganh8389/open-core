@@ -19,7 +19,9 @@ const AXIS_RE = /^[a-z][a-z0-9_-]{0,39}$/;
 
 export interface SyncSource { peer: string; axis: string }
 export type AppliedAction = 'insert' | 'update' | 'tombstone';
-export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction) => Promise<void>;
+// [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — tham số thứ năm: bên phát, trục, epoch chủ trên trang (bảng bản sao cần peer_instance + owner_epoch); gọi cũ vẫn chạy
+export interface ApplyContext { peer: string; axis: string; ownerEpoch: number | null; ownerUnverified: boolean }
+export type OnApply = (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction, ctx: ApplyContext) => Promise<void>;
 export interface ApplyPageResult {
   rows: number;
   applied: Record<AppliedAction, number>;
@@ -92,7 +94,7 @@ export const syncReceiver = {
         .where('remote_id', '=', row.id).where('version', '=', row.version).where('resolved_at', 'is', null).execute();
       const act = d.action as AppliedAction;
       out.applied[act]++;
-      if (opts.onApply) await opts.onApply(tx, tenantId, row, act);
+      if (opts.onApply) await opts.onApply(tx, tenantId, row, act, { peer: src.peer, axis: src.axis, ownerEpoch: page.meta.owner?.epoch ?? null, ownerUnverified: !!d.ownerUnverified });
     }
     const prev = await syncReceiver.cursor(tx, tenantId, src);
     const nxt = out.blockedAt !== null ? { cursor: prev, done: false } : nextCursor(prev, page);
