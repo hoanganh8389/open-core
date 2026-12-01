@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 2 bước 1 — luật bắt tay chuyển chủ + mã ghép 4 số, chưa nối vào lõi)
+- 2026-12-01 — <!-- [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 --> Chủ: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn"; "mã ghép 4 số digi cho nhanh. Áp dụng cho cả bước ghép cặp 2 ứng dụng". Hàm thuần ở `@bizcity/contracts` (`handover-offer.ts`): `decidePairingAttempt` (4 chữ số, hạn 10 phút, sai 5 lần ⇒ khoá; dùng chung cho ghép cặp hai ứng dụng), `decideGiverOffer`, `decideReceiverOffer`, `PAIRING`. 34 vector chung viết tay. Mô hình trạng thái mới `bat-tay-chuyen-chu` (kênh giao lặp + sai thứ tự) tìm ra L-100 trước khi viết mã lõi. Migration 0016 (cột `data_authority.offer`), sự kiện qua kết nối và action `decline` / cấp mã mới: bước sau.
+
 ### Thêm (S002-4b — ngắt mạch theo đích; lane T)
 - 2026-12-01 — <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch --> ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng" (`core/peer-delivery.ts`, áp cho mọi kênh gửi ra ngoài: bản cài khác và webhook app ngoài). Không bảng mới, không migration: trạng thái theo (site, kênh) trong bộ nhớ tiến trình.
   - **Đóng ⇒ mở:** `breakerAfter` (mặc định 5) lỗi tạm liên tiếp (mạng, 5xx, 429, biên nhận không khớp) ⇒ kênh ngừng NHẬN việc trong `breakerBaseMs` (30 s), nhân đôi mỗi lần dò hỏng, trần `breakerMaxMs` (10 phút); `Retry-After` của đích kéo dài lần mở. Việc chưa nhận **giữ nguyên số lần thử** ⇒ đích tắt lâu không đẩy hàng nghìn việc tới `dead`.
