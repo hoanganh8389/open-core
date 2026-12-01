@@ -227,7 +227,7 @@ test('mappingResult (proposeMapping thật): khớp mã ⇒ cặp sẵn; trùng 
   assert.deepEqual([khong.pairs.map((x) => x.localId), khong.keptApart, khong.ready], [['12'], 4, true]);
 });
 
-test('c4 vẽ: bốn thẻ có số, thẻ Trùng mã mở trước với các cặp để chọn + "không ghép"; nút kích hoạt khoá nói vì sao; thiếu proposeMapping / entityType ⇒ khoá', () => {
+test('c4 vẽ: bốn thẻ có số, thẻ Trùng mã mở trước với các cặp để chọn + "không ghép"; nút kích hoạt khoá nói vì sao; thiếu proposeMapping / trục không có records ⇒ khoá', () => {
   const offer = { role: 'giver', id: 'o1', seq: 1, to: 'kt-tiem-banh-a', fromEpoch: 3, status: 'confirmed', attemptsLeft: 5, expiresAt: '2026-12-01T10:12:00Z', peerEpoch: 4, declineReason: null, at: '2026-12-01T10:02:00Z' };
   const def = { axis: 'item', label: 'Mặt hàng', entityType: 'catalog.item', eventPrefix: 'catalog.item.' };
   const html = renderToStaticMarkup(h(MappingStep, { def, offer, call: async () => ({}), propose: proposeMapping, onDone: () => {}, local: LOCAL, remote: REMOTE }));
@@ -236,7 +236,8 @@ test('c4 vẽ: bốn thẻ có số, thẻ Trùng mã mở trước với các c
   assert.match(html, /<b>2 cặp<\/b> sẽ ghép/); assert.match(html, /1 mã trùng chưa chọn/);
   assert.match(html, /bz-locked[^]*Sang bước 4 — kích hoạt…[^]*Còn 1 mã trùng chưa chọn\./);
   assert.match(renderToStaticMarkup(h(MappingStep, { def, offer, call: async () => ({}), propose: undefined, onDone: () => {} })), /chưa truyền hàm proposeMapping/);
-  assert.match(renderToStaticMarkup(h(MappingStep, { def: { axis: 'item', label: 'Mặt hàng' }, offer, call: async () => ({}), propose: proposeMapping, onDone: () => {} })), /chưa khai entityType/);
+  // [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — lõi tự lấy entityType (#189); chỉ khoá khi trục không khai cách đọc bản ghi
+  assert.match(renderToStaticMarkup(h(MappingStep, { def: { axis: 'item', label: 'Mặt hàng', hasRecords: false }, offer, call: async () => ({}), propose: proposeMapping, onDone: () => {} })), /chưa khai cách đọc bản ghi/);
 });
 
 test('bên giao ở bước 3 ⇒ sheet có duyệt ánh xạ; bên nhận đã gửi đồng ý ⇒ có nút tải danh sách cho bên giao', () => {
