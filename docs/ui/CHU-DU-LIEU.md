@@ -57,7 +57,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 |---|---|---|---|
 | Danh sách trục + lịch sử + băng cảnh báo cách ly | c1 | 3 | ☐ mockup đã duyệt — chờ dữ liệu §4 |
 | Bước 1 đóng băng + hộp xác nhận gõ lại | c2 | 3 | ☐ |
-| Bước 2 chờ bên nhận; màn "Nhận chủ" ở bên nhận | c3 | 3 | ☐ |
+| Bước 2 chờ bên nhận; màn "Nhận chủ" ở bên nhận | c3 | 3 | ◐ <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> ô mã ghép: `PinDisplay` / `PinInput` (ui-kit) · ảnh `that-uk1-bo-thanh-phan.png`. Luồng bắt tay chờ lát 2 lane T (#171) |
 | Bước 3 duyệt ánh xạ (bốn nhóm, chọn chỗ trùng, nút khoá) | c4 | 3 | ☐ |
 | Bước 4 kích hoạt + lỗi trong hộp | c5 | 3 | ☐ |
 | Theo chủ mới (sheet trước → sau) | c6 | 3 | ☐ |
