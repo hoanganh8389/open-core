@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-4b — ngắt mạch theo đích; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch --> ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng" (`core/peer-delivery.ts`, áp cho mọi kênh gửi ra ngoài: bản cài khác và webhook app ngoài). Không bảng mới, không migration: trạng thái theo (site, kênh) trong bộ nhớ tiến trình.
+  - **Đóng ⇒ mở:** `breakerAfter` (mặc định 5) lỗi tạm liên tiếp (mạng, 5xx, 429, biên nhận không khớp) ⇒ kênh ngừng NHẬN việc trong `breakerBaseMs` (30 s), nhân đôi mỗi lần dò hỏng, trần `breakerMaxMs` (10 phút); `Retry-After` của đích kéo dài lần mở. Việc chưa nhận **giữ nguyên số lần thử** ⇒ đích tắt lâu không đẩy hàng nghìn việc tới `dead`.
+  - **Nửa mở:** hết hạn ⇒ dò bằng đúng một việc; xong ⇒ đóng, chạy lại đủ song song. Lỗi vĩnh viễn (4xx) là lỗi của gói ⇒ không mở mạch.
+  - Mới: `peerCircuits()` (trạng thái từng kênh cho màn kết nối), `breakerOpenMs()`, `PeerDispatchResult.paused`; log `bizcity.sync.peer_paused` / `peer_resumed`. Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (mỗi kỳ tối đa một lần dò mỗi tiến trình).
+  - `peer-circuit.test.mjs` 5 / 5; ba đột biến (bỏ chặn khi mở · nửa mở nhận đủ 4 · coi 4xx là đích hỏng) đều bị bắt. Khung ba bản cài đặt thời gian ngắt ngắn cho ca C tắt.
+
 ### Sửa (HOTFIX-CLOCK — hạn thử lại theo đồng hồ CSDL; lane T)
 - 2026-12-01 — <!-- [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK --> Bộ giao trộn hai đồng hồ: hạn `next_at` / `next_check_at` ghi bằng giờ **máy app** (`new Date(Date.now() + …)`), còn bước chọn việc đến hạn so với `now()` của **CSDL** ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "thử lại ngay" trễ bấy nhiêu. Gặp thật: T06 (`event-engine-spec`) đỏ chập chờn khi đồng hồ VM Docker trôi (`r2.done` = 0 dù khoảng chờ 0). Năm chỗ ghi hạn (`events.ts` ×2, `peer-delivery.ts`, `sync-inbox.ts` ×2) nay dùng `dbAfterMs(ms)` = `clock_timestamp() + make_interval(…)`.
   - `dong-ho-csdl.test.mjs` 2 / 2: giả máy app nhanh 60 s ⇒ việc thử lại ngay vẫn đến hạn ngay. Trên mã cũ cả hai ca hỏng.

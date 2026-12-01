@@ -14,7 +14,7 @@ const { db } = await import('../../dist/db/client.js');
 
 const cfg = JSON.parse(process.env.NUT_CFG);
 for (const s of cfg.sources) S.registerPeerSource({ instance: s.instance, on: s.on, keys: async () => ({ active: { k: cfg.key } }) });
-for (const p of cfg.peers) P.registerPeer({ instance: p.instance, url: p.url, on: p.on, key: async () => ({ keyId: 'k', secret: cfg.key }), lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, maxAttempts: 200 } });
+for (const p of cfg.peers) P.registerPeer({ instance: p.instance, url: p.url, on: p.on, key: async () => ({ keyId: 'k', secret: cfg.key }), lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000, maxAttempts: 200, breakerBaseMs: 200, breakerMaxMs: 600 } });
 
 if (cfg.role === 'ke-toan') {
   X.registerInboxHandler({ type: 'thu.don.da-gui', module: 'ke', async handle(ctx, e) {
