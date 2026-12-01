@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP L-03 — bằng chứng không chép dữ liệu cá nhân của đầu vào; lane R)
+- 2026-12-01 — <!-- [2026-12-01 05:47 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-03 --> `defineAction({ evidence: { input } })`: `'full'` (mặc định, như cũ) · `'hash'` = `audit_logs.after_data.input` chỉ còn `{ ref: 'in:sha256:<băm>' }` (cùng băm với `inputHash`, đối chiếu được thân gốc) · `'none'` = bỏ hẳn. Áp cho cả bằng chứng thành công lẫn `result_ok = false`. Action nhận mã xác minh, nội dung tin, thông tin khách nên khai `'hash'` (STD-EVD-5). open-cake bỏ được bộ chuyển đổi tự băm (#16). Test: `packages/platform/test/bang-chung-dau-vao.test.mjs` (5 ca, có kiểm "bằng chứng không chứa chuỗi đầu vào").
+
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
   - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
