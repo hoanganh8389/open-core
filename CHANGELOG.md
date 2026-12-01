@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
+- 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
+
 ### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
 - 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
 

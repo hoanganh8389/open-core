@@ -75,6 +75,8 @@ d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn
 | Chân trang điện thoại (11 px) | d4 | 1 | ☑ `@media (max-width:640px)` trong `DASHBOARD_CSS` · ảnh `that-d4-dien-thoai.png` |
 | Liên kết ứng dụng: sợi chỉ, ma trận trục × app, sheet liên kết | d5 | 3 | ☐ chờ nguồn dữ liệu ở lõi (§5) |
 | Lần theo sợi chỉ theo `doc_ref` | d6 | 1 | ☐ cần `core.trace.lookup` của lane T (S004-W4-4) |
+| Hộp thư kết nối: thư mục (Hộp đến · Đã gửi · Chờ gửi · Đệm · Cách ly · Lỗi + theo ứng dụng), danh sách hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm, bốn trạng thái <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> | k4 | 1 | ☑ `SyncMailboxScreen` (`@bizcity/web-shell/sync-mailbox`) · ảnh mã thật `that-k4-hop-thu.png`, `that-k4-dien-thoai.png` · ☐ ô lọc Vận chuyển / Nghiệp vụ / ngày / mã truy vết (hiện có ô tìm chữ) |
+| Mở một gói: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại (`sync:manage`) / Mở lại từ cách ly (`sync:quarantine`, thiếu quyền ⇒ khoá nói vì sao) — sheet bắt buộc lý do <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> | k5 | 1 | ☑ `SyncPackageView` · ảnh `that-k5-mo-mot-goi.png` · ☐ "Bỏ qua gói này" (lõi chưa có action) · ☐ "Mở chứng từ" (app nối) |
 
 ## Checklist B — mã
 
@@ -86,4 +88,5 @@ d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn
 | `OpenSilkFooter` gọi `core.meta.about`, nhãn thuần `openSilkLabel()`, chưa có số ⇒ để trống | ☑ `footer.test.mjs` 3 / 3 |
 | CSS dashboard + chân trang: `DASHBOARD_CSS` / `<DashboardStyles />` (`@bizcity/web-shell/dashboard-css`), chỉ token, không hex (test tự giữ SC-UX-1) <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> | ☑ `dashboard.test.mjs` 4 / 4 |
 | Trang thử vẽ mã thật + chụp so mockup: `packages/web-shell/test/chup/chup-dashboard.mjs` (render máy chủ, Edge headless) | ☑ 3 ảnh `that-*.png`; khung trên / menu của web-shell không vẽ (lane T) |
+| Hộp thư kết nối k4 / k5 nối `core.sync.mailbox.list / open / retry / reopen` (S002-4e); phần thuần `sync-mailbox-model.ts`; vị trí (thư mục, bản cài, gói) để app giữ trên URL qua `folder` / `peer` / `onOpen` (R-ROUTE) <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> | ☑ `packages/web-shell/test/sync-mailbox.test.mjs` 5 / 5 (gồm chạy thật qua HTTP: gói ký thật ⇒ cách ly ⇒ mở lại có lý do; lỗi ⇒ xử lý lại; lý do ngắn bị từ chối) · trang chụp `test/chup/chup-hop-thu.mjs` |
 | Mục kiểm trong `standard-check` | ☐ bizcity-platform |
