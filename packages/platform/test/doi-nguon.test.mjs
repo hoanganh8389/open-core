@@ -93,3 +93,14 @@ test('đổi nguồn: điểm vào có "// @bizcity-layer" ở dòng đầu ⇒ 
     assert.equal(ls[2], '// [dấu cũ]', rel);
   }
 });
+
+// [2026-12-01 10:02 PM Johnny Chu - Chu Hoàng Anh] K-14b — tệp nạp do codemod tạo: dòng 1 nhãn lớp, dòng 2 dấu chủ đúng khuôn R-SIG (SC-LAYER-1 / SC-SIG-1 / SC-SIG-2 của open-ketoan)
+test('đổi nguồn: tệp nạp tạo mới có nhãn lớp ở dòng 1 và dấu chủ đúng khuôn ở dòng 2', () => {
+  const d = mkdtempSync(path.join(tmpdir(), 'doi-nguon-nap-'));
+  for (const rel of Object.keys(DIEM_VAO)) put(d, `apps/api/${rel}`, 'x();\n');
+  put(d, 'apps/api/package.json', JSON.stringify({ name: '@ketoan/api', dependencies: {} }));
+  doiNguon(d, {});
+  const ls = readFileSync(path.join(d, 'apps/api/src/ketoan-legacy-nap.ts'), 'utf8').split('\n');
+  assert.equal(ls[0], '// @bizcity-layer P apps/api');
+  assert.match(ls[1], /^\/\/ \[\d{4}-\d{2}-\d{2} \d{2}:\d{2} (AM|PM) Johnny Chu - Chu Hoàng Anh\] DOI-NGUON — \S/);
+});

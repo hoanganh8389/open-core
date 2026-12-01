@@ -19,6 +19,12 @@ const LEGACY = path.join(CORE, 'packages/platform/src/ketoan-legacy/db-types.ts'
 const FROM = '@bizcity/platform/db/types';
 const TO = '@bizcity/platform/ketoan-legacy/db-types';
 const REPO = 'hoanganh8389/open-silk'; // như tools/dong-goi.mjs
+/** Dấu chủ R-SIG theo giờ máy lúc chạy: `[YYYY-MM-DD hh:mm AM/PM Johnny Chu - Chu Hoàng Anh]`. */
+const dauChu = (d = new Date()) => {
+  const p = (n) => String(n).padStart(2, '0');
+  const h = d.getHours() % 12 || 12;
+  return `[${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(h)}:${p(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'} Johnny Chu - Chu Hoàng Anh]`;
+};
 /** Gói lõi → tên tệp tgz trong Release (npm pack). @ketoan/contracts = gói kế toán của lõi (Q-P4-7). */
 const TGZ = { '@bizcity/contracts': 'bizcity-contracts', '@bizcity/platform': 'bizcity-platform', '@bizcity/module-sdk': 'bizcity-module-sdk', '@ketoan/contracts': 'bizcity-accounting-contracts' };
 export const tgzUrl = (dep, ver) => `https://github.com/${REPO}/releases/download/v${ver}/${TGZ[dep]}-${ver}.tgz`;
@@ -95,7 +101,9 @@ export function doiNguon(dir, { dry = false, ban = null, spec = null } = {}) {
     const src = path.join(dir, g, 'src'); if (!existsSync(src)) continue;
     const nap = path.join(src, 'ketoan-legacy-nap.ts');
     const api = g === 'apps/api';
-    const body = `// Đổi nguồn lõi 0.7 (open-core tools/doi-nguon/ketoan-0.7.mjs, S004-W2-2): nạp kiểu bảng kế toán vào Database (khu cách ly ketoan-legacy).\nimport '${TO}';\n` +
+    // [2026-12-01 10:02 PM Johnny Chu - Chu Hoàng Anh] K-14b — tệp nạp do codemod TẠO mang sẵn nhãn lớp dòng đầu + dấu chủ (SC-LAYER-1 / SC-SIG-1 của open-ketoan), giờ lấy lúc chạy
+    const body = `// @bizcity-layer P apps/api\n// ${dauChu()} DOI-NGUON — tệp nạp khu cách ly kế toán của lõi open-silk (sinh bằng codemod tools/doi-nguon/ketoan-0.7.mjs)\n` +
+      `// Đổi nguồn lõi 0.7 (open-core tools/doi-nguon/ketoan-0.7.mjs, S004-W2-2): nạp kiểu bảng kế toán vào Database (khu cách ly ketoan-legacy).\nimport '${TO}';\n` +
       (api ? `import '@ketoan/contracts'; // S004-W2-8: gói kế toán (= @bizcity/accounting-contracts) đăng ký luật nhắc / mã đầu vào / căn cứ VN vào lõi TRƯỚC mọi mã khác\nimport { installKetoanLegacy } from '@bizcity/platform/ketoan-legacy/index';\n\ninstallKetoanLegacy(); // vai / quyền, khoá open-pos okti_, cổng MASTERDATA, BOOK_MODE, bậc accounting_unit…\n` : `export {};\n`);
     if (!existsSync(nap)) { created.push(nap); if (!dry) writeFileSync(nap, body); }
     if (api) {
