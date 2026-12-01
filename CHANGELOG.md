@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 lát 2 bước 1 — luật bắt tay chuyển chủ + mã ghép 4 số, chưa nối vào lõi)
+- 2026-12-01 — <!-- [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 --> Chủ: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn"; "mã ghép 4 số digi cho nhanh. Áp dụng cho cả bước ghép cặp 2 ứng dụng". Hàm thuần ở `@bizcity/contracts` (`handover-offer.ts`): `decidePairingAttempt` (4 chữ số, hạn 10 phút, sai 5 lần ⇒ khoá; dùng chung cho ghép cặp hai ứng dụng), `decideGiverOffer`, `decideReceiverOffer`, `PAIRING`. 34 vector chung viết tay. Mô hình trạng thái mới `bat-tay-chuyen-chu` (kênh giao lặp + sai thứ tự) tìm ra L-100 trước khi viết mã lõi. Migration 0016 (cột `data_authority.offer`), sự kiện qua kết nối và action `decline` / cấp mã mới: bước sau.
+
 > **Lưu ý khi nâng — ĐỔI PHỤ THUỘC, phá vỡ với app** <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — chủ duyệt 2026-12-01: "nâng kysely lên ≥ 0.28.17 và nâng zod lên 4" -->
 > - **zod 3.25.76 ⇒ 4.6.7** ở mọi gói (vá lỗ hổng ngốn bộ nhớ, `pnpm audit` mức high). `@bizcity/contracts` xuất lược đồ zod ⇒ **app phải lên zod 4 cùng lúc** (ghép lược đồ zod 3 của app với lược đồ zod 4 của lõi là hỏng). Việc phải sửa trong app: `z.record(X)` ⇒ `z.record(z.string(), X)`; `z.AnyZodObject` ⇒ `z.ZodObject`; `ZodError.errors` ⇒ `.issues`; issue đổi khuôn (`type` ⇒ `origin`, `invalid_enum_value` ⇒ `invalid_value` + `values`, không còn `received`). Hướng dẫn chính thức: zod.dev/v4/changelog.
 > - **kysely 0.27.4 ⇒ 0.28.20** (vá 3 lỗ hổng: JSON path, `sql.lit` MySQL, `JSONPathBuilder`). Lõi không gọi các API đó; không đổi mã.
