@@ -10,6 +10,9 @@
   - `tools/sinh-ban-sao.mjs --module <app> --out <thư mục migration> --so NNNN` ghi `NNNN_<module>_ban_sao_<trục>.sql`; không sinh đè; `--check` bắt tệp sửa tay / thiếu.
   - Kiểm: `ban-sao.test.mjs` 6/6 trên CSDL thật (công cụ, RLS, thêm / sửa / bia mộ, huỷ cả trang khi sai kiểu, API danh sách sinh sẵn đọc được bản sao). Cần cho open-ketoan đổi nguồn: không.
 
+### Sửa (S006-I5 Q-I5-3 — ngưỡng "câu trùng" của Bàn soi, lane I)
+- 2026-12-01 — <!-- [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — --> Bàn soi tô "trùng" khi cùng một câu SQL lặp từ **3** lần trong một lượt (trước: 2), chỉnh bằng biến môi trường mới `INSPECTOR_DUP_MIN` (2…50) — đúng đề xuất chủ đã chốt cho mockup i1…i5. Ngưỡng nghi N+1 không đổi (5).
+
 ### Thêm (S004-DM-4a — `defineAxis`: sổ khai trục dữ liệu chủ + bản ghi để đề xuất ánh xạ)
 - 2026-12-01 — <!-- [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a --> Chủ: "code tiếp defineAxis". Chỉ thêm, không migration (bảng bản sao = 4b, sau).
   - `core/axes.ts`: `defineAxis({ axis, label, module, entityType, eventPrefix, records?, count? })` (xuất ở `@bizcity/module-sdk`), `getAxis`, `listAxes`; khai sai ⇒ dừng lúc nạp; một trục một module khai.
