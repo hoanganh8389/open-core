@@ -1,6 +1,6 @@
 {
   "name": "@bizcity/accounting-contracts",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "license": "GPL-2.0-or-later",
   "private": true,
   "description": "Hợp đồng dữ liệu riêng của kế toán (chứng từ, hoá đơn, giá vốn, mã lỗi đầu vào, mẫu in, luật nhắc danh mục VN, căn cứ pháp lý) — xuất lại toàn bộ @bizcity/contracts. Chuyển tiếp: phát hành cùng open-core 0.7, giao open-ketoan ở 0.8 (Q-P4-7).",

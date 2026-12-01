@@ -8,7 +8,7 @@
 //                                           (core db/types.ts hoặc khu cách ly ketoan-legacy/db-types.ts); interface mới + dòng bảng mới ⇒ khu cách ly
 // Dùng: node tools/doi-nguon/bat-troi.mjs <thư mục open-ketoan> --do 25149f9 origin/main
 //        node tools/doi-nguon/bat-troi.mjs <thư mục open-ketoan> --kieu-bang 25149f9 origin/main [--ghi]
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,8 @@ const CORE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const [kt, mode, cu, moi] = process.argv.slice(2);
 const ghi = process.argv.includes('--ghi');
 const sh = (c) => execSync(c, { cwd: kt, encoding: 'utf8', maxBuffer: 256 << 20 });
+// [2026-12-01 06:45 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-4 — git log gọi KHÔNG qua shell (mảng tham số): "--format=%h\ %s" qua cmd của Windows bị tách thành hai tham số ⇒ "bad revision '%s'"
+const git = (...args) => execFileSync('git', args, { cwd: kt, encoding: 'utf8', maxBuffer: 256 << 20 });
 const show = (ref, f) => { try { return sh(`git show ${ref}:${f}`); } catch { return ''; } };
 
 /** Tệp nền riêng → nơi tương ứng ở lõi. */
@@ -38,7 +40,7 @@ export function interfaces(s) {
 if (mode === '--do') {
   const files = sh(`git diff --name-only ${cu} ${moi} -- packages/platform packages/contracts packages/module-sdk`).split('\n').filter(Boolean);
   console.log(`nền riêng open-ketoan ${cu}..${moi}: ${files.length} tệp đổi`);
-  for (const f of files) console.log(`  ${f}\n    → lõi: ${noi(f)}\n    ${sh(`git log --format=%h\\ %s ${cu}..${moi} -- ${f}`).trim().split('\n').map((l) => l.slice(0, 120)).join('\n    ')}`);
+  for (const f of files) console.log(`  ${f}\n    → lõi: ${noi(f)}\n    ${git('log', '--format=%h %s', `${cu}..${moi}`, '--', f).trim().split('\n').map((l) => l.slice(0, 120)).join('\n    ')}`);
   process.exit(files.length ? 1 : 0);
 }
 

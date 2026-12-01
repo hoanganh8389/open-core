@@ -2,6 +2,22 @@
 
 ## [Chưa phát hành]
 
+## [0.7.5] — 2026-12-01
+<!-- [2026-12-01 06:46 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.5 — dòng bảo trì 0.7 (nhánh release/0.7 cắt từ v0.7.4) cho open-ketoan đổi nguồn; chủ chốt Q-DG-1 2026-12-01 ("Switch on 0.7.5") -->
+
+> **Bản bảo trì của dòng 0.7** — cắt từ `v0.7.4`, **không** gồm các thay đổi trên `main` sau 0.7.4 (zod 4.6.7, kysely 0.28.20, fastify-type-provider-zod 7 — SEC-1; những thứ đó đi cùng 0.8). Phụ thuộc dùng chung **giữ nguyên** như 0.7.4: `zod` 3.25.76 · `kysely` 0.27.4 · `fastify` 5.12.8 · `fastify-type-provider-zod` 4.0.2.
+> Mục đích: bản open-ketoan đổi nguồn (PHASE-004 · 60 §6 bước 3 — tài liệu nằm ở `main`, open-silk #173). Không migration lõi mới.
+
+### Sửa (bắt trôi open-ketoan tới `dev` ba9b560)
+- `ketoan-legacy/db-types.ts`: `SupplierProductsTable.tax_code` (open-ketoan migration 0195, NT-MH-032 — thuế suất trên dòng giá mua). `docs/scoreboard/troi-ketoan.json` → `ba9b560`.
+
+### Sửa (công cụ — S004-DG K-4, K-5)
+- `tools/doi-nguon/bat-troi.mjs --do` gọi `git log` không qua shell — trước hỏng trên Windows (`bad revision '%s'`).
+- `tools/ma-tran-app.mjs` cài lại theo `pnpm-lock.yaml` trước khi dựng lõi — tránh lỗi kiểu giả do `node_modules` cũ.
+
+### Nâng cấp từ 0.7.4
+- Đổi URL / phiên bản gói `@bizcity/*` sang `0.7.5` (codemod `ketoan-0.7.mjs --ban 0.7.5`). Không đổi API, không migration.
+
 ## [0.7.4] — 2026-12-01
 <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
 
