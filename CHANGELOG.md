@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k2b — đối chiếu khoá kết nối bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 10:01 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k2b — --> `@bizcity/web-shell/peer-pair`: `PairCodeCard` (bên đọc: mã 4 số + vân tay của mỗi khoá gửi đi / nhận về, `core.sync.pair-code`) và `PairCheckCard` (bên gõ: 4 ô ⇒ `core.sync.pair-check` ⇒ khớp / không khớp, không nhận lại mã) + `PeerPairStyles`. Theo quyết định "mã 4 số chỉ cho phần nhập tay": khoá vẫn dán tay, mã để so — không lời mời, không hạn. Mockup k2 / k2b vẽ lại (bước 3 — đối chiếu khoá).
+
 ### Đổi (S007-I-6 — màn Chủ dữ liệu nối #189 defineAxis + records)
 - 2026-12-01 — <!-- [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 --> `DataAuthorityScreen`: trục lấy từ `core.authority.list` → `axes` (tên, `entityType`, tiền tố sự kiện, số bản ghi); `axes` của app thành tuỳ chọn (chỉ để đè tên). Bước 3 đọc `core.authority.records` thật; kích hoạt gửi `{ axis, pairs }`. Trục không khai cách đọc bản ghi ⇒ nút duyệt ánh xạ khoá, nói vì sao. **Sửa:** tệp tải cho bên giao giữ `entityType`.
 
