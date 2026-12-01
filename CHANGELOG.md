@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S004-W1-7 — chủ chốt thứ tự đổi nguồn open-ketoan)
+- 2026-12-01 — <!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" --> open-ketoan đổi nguồn trên lõi **0.7.x** (`zod` 3), nâng `zod` 4 / `kysely` 0.28 sau như một bước riêng cùng 0.8.0-beta; nhánh bảo trì `release/0.7.x` cho bản vá trong lúc chuyển. Số đo: trên 0.7.4 lỗi kiểu mới 0, trên `main` (`zod` 4) 52. Cổng ④ (claim tệp nền) đạt. PHASE-004 · 50 §4a, 10 §7; PHASE-001 S001-6 hết chặn.
+
 ### Sửa (bắt trôi open-ketoan tới dev ba9b560; lane R)
 - 2026-12-01 — <!-- [2026-12-01 06:56 PM Johnny Chu - Chu Hoàng Anh] S004-W1-13 --> `ketoan-legacy/db-types.ts`: `SupplierProductsTable.tax_code` (open-ketoan 0195, NT-MH-032). `troi-ketoan.json` → ba9b560. Cùng nội dung bản bảo trì 0.7.5 (#176) — giữ `main` không thiếu cột này khi lên 0.8.
 
