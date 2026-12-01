@@ -80,3 +80,14 @@ export const authorityAcceptAction = defineAction({
     return out(await dataAuthority.acceptOwnership(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), from, fromEpoch, actor: ctx.actor.id }));
   },
 });
+
+// [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — bản chiếu thứ ba (không tham gia chuyển chủ) theo chủ mới; người quản trị đọc chủ + epoch ở bản cài chủ mới
+//   (core.authority.get bên đó, hoặc meta.owner của feed) rồi xác nhận ở đây. Quyết định của người ⇒ không mở cho MCP / trợ lý.
+export const authorityFollowAction = defineAction({
+  id: 'core.authority.follow', title: 'Theo chủ mới của trục', permission: 'settings:write', effect: 'write', idempotency: 'required', sideEffects: ['masterdata'],
+  input: z.object({ axis: Axis, to: Instance, ownerEpoch: z.number().int().positive(), reason: z.string().max(500).optional() }), output: Authority,
+  expose: { http: { method: 'POST', path: '/api/v1/authority/:axis/follow' }, mcp: false, ai: 'deny' },
+  async handler(ctx, { axis, to, ownerEpoch, reason }) {
+    return out(await dataAuthority.follow(ctx.data.tx as Db, ctx.tenant.id, axis, { instance: selfInstance(), to, ownerEpoch, actor: ctx.actor.id, ...(reason ? { reason } : {}) }));
+  },
+});

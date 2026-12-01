@@ -17,6 +17,18 @@ test('mô hình chủ dữ liệu: giao thức cũ (L-96) bị bắt kèm vết;
   assert.ok(ok.states > 10);
 });
 
+// [2026-12-01 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-T-7 / L-98 — ba bản cài: bản chiếu thứ ba không tham gia chuyển chủ.
+// [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — đã sửa (op follow): luật cũ (không follow) vẫn bị bắt kèm vết; mặc định (có R + follow) giữ mọi bất biến.
+test('L-98: luật cũ ⇒ bản chiếu thứ ba kẹt (NOT_OWNER, vết 3 bước); có bước follow ⇒ không bao giờ kẹt', async () => {
+  const r = await explore(chu, chu.variants.ban_chieu_thu_ba_cu);
+  assert.equal(r.violation?.invariant, 'bản chiếu thứ ba không bao giờ kẹt');
+  assert.match(r.violation.reason, /NOT_OWNER/);
+  assert.deepEqual(r.violation.trace.map((t) => t.action), ['khởi đầu', 'A.freeze→K', 'K.accept', 'A.activate(epoch=2)']);
+  const ok = await explore(chu, chu.variants.mac_dinh);
+  assert.equal(ok.violation, undefined);
+  assert.ok(chu.variants.mac_dinh.thirdReplica, 'mặc định có bản cài thứ ba');
+});
+
 test('mô hình phía nhận feed: lặp / sai thứ tự / bia mộ — mọi bất biến giữ', async () => {
   const r = await explore(nhan, {});
   assert.equal(r.violation, undefined);

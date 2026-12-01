@@ -86,6 +86,10 @@ export const syncReceiver = {
       await any(tx).insertInto('sync_inbox').values({ tenant_id: tenantId, peer_instance: src.peer, axis: src.axis, remote_id: row.id, ...v })
         .onConflict((oc) => oc.columns(['tenant_id', 'peer_instance', 'axis', 'remote_id']).doUpdateSet(v)).execute();
       local.set(row.id, { version: row.version, deleted: row.deleted });
+      // [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — dòng từng bị cách ly (vd NOT_OWNER trước khi bản chiếu theo chủ mới) nay đã áp ⇒ đóng dòng cách ly, không treo ở đối soát
+      await any(tx).updateTable('sync_quarantine').set({ resolved_at: new Date().toISOString(), resolved_by: 'sync', resolution: 'applied' })
+        .where('tenant_id', '=', tenantId).where('peer_instance', '=', src.peer).where('axis', '=', src.axis)
+        .where('remote_id', '=', row.id).where('version', '=', row.version).where('resolved_at', 'is', null).execute();
       const act = d.action as AppliedAction;
       out.applied[act]++;
       if (opts.onApply) await opts.onApply(tx, tenantId, row, act);

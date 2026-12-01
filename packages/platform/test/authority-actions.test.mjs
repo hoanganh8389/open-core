@@ -51,3 +51,17 @@ test('đóng băng → kích hoạt có ánh xạ ⇒ replica, epoch 2, liên k�
   assert.equal((await c.query("SELECT remote_code FROM entity_links WHERE tenant_id = $1 AND local_id = 'L1' AND link_kind = 'canonical'", [t1])).rows[0].remote_code, 'SP-01');
   assert.equal(await ma(goi(A.authorityCancelAction, { axis: 'item' }, qtri())), 'CONFLICT', 'bản chiếu không quay lại');
 });
+
+// [2026-12-01 02:05 PM Johnny Chu - Chu Hoàng Anh] L-98 — core.authority.follow: bản chiếu theo chủ mới; trợ lý không gọi được; epoch phải vượt epoch đang biết; lịch sử ghi bước follow
+test('L-98: theo chủ mới — chỉ người có settings:write, trợ lý bị chặn, epoch không vượt ⇒ CONFLICT, hợp lệ ⇒ replica chủ mới', { skip }, async () => {
+  const input = { axis: 'item', to: 'kiot-9', ownerEpoch: 3, reason: 'kế toán chuyển trục cho kiot-9' };
+  assert.equal(await ma(goi(A.authorityFollowAction, input, qtri(), { via: 'mcp:thu' })), 'FORBIDDEN', 'trợ lý không theo chủ thay người');
+  assert.equal(await ma(goi(A.authorityFollowAction, input, xem())), 'FORBIDDEN');
+  const stale = await goi(A.authorityFollowAction, { ...input, ownerEpoch: 2 }, qtri()).catch((e) => e);
+  assert.equal(stale.details?.reason, 'EPOCH_NOT_AHEAD');
+  const r = (await goi(A.authorityFollowAction, input, qtri())).data;
+  assert.deepEqual([r.ownerInstance, r.state, r.epoch], ['kiot-9', 'replica', 3]);
+  const g = (await goi(A.authorityGetAction, { axis: 'item' }, xem())).data;
+  assert.deepEqual(g.history.map((h) => h.op), ['freeze', 'activate', 'follow']);
+  assert.equal(g.history[2].reason, 'kế toán chuyển trục cho kiot-9');
+});
