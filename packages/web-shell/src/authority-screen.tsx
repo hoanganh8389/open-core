@@ -15,6 +15,7 @@ import type { Call } from './components.js';
 import { Badge, Btn, Confirm, Locked, Sheet, State, UI_TEXT, type UiError } from './ui-kit.js';
 import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, receiverNeedsAction, rowActions, rowKind, transferTarget, type AuthorityGet, type AxisDef, type GiverOffer, type ProposeMapping, type QuarantineRow, type RowKind, type ScreenError } from './authority-model.js';
 import { GiverHandover, ReceiverHandover } from './authority-handover.js';
+import { styleEl } from './style-el.js';
 
 export type AxisResult = { data: AuthorityGet } | { error: ScreenError };
 export interface DataAuthorityProps {
@@ -255,5 +256,6 @@ export const AUTHORITY_CSS = `
 
 /** Chèn AUTHORITY_CSS một lần (cạnh UiKitStyles). Chuỗi không có dấu nháy ⇒ chèn như con thường, không cần HTML thô. */
 export function AuthorityStyles(): ReactElement {
-  return <style data-bz="authority">{AUTHORITY_CSS}</style>;
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('authority', AUTHORITY_CSS);
 }

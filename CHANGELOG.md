@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
+- 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
+
+### Sửa (S006-I5 Q-I5-3 — ngưỡng "câu trùng" của Bàn soi, lane I)
+- 2026-12-01 — <!-- [2026-12-01 08:50 PM Johnny Chu - Chu Hoàng Anh] S006-I5 Q-I5-3 — --> Bàn soi tô "trùng" khi cùng một câu SQL lặp từ **3** lần trong một lượt (trước: 2), chỉnh bằng biến môi trường mới `INSPECTOR_DUP_MIN` (2…50) — đúng đề xuất chủ đã chốt cho mockup i1…i5. Ngưỡng nghi N+1 không đổi (5).
+
 ### Thêm (S004-DM-4a — `defineAxis`: sổ khai trục dữ liệu chủ + bản ghi để đề xuất ánh xạ)
 - 2026-12-01 — <!-- [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a --> Chủ: "code tiếp defineAxis". Chỉ thêm, không migration (bảng bản sao = 4b, sau).
   - `core/axes.ts`: `defineAxis({ axis, label, module, entityType, eventPrefix, records?, count? })` (xuất ở `@bizcity/module-sdk`), `getAxis`, `listAxes`; khai sai ⇒ dừng lúc nạp; một trục một module khai.

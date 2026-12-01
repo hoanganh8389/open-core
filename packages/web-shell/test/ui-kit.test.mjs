@@ -135,3 +135,17 @@ test('pinEdit: gõ sang ô sau, không để lỗ, đủ 4 thì dừng; Xoá ở
   assert.deepEqual(ui.pinEdit('', 0, { type: 'paste', text: 'Mã: 47 29' }), { value: '4729', focus: 3 });
   assert.deepEqual(ui.pinEdit('1', 0, { type: 'paste', text: '8' }), { value: '8', focus: 1 });
 });
+
+// [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — mọi thẻ <style> của gói đi qua styleEl: render máy chủ giữ nguyên " và ' (font-family, content:'…')
+test('L-99: năm thẻ <style> của gói render máy chủ không thoát ký tự; chỉ một chỗ chèn HTML thô (style-el.ts)', async () => {
+  const cases = [['ui-kit.js', 'UiKitStyles', 'ui-kit'], ['screen-css.js', 'ScreenStyles', 'screens'], ['inspector-css.js', 'InspectorStyles', 'inspector'], ['dashboard-css.js', 'DashboardStyles', 'dashboard'], ['authority-screen.js', 'AuthorityStyles', 'authority']];
+  for (const [f, C, name] of cases) {
+    const html = r(h((await import(`../dist/${f}`))[C]));
+    assert.match(html, new RegExp(`^<style data-bz="${name}">`), `${C}: thẻ đúng tên`);
+    assert.ok(!/&quot;|&#x27;|&#39;/.test(html), `${C}: không thoát dấu nháy`);
+  }
+  assert.ok(r(h(ui.UiKitStyles)).includes('"Segoe UI"'), 'font-family nguyên vẹn');
+  const { readdirSync } = await import('node:fs');
+  const tho = readdirSync(new URL('../src/', import.meta.url)).filter((f) => /\.tsx?$/.test(f) && /dangerouslySetInnerHTML\s*[:=]/.test(src(f)));
+  assert.deepEqual(tho, ['style-el.ts'], 'chèn HTML thô chỉ ở style-el.ts (chủ duyệt 2026-12-01)');
+});
