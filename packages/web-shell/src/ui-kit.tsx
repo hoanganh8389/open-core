@@ -5,6 +5,7 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { TOKENS_CSS } from './ui-kit-tokens.js';
 import { UI_KIT_CSS } from './ui-kit-css.js';
+import { styleEl } from './style-el.js';
 
 export { TOKENS_CSS, TOKEN_NAMES, ACCENTS } from './ui-kit-tokens.js';
 export { UI_KIT_CSS } from './ui-kit-css.js';
@@ -23,7 +24,8 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 /** Gắn token (tuỳ chọn — app đã có tokens.css thì bỏ) và CSS thành phần. Một lần mỗi trang. */
 export function UiKitStyles({ tokens = true }: { tokens?: boolean }) {
   // <style>{chuỗi}</style> bị React thoát " thành &quot; khi render máy chủ ⇒ hỏng font-family; chèn chuỗi HẰNG của gói như dashboard-css (không phải dữ liệu người dùng)
-  return <style data-bz="ui-kit" dangerouslySetInnerHTML={{ __html: (tokens ? TOKENS_CSS : '') + UI_KIT_CSS }} />;
+  // [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — qua styleEl (một chỗ chèn <style>, không thoát ký tự khi render máy chủ)
+  return styleEl('ui-kit', (tokens ? TOKENS_CSS : '') + UI_KIT_CSS);
 }
 
 export type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'default' | 'primary' | 'danger' | 'ghost'; size?: 'sm' | 'md'; busy?: boolean };

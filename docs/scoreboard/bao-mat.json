@@ -69,15 +69,9 @@
     },
     {
       "rule": "SEC-3.html",
-      "file": "packages/web-shell/src/dashboard-css.tsx",
-      "line": 72,
-      "fp": "SEC-3.html|packages/web-shell/src/dashboard-css.tsx|returncreateElement('style',{'data-bz':'dashboard',dangerouslySetInnerHTML:{__html:DASHBOARD_CSS}});"
-    },
-    {
-      "rule": "SEC-3.html",
-      "file": "packages/web-shell/src/ui-kit.tsx",
-      "line": 26,
-      "fp": "SEC-3.html|packages/web-shell/src/ui-kit.tsx|return<styledata-bz=\"ui-kit\"dangerouslySetInnerHTML={{__html:(tokens?TOKENS_CSS:'')+UI_KIT_CSS}}/>;"
+      "file": "packages/web-shell/src/style-el.ts",
+      "line": 12,
+      "fp": "SEC-3.html|packages/web-shell/src/style-el.ts|returncreateElement('style',{'data-bz':name,dangerouslySetInnerHTML:{__html:css}});"
     },
     {
       "rule": "SEC-6.action-ai",

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
+- 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
+
 ### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 3 duyệt ánh xạ + bước 4 kích hoạt)
 - 2026-12-01 — <!-- [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ + bước 4 kích hoạt --> `@bizcity/web-shell/authority-mapping`: `MappingStep` (bên giao: danh sách ở đây + tệp bên kia, kiểm tệp đúng trục / bản cài / không cũ hơn lời mời, bốn thẻ khớp · trùng · chỉ ở đây · chỉ ở bên kia, người chọn chỗ trùng, kích hoạt khoá tới khi chọn hết, xác nhận gõ mã trục ⇒ `core.authority.activate`); `RecordsDownload` (bên nhận tải tệp danh sách). `DataAuthorityScreen` nhận `proposeMapping` từ app; `AxisDef.entityType`. Dựng theo hợp đồng `core.authority.records` đã thống nhất với lane T — action đó chưa có trên main.
 
