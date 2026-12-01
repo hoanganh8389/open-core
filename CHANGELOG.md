@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP L-73 — app mẫu là gói workspace; lane R)
+- 2026-12-01 — <!-- [2026-12-01 05:48 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-73 --> `examples/` thành một gói workspace riêng tư `@bizcity/examples` (`pnpm-workspace.yaml` thêm `examples`): phụ thuộc `@bizcity/platform` (`workspace:*`) và `zod` / `kysely` / `fastify` / `fastify-type-provider-zod` **đúng bản của lõi** — đã kiểm cùng một bản cài với lõi (không hai bản zod). App mẫu import thẳng `'zod'`, `'@bizcity/platform/core/actions'`…; `examples/_deps.mjs` và đường `../../packages/…/dist` lane I gỡ ở PR sau. Không phát hành (`private`, không thuộc `dong-goi`).
+
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
   - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).

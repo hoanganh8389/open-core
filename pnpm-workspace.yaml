@@ -1,3 +1,5 @@
 # [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — workspace pnpm (NC-002 Q-OC-6)
 packages:
   - 'packages/*'
+  # [2026-12-01 05:47 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-73 — app mẫu là một gói workspace (private): import thẳng zod / kysely / @bizcity/platform, không cần examples/_deps.mjs
+  - 'examples'
