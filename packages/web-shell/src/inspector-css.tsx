@@ -17,6 +17,7 @@ const warn = v('warning'), warnSoft = v('warning-soft'), bad = v('destructive'),
 const primary = v('primary'), primarySoft = v('primary-soft');
 const mono = v('font-mono', '"IBM Plex Mono", ui-monospace, monospace');
 
+// [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — .bz-chip · .bz-btn trong phạm vi .bz-ins (lớp của ui-kit). Trước: nút của Bàn soi mượn kiểu .bz-btn của dashboard-css — app không nạp DashboardStyles thì nút không có kiểu.
 export const INSPECTOR_CSS = `
 .bz-ins{position:relative;font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')};color:${fg};z-index:30}
 .bz-ins .bz-mono{font-family:${mono}}
@@ -51,8 +52,8 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
 .bz-ins-body>*{min-width:0}
 .bz-ins-c{display:none}
 .bz-ins-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.bz-chip{height:30px;padding:0 11px;border:1px solid ${border};border-radius:15px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;background:${card};color:${fg};cursor:pointer}
-.bz-chip.bz-on{background:${primarySoft};border-color:${primary};color:${primary};font-weight:600}
+.bz-ins .bz-chip{height:30px;padding:0 11px;border:1px solid ${border};border-radius:15px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;background:${card};color:${fg};cursor:pointer}
+.bz-ins .bz-chip.bz-on{background:${primarySoft};border-color:${primary};color:${primary};font-weight:600}
 .bz-ins-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .bz-ins-kpi{border:1px solid ${border};border-radius:10px;padding:10px 12px}
 .bz-ins-kpi small{color:${mfg};font-size:13px}
@@ -82,7 +83,9 @@ button.bz-ins-it:hover,.bz-ins-it.bz-on{background:color-mix(in srgb,${card} 14%
 .bz-ins-err{border:1px solid ${bad};background:${badSoft};border-radius:10px;padding:12px 14px;text-align:left;font-size:14px;display:grid;gap:4px;max-width:640px}
 .bz-ins-err.bz-ins-forbidden{border-color:${border};background:${muted}}
 .bz-ins-err code{font-size:12px;color:${bad}}
-.bz-btn.bz-pri{background:${primary};border-color:${primary};color:${v('primary-foreground')}}
+.bz-ins .bz-btn{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.bz-ins .bz-btn:hover{background:${muted}}
+.bz-ins .bz-btn.bz-pri{background:${primary};border-color:${primary};color:${v('primary-foreground')}}
 @media (max-width:640px){
   .bz-ins-bar{height:44px;font-size:13px;gap:2px;padding:0 8px}
   .bz-ins-it{padding:0 7px}

@@ -71,3 +71,29 @@ test('Sheet: tiêu đề, lỗi trong sheet, đang lưu khoá nút đóng; Pager
   assert.ok(styles.includes('"Segoe UI"') && !styles.includes('&quot;'), 'CSS không bị thoát ký tự (font-family hỏng ⇒ chữ có chân)');
   assert.ok(!r(h(ui.UiKitStyles, { tokens: false })).includes('--primary:#'), 'app đã có tokens.css ⇒ chỉ gắn CSS thành phần');
 });
+
+// [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — một lớp bz-* chỉ được định kiểu TRẦN (không tổ tiên, không lớp kèm) ở MỘT tệp CSS:
+//   app nạp UiKitStyles cùng ScreenStyles / DashboardStyles / InspectorStyles thì hai định nghĩa trần đè nhau theo thứ tự thẻ <style> (ô lọc, nhãn, khối trạng thái đổi dạng).
+test('L-99: không lớp bz-* nào có định nghĩa trần ở hai tệp CSS', async () => {
+  const sheets = {
+    'ui-kit': ui.UI_KIT_CSS,
+    screen: (await import('../dist/screen-css.js')).SCREEN_CSS,
+    dashboard: (await import('../dist/dashboard-css.js')).DASHBOARD_CSS,
+    inspector: (await import('../dist/inspector-css.js')).INSPECTOR_CSS,
+  };
+  const tran = (css) => {
+    const out = new Set();
+    const flat = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+    for (const m of flat.matchAll(/([^{}]+)\{[^}]*\}/g)) for (const sel of m[1].split(',')) {
+      const one = /^\.(bz-[a-z0-9-]+)(?:\[[^\]]*\]|:(?:hover|focus|focus-visible|active|disabled|first-child|last-child|not\(:disabled\)))*$/.exec(sel.trim());
+      if (one) out.add(one[1]);
+    }
+    return out;
+  };
+  assert.ok(tran(sheets['ui-kit']).has('bz-btn') && tran(sheets.screen).has('bz-table'), 'máy đọc bộ chọn có bắt được lớp trần');
+  const chu = {};
+  for (const [ten, css] of Object.entries(sheets)) for (const c of tran(css)) (chu[c] ??= []).push(ten);
+  assert.deepEqual(Object.entries(chu).filter(([, l]) => l.length > 1).map(([c, l]) => `${c}: ${l.join(' + ')}`), []);
+  for (const c of ['bz-btn', 'bz-chip', 'bz-badge', 'bz-state', 'bz-search']) assert.deepEqual(chu[c], ['ui-kit'], `${c} do ui-kit làm chủ`);
+  assert.match(sheets.inspector, /\.bz-ins \.bz-btn\{/, 'Bàn soi tự có kiểu nút, không mượn dashboard-css');
+});
