@@ -74,7 +74,8 @@ before(async () => {
   for (const c of [cA, cB, cC]) await c.connect();
   await bat('oc-c');
   await bat('oc-b');
-  P.registerPeer({ instance: 'oc-b', url: inbound(portB), on: ['thu.don.da-gui'], key: async () => ({ keyId: 'k', secret: KEY }), lane: { baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000 } });
+  // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
+  P.registerPeer({ instance: 'oc-b', url: inbound(portB), on: ['thu.don.da-gui'], key: async () => ({ keyId: 'k', secret: KEY }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000 } });
 });
 after(async () => { await tat('oc-b'); await tat('oc-c'); for (const c of [cA, cB, cC]) await c?.end(); await appA.close(); await db.destroy(); });
 
@@ -90,7 +91,11 @@ async function cho(xong, ms = 30_000) {
     if (await xong()) return;
     await new Promise((ok) => setTimeout(ok, 150));
   }
-  throw new Error('hết giờ chờ ba bản cài khớp nhau');
+  // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — hết giờ thì in trạng thái B⇒C (lần hỏng sau tự nói gói nào kẹt, hẹn sau bao lâu, lỗi gì) thay vì một câu trống
+  const dump = async (c, q) => JSON.stringify((await c.query(q)).rows);
+  throw new Error('hết giờ chờ ba bản cài khớp nhau | B→C: ' + await dump(cB, "SELECT left(event_id::text,6) e, status, attempts, next_at > now() AS hen_sau, extract(epoch FROM next_at - now())::int AS con_s, left(coalesce(last_error,''),60) err FROM event_deliveries WHERE consumer = 'peer.oc-c' ORDER BY created_at")
+    + ' | B outbox ke.phieu: ' + await dump(cB, "SELECT count(*) n FROM event_outbox WHERE type = 'ke.phieu.da-ghi'")
+    + ' | B inbox: ' + await dump(cB, "SELECT state, count(*) n FROM event_inbox GROUP BY state"));
 }
 const kq = (r) => r?.business_receipt?.outcome;
 const giaoAB = async (id) => (await cA.query(`SELECT status, business_receipt FROM event_deliveries WHERE consumer = 'peer.oc-b' AND event_id = $1`, [id])).rows[0];
