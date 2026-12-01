@@ -9,8 +9,8 @@
 
 - **Không có dữ liệu sai, không có gãy do đổi nguồn.** Sổ cân (Nợ = Có), số dư khớp dòng sổ, báo cáo dựng lại bằng nhau trước / sau nâng cấp; mọi tệp test hỏng trên lõi 0.7.7 cũng hỏng y hệt trên nền riêng.
 - **Lõi open-silk: 7 lỗi · 5 xung đột · 4 khoảng trống** tìm ra trong đợt đổi nguồn — **đã xử lý cả 16** (5 lỗi đã phát hành / merge, 2 lỗi chờ merge PR; xung đột và khoảng trống xử lý ở lõi hoặc ở PR đổi nguồn).
-- **open-ketoan (nghiệp vụ): 4 nhóm lỗi có sẵn · 1 xung đột · 5 khoảng trống** — lỗi có sẵn **không do đổi nguồn** (cùng xuất hiện trên nền riêng), giữ ở đợt 2 / 3 của PHAT-HANH-0.2.0; 1 phát hiện mới (danh mục MD-2 / MD-3, §4.2).
-- **Còn chặn merge #831:** dòng CLAIMS NT-MH-032 (chờ dấu duyệt migration 0195) và diễn tập trên **bản sao CSDL thật** (cổng ③ — ở đây đo trên dữ liệu sinh bằng test).
+- **open-ketoan (nghiệp vụ): 2 nhóm lỗi có sẵn · 2 xung đột · 5 khoảng trống** — lỗi có sẵn **không do đổi nguồn** (cùng xuất hiện trên nền riêng), giữ ở đợt 2 / 3 của PHAT-HANH-0.2.0; xung đột mới: luật danh mục của app ↔ ADR-0001 MD-2 (§4.2 #3, open-ketoan #833).
+- **#830, #831 đã merge vào `dev`** (chủ chốt 2026-12-01). Còn trước khi lên `main` / bản cài thật: diễn tập trên **bản sao CSDL thật** (cổng ③ — ở đây đo trên dữ liệu sinh bằng test); dòng NT-MH-032 chờ dấu duyệt 0195.
 
 ## 2. Dữ liệu và cách đo
 
@@ -62,25 +62,27 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 |---|---|---|---|---|
 | 1 | lỗi có sẵn | 22 ca / 16 tệp test hỏng (site-backup ×5 `pg_dump` sai host / cổng — **lỗi thật**; site-lifecycle; site-provisioning ×3; vai-tro-don-vi; phu-luc-hop-dong; sinh-ma-hang; authz-manifest; module-manifests; phan-quyen-dang-ky; findings; gates; db-rules; mat-khau ×2; costing; nt-bh-035) | không — y hệt nền riêng | #804 (PHAT-HANH-0.2.0 đợt 2) |
 | 2 | lỗi có sẵn | 23 kiểm `selfcheck --strict` | không — y hệt dev sạch | #807 (đợt 3) |
-| 3 | lỗi có sẵn (**mới thấy**) | danh mục: **4** mã đã cấp dùng lại cho mặt hàng khác (MD-2: `alias` XC-M1, IM-A-CU; `external:woocommerce` wc-101; `sku` B2-XOA) — test `item-master`, `item-id-so-kho`, `xuong-ca-dinh-danh` | không — y hệt nền riêng | cần issue: luật MD-2 (ADR-0001) hay ca test cố ý — người giữ danh mục chốt |
-| 4 | lỗi có sẵn (**mới thấy**) | danh mục: **1** mặt hàng có hai đơn vị tỷ lệ 1 (MD-3: DCDVT01 "Cái = 1, Chiếc = 1") — test `doi-chieu-tu-dong` | không — y hệt nền riêng | như #3 |
-| 5 | xung đột | dòng CLAIMS NT-MH-032 chồng `packages/platform/src/db/types.ts` | — | chủ đóng dấu migration 0195 |
+| 3 | **xung đột** (mới thấy) <!-- [2026-12-01 10:39 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 — phân loại lại sau khi đọc test (open-ketoan #833) --> | danh mục: **4** mã dùng lại cho mặt hàng khác (MD-2: `sku` B2-XOA xoá rồi tạo lại; `alias` XC-M1 / `external:woocommerce` wc-101 qua **gộp**; `alias` IM-A-CU đóng rồi dùng lại) — đúng **luật nghiệp vụ đã thiết kế** của app, trái vế "mã đã cấp không cấp lại" của **ADR-0001 MD-2** (không chồng hiệu lực thì đúng: M-2.chong = 0) | không — y hệt nền riêng | chủ chốt ở #833: app theo ADR, hay sửa ADR cho gộp có dấu vết (đề xuất: sửa ADR cho gộp, chặn xoá-tạo-lại) |
+| 4 | ~~lỗi~~ dữ liệu thử | danh mục: 1 mặt hàng hai ĐVT gốc (MD-3: DCDVT01) — test `doi-chieu-tu-dong` **chèn thẳng SQL** để kiểm bộ đối chiếu `UNIT_BASE_INVALID` bắt được | không | không phải lỗi — bộ đối chiếu báo đúng |
+| 5 | xung đột | dòng CLAIMS NT-MH-032 chồng `packages/platform/src/db/types.ts` | — | chủ cho merge #830 / #831 khi dòng còn mở (2026-12-01); dòng chờ dấu duyệt 0195 |
 | 6 | khoảng trống | 5 reason `SECRETS_*` chưa có ở BIZCITY-ERRORS §4c | không (nợ có sẵn) | ✅ #831 |
 | 7 | khoảng trống | 3 tệp test dựa vào hành vi trong lõi (K-13) | có | ✅ #831 |
 | 8 | khoảng trống | bộ kiểm chuẩn đọc văn bản nguồn lõi theo đường (hàng trăm phát hiện giả) | có | ✅ #831 (`lib/core-data.mjs`) |
 | 9 | khoảng trống | 25 liên kết tài liệu tới `packages/module-sdk/API.md` | có | ✅ #831 (trỏ open-silk) |
 | 10 | khoảng trống | chân trang không ghi phiên bản lõi (K-10) | có | ✅ #831 |
 
-**Tổng open-ketoan: 4 nhóm lỗi có sẵn · 1 xung đột · 5 khoảng trống; khoảng trống đã xử lý 5 / 5 ở #831; lỗi có sẵn theo PHAT-HANH-0.2.0.**
+**Tổng open-ketoan: 2 nhóm lỗi có sẵn (#804, #807) · 2 xung đột (MD-2 ↔ ADR-0001; CLAIMS NT-MH-032) · 5 khoảng trống (xử lý 5 / 5 ở #831); MD-3 là dữ liệu thử, không phải lỗi.**
 
-## 5. Còn lại trước khi merge #831
+## 5. Trạng thái sau merge (2026-12-01)
 
-| Việc | Ai |
+- **#830, #831 đã merge** (chủ chốt): open-ketoan `dev` chạy trên lõi open-silk 0.7.7 (4b169ff). `dev` clone sạch: `npm ci` từ lock đạt, mỗi gói lõi 0.7.7 một bản, build + typecheck 0 lỗi. Trả chỗ: open-ketoan #834.
+
+| Còn lại | Ai |
 |---|---|
-| Dấu duyệt migration 0195; đóng dòng NT-MH-032; merge #830 | chủ |
-| Diễn tập B1–B4 trên **bản sao CSDL thật** (ẩn danh) — cổng ③ | chủ cấp bản sao · lane R chạy |
+| Dấu duyệt migration 0195; đóng dòng NT-MH-032 | chủ |
+| Diễn tập B1–B4 trên **bản sao CSDL thật** (ẩn danh) — cổng ③, trước khi `dev` → `main` / bản cài thật | chủ cấp bản sao · lane R chạy |
 | Merge #197 / #198 (K-15, K-14b), #200 / #201 (L-4) | chủ |
-| Issue danh mục MD-2 / MD-3 (§4.2 #3, #4) | người giữ danh mục |
+| Chốt MD-2 ↔ ADR-0001 (open-ketoan #833) | chủ · người giữ danh mục |
 
 ## 6. Chạy lại
 
