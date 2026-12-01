@@ -40,11 +40,25 @@ test('qua HTTP: danh sách ⇒ đọc trục (+ gói chờ gửi) ⇒ đóng bă
   assert.equal(m.rowKind(g), 'own'); assert.equal(g.pendingOutbox, 0);
   assert.deepEqual(m.rowActions(m.rowKind(g), true), { freeze: true, cancel: false });
 
-  await k('core.authority.freeze', { axis: 'item', to: 'kt-tiem-banh-a', reason: 'Kế toán quản lý danh mục' });
+  // [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — đóng băng trả mã ghép 4 số; màn đọc lại mã (pairing), cấp mã mới (reissue); giverView từ offer thật
+  const fz = await k('core.authority.freeze', { axis: 'item', to: 'kt-tiem-banh-a', reason: 'Kế toán quản lý danh mục' });
+  assert.match(fz.pairingToken, /^[0-9]{4}$/);
+  assert.equal(fz.offer.role, 'giver');
+  const v = m.giverView(fz.offer);
+  assert.deepEqual([v.step, v.showCode, v.canReissue, v.title], [2, true, true, 'Chờ kt-tiem-banh-a đồng ý']);
+  const pg1 = await k('core.authority.pairing', { axis: 'item' });
+  assert.equal(pg1.pairingToken, fz.pairingToken, 'tải lại trang ⇒ hiện lại đúng mã');
+  const re = await k('core.authority.reissue', { axis: 'item' });
+  assert.match(re.pairingToken, /^[0-9]{4}$/);
+  assert.equal((await k('core.authority.pairing', { axis: 'item' })).pairingToken, re.pairingToken, 'mã mới thay mã cũ');
+  assert.equal((await k('core.authority.get', { axis: 'item' })).offer.role, 'giver');
+  // bên nhận không có lời mời ⇒ accept bị từ chối, câu cho người đúng
+  const kh = await loi(k('core.authority.accept', { axis: 'supplier', pairingToken: '0000' }));
+  assert.equal(kh?.code, 'CONFLICT'); assert.ok(m.authorityError(kh).message.length > 0);
   const g2 = await k('core.authority.get', { axis: 'item' });
   assert.equal(m.rowKind(g2), 'transferring');
   assert.equal(m.transferTarget(g2.history), 'kt-tiem-banh-a');
-  assert.match(m.historyLines(g2.history)[0].title, /^Đóng băng → kt-tiem-banh-a$/);
+  assert.deepEqual(m.historyLines(g2.history).slice(0, 2).map((l) => l.title), ['Cấp mã ghép mới', 'Đóng băng → kt-tiem-banh-a'], 'mọi bước lõi ghi đều ra câu đọc được (không hiện nguyên mã)');
 
   // đóng băng lần nữa ⇒ CONFLICT NOT_LOCAL ⇒ câu cho người đúng
   const e = await loi(k('core.authority.freeze', { axis: 'item', to: 'kt-tiem-banh-a' }));
@@ -52,6 +66,8 @@ test('qua HTTP: danh sách ⇒ đọc trục (+ gói chờ gửi) ⇒ đóng bă
   assert.equal(m.authorityError(e).message, 'Bản cài này không đang là chủ của trục.');
 
   await k('core.authority.cancel', { axis: 'item' });
+  const sau = await k('core.authority.get', { axis: 'item' });
+  assert.ok(!sau.offer || sau.offer.status === 'withdrawn', 'huỷ chuyển ⇒ lời mời rút lại');
   assert.equal(m.rowKind(await k('core.authority.get', { axis: 'item' })), 'own');
 });
 
