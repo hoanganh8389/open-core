@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 — màn Chủ dữ liệu, bước 2: bên kia đồng ý bằng mã 4 số)
+- 2026-12-01 — <!-- [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — bước 2 bắt tay (#174) --> `@bizcity/web-shell/authority-handover`: `GiverHandover` (mã ghép to + hạn + Cấp mã mới, trạng thái lời mời, Huỷ chuyển) và `ReceiverHandover` (gõ 4 số ⇒ `core.authority.accept`, Từ chối có lý do ⇒ `decline`); màn tự đọc lại khi đang chờ bên kia. Danh sách trục: băng + nhãn "được mời nhận chủ", nút Tiếp tục / Xem lời mời; sau khi đóng băng mở thẳng bước 2 với mã vừa cấp. `authority-model`: `giverView`, `receiverView`, câu + cách sửa cho 14 lý do mới, câu cho 9 bước lịch sử mới. **Sửa:** lịch sử từng hiện nguyên mã bước (`reissue`…) — có test canh trôi đọc mọi `op` lõi ghi; CSS của màn bỏ dấu nháy (render máy chủ thoát ký tự làm mất số bước / nhãn ô trên điện thoại).
+
 ### Sửa (K-12 — migration 0012 chạy trên CSDL open-ketoan; lane R)
 - 2026-12-01 — <!-- [2026-12-01 07:39 PM Johnny Chu - Chu Hoàng Anh] K-12 --> `migrate-ketoan-legacy.ts`: loại quyết định thứ ba "chạy …"; `0012_platform_giao_ban_cai_khac.sql` từ "hoãn" sang "chạy" — `core/peer-delivery.ts` đọc `locked_until` cho mọi kênh (webhook module open-ketoan) ⇒ trước đây việc nền lỗi mỗi giây sau đổi nguồn. Cùng nội dung bản 0.7.6 (#181).
 

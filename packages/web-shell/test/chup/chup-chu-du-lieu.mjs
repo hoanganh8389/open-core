@@ -15,6 +15,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../..');
 const { UiKitStyles, Confirm, Sheet, Btn, UI_TEXT } = await import('../../dist/ui-kit.js');
 const { DataAuthorityScreen, AuthorityStyles } = await import('../../dist/authority-screen.js');
+// [2026-12-01 07:50 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — c3: sheet bên giao (mã ghép) + sheet bên nhận (gõ mã), mở sẵn để chụp
+const { GiverHandover, ReceiverHandover } = await import('../../dist/authority-handover.js');
 const noop = () => {};
 
 const SELF = 'cake-tiem-banh-a';
@@ -48,14 +50,20 @@ const KHUNG = `body{margin:0;background:var(--background);color:var(--foreground
 .grid2 .bz-overlay{position:static;background:none;display:block}.grid2 .bz-panel{width:100%;border:1px solid var(--border);border-radius:var(--radius)}`;
 const trang = (inner) => `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chủ dữ liệu</title>${renderToStaticMarkup(h(UiKitStyles))}${renderToStaticMarkup(h(AuthorityStyles))}<style>${KHUNG}</style></head><body><main class="wrap">${inner}</main></body></html>`;
 
+const gO = { role: 'giver', id: 'o1', seq: 1, to: 'kt-tiem-banh-a', fromEpoch: 3, status: 'open', attemptsLeft: 5, expiresAt: '2026-12-01T10:12:00Z', peerEpoch: null, declineReason: null, at: '2026-12-01T10:02:00Z' };
+const rO = { role: 'receiver', id: 'o1', seq: 1, from: 'cake-tiem-banh-a', fromEpoch: 3, status: 'offered', attemptsLeft: 4, note: null, at: '2026-12-01T10:02:00Z' };
+const c3 = h('div', { className: 'grid2' },
+  h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: gO, call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, initialCode: '4729', now: Date.parse('2026-12-01T10:02:19Z') }),
+  h(ReceiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rO, call: async () => ({}), onChanged: noop, onClose: noop }));
 const out = mkdtempSync(path.join(tmpdir(), 'chu-du-lieu-'));
 const f1 = path.join(out, 'c1.html'); writeFileSync(f1, trang(renderToStaticMarkup(man)));
 const f2 = path.join(out, 'c2.html'); writeFileSync(f2, trang(renderToStaticMarkup(c2)));
+const f3 = path.join(out, 'c3.html'); writeFileSync(f3, trang(renderToStaticMarkup(c3)));
 const shots = path.join(root, 'docs/ui/mockup-shots');
 const edge = process.env.EDGE || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 let chup = 0;
-if (edge) for (const [ten, f, w, hgt] of [['that-c1-chu-du-lieu', f1, 1500, 760], ['that-c2-dong-bang', f2, 1100, 640], ['that-c8-dien-thoai', f1, 520, 1500]]) {
+if (edge) for (const [ten, f, w, hgt] of [['that-c1-chu-du-lieu', f1, 1500, 760], ['that-c2-dong-bang', f2, 1100, 640], ['that-c3-ben-kia-dong-y', f3, 1200, 720], ['that-c8-dien-thoai', f1, 520, 1500]]) {
   const r = spawnSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${path.join(out, 'p')}`, `--window-size=${w},${hgt}`, `--screenshot=${path.join(shots, `${ten}.png`)}`, pathToFileURL(f).href]);
   if (r.status === 0) chup++;
 }
-console.log(edge ? `ĐẠT: chụp ${chup} / 3 ảnh vào docs/ui/mockup-shots/that-c*.png · HTML: ${out}` : `SKIP: không có Edge (đặt EDGE=…) · HTML: ${out}`);
+console.log(edge ? `ĐẠT: chụp ${chup} / 4 ảnh vào docs/ui/mockup-shots/that-c*.png · HTML: ${out}` : `SKIP: không có Edge (đặt EDGE=…) · HTML: ${out}`);
