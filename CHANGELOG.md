@@ -11,6 +11,16 @@
 - 2026-12-01 — `node tools/kiem-bao-mat.mjs --check --phu-thuoc`: **4 lỗ hổng high ⇒ 0 (ĐẠT)**. Build 0 lỗi; `pnpm test` đạt hết.
 - **Câu lỗi tiếng Việt giữ nguyên dưới zod 4** (`core/http.ts` `issueText`): zod 4 đổi khuôn issue nên câu dịch sai im lặng ("không được để trống" thành "không được nhỏ hơn 1", danh sách giá trị hợp lệ thành "không hợp lệ") — build và bộ test cũ không bắt được (L-99). Test mới `zod-issue-texts.test.mjs`; kiểm ngược: lắp `issueText` cũ ⇒ hỏng.
 
+### Thêm (LOI-DA-GAP L-97 — dọn CSDL thử mồ côi)
+- 2026-12-01 — <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> `node tools/don-csdl-thu.mjs`: liệt kê CSDL thử `oc_t_…` theo hậu tố worktree; `--xoa` xoá CSDL mồ côi (worktree không còn, tạo quá 24 giờ, không ai đang nối), `--hau-to` xoá đúng một hậu tố, `--giu` giữ hậu tố của bản sao repo khác. Lệnh dựng máy thử thêm `--shm-size=1g`. Không đổi mã lõi.
+
+### Sửa (LOI-DA-GAP L-99 — CSS của web-shell không còn đè nhau theo thứ tự nạp)
+- 2026-12-01 — <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 / M2 — một lớp bz-*, một tệp CSS làm chủ -->
+  - `@bizcity/web-shell`: năm lớp do `ui-kit` làm chủ (`bz-btn` · `bz-chip` · `bz-badge` · `bz-state` · `bz-search`) không còn định kiểu trần trong `screen-css` / `dashboard-css` / `inspector-css`. App nạp `UiKitStyles` trước, sau hay không nạp đều ra cùng một màn.
+  - Bàn soi có kiểu nút riêng (`.bz-ins .bz-btn`), không cần `DashboardStyles`. Nút "Tải lại" của dashboard nhận đúng cỡ chữ 14 px đậm (trước: dòng `font` không hợp lệ bị trình duyệt bỏ).
+  - **App tự đè kiểu các lớp này:** bộ chọn của gói nay cụ thể hơn (vd `.bz-chips .bz-chip`), bộ chọn trần của app có thể không còn thắng — đè bằng token hoặc bộ chọn cùng phạm vi.
+  - Kiểm: test L-99 trong `ui-kit.test.mjs`; `node packages/web-shell/test/chup/do-thu-tu-css.mjs` (Edge headless).
+
 ## [0.7.4] — 2026-12-01
 <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 — lane I phát hành theo chỉ đạo của chủ (2026-12-01: "hoàn thiện core để release hôm nay"). -->
 
