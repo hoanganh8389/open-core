@@ -109,6 +109,8 @@ export const ketoanLegacyHooks: MigrationHooks = {
   // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục "chờ …" là HOÃN (không ghi sổ): trước đây coveredBy ghi sổ cả mục chờ ⇒ khi open-ketoan lên lõi và bỏ mục, tệp lõi vẫn không bao giờ chạy.
   coveredBy: (file) => (isWaiting(file) || isRun(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
   deferred: (file) => (isWaiting(file) ? CORE_COVERED_BY_KETOAN[file]! : null),
+  // [2026-12-01 07:56 PM Johnny Chu - Chu Hoàng Anh] K-12b (0.7.7) — tệp lõi "chạy" sửa bảng do migration của open-ketoan tạo (0012 → event_deliveries): CSDL mới chạy theo số thì bảng chưa có ⇒ áp sau cùng
+  runLast: (file, source) => source === 'platform' && isRun(file),
   isApplied(file, done) {
     if (done.has(LAST_OLD) && BASELINE.includes(file)) return true;
     return RENAMED[file] !== undefined && done.has(RENAMED[file]!);
