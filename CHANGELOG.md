@@ -5,6 +5,9 @@
 ### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
 - 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
 
+### Đổi (S007-I-6 — màn Chủ dữ liệu nối #189 defineAxis + records)
+- 2026-12-01 — <!-- [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 --> `DataAuthorityScreen`: trục lấy từ `core.authority.list` → `axes` (tên, `entityType`, tiền tố sự kiện, số bản ghi); `axes` của app thành tuỳ chọn (chỉ để đè tên). Bước 3 đọc `core.authority.records` thật; kích hoạt gửi `{ axis, pairs }`. Trục không khai cách đọc bản ghi ⇒ nút duyệt ánh xạ khoá, nói vì sao. **Sửa:** tệp tải cho bên giao giữ `entityType`.
+
 ### Sửa (LOI-DA-GAP L-99 — thẻ <style> của web-shell render máy chủ hỏng dấu nháy)
 - 2026-12-01 — <!-- [2026-12-01 09:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — chủ duyệt một chỗ chèn HTML thô --> `@bizcity/web-shell`: `ScreenStyles`, `InspectorStyles`, `DashboardStyles`, `UiKitStyles`, `AuthorityStyles` cùng đi qua `styleEl` (`style-el.ts`) — trước đây `ScreenStyles` / `InspectorStyles` / `AuthorityStyles` chèn CSS làm con chữ nên render máy chủ thoát `"` thành `&quot;` (font-family hỏng, chữ có chân). Chèn HTML thô chỉ còn một chỗ, chỉ nhận hằng CSS của gói (chủ duyệt 2026-12-01); sổ nợ bảo mật 49 → 48.
 

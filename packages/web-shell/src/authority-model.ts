@@ -10,7 +10,9 @@ export interface AuthorityGet { self: string | null; authority: AuthorityView | 
 
 /** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý; `eventPrefix` (vd `catalog.item.`) để lõi đếm gói chờ gửi. */
 // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — entityType (vd catalog.item) — activate ghi ánh xạ theo loại thực thể này
-export interface AxisDef { axis: string; label: string; count?: number; eventPrefix?: string; entityType?: string }
+export interface AxisDef { axis: string; label: string; count?: number | null; eventPrefix?: string | null; entityType?: string; module?: string; hasRecords?: boolean }
+// [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 (defineAxis + core.authority.records): trục lõi khai (core.authority.list → axes) — nguồn chính cho tên, entityType, tiền tố sự kiện, đếm */
+export interface AxisInfo { axis: string; label: string; module: string; entityType: string; eventPrefix: string | null; hasRecords: boolean; count: number | null }
 
 export type RowKind = 'own' | 'transferring' | 'replica' | 'other-owner' | 'none';
 
@@ -106,8 +108,10 @@ export function followSuggestion(g: AuthorityGet | undefined, rows: QuarantineRo
 }
 
 /** Dòng màn = trục app khai (có tên) ∪ trục lõi biết (core.authority.list) — trục lõi biết mà app chưa khai vẫn hiện, tên = mã. */
-export function mergeAxes(declared: AxisDef[], listed: { axis: string }[] | undefined): AxisDef[] {
-  const out = [...declared];
+export function mergeAxes(declared: AxisDef[], listed: { axis: string }[] | undefined, defined: AxisInfo[] = []): AxisDef[] {
+  // [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 (defineAxis + core.authority.records): trục lõi khai (defineAxis) đứng trước; app khai chỉ đè tên / thêm trục lõi chưa biết */
+  const out: AxisDef[] = defined.map((a) => ({ axis: a.axis, label: a.label, module: a.module, entityType: a.entityType, eventPrefix: a.eventPrefix, hasRecords: a.hasRecords, count: a.count }));
+  for (const d of declared) { const i = out.findIndex((x) => x.axis === d.axis); if (i >= 0) out[i] = { ...out[i]!, ...d }; else out.push(d); }
   for (const it of listed ?? []) if (!out.some((d) => d.axis === it.axis)) out.push({ axis: it.axis, label: it.axis });
   return out;
 }
@@ -167,7 +171,7 @@ Object.assign(REASON, {
 // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — bước 3 duyệt ánh xạ (mockup c4): tệp danh sách bản ghi bên kia, bốn nhóm của proposeMapping,
 //   người chọn chỗ trùng, cặp đã duyệt ⇒ core.authority.activate. proposeMapping do app truyền vào (web-shell không phụ thuộc @bizcity/contracts).
 export interface RecordItem { id: string; code: string; kind: string | null; name: string }
-export interface RecordsFile { axis: string; instance: string; at: string; items: RecordItem[] }
+export interface RecordsFile { axis: string; instance: string | null; at: string; entityType?: string; items: RecordItem[] }
 export interface MappingProposalLike { exact: { localId: string; remoteId: string; code: string; kind: string }[]; ambiguous: { code: string; kind: string; localIds: string[]; remoteIds: string[] }[]; localOnly: string[]; remoteOnly: string[] }
 export type ProposeMapping = (local: readonly { id: string; code: string; kind?: string }[], remote: readonly { id: string; code: string; kind?: string }[]) => MappingProposalLike;
 
@@ -175,7 +179,7 @@ export type ProposeMapping = (local: readonly { id: string; code: string; kind?:
 export function checkRecordsFile(raw: unknown, want: { axis: string; instance: string; notBefore?: string }): { ok: true; file: RecordsFile } | { ok: false; message: string; hint: string } {
   const f = raw as Partial<RecordsFile> | null;
   const bad = (message: string, hint: string) => ({ ok: false as const, message, hint });
-  if (!f || typeof f !== 'object' || !Array.isArray(f.items) || typeof f.axis !== 'string' || typeof f.instance !== 'string' || typeof f.at !== 'string') return bad('Tệp không đúng khuôn danh sách bản ghi.', 'Tải lại tệp bằng nút "Tải danh sách cho bên giao" ở bản cài bên kia.');
+  if (!f || typeof f !== 'object' || !Array.isArray(f.items) || typeof f.axis !== 'string' || typeof f.at !== 'string') return bad('Tệp không đúng khuôn danh sách bản ghi.', 'Tải lại tệp bằng nút "Tải danh sách cho bên giao" ở bản cài bên kia.');
   if (f.axis !== want.axis) return bad(`Tệp là của trục ${f.axis}, không phải ${want.axis}.`, 'Chọn đúng tệp của trục này.');
   if (f.instance !== want.instance) return bad(`Tệp từ bản cài ${f.instance}, không phải bản cài nhận ${want.instance}.`, 'Nhờ người quản trị bản cài nhận tải lại tệp.');
   if (want.notBefore && f.at < want.notBefore) return bad('Tệp cũ hơn lời mời hiện tại.', 'Nhờ bên kia tải lại danh sách mới.');

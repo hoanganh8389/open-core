@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Confirm, Locked, Sheet, State, UI_TEXT, type UiError } from './ui-kit.js';
-import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, receiverNeedsAction, rowActions, rowKind, transferTarget, type AuthorityGet, type AxisDef, type GiverOffer, type ProposeMapping, type QuarantineRow, type RowKind, type ScreenError } from './authority-model.js';
+import { KIND_LABEL, authorityError, followSuggestion, historyLines, mergeAxes, receiverNeedsAction, rowActions, rowKind, transferTarget, type AuthorityGet, type AxisDef, type AxisInfo, type GiverOffer, type ProposeMapping, type QuarantineRow, type RowKind, type ScreenError } from './authority-model.js';
 import { GiverHandover, ReceiverHandover } from './authority-handover.js';
 import { styleEl } from './style-el.js';
 
@@ -29,6 +29,8 @@ export interface DataAuthorityProps {
   initialQuarantine?: Record<string, QuarantineRow[]>;
   /** Trục lõi biết (core.authority.list) đã có. */
   initialListed?: { axis: string }[];
+  // [2026-12-01 09:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3b — nối #189 (defineAxis + core.authority.records): trục lõi khai (core.authority.list → axes) đã có */
+  initialDefined?: AxisInfo[];
   // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — proposeMapping của @bizcity/contracts — bước 3 duyệt ánh xạ (web-shell không tự phụ thuộc gói contracts) */
   proposeMapping?: ProposeMapping;
 }
@@ -37,10 +39,11 @@ const TONE: Record<RowKind, 'success' | 'warning' | 'info' | 'danger' | undefine
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, proposeMapping }: DataAuthorityProps): ReactElement {
+export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping }: DataAuthorityProps): ReactElement {
   // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — dòng = trục app khai ∪ trục lõi biết (core.authority.list, #164); dòng cách ly để đề xuất Theo chủ mới (c6)
   const [listed, setListed] = useState<{ axis: string }[] | undefined>(initialListed);
-  const axes = mergeAxes(declared, listed);
+  const [defined, setDefined] = useState<AxisInfo[]>(initialDefined ?? []);
+  const axes = mergeAxes(declared, listed, defined);
   const [quar, setQuar] = useState<Record<string, QuarantineRow[]>>(initialQuarantine ?? {});
   const [follow, setFollow] = useState<{ def: AxisDef; to: string; ownerEpoch: number; from: string; fromEpoch: number; count: number } | null>(null);
   const [res, setRes] = useState<Record<string, AxisResult>>(initial ?? {});
@@ -64,12 +67,12 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
     }, (error: ScreenError) => setRes((r) => ({ ...r, [d.axis]: { error } })));
   }, [call]);
   const load = useCallback((only?: string) => {
-    if (!only) call('core.authority.list', {}).then((l: { items: { axis: string }[] }) => setListed(l.items), () => undefined);
+    if (!only) call('core.authority.list', {}).then((l: { items: { axis: string }[]; axes?: AxisInfo[] }) => { setListed(l.items); if (l.axes) setDefined(l.axes); }, () => undefined);
     for (const d of axes) if (!only || d.axis === only) loadAxis(d);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [declared, listed, call, loadAxis]);
+  }, [declared, listed, defined, call, loadAxis]);
   useEffect(() => { if (!initial) load(); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { for (const d of axes) if (!res[d.axis]) loadAxis(d); }, [listed]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { for (const d of axes) if (!res[d.axis]) loadAxis(d); }, [listed, defined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async () => {
     if (!ask) return;
