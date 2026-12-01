@@ -25,6 +25,9 @@ import { defineSecretsReadAction, registerModuleSecrets } from '@bizcity/platfor
 export { defineAction } from '@bizcity/platform/core/actions';
 export type { ActionContext, ActionDef, AnyActionDef, ActionEffect, ActionIdempotency, ActionSideEffect } from '@bizcity/platform/core/actions';
 export { defineSubscriber } from '@bizcity/platform/core/events';
+// [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — khai trục dữ liệu chủ: mã trục, tên gợi ý, entityType, tiền tố sự kiện, cách đọc bản ghi (màn Chủ dữ liệu bước 3)
+export { defineAxis } from '@bizcity/platform/core/axes';
+export type { AxisDef, AxisRecord, AxisPage } from '@bizcity/platform/core/axes';
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G3): điểm móc của Core (masterdata.referenceCheck)
 export { defineHook, HOOKS } from '@bizcity/platform/core/hooks';
 export type { HookDef, HookContext, ReferenceCheckInput } from '@bizcity/platform/core/hooks';

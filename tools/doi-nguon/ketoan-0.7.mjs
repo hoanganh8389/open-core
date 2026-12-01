@@ -103,7 +103,10 @@ export function doiNguon(dir, { dry = false, ban = null, spec = null } = {}) {
         const p = path.join(dir, g, rel);
         if (!existsSync(p)) continue;
         const cur = readFileSync(p, 'utf8');
-        if (!cur.includes('ketoan-legacy-nap.js')) put(p, `import '${imp}'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác\n` + cur);
+        // [2026-12-01 09:22 PM Johnny Chu - Chu Hoàng Anh] S004-DG K-14 — giữ nhãn lớp ở DÒNG ĐẦU ("// @bizcity-layer …", SC-LAYER-1 của open-ketoan): chèn import ngay SAU nhãn, vẫn trước mọi import khác
+        const imp1 = `import '${imp}'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác\n`;
+        const nhan = /^(\/\/ @bizcity-layer[^\n]*\n)/.exec(cur);
+        if (!cur.includes('ketoan-legacy-nap.js')) put(p, nhan ? nhan[1] + imp1 + cur.slice(nhan[1].length) : imp1 + cur);
       }
     }
   }
