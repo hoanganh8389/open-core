@@ -5,6 +5,9 @@
 ### Kiểm (S007-I-6 lát 2.3 — bắt tay chuyển chủ qua hai tiến trình, hai CSDL thật)
 - 2026-12-01 — <!-- [2026-12-01 07:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.3 --> Chỉ test (fixture). A = tiến trình test, K = tiến trình con `test/bat-tay/nut-nhan.mjs` (CSDL riêng, mã bản cài riêng); nối nhau chỉ bằng HTTP + `bizcity_sync@1` có chữ ký, khai đúng `HANDOVER_EVENTS` vào peer / peer source như app thật. `bat-tay-hai-tien-trinh.test.mjs` 2/2 (chạy hai lần liền): mời ⇒ sai mã ⇒ đúng mã ⇒ K nhận chủ (epoch 2) ⇒ A kích hoạt; A⇒K đúng ba thông điệp `offered` · `wrong` · `confirmed`, đều giao xong có biên nhận; sổ nhận mỗi bên ghi đúng bản cài đã ký; mã không có ở `event_outbox` / `event_inbox` / `event_deliveries` / `history` của **cả hai** CSDL. Từ chối kèm lý do về tới A, A vẫn đang chuyển và không kích hoạt được. Cần cho open-ketoan đổi nguồn: không.
 
+### Sửa (K-12 — migration 0012 chạy trên CSDL open-ketoan; lane R)
+- 2026-12-01 — <!-- [2026-12-01 07:39 PM Johnny Chu - Chu Hoàng Anh] K-12 --> `migrate-ketoan-legacy.ts`: loại quyết định thứ ba "chạy …"; `0012_platform_giao_ban_cai_khac.sql` từ "hoãn" sang "chạy" — `core/peer-delivery.ts` đọc `locked_until` cho mọi kênh (webhook module open-ketoan) ⇒ trước đây việc nền lỗi mỗi giây sau đổi nguồn. Cùng nội dung bản 0.7.6 (#181).
+
 > **Lưu ý khi nâng — chuyển chủ dữ liệu ĐỔI HÀNH VI** <!-- [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 --> (chủ 2026-12-01: "tư duy giống pair 2 thiết bị với nhau, bên đối tượng kết nối đồng ý thì mới gắn")
 > - `core.authority.accept` nhận `{ axis, pairingToken }` (mã ghép 4 số của lời mời đang chờ) thay cho `{ axis, from, fromEpoch }`; trục ở bản cài nhận chỉ đổi khi bên giao xác nhận mã đúng. Chưa app nào dùng action này ở 0.7.4.
 > - `core.authority.activate`: `to` / `ownerEpoch` thành tuỳ chọn (lấy từ lời mời đã được bên kia đồng ý; gửi kèm thì phải khớp); chưa đồng ý ⇒ `CONFLICT NOT_CONFIRMED`.
