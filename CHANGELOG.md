@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S004-DM-4b — bảng bản sao sinh từ khai báo)
+- 2026-12-01 — <!-- [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b --> PHASE-005 · 20 §3: thực thể `class: 'replica'` + `replica: { axis }` + `fields` ⇒ lõi sinh bảng bản sao và đổ feed vào, thay migration bản sao viết tay. Lõi không tạo bảng lúc chạy (ADR-0001 D2): bảng là migration CỦA APP.
+  - `entity/replica.ts`: `replicaDdl(entity)` (cột lõi cần + cột đồng bộ cùng nghĩa `sync_inbox` + trường có kiểu, enum ⇒ CHECK, UNIQUE (đơn vị, bên phát, remote_id), RLS FORCE; chạy lại vô hại) · `replicaProjector(entity)` = móc `onApply` của `syncReceiver`: kiểm kiểu theo trường đã khai, upsert, bia mộ giữ dòng; dòng sai kiểu ⇒ cả trang huỷ, con trỏ đứng yên; gắn nhầm trục ⇒ lỗi.
+  - `defineEntity`: `replica: { axis }` bắt buộc với lớp replica, cấm ở lớp khác; trường không trùng cột đồng bộ (`REPLICA_SYSTEM_COLUMNS`).
+  - `syncReceiver`: `onApply` nhận thêm tham số thứ năm `{ peer, axis, ownerEpoch, ownerUnverified }` (gọi cũ vẫn chạy).
+  - `tools/sinh-ban-sao.mjs --module <app> --out <thư mục migration> --so NNNN` ghi `NNNN_<module>_ban_sao_<trục>.sql`; không sinh đè; `--check` bắt tệp sửa tay / thiếu.
+  - Kiểm: `ban-sao.test.mjs` 6/6 trên CSDL thật (công cụ, RLS, thêm / sửa / bia mộ, huỷ cả trang khi sai kiểu, API danh sách sinh sẵn đọc được bản sao). Cần cho open-ketoan đổi nguồn: không.
+
 ### Sửa (S006-C1-4 — huỷ đệm sau commit, lane I)
 - 2026-12-01 — <!-- [2026-12-01 10:13 PM Johnny Chu - Chu Hoàng Anh] S006-C1-4 — huỷ đệm sau commit --> `bumpSession(trx, userId, ctx?)`, `forgetSession(userId, ctx?)`, `forgetRoles(userId, ctx?)`, `forgetAllRoles(ctx?)`: truyền `ctx` của action ⇒ xoá đệm ngay **và** xoá lại sau khi giao dịch commit (`ctx.afterCommit`). Trước đây một yêu cầu khác đọc chen giữa lúc xoá và lúc commit nạp lại giá trị cũ ⇒ **phiên đã thu hồi vẫn dùng được tới 15 giây**. Không truyền ⇒ như cũ (không phá vỡ). **App nên truyền `ctx`** khi gọi các hàm này trong action.
 
