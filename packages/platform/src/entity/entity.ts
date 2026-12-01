@@ -11,7 +11,7 @@
  *                      che 'sensitive' ở API chi tiết (đã có: S005-F4-1). field.ref: có (S005-F1-2, 2026-11-30).
  */
 import { z } from 'zod';
-import { checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
+import { AXIS_KEY_RE, checkDecimal, decimalFromDb, MONEY_SCALE } from '@bizcity/contracts';
 import { sql, type Kysely } from 'kysely';
 import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { isKnownPermission, type Permission } from '../core/auth.js';
@@ -88,7 +88,12 @@ export interface EntityInput {
   /** Đường REST gốc; mặc định /api/v1/<module>/<thực thể>. */
   path?: string;
   defaultSort?: string;
+  /** [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — bảng bản sao: trục dữ liệu chủ mà bảng này chiếu (bắt buộc với class 'replica', cấm ở lớp khác). Bảng sinh bằng replicaDdl, đổ dữ liệu bằng replicaProjector. */
+  replica?: { axis: string };
 }
+
+// [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — cột đồng bộ của bảng bản sao (cùng tên với sync_inbox); trường của thực thể bản sao không được trùng
+export const REPLICA_SYSTEM_COLUMNS = ['peer_instance', 'remote_id', 'version', 'deleted', 'ref_code', 'ref_as_of', 'owner_epoch', 'owner_unverified', 'remote_updated_at', 'applied_at'] as const;
 
 export interface EntityDef extends EntityInput {
   schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
@@ -204,6 +209,11 @@ export function defineEntity(input: EntityInput): EntityDef {
   if (!WRITABLE.includes(input.class) && input.permissions.write) {
     bad.push(`SC-ENT-1: lớp ${input.class} không sinh ghi tự động — bỏ permissions.write, viết action của chủ (master) / dùng documentSpine (document) / cổng sổ (ledger)`);
   }
+  // [2026-12-01 08:56 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4b — lớp replica cần trục; trường không trùng cột đồng bộ
+  if (input.class === 'replica') {
+    if (!input.replica || !AXIS_KEY_RE.test(input.replica.axis)) bad.push('lớp replica cần replica: { axis } (mã trục chữ thường, số, _)');
+    for (const n of names) if ((REPLICA_SYSTEM_COLUMNS as readonly string[]).includes(n)) bad.push(`trường "${n}" trùng cột đồng bộ của bảng bản sao`);
+  } else if (input.replica) bad.push(`replica chỉ dùng cho class 'replica' (đang là ${input.class})`);
   if (registry.has(input.key)) bad.push(`thực thể ${input.key} đã khai`);
   if (bad.length) throw new Error(`defineEntity ${input.key}: ${bad.join('; ')}`);
 
