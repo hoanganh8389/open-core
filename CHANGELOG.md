@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S004-W1-7 — chủ chốt thứ tự đổi nguồn open-ketoan)
+- 2026-12-01 — <!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" --> open-ketoan đổi nguồn trên lõi **0.7.x** (`zod` 3), nâng `zod` 4 / `kysely` 0.28 sau như một bước riêng cùng 0.8.0-beta; nhánh bảo trì `release/0.7.x` cho bản vá trong lúc chuyển. Số đo: trên 0.7.4 lỗi kiểu mới 0, trên `main` (`zod` 4) 52. Cổng ④ (claim tệp nền) đạt. PHASE-004 · 50 §4a, 10 §7; PHASE-001 S001-6 hết chặn.
+
 ### Thêm (S007-I-6 — mã ghép 4 số trong ui-kit)
 - 2026-12-01 — <!-- [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 số trong ui-kit --> `@bizcity/web-shell/ui-kit`: `PinDisplay` (bên mời: mã 4 chữ số to, đếm ngược hạn, "Cấp mã mới") và `PinInput` (bên kia: 4 ô số, bàn phím số, mã điện thoại tự điền, dán "47 29" điền cả 4, gõ vào ô đã có số thì thay) + hàm thuần `normalizePin`, `pinEdit`, `pinCountdown`. Dùng chung cho chuyển chủ (c3) và ghép cặp hai ứng dụng (k2b). Thành phần không giữ, không gửi mã.
 

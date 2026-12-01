@@ -50,6 +50,26 @@ Quy tắc chung mỗi đợt: (1) open-ketoan thêm mã tương đương + đổ
 | Đợt C đổi quyền làm lệch vai (H-4) | so ma trận quyền `do-api.mjs` bản A ↔ B; diễn tập |
 | App khác (open-cake…) dùng tên sắp xoá | ma trận open-cake mỗi đợt; tên xoá đều đã nằm trong danh sách chuyển tiếp từ 0.7 |
 
+## 4a. Chủ chốt 2026-12-01: đổi nguồn trên 0.7.4, nâng `zod` sau
+<!-- [2026-12-01 07:02 PM Johnny Chu - Chu Hoàng Anh] S004-W1-7 — chủ chốt: "đổi rồi rồi nâng zod sau" -->
+
+**Quyết định:** open-ketoan **đổi nguồn sang lõi 0.7.4** (`zod` 3.25, `kysely` 0.27, `fastify` 5.12.8 — cùng bộ phụ thuộc open-ketoan đang dùng), **rồi** mới nâng `zod` 4 / `fastify-type-provider-zod` 7 / `kysely` 0.28 thành **một bước riêng**, đi cùng 0.8.0-beta. Không gộp hai việc: gộp thì không biết lỗi do đổi nguồn hay do nâng `zod`.
+
+**Số đo làm căn cứ** (`tools/ma-tran-app.mjs --only ketoan --strict`, open-ketoan `dev` ba9b560):
+
+| Lõi | Khớp tên | Lỗi kiểu MỚI | Ghi chú |
+|---|---|---|---|
+| 0.7.4 (`zod` 3) | 656 / thiếu 0 | **0** (đo sáng 2026-12-01 trên 6acfd6f) | cổng ① đạt |
+| `main` b290c58 (`zod` 4, #163) | 656 / thiếu 0 | **52** | ≈ 51 do `zod` 4 gặp `zod` 3 của app; 1 do trôi `tax_code` (NT-MH-032) |
+
+Đo thô mã app open-ketoan (ngoài ba gói nền): ≈ 190 `z.record(`, 143 `.errors`, 25 `ZodTypeAny`, 5 `AnyZodObject` — bước nâng `zod` của open-ketoan là việc thật, không chỉ đổi số như open-cake.
+
+**Hệ quả cho lõi:**
+1. **Nhánh bảo trì `release/0.7.x`** (tạo từ tag `v0.7.4` khi cần bản vá đầu tiên): mọi phần bắt trôi (`bat-troi.mjs`) và sửa lỗi open-ketoan cần **trong lúc đổi nguồn** ra bản 0.7.5, 0.7.6… trên nhánh này, đồng thời gộp xuôi vào `main`. `main` không quay lại `zod` 3.
+2. Trôi đã thấy: 2 tệp sau 6acfd6f (`SupplierProductsTable.tax_code`, `fastify` 5.12.8 trong `packages/platform/package.json`) ⇒ bắt vào cả `main` và `release/0.7.x` ngay trước commit đổi nguồn (10 §7.1 bước 0).
+3. Đợt A–C ở §2 và bước nâng `zod` của open-ketoan dùng 0.8.0-beta.N — bước nâng `zod` đi **trước** đợt A (beta.1 đã có `zod` 4).
+4. Thứ tự toàn bộ: open-ketoan phát hành 0.2.0 trên nền riêng (open-ketoan `docs/ops/PHAT-HANH-0.2.0.md`) → đổi nguồn sang 0.7.x (10 §7.1, cổng ①–④) → nâng `zod` 4 trên 0.8.0-beta.1 → đợt A → B → C → 0.8.0.
+
 ## 4b. Phụ thuộc dùng chung (thêm 2026-11-30 10:48 PM Johnny Chu - Chu Hoàng Anh BẢO MẬT)
 
 | Việc | Vì sao | Cách |
