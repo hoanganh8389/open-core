@@ -185,6 +185,12 @@ const envelope = (r: OutboxRow): EventEnvelope => ({
   correlationId: r.correlation_id, causationId: r.causation_id, data: (r.data ?? {}) as Record<string, unknown>,
 });
 
+// [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK — hạn (next_at / next_check_at) tính bằng ĐỒNG HỒ CSDL, không bằng giờ máy app: bước chọn việc đến hạn
+//   so với now() của CSDL; ghi hạn bằng giờ Node ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "đến hạn ngay" trễ bấy nhiêu (gặp: T06 đỏ chập chờn khi
+//   đồng hồ VM Docker trôi). clock_timestamp() (không phải now() = lúc bắt đầu giao dịch) ⇒ mốc không sớm hơn lúc ghi.
+/** Mốc "sau `ms` mili giây" theo đồng hồ CSDL, dùng trong SET / VALUES. */
+export const dbAfterMs = (ms: number) => sql<Date>`clock_timestamp() + make_interval(secs => ${Math.max(0, ms) / 1000})`;
+
 export function retryDelayMs(def: SubscriberDef, attempts: number): number {
   const r = { ...DEFAULT_RETRY, ...def.retry };
   return Math.min(r.maxDelayMs, r.baseDelayMs * 2 ** Math.max(0, attempts - 1));
@@ -303,7 +309,7 @@ async function deliverInTenant(d: DueDelivery, def: SubscriberDef, out: Dispatch
         }, dead ? `Subscriber ${d.consumer} lỗi, hết ${n}/${max} lượt thử (dead): xem /api/v1/system/events` : `Subscriber ${d.consumer} lỗi, lần ${n}/${max} — sẽ thử lại`);
       }
       await db.updateTable('event_deliveries')
-        .set({ attempts: n, status: dead ? 'dead' : 'pending', last_error: String((err as Error)?.message ?? err).slice(0, 500), next_at: new Date(Date.now() + retryDelayMs(def, n)) })
+        .set({ attempts: n, status: dead ? 'dead' : 'pending', last_error: String((err as Error)?.message ?? err).slice(0, 500), next_at: dbAfterMs(retryDelayMs(def, n)) })
         .where('consumer', '=', d.consumer).where('event_id', '=', d.event_id).where('status', '=', 'pending').execute();
       if (dead) out.dead += 1; else out.failed += 1;
       metrics.outboxAttempts.inc({ consumer: d.consumer, result: dead ? 'dead' : 'retry' });
@@ -368,7 +374,7 @@ export async function replayEvents(trx: Db, a: { tenantId: string; consumer: str
   const ids = (await q.execute()).map((r) => r.id);
   if (!ids.length) return 0;
   await trx.insertInto('event_deliveries').values(ids.map((id) => ({ tenant_id: a.tenantId, consumer: a.consumer, event_id: id })))
-    .onConflict((oc) => oc.columns(['consumer', 'event_id']).doUpdateSet({ status: 'pending', attempts: 0, next_at: new Date(), last_error: null, done_at: null, consumed_at: null }))
+    .onConflict((oc) => oc.columns(['consumer', 'event_id']).doUpdateSet({ status: 'pending', attempts: 0, next_at: dbAfterMs(0), last_error: null, done_at: null, consumed_at: null }))
     .execute();
   return ids.length;
 }

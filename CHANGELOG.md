@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-CLOCK — hạn thử lại theo đồng hồ CSDL; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK --> Bộ giao trộn hai đồng hồ: hạn `next_at` / `next_check_at` ghi bằng giờ **máy app** (`new Date(Date.now() + …)`), còn bước chọn việc đến hạn so với `now()` của **CSDL** ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "thử lại ngay" trễ bấy nhiêu. Gặp thật: T06 (`event-engine-spec`) đỏ chập chờn khi đồng hồ VM Docker trôi (`r2.done` = 0 dù khoảng chờ 0). Năm chỗ ghi hạn (`events.ts` ×2, `peer-delivery.ts`, `sync-inbox.ts` ×2) nay dùng `dbAfterMs(ms)` = `clock_timestamp() + make_interval(…)`.
+  - `dong-ho-csdl.test.mjs` 2 / 2: giả máy app nhanh 60 s ⇒ việc thử lại ngay vẫn đến hạn ngay. Trên mã cũ cả hai ca hỏng.
+
 ### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
 - 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
   - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.
