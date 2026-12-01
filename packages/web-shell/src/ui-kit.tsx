@@ -130,3 +130,67 @@ export function Confirm({ open, title, consequence, confirmLabel, typeToConfirm,
         <Btn tone={danger ? 'danger' : 'primary'} busy={busy} disabled={!ready} onClick={onConfirm}>{confirmLabel ?? text.confirm}</Btn></footer>
     </section></div>;
 }
+
+// [2026-12-01 06:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mã ghép 4 chữ số kiểu Bluetooth (chủ 2026-12-01): một thành phần cho chuyển chủ (c3) và ghép cặp
+//   hai ứng dụng (k2b). PinDisplay ở bên MỜI (mã to + hạn), PinInput ở bên kia (4 ô số, dán 4 số được, mã điện thoại tự điền). Thành phần không giữ, không gửi mã.
+export const PIN_LENGTH = 4;
+
+/** Chỉ giữ chữ số, tối đa 4 (gõ, dán "47 29", "4-7-2-9" đều ra "4729"). */
+export const normalizePin = (s: string) => s.replace(/\D/g, '').slice(0, PIN_LENGTH);
+
+/** Thời gian còn lại "m:ss" (hết ⇒ "0:00"). */
+export function pinCountdown(expiresAt: string | number, now: number = Date.now()): string {
+  const ms = Math.max(0, (typeof expiresAt === 'number' ? expiresAt : Date.parse(expiresAt)) - now);
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Một thao tác trên 4 ô ⇒ giá trị mới + ô cần focus (hàm thuần — PinInput dùng, test được không cần trình duyệt). */
+export type PinEdit = { type: 'digit'; d: string } | { type: 'back' } | { type: 'paste'; text: string };
+export function pinEdit(value: string, i: number, e: PinEdit): { value: string; focus: number } {
+  const v = normalizePin(value);
+  if (e.type === 'paste') { const n = normalizePin(e.text); return { value: n, focus: Math.min(n.length, PIN_LENGTH - 1) }; }
+  if (e.type === 'back') { const at = v[i] ? i : i - 1; return at < 0 ? { value: v, focus: 0 } : { value: v.slice(0, at), focus: at }; }
+  const d = normalizePin(e.d).slice(-1);
+  if (!d) return { value: v, focus: i };
+  if (v[i]) { const n = v.slice(0, i) + d + v.slice(i + 1); return { value: n, focus: Math.min(i + 1, PIN_LENGTH - 1) }; } // ô đã có số ⇒ thay số đó
+  const n = v + d; // ô trống ⇒ điền vào ô trống đầu tiên (không để lỗ)
+  return { value: n, focus: Math.min(n.length, PIN_LENGTH - 1) };
+}
+
+/** Bên mời: hiện mã + hạn + "Cấp mã mới". `code` chỉ có ở bên mời, đúng lúc vừa cấp. */
+export function PinDisplay({ code, expiresAt, now, onRenew, renewBusy, label = 'Mã ghép — đọc cho người quản trị bên kia' }: {
+  code: string; expiresAt?: string | number; now?: number; onRenew?: () => void; renewBusy?: boolean; label?: string;
+}) {
+  const digits = normalizePin(code).padEnd(PIN_LENGTH, ' ').split('');
+  const left = expiresAt != null ? pinCountdown(expiresAt, now) : null;
+  const dead = left === '0:00';
+  return <div className={cx('bz-pin-box', dead && 'bz-pin-dead')}>
+    <div><small>{label}</small>
+      <div className="bz-pin" role="img" aria-label={`${label}: ${digits.join(' ').trim()}`}>{digits.map((d, i) => <b key={i} aria-hidden="true">{d}</b>)}</div></div>
+    <div className="bz-pin-meta">
+      {left != null && <span>{dead ? 'Mã đã hết hạn.' : <>Hết hạn sau <b>{left}</b></>}</span>}
+      <span>Sai 5 lần ⇒ mã bỏ, cấp mã mới</span>
+      {onRenew && <Btn size="sm" busy={renewBusy} onClick={onRenew}>Cấp mã mới</Btn>}
+    </div></div>;
+}
+
+/** Bên kia: 4 ô số. Mỗi ô một chữ số; gõ ⇒ sang ô sau; Xoá ở ô trống ⇒ về ô trước; dán ⇒ điền cả 4. `onComplete` khi đủ 4 số. */
+export function PinInput({ value, onChange, onComplete, disabled, error, label = 'Mã ghép hiện ở màn bên mời', idPrefix = 'bz-pin' }: {
+  value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; disabled?: boolean; error?: string | null; label?: string; idPrefix?: string;
+}) {
+  const v = normalizePin(value);
+  const focus = (i: number) => { if (typeof document !== 'undefined') (document.getElementById(`${idPrefix}-${Math.max(0, Math.min(PIN_LENGTH - 1, i))}`) as HTMLInputElement | null)?.focus(); };
+  const apply = (i: number, e: PinEdit) => { const r = pinEdit(v, i, e); if (r.value !== v) { onChange(r.value); if (r.value.length === PIN_LENGTH) onComplete?.(r.value); } focus(r.focus); };
+  return <div className="bz-pin-in" role="group" aria-label={label}>
+    <small>{label}</small>
+    <div className="bz-pin">{Array.from({ length: PIN_LENGTH }, (_, i) => (
+      <input key={i} id={`${idPrefix}-${i}`} inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? 'one-time-code' : 'off'}
+        aria-label={`Chữ số ${i + 1} / ${PIN_LENGTH}`} aria-invalid={error ? true : undefined} disabled={disabled}
+        className={cx(i === v.length && !disabled && 'bz-pin-cur')} value={v[i] ?? ''}
+        onChange={(e) => apply(i, { type: 'digit', d: e.target.value })}
+        onKeyDown={(e) => { if (e.key === 'Backspace') { e.preventDefault(); apply(i, { type: 'back' }); } }}
+        onPaste={(e) => { e.preventDefault(); apply(i, { type: 'paste', text: e.clipboardData.getData('text') }); }} />))}</div>
+    {error && <span className="bz-err" role="alert">{error}</span>}
+  </div>;
+}
