@@ -46,7 +46,7 @@ export function pageMeta(q: PageQuery, total: number): PageMeta {
 
 /** Khuôn mô tả phản hồi cho tài liệu OpenAPI. */
 export function okSchema<T extends z.ZodTypeAny>(data: T) {
-  return z.object({ ok: z.literal(true), data, meta: z.record(z.unknown()).optional() });
+  return z.object({ ok: z.literal(true), data, meta: z.record(z.string(), z.unknown()).optional() });
 }
 
 /**
@@ -139,14 +139,19 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 /** Câu tiếng Việt cho một lỗi kiểm tra dữ liệu của zod (đường dẫn trường + lý do). */
-function issueText(i: { code: string; path: (string | number)[]; message: string; type?: string; minimum?: unknown; maximum?: unknown; received?: unknown; expected?: unknown; options?: unknown[] }): string {
-  const where = i.path.length ? i.path.map((p) => (typeof p === 'number' ? `dòng ${p + 1}` : FIELD_LABEL[p] ?? p)).join(' › ') : 'dữ liệu';
+// [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — zod 4 đổi khuôn issue: bỏ `received` (thiếu trường ⇒ câu "received undefined"), `type` ⇒ `origin`,
+//   invalid_enum_value ⇒ invalid_value + `values`, ngày sai ⇒ invalid_type expected 'date'; path có thể chứa symbol. Câu tiếng Việt ra giữ nguyên.
+type IssueLike = { code: string; path: PropertyKey[]; message: string; origin?: string; type?: string; minimum?: unknown; maximum?: unknown; received?: unknown; expected?: unknown; values?: unknown[]; options?: unknown[] };
+function issueText(i: IssueLike): string {
+  const where = i.path.length ? i.path.map((p) => (typeof p === 'number' ? `dòng ${p + 1}` : FIELD_LABEL[String(p)] ?? String(p))).join(' › ') : 'dữ liệu';
   let why = i.message;
+  const kind = i.origin ?? i.type;
   switch (i.code) {
-    case 'invalid_type': why = i.received === 'undefined' ? 'thiếu' : `sai kiểu (cần ${String(i.expected)})`; break;
-    case 'too_small': why = i.type === 'array' ? `phải có ít nhất ${String(i.minimum)} dòng` : i.type === 'string' ? (Number(i.minimum) <= 1 ? 'không được để trống' : `ít nhất ${String(i.minimum)} ký tự`) : `không được nhỏ hơn ${String(i.minimum)}`; break;
-    case 'too_big': why = i.type === 'array' ? `tối đa ${String(i.maximum)} dòng` : i.type === 'string' ? `tối đa ${String(i.maximum)} ký tự` : `không được lớn hơn ${String(i.maximum)}`; break;
-    case 'invalid_enum_value': why = `phải là một trong: ${(i.options ?? []).join(', ')}`; break;
+    case 'invalid_type':
+      why = i.received === 'undefined' || /received undefined$/.test(i.message) ? 'thiếu' : i.expected === 'date' ? 'ngày không hợp lệ' : `sai kiểu (cần ${String(i.expected)})`; break;
+    case 'too_small': why = kind === 'array' ? `phải có ít nhất ${String(i.minimum)} dòng` : kind === 'string' ? (Number(i.minimum) <= 1 ? 'không được để trống' : `ít nhất ${String(i.minimum)} ký tự`) : `không được nhỏ hơn ${String(i.minimum)}`; break;
+    case 'too_big': why = kind === 'array' ? `tối đa ${String(i.maximum)} dòng` : kind === 'string' ? `tối đa ${String(i.maximum)} ký tự` : `không được lớn hơn ${String(i.maximum)}`; break;
+    case 'invalid_value': case 'invalid_enum_value': why = `phải là một trong: ${(i.values ?? i.options ?? []).map(String).join(', ')}`; break;
     case 'invalid_date': why = 'ngày không hợp lệ'; break;
     default: if (/^[ -~]*$/.test(why)) why = 'không hợp lệ'; // câu tiếng Anh mặc định của zod
   }
@@ -159,7 +164,7 @@ export const zodIssueTexts = (err: ZodError): string[] => err.issues.map(issueTe
 
 /** Trường lỗi cho giao diện: đường dẫn dạng a.b.0.c + câu tiếng Việt (cùng câu với details). */
 function issueField(i: Parameters<typeof issueText>[0]): { path: string; message: string } {
-  return { path: i.path.join('.'), message: issueText(i) };
+  return { path: i.path.map(String).join('.'), message: issueText(i) };
 }
 function validationFields(v: unknown): { path: string; message: string }[] {
   if (!Array.isArray(v)) return [];

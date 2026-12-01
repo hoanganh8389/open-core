@@ -133,7 +133,7 @@ export const deliveryEnvelopeSchema = z.object({
     entity: z.object({ ref: z.string().min(1).max(200), version: z.number().int().min(1) }).strict().optional(),
     authorityEpoch: z.number().int().min(1).optional(),
     docRef: z.string().max(200).regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*:[A-Za-z0-9._/-]{1,160}$/).optional(),
-    data: z.record(z.unknown()),
+    data: z.record(z.string(), z.unknown()),
   }).strict(),
   target: z.object({ instance: INSTANCE, tenant: TENANT }).strict(),
 }).strict();

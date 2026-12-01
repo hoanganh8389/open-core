@@ -9,6 +9,26 @@
   - Mới: `peerCircuits()` (trạng thái từng kênh cho màn kết nối), `breakerOpenMs()`, `PeerDispatchResult.paused`; log `bizcity.sync.peer_paused` / `peer_resumed`. Nhiều tiến trình ⇒ mỗi tiến trình tự ngắt (mỗi kỳ tối đa một lần dò mỗi tiến trình).
   - `peer-circuit.test.mjs` 5 / 5; ba đột biến (bỏ chặn khi mở · nửa mở nhận đủ 4 · coi 4xx là đích hỏng) đều bị bắt. Khung ba bản cài đặt thời gian ngắt ngắn cho ca C tắt.
 
+### Sửa (HOTFIX-CLOCK — hạn thử lại theo đồng hồ CSDL; lane T)
+- 2026-12-01 — <!-- [2026-12-01 05:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-CLOCK --> Bộ giao trộn hai đồng hồ: hạn `next_at` / `next_check_at` ghi bằng giờ **máy app** (`new Date(Date.now() + …)`), còn bước chọn việc đến hạn so với `now()` của **CSDL** ⇒ máy app nhanh hơn máy CSDL bao nhiêu thì việc "thử lại ngay" trễ bấy nhiêu. Gặp thật: T06 (`event-engine-spec`) đỏ chập chờn khi đồng hồ VM Docker trôi (`r2.done` = 0 dù khoảng chờ 0). Năm chỗ ghi hạn (`events.ts` ×2, `peer-delivery.ts`, `sync-inbox.ts` ×2) nay dùng `dbAfterMs(ms)` = `clock_timestamp() + make_interval(…)`.
+  - `dong-ho-csdl.test.mjs` 2 / 2: giả máy app nhanh 60 s ⇒ việc thử lại ngay vẫn đến hạn ngay. Trên mã cũ cả hai ca hỏng.
+
+> **Lưu ý khi nâng — ĐỔI PHỤ THUỘC, phá vỡ với app** <!-- [2026-12-01 02:28 PM Johnny Chu - Chu Hoàng Anh] SEC-1 — chủ duyệt 2026-12-01: "nâng kysely lên ≥ 0.28.17 và nâng zod lên 4" -->
+> - **zod 3.25.76 ⇒ 4.6.7** ở mọi gói (vá lỗ hổng ngốn bộ nhớ, `pnpm audit` mức high). `@bizcity/contracts` xuất lược đồ zod ⇒ **app phải lên zod 4 cùng lúc** (ghép lược đồ zod 3 của app với lược đồ zod 4 của lõi là hỏng). Việc phải sửa trong app: `z.record(X)` ⇒ `z.record(z.string(), X)`; `z.AnyZodObject` ⇒ `z.ZodObject`; `ZodError.errors` ⇒ `.issues`; issue đổi khuôn (`type` ⇒ `origin`, `invalid_enum_value` ⇒ `invalid_value` + `values`, không còn `received`). Hướng dẫn chính thức: zod.dev/v4/changelog.
+> - **kysely 0.27.4 ⇒ 0.28.20** (vá 3 lỗ hổng: JSON path, `sql.lit` MySQL, `JSONPathBuilder`). Lõi không gọi các API đó; không đổi mã.
+> - **fastify-type-provider-zod 4.0.2 ⇒ 7.0.0** (bản 4 chỉ chạy với zod 3).
+
+### Bảo mật (SEC-1 — nâng phụ thuộc có lỗ hổng)
+- 2026-12-01 — `node tools/kiem-bao-mat.mjs --check --phu-thuoc`: **4 lỗ hổng high ⇒ 0 (ĐẠT)**. Build 0 lỗi; `pnpm test` đạt hết.
+- **Câu lỗi tiếng Việt giữ nguyên dưới zod 4** (`core/http.ts` `issueText`): zod 4 đổi khuôn issue nên câu dịch sai im lặng ("không được để trống" thành "không được nhỏ hơn 1", danh sách giá trị hợp lệ thành "không hợp lệ") — build và bộ test cũ không bắt được (L-99). Test mới `zod-issue-texts.test.mjs`; kiểm ngược: lắp `issueText` cũ ⇒ hỏng.
+
+### Thêm (S007-I-6 lát 1 — nguồn đọc cho màn Chủ dữ liệu, lane T theo yêu cầu lane I)
+- 2026-12-01 — <!-- [2026-12-01 05:21 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1 — docs/ui/CHU-DU-LIEU.md §4 --> Chỉ thêm, không migration, không đổi hành vi cũ.
+  - **`core.authority.list`** (`GET /api/v1/authority`, `documents:read`): `{ self, items: Authority[] }`, mọi trục của đơn vị, sắp theo mã.
+  - **`core.authority.get`** nhận thêm `eventPrefix` tuỳ chọn ⇒ trả `pendingOutbox` (số lần giao sự kiện của trục còn chờ — cùng phép đếm với cổng `OUTBOX_NOT_DRAINED` của `activate`); không gửi ⇒ `null`.
+  - **`core.sync.quarantine`** (`GET /api/v1/sync/quarantine/:axis`, `documents:read`): dòng đang cách ly của một trục, `peer` tuỳ chọn, `limit` ≤ 1000; mỗi dòng `{ id, peer, remoteId, version, reason, pageOwner: { instance, epoch } | null, at }`. `syncReceiver.quarantine` nay nhận `peer` tuỳ chọn và trả kèm `peer`.
+  - **`AUTHORITY_ACTIONS`** (bảy action chuyển chủ) và **`SYNC_RECEIVER_ACTIONS`** để app gắn một lần bằng `mountActions` — trước đây các action chuyển chủ có nhưng không có nhóm để gắn.
+
 ### Tài liệu (S007-I-6 — mockup màn Chủ dữ liệu, chủ duyệt 2026-12-01)
 - 2026-12-01 — <!-- [2026-12-01 02:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — mockup màn chuyển chủ dữ liệu --> `docs/ui/CHU-DU-LIEU.md` + `docs/ui/mockup-src/chu-du-lieu.html` (c1…c8) + 8 ảnh: danh sách trục, bốn bước chuyển chủ (đóng băng · bên kia nhận · duyệt ánh xạ · kích hoạt), theo chủ mới (L-98), bốn trạng thái, điện thoại. Chỉ tài liệu, không đổi mã.
   - Chủ chốt thêm (2026-12-01): chuyển chủ như **ghép đôi hai thiết bị** — bên nhận đồng ý bằng **mã ghép 4 chữ số** mới gắn; cùng mã cho bước ghép cặp hai ứng dụng (khung mới `k2b` trong `ket-noi.html`).
