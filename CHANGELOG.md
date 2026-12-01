@@ -2,6 +2,21 @@
 
 ## [Chưa phát hành]
 
+## [0.7.6] — 2026-12-01
+<!-- [2026-12-01 07:30 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.6 — K-12: lỗi tìm ra khi chạy open-ketoan thật trên 0.7.5 (ảnh Docker dựng từ tgz Release, CSDL mới) -->
+
+> **Bản bảo trì dòng 0.7** (nhánh `release/0.7`). Phụ thuộc dùng chung như 0.7.5. **Dùng bản này thay 0.7.5 khi đổi nguồn open-ketoan.**
+
+### Sửa (K-12 — việc nền giao sự kiện lỗi mỗi giây trên CSDL open-ketoan)
+- Triệu chứng: open-ketoan chạy trên 0.7.5 ⇒ việc nền `peer-delivery` (webhook module `tgs-wp`) ghi lỗi **mỗi giây**: `column d.locked_until does not exist`.
+- Nguyên nhân: migration lõi `0012_platform_giao_ban_cai_khac.sql` (cột giữ chỗ / biên nhận trên `event_deliveries`) bị **hoãn** cho CSDL open-ketoan ("kế toán chưa giao tới bản cài khác bằng đường chung") — sai: mã giao của lõi đọc các cột đó cho **mọi** kênh, kể cả webhook của module open-ketoan.
+- Sửa: `migrate-ketoan-legacy.ts` thêm loại quyết định thứ ba **"chạy …"** (áp như mọi CSDL — không ghi-sổ-bỏ-qua, không hoãn); 0012 chuyển sang "chạy". Chỉ thêm cột (`IF NOT EXISTS`), không đổi dữ liệu.
+- Test: `migrate.test.mjs` — mỗi migration lõi đúng một trong ba quyết định; CSDL open-ketoan cũ chạy 0012 và có cột `locked_until`, `lease_token`, `receipt`.
+- 0013 / 0015 (sổ nhận) vẫn hoãn: mã lõi dùng chúng (`sync-inbox`, `sync-inbound`, `sync-mailbox`) open-ketoan chưa gọi.
+
+### Nâng cấp từ 0.7.5
+- Đổi URL gói `@bizcity/*` sang `0.7.6`. Lần migrate đầu trên CSDL open-ketoan áp thêm `0012_platform_giao_ban_cai_khac.sql` (thêm 6 cột vào `event_deliveries`).
+
 ## [0.7.5] — 2026-12-01
 <!-- [2026-12-01 06:46 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.5 — dòng bảo trì 0.7 (nhánh release/0.7 cắt từ v0.7.4) cho open-ketoan đổi nguồn; chủ chốt Q-DG-1 2026-12-01 ("Switch on 0.7.5") -->
 

@@ -68,7 +68,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0011_platform_quy_tac_thong_bao.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng quy tắc thông báo / kênh ngoài của lõi',
   // [2026-11-30 07:32 PM Johnny Chu - Chu Hoàng Anh] S002-4b — cột giao tới bản cài khác trên event_deliveries: chỉ thêm, nhưng không đụng CSDL kế toán khi chưa qua R-FLOW;
   // kế toán chưa giao tới bản cài khác bằng đường chung của lõi (cầu riêng open-ketoan-bridge). Nhận khi lên lõi.
-  '0012_platform_giao_ban_cai_khac.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa giao tới bản cài khác bằng đường chung (ADR-0003)',
+  // [2026-12-01 07:29 PM Johnny Chu - Chu Hoàng Anh] K-12 (0.7.6) — CHẠY: mã giao của lõi (core/peer-delivery.ts) đọc locked_until / lease_token… của 0012 cho MỌI kênh, kể cả webhook
+  //   module tgs-wp của open-ketoan ⇒ hoãn 0012 làm việc nền lỗi mỗi giây ("column d.locked_until does not exist") ngay sau khi đổi nguồn. Chỉ thêm cột (IF NOT EXISTS).
+  '0012_platform_giao_ban_cai_khac.sql': 'chạy — mã giao của lõi (peer-delivery) cần cột này cho mọi kênh, kể cả webhook của module open-ketoan; chỉ thêm cột',
   // [2026-11-30 08:58 PM Johnny Chu - Chu Hoàng Anh] S002-4c — sổ nhận event_inbox: kế toán còn nhận qua cửa nạp riêng (intake_inbox); nhận bảng khi lên lõi qua R-FLOW
   '0013_platform_so_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán nhận qua cửa nạp riêng, chưa dùng sổ nhận chung (ADR-0003)',
   // [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — cột xử lý sổ nhận + biên nhận nghiệp vụ: đi cùng 0012 / 0013, chờ R-FLOW
@@ -77,6 +79,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
 const isWaiting = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chờ') ?? false;
+/** [2026-12-01 07:29 PM Johnny Chu - Chu Hoàng Anh] K-12 — mục bắt đầu bằng "chạy" = CHẠY như mọi CSDL (kế toán không có bản tương đương, mã lõi cần nó): không ghi-sổ-bỏ-qua, không hoãn. */
+const isRun = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chạy') ?? false;
 
 const record = (c: MigrationClient, name: string) => c.query('INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [name]);
 
@@ -101,7 +105,7 @@ export const ketoanLegacyHooks: MigrationHooks = {
     if (rows.length) log(`→ Ghi ${rows.length} dòng nhật ký cũ ra JSONL (DATA_DIR/nhat-ky)`);
   },
   // [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục "chờ …" là HOÃN (không ghi sổ): trước đây coveredBy ghi sổ cả mục chờ ⇒ khi open-ketoan lên lõi và bỏ mục, tệp lõi vẫn không bao giờ chạy.
-  coveredBy: (file) => (isWaiting(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
+  coveredBy: (file) => (isWaiting(file) || isRun(file) ? null : CORE_COVERED_BY_KETOAN[file] ?? null),
   deferred: (file) => (isWaiting(file) ? CORE_COVERED_BY_KETOAN[file]! : null),
   isApplied(file, done) {
     if (done.has(LAST_OLD) && BASELINE.includes(file)) return true;
