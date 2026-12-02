@@ -101,9 +101,17 @@ export const MUC = [
   { ma: 'M-2.chong', nhom: 'M', bb: 'ketoan', ten: 'mã mặt hàng có hai khoảng hiệu lực chồng nhau (MD-2, phải 0)', kieu: 'khong', can: { item_codes: ['id', 'tenant_id', 'kind', 'code', 'valid_from', 'valid_to'] },
     sql: `SELECT count(*)::text AS n FROM item_codes a JOIN item_codes b ON a.tenant_id = b.tenant_id AND a.kind = b.kind AND a.code = b.code AND a.id < b.id
           AND daterange(a.valid_from, a.valid_to, '[)') && daterange(b.valid_from, b.valid_to, '[)')` },
-  { ma: 'M-2.tai', nhom: 'M', bb: 'ketoan', ten: 'mã đã cấp dùng lại cho mặt hàng khác (MD-2, phải 0)', kieu: 'khong', can: { item_codes: ['tenant_id', 'kind', 'code', 'item_id'] },
-    sql: `SELECT count(*)::text AS n FROM (SELECT 1 FROM item_codes GROUP BY tenant_id, kind, code HAVING count(DISTINCT item_id) > 1) x`,
-    chiTiet: `SELECT tenant_id::text AS tenant, kind, code, string_agg(DISTINCT item_id, ', ') AS item_ids FROM item_codes GROUP BY 1, 2, 3 HAVING count(DISTINCT item_id) > 1 ORDER BY 1, 2, 3 LIMIT 50` },
+  // [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 — MD-2 sửa đổi 1: mã đi theo GỘP có dấu vết (items.merged_into_item_id) là hợp lệ ⇒
+  //   so theo GỐC chuỗi gộp của mỗi item_id; chỉ đếm mã nằm ở hơn một gốc (mặt hàng không quan hệ gộp). Đo 2026-12-02 trên dữ liệu test open-ketoan: 4 → 2.
+  { ma: 'M-2.tai', nhom: 'M', bb: 'ketoan', ten: 'mã đã cấp dùng lại cho mặt hàng không cùng chuỗi gộp (MD-2 + ADR-0001 SD-1, phải 0)', kieu: 'khong',
+    can: { item_codes: ['tenant_id', 'kind', 'code', 'item_id'], items: ['item_id', 'merged_into_item_id'] },
+    sql: `WITH RECURSIVE ch AS (SELECT item_id, item_id AS cur FROM items UNION ALL SELECT ch.item_id, i.merged_into_item_id FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NOT NULL),
+               goc AS (SELECT ch.item_id, ch.cur AS root FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NULL)
+          SELECT count(*)::text AS n FROM (SELECT 1 FROM item_codes c JOIN goc g USING (item_id) GROUP BY c.tenant_id, c.kind, c.code HAVING count(DISTINCT g.root) > 1) x`,
+    chiTiet: `WITH RECURSIVE ch AS (SELECT item_id, item_id AS cur FROM items UNION ALL SELECT ch.item_id, i.merged_into_item_id FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NOT NULL),
+               goc AS (SELECT ch.item_id, ch.cur AS root FROM ch JOIN items i ON i.item_id = ch.cur WHERE i.merged_into_item_id IS NULL)
+          SELECT c.tenant_id::text AS tenant, c.kind, c.code, string_agg(DISTINCT c.item_id, ', ') AS item_ids FROM item_codes c JOIN goc g USING (item_id)
+          GROUP BY 1, 2, 3 HAVING count(DISTINCT g.root) > 1 ORDER BY 1, 2, 3 LIMIT 50` },
   dong('M-2.entity_codes', 'M', 'entity_codes', 't.id', 'ketoan', 'lịch sử mã đối tượng / chi nhánh / kho', ['id', 'tenant_id', 'entity_type', 'kind', 'code', 'valid_from', 'valid_to']),
   { ma: 'M-2.entity_chong', nhom: 'M', bb: 'ketoan', ten: 'mã đối tượng / chi nhánh / kho có khoảng hiệu lực chồng nhau (MD-2, phải 0)', kieu: 'khong', can: { entity_codes: ['id', 'tenant_id', 'entity_type', 'kind', 'code', 'valid_from', 'valid_to'] },
     sql: `SELECT count(*)::text AS n FROM entity_codes a JOIN entity_codes b ON a.tenant_id = b.tenant_id AND a.entity_type = b.entity_type AND a.kind = b.kind AND a.code = b.code AND a.id < b.id

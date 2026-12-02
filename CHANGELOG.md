@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
+- 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
+
 ### Thêm (S003-2 — tuỳ chọn cá nhân ≈ wp_usermeta ở lõi)
 - 2026-12-01 — <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> **Migration 0017** `user_meta_values` (chỉ thêm bảng; tên KHÁC `user_meta` của open-cake 0103 có chủ ý — cùng lý do 0008: migration lõi chạy trước 0103 của Cake trên CSDL mới, lõi tạo `user_meta` thì Cake vỡ). Khoá ngoại tới `users`, RLS FORCE, giá trị ≤ 16 KB.
   - `core/user-meta.ts`: `registerUserMetaKeys(app, defs)` (khuôn `UserMetaKeyDef` của authz manifest; khoá mang tiền tố app; enum có `values`), `checkUserMetaValue` (kiểm theo kiểu: string · text · int · bool · date · enum · string[] · json), `userMetaFor`.
