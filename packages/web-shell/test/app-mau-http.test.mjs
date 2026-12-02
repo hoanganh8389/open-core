@@ -21,7 +21,8 @@ const ma = async (p) => { try { await p; return 'OK'; } catch (e) { return e.cod
 test('qua HTTP: menu + màn từ máy chủ (vai owner thật thấy nút Duyệt); không khoá ⇒ UNAUTHORIZED', { skip }, async () => {
   const call = callWith({ 'x-api-key': built.key });
   const menu = await call('core.meta.menu', {});
-  assert.deepEqual(menu.groups.flatMap((g) => g.items.map((i) => i.screen)), ['vidu.tai-san', 'vidu.don-nghi', 'vidu.nhan-vien']);
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — thêm màn vidu.tai-san-kt (Tài sản kèm phần mở rộng của app kế toán mẫu)
+  assert.deepEqual(menu.groups.flatMap((g) => g.items.map((i) => i.screen)), ['vidu.tai-san', 'vidu.tai-san-kt', 'vidu.don-nghi', 'vidu.nhan-vien']);
   const man = (await call('core.meta.screens', { key: 'vidu.don-nghi' })).screens[0];
   assert.ok(man.actions.some((a) => a.id === 'vidu.don-nghi.duyet'), 'quyền module vidu:duyet-nghi có trong vai owner');
   assert.ok(man.bulk.some((a) => a.id === 'vidu.don-nghi.duyet'));

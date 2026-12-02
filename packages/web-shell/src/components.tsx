@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
+import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sourceLabel, type ExtValues } from './extension-model.js';
 import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, withoutView, withView } from './saved-views-model.js';
 import { applyFilterDraft, filterDraft, OP_LABEL, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
@@ -193,23 +194,44 @@ function Input({ f, value, onChange, call }: { f: FieldMeta; value: unknown; onC
 export interface FormProps {
   meta: ScreenMeta; call: Call; mode: 'create' | 'edit'; id?: string; initialValues?: Record<string, unknown>;
   onDone?: (row: Record<string, unknown>) => void; onClose?: () => void;
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "Thông tin thêm" đã đọc (form sửa): giá trị + ô bị che, hoặc lỗi đọc (nhóm báo lỗi, phần chính vẫn sửa được)
+  initialExt?: { values: Record<string, unknown>; masked: string[] } | { error: Err };
 }
-export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose }: FormProps): ReactElement {
+export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose, initialExt }: FormProps): ReactElement {
   const fields = meta.form?.fields ?? [];
   const defaults = Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.name, f.default]));
   const [values, setValues] = useState<Record<string, unknown>>({ ...defaults, ...initialValues });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — nhóm "Thông tin thêm · <app>" (e1): một nút Lưu (Q-E-1) — lưu bản ghi, rồi lưu phần mở rộng (bậc đơn vị).
+  //   Bước 2 lỗi ⇒ sheet vẫn mở, câu nói rõ đã lưu bản ghi; bấm Lưu lại CHỈ lưu phần mở rộng (không tạo bản ghi lần nữa). Chỉ gửi ô đã đổi, không gửi ô bị che.
+  const ext = extInfo(meta);
+  const extBase = initialExt && 'values' in initialExt ? initialExt : { values: {}, masked: [] as string[] };
+  const extReadErr = initialExt && 'error' in initialExt ? initialExt.error : null;
+  const [extVals, setExtVals] = useState<Record<string, unknown>>(extBase.values);
+  const [extErrors, setExtErrors] = useState<Record<string, string>>({});
+  const [extNote, setExtNote] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
   const action = meta.actions.find((a) => a.verb === (mode === 'create' ? 'create' : 'update'));
   const title = mode === 'create' ? `Thêm ${meta.label.toLowerCase()}` : `Sửa ${meta.label.toLowerCase()}`;
+  const saveExt = (row: Record<string, unknown>) => {
+    const diff = ext && !extReadErr ? extChanged(extBase.values, extVals, extBase.masked) : {};
+    if (!ext || !Object.keys(diff).length) { setBusy(false); onDone?.(row); return; }
+    const recId = String(mode === 'edit' ? id : row.id);
+    const norm = formInput(ext.fields.filter((f) => f.name in diff), diff);
+    call(ext.set, { id: recId, values: Object.fromEntries(Object.keys(diff).map((k) => [k, diff[k] === null ? null : norm[k] ?? diff[k]])), scope: { type: 'tenant' } })
+      .then(() => { setBusy(false); onDone?.(row); }, (e) => { setBusy(false); setSaved(row); setExtErrors(serverErrors(e ?? {})); setExtNote(extSaveError(meta.label.toLowerCase(), e)); });
+  };
   const submit = () => {
     const local = validateForm(fields, values);
-    setErrors(local);
-    if (Object.keys(local).length || !action) return;
-    setBusy(true);
+    const extLocal = ext ? validateForm(ext.fields.filter((f) => !extBase.masked.includes(f.name)), extVals) : {};
+    setErrors(local); setExtErrors(extLocal);
+    if (Object.keys(local).length || Object.keys(extLocal).length || !action) return;
+    setBusy(true); setExtNote(null);
+    if (saved) { saveExt(saved); return; } // bản ghi đã lưu ở lần trước: chỉ lưu lại phần mở rộng
     // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — bỏ ô chỉ đọc / bị che khỏi đầu vào (gửi lại giá trị đã che ⇒ máy chủ từ chối cả lệnh FORBIDDEN; ô chỉ đọc không có quyền ghi)
     const input = formInput(fields, values);
-    call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => { setBusy(false); onDone?.(r); }, (e) => { setBusy(false); setErrors(serverErrors(e ?? {})); });
+    call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => saveExt(r ?? {}), (e) => { setBusy(false); setErrors(serverErrors(e ?? {})); });
   };
   return (
     <aside className="bz-sheet" role="dialog" aria-label={title} onKeyDown={(e) => { if (e.key === 'Escape') onClose?.(); }}>
@@ -223,6 +245,19 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
           {errors[f.name] && <p className="bz-field-error" role="alert">{errors[f.name]}</p>}
         </div>
       ))}</div>
+      {ext && <div className="bz-ext" role="group" aria-label={`Thông tin thêm · ${ext.app}`}>
+        <h3>Thông tin thêm <span className="bz-ext-app">{ext.app}</span><small>do app {ext.app} khai — lưu riêng</small></h3>
+        {extReadErr ? <div className="bz-state bz-error" role="alert">{extReadErr.code === 'FORBIDDEN' ? 'Bạn chưa có quyền xem phần này — nhờ quản trị cấp quyền.' : `${extReadErr.message ?? 'Không đọc được thông tin thêm'} — Cách sửa: đóng rồi mở lại; phần chính vẫn lưu được.`}</div>
+          : <div className="bz-fields">{ext.fields.map((f) => {
+            const fm = { ...f, ...(extBase.masked.includes(f.name) ? { masked: true } : {}) } as FieldMeta;
+            return <div key={f.name} className={`bz-field${extErrors[f.name] ? ' bz-invalid' : ''}`}>
+              <label htmlFor={`bz-f-${f.name}`}>{f.label}{fm.masked ? <span className="bz-hint"> · đã che</span> : null}</label>
+              <Input f={fm} value={extVals[f.name]} call={call} onChange={(v) => setExtVals({ ...extVals, [f.name]: v })} />
+              {extErrors[f.name] && <p className="bz-field-error" role="alert">{extErrors[f.name]}</p>}
+            </div>;
+          })}</div>}
+        {extNote && <div className="bz-state bz-error" role="alert">{extNote}</div>}
+      </div>}
       <Slot name={slotId('form', meta.key, 'after-fields')} ctx={{ call, screen: meta, record: values }} />
       <footer><button type="button" onClick={() => onClose?.()}>Huỷ</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
     </aside>
@@ -259,6 +294,8 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
       </header>
       {actErr && <StateBox state="error" error={actErr} />}
       <dl className="bz-info">{fields.map((f) => <div key={f.name}><dt>{f.label}</dt><dd>{(f as FieldMeta).ref && row![f.name] ? <RefLabel target={(f as FieldMeta).ref!} id={String(row![f.name])} call={call} /> : (f as FieldMeta).valueLabels ? labelOf(row![f.name], (f as FieldMeta).valueLabels) : show(row![f.name], f.kind, (f as FieldMeta).scale)}</dd></div>)}</dl>
+      {/* [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm" (e2 / e3); màn không có phần mở rộng ⇒ không có mục */}
+      {extInfo(meta) && <ExtensionSection meta={meta} call={call} id={id} />}
       <Slot name={slotId('detail', meta.key, 'after-info')} ctx={{ call, screen: meta, record: row! }} />
       {meta.detail?.activities && meta.detail.activityList && <EntityActivities meta={meta} call={call} id={id} initial={initialActivities} />}
     </section>
@@ -269,17 +306,20 @@ export function DetailScreen({ meta, call, id, initial, initialActivities, onEdi
 export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: ScreenMeta; call: Call; id: string; initial?: Record<string, unknown>; onClose?: () => void; onDone?: (row: Record<string, unknown>) => void }): ReactElement {
   const [row, setRow] = useState<Record<string, unknown> | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
+  // [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — đọc "Thông tin thêm" song song với bản ghi; lỗi đọc phần này không chặn sửa phần chính
+  const ext = extInfo(meta);
+  const [extRes, setExtRes] = useState<FormProps['initialExt'] | null>(ext ? null : { values: {}, masked: [] });
   useEffect(() => {
-    if (initial) return;
     let live = true;
-    call(meta.detail!.action, { id }).then((r) => { if (live) setRow(r); }, (e) => { if (live) setError(e); });
+    if (!initial) call(meta.detail!.action, { id }).then((r) => { if (live) setRow(r); }, (e) => { if (live) setError(e); });
+    if (ext) call(ext.get, { id }).then((r) => { if (live) setExtRes(extInitial(r?.values)); }, (e) => { if (live) setExtRes({ error: e ?? { message: 'Không đọc được' } }); });
     return () => { live = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const state = viewState({ rows: row ? [row] : null, error });
+  const state = viewState({ rows: row && extRes ? [row] : null, error });
   if (state !== 'ready') return <StateBox state={state} error={error} />;
   const fields = meta.form?.fields ?? [];
   const values = Object.fromEntries(fields.filter((f) => row![f.name] !== undefined && row![f.name] !== null).map((f) => [f.name, row![f.name]]));
-  return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} />;
+  return <FormSheet meta={meta} call={call} mode="edit" id={id} initialValues={values} onClose={onClose} onDone={onDone} {...(ext && extRes ? { initialExt: extRes } : {})} />;
 }
 
 /** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
@@ -570,5 +610,73 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
         {err && <p className="bz-field-error" role="alert">{err}</p>}
       </div>}
     </span>
+  );
+}
+
+// [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — mục "Thông tin thêm · <app>" trên chi tiết (mockup e2 / e3): giá trị + nhãn nguồn theo bậc (Q-E-2),
+//   bốn trạng thái (đang tải · chưa nhập · lỗi có thử lại · không có quyền), sheet "Sửa thông tin thêm" có "Áp cho". Bậc tổ chức / chi nhánh: khoá kèm lý do
+//   tới khi lõi có danh sách tổ chức / chi nhánh (hỏi lane T) — chỉ lưu bậc "Cả đơn vị".
+export function ExtensionSection({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: ExtValues | { error: Err } }): ReactElement | null {
+  const ext = extInfo(meta);
+  const [res, setRes] = useState<ExtValues | { error: Err } | undefined>(initial);
+  const [tick, setTick] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [vals, setVals] = useState<Record<string, unknown>>({});
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!ext || (initial && tick === 0)) return;
+    let live = true; setRes(undefined);
+    call(ext.get, { id }).then((r) => { if (live) setRes(r?.values ?? {}); }, (e) => { if (live) setRes({ error: e ?? { message: 'Không đọc được' } }); });
+    return () => { live = false; };
+  }, [id, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ext) return null;
+  const head = (btn?: ReactElement) => <header><h3>Thông tin thêm <span className="bz-ext-app">{ext.app}</span></h3>{btn}</header>;
+  if (!res) return <section className="bz-ext-sec" data-state="loading" aria-label="Thông tin thêm">{head()}<div className="bz-state bz-loading" role="status">Đang đọc thông tin thêm…</div></section>;
+  const er = 'error' in res && res.error && typeof res.error === 'object' && !('source' in res.error) ? (res.error as { code?: string; message?: string; requestId?: string }) : null;
+  if (er) {
+    const forbidden = er.code === 'FORBIDDEN';
+    return <section className="bz-ext-sec" data-state={forbidden ? 'forbidden' : 'error'} aria-label="Thông tin thêm">{head(forbidden ? undefined : <button type="button" onClick={() => setTick((t) => t + 1)}>Thử lại</button>)}
+      {forbidden ? <div className="bz-state bz-forbidden" role="alert">Bạn chưa có quyền xem phần {ext.app} — nhờ quản trị cấp quyền.</div>
+        : <div className="bz-state bz-error" role="alert"><b>Không đọc được thông tin thêm.</b> Cách sửa: thử lại; vẫn lỗi thì báo quản trị kèm mã {er.code ?? 'INTERNAL_ERROR'}{er.requestId ? ` · ${er.requestId}` : ''}.</div>}</section>;
+  }
+  const got = res as ExtValues; // đã loại nhánh lỗi ở trên
+  const init = extInitial(got);
+  const empty = extEmpty(got);
+  const open = () => { setVals(init.values); setErrs({}); setEditing(true); };
+  const save = () => {
+    const local = validateForm(ext.fields.filter((f) => !init.masked.includes(f.name)), vals);
+    setErrs(local); if (Object.keys(local).length) return;
+    const diff = extChanged(init.values, vals, init.masked);
+    if (!Object.keys(diff).length) { setEditing(false); return; }
+    const norm = formInput(ext.fields.filter((f) => f.name in diff), diff);
+    setBusy(true);
+    call(ext.set, { id, values: Object.fromEntries(Object.keys(diff).map((k) => [k, diff[k] === null ? null : norm[k] ?? diff[k]])), scope: { type: 'tenant' } })
+      .then(() => { setBusy(false); setEditing(false); setTick((t) => t + 1); }, (e) => { setBusy(false); const s = serverErrors(e ?? {}); setErrs({ ...s, _form: s._form ?? `${e?.message ?? 'Không lưu được'} — Cách sửa: sửa ô đỏ (nếu có) rồi bấm Lưu lại` }); });
+  };
+  return (
+    <section className="bz-ext-sec" data-state={empty ? 'empty' : 'ready'} aria-label="Thông tin thêm">
+      {head(<button type="button" onClick={open}>{empty ? 'Nhập thông tin thêm…' : 'Sửa thông tin thêm…'}</button>)}
+      {empty ? <p className="bz-hint">Chưa nhập thông tin {ext.app} cho bản ghi này.</p>
+        : <dl className="bz-info">{ext.fields.map((f) => { const x = got[f.name]; const lab = sourceLabel(x?.source, isMasked(x?.value));
+            return <div key={f.name}><dt>{f.label}</dt><dd>{x?.value == null || x.value === '' ? '—' : f.valueLabels ? labelOf(x.value, f.valueLabels) : show(x.value, f.kind, f.scale)}{lab ? <span className="bz-src" data-src={x?.source ?? ''}>{lab}</span> : null}</dd></div>; })}</dl>}
+      {editing && <aside className="bz-sheet bz-ext-sheet" role="dialog" aria-label={`Sửa thông tin thêm · ${ext.app}`} onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}>
+        <header><h2>Sửa thông tin thêm · {ext.app}</h2><span className="bz-hint">Esc để đóng</span></header>
+        <div className="bz-fields">
+          <div className="bz-field" role="radiogroup" aria-label="Áp cho"><label>Áp cho</label>
+            <label className="bz-scope"><input type="radio" name="bz-scope" defaultChecked /> Cả đơn vị (mặc định)</label>
+            <label className="bz-scope bz-locked"><input type="radio" name="bz-scope" disabled /> Tổ chức / chi nhánh <small>— chưa chọn được: lõi chưa có danh sách tổ chức / chi nhánh cho ô này</small></label>
+          </div>
+          {ext.fields.map((f) => { const fm = { ...f, ...(init.masked.includes(f.name) ? { masked: true } : {}) } as FieldMeta;
+            return <div key={f.name} className={`bz-field${errs[f.name] ? ' bz-invalid' : ''}`}>
+              <label htmlFor={`bz-f-${f.name}`}>{f.label}{fm.masked ? <span className="bz-hint"> · đã che</span> : null}</label>
+              <Input f={fm} value={vals[f.name]} call={call} onChange={(v) => setVals({ ...vals, [f.name]: v })} />
+              {errs[f.name] && <p className="bz-field-error" role="alert">{errs[f.name]}</p>}
+            </div>; })}
+          {errs._form && <div className="bz-state bz-error" role="alert">{errs._form}</div>}
+        </div>
+        <footer><button type="button" disabled={busy} onClick={() => setEditing(false)}>Huỷ</button><button type="button" className="bz-primary" disabled={busy} aria-busy={busy} onClick={save}>Lưu cho cả đơn vị</button></footer>
+      </aside>}
+    </section>
   );
 }

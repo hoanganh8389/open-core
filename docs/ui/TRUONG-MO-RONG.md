@@ -38,18 +38,29 @@ Hai điểm khác trường thường, mockup phải thể hiện:
 
 | Mục | Khung | Lớp cài đặt | Trạng thái |
 |---|---|---|---|
-| Nhóm "Thông tin thêm · app" trong sheet thêm / sửa, một nút Lưu, lỗi bước 2 trong sheet | e1 | 1 | ☐ |
-| Ô mở rộng theo kiểu (dùng chung sổ kiểu trường), che / chỉ xem theo lõi | e1 | 1 | ☐ |
-| Mục "Thông tin thêm" trên chi tiết, nhãn nguồn theo bậc | e2 | 1 | ☐ |
-| Sheet "Sửa thông tin thêm" với "Áp cho" (đơn vị / tổ chức / chi nhánh); trường `extension` khoá ở bậc khác kèm lý do | e2 | 1 | ☐ |
-| Bốn trạng thái; không có trường ⇒ không có mục | e3 | 1 | ☐ |
-| Điện thoại: thẻ, sheet đáy, nút 44 px | e4 | 1 | ☐ |
+| Nhóm "Thông tin thêm · app" trong sheet thêm / sửa, một nút Lưu, lỗi bước 2 trong sheet | e1 | 1 | ☑ |
+| Ô mở rộng theo kiểu (dùng chung sổ kiểu trường), che / chỉ xem theo lõi | e1 | 1 | ☑ (ô bị che: test SSR; trình duyệt chưa thử vì khoá dùng thử là owner) |
+| Mục "Thông tin thêm" trên chi tiết, nhãn nguồn theo bậc | e2 | 1 | ☑ |
+| Sheet "Sửa thông tin thêm" với "Áp cho" (đơn vị / tổ chức / chi nhánh); trường `extension` khoá ở bậc khác kèm lý do | e2 | 1 | ◐ chỉ "Cả đơn vị"; tổ chức / chi nhánh khoá kèm lý do tới khi lane T chỉ nguồn danh sách |
+| Bốn trạng thái; không có trường ⇒ không có mục | e3 | 1 | ☑ |
+| Điện thoại: thẻ, sheet đáy, nút 44 px | e4 | 1 | ☑ (390 px, không tràn ngang) |
 
+<!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — cập nhật checklist sau khi làm -->
 ## Checklist B — mã
 
 | Mục | Trạng thái |
 |---|---|
-| Đọc `form.extension` từ `core.meta.screens` khi app truyền `app` (màn được dựng kèm `app`) | ☐ |
-| Gọi `<thực thể>.<app>.get` (kèm `orgId` / `branchId` đang xem) và `.set` (kèm `scope`); không gửi lại ô bị che | ☐ |
-| Danh sách tổ chức / chi nhánh cho ô "Áp cho": nguồn nào ở lõi? — **cần lane T chỉ ra action** trước khi làm e2 | ☐ |
-| Test HTTP trên app mẫu (thêm một `extendEntity` minh hoạ) + self-check trình duyệt chỉ đọc | ☐ |
+| Đọc `form.extension` từ `core.meta.screens` khi app truyền `app` (màn được dựng kèm `app`) | ☑ `extension-model.ts` |
+| Gọi `<app>.<thực thể>-ext.get` và `.set` (kèm `scope`); không gửi lại ô bị che | ☑ — `.get` chưa kèm `orgId` / `branchId` đang xem (chi tiết chưa có ngữ cảnh chi nhánh) |
+| Danh sách tổ chức / chi nhánh cho ô "Áp cho": nguồn nào ở lõi? — **cần lane T chỉ ra action** (LANES §9.4) | ☐ chờ lane T |
+| Test HTTP trên app mẫu (app `vdkt` mở rộng Tài sản, màn `vidu.tai-san-kt`) + self-check trình duyệt chỉ đọc [`docs/tools/thong-tin-them.selfcheck.js`](../tools/thong-tin-them.selfcheck.js) | ☑ |
+
+## Bằng chứng (2026-12-02, Edge headless, app mẫu, khoá owner)
+
+| Màn | Bề rộng | Kết quả |
+|---|---|---|
+| `#/vidu.tai-san-kt/detail/<id>` | 1270 px | PASS 5 · FAIL 0 · SKIP 1 (không có trường bị che với khoá owner) |
+| `#/vidu.tai-san-kt/form/<id>` | 1270 px | PASS 5 · FAIL 0 · SKIP 1 |
+| hai màn trên | 390 px | PASS 5 · FAIL 0 · SKIP 1 mỗi màn |
+| Kiểm phân biệt: bỏ một nhãn nguồn / thêm nút chính thứ hai | 1270 px | FAIL đúng chỗ (mục 4 / mục 6) |
+| Lưu qua sheet sửa (một nút) ⇒ đọc lại `.get` | 1270 px | giá trị mới, nguồn `tenant`, quay về chi tiết |
