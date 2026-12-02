@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k4 — lọc hộp thư kết nối)
+- 2026-12-02 — <!-- [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 --> `SyncMailboxScreen`: ba ô chọn Chiều / Vận chuyển / Nghiệp vụ (lựa chọn lấy từ dòng đã nạp) + `Bỏ lọc`; prop `filter` / `onFilter` để app giữ bộ lọc trên URL. `filterRows` nhận thêm `MailFilter` (chuỗi vẫn dùng được), thêm `filterOptions`.
+
 ### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
 - 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
 
