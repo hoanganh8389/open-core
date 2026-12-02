@@ -4,6 +4,7 @@
 //   nút Mở hộp thư / Thông số / Thêm kết nối. k3 PeerSettingsView — thông số kết nối CHỈ ĐỌC (định danh, điểm nhận, khoá: mã + vân tay, nhịp gửi Lane).
 //   Dữ liệu: core.sync.peers.list (khuôn lane T chốt 2026-12-02; chưa vào main) + core.authority.list. Tạm dừng / Chạy lại / Thử kết nối / Đối soát /
 //   Lưu thông số: lõi chưa có (LANES 2026-12-02, chờ chủ) ⇒ nút khoá nói vì sao, không có bản tạm.
+//   [2026-12-02 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — Lưu thông số: chủ chốt Q-K-3 = A ⇒ k3 chỉ đọc, KHÔNG có nút Lưu.
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Locked, State, type UiError } from './ui-kit.js';
@@ -91,8 +92,9 @@ export function PeerSettingsView({ peer, label, onBack, self }: { peer: PeerInfo
   const lane = laneRows(peer.lane);
   return <div className="bz-peers" data-peer={peer.instance}>
     <header className="bz-peer-head"><h3>Thông số kết nối: {label ?? peer.instance}</h3><Badge tone={s.tone}>{s.label}</Badge><span className="bz-sp" />
-      {onBack && <Btn size="sm" onClick={onBack}>← Liên kết ứng dụng</Btn>}
-      <Locked label="Lưu" why="Thông số đang khai trong mã của app, màn chưa ghi được." how="Chờ ADR cấu hình kết nối." /></header>
+      {onBack && <Btn size="sm" onClick={onBack}>← Liên kết ứng dụng</Btn>}</header>
+    {/* [2026-12-02 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — chủ chốt Q-K-3 = A: k3 chỉ đọc tới 1.0 ⇒ bỏ nút Lưu (không phải "chờ"), nói sửa ở đâu */}
+    <p className="bz-hint">Chỉ đọc — thông số khai trong mã hoặc biến môi trường của app; đổi ở đó rồi khởi động lại app.</p>
     <div className="bz-peer-set">
       <section className="bz-card"><h4>Định danh và điểm nhận</h4><dl>
         {self && <><dt>Bản cài này (nguồn)</dt><dd className="bz-mono">{self}</dd></>}

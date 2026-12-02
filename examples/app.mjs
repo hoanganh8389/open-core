@@ -44,8 +44,12 @@ export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(Tai
 //   `inspector` mặc định theo biến môi trường; env.ts đã cấm INSPECTOR=dev ở NODE_ENV=production. Tắt ⇒ không gắn gì (thanh không hiện).
 const { env } = await import(P('config/env.js'));
 // [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — `faults`: action bơm lỗi (examples/ban-soi-thu) + khoá "chỉ xem"; CHỈ khi Bàn soi bật ở chế độ dev (không bao giờ ở sampled / bản thật)
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev' } = {}) {
+// [2026-12-02 08:07 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — `ketNoi`: gắn Kết nối + Chủ dữ liệu (action hộp thư / chủ dữ liệu, trục + bản cài THỬ). Mặc định chỉ máy chạy thử
+//   (VI_DU_DEV=1) — test tự gắn action của lõi qua extraActions nên không bật (gắn hai lần ⇒ trùng route).
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev', ketNoi = process.env.VI_DU_DEV === '1' } = {}) {
   const soi = [];
+  const kn = ketNoi ? await import('./ket-noi-mau/module.mjs') : null;
+  if (kn) soi.push(...kn.KET_NOI_ACTIONS);
   if (inspector) {
     const { initTracing } = await import(P('core/tracing.js'));
     const ins = await import(P('inspect/collector.js'));
@@ -71,6 +75,7 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
   const nguoiThu = async (email, ten, role) => (await db.selectFrom('users').select('id').where('tenant_id', '=', t.id).where('email', '=', email).executeTakeFirst())
     ?? await db.insertInto('users').values({ tenant_id: t.id, email, full_name: ten, password_hash: 'x', role, is_active: true }).returning('id').executeTakeFirstOrThrow();
   const chu = await nguoiThu('chu-thu@vi-du.invalid', 'Chủ thử', 'owner');
+  if (kn) await kn.seedKetNoi(db, t.id);
 
   // 2. Khoá dùng thử: vai owner THẬT (rolePermissions — L-10), sinh mỗi lần dựng
   const key = `vidu_${randomBytes(18).toString('hex')}`;
@@ -96,6 +101,8 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
   await app.register(authPlugin);
   // [2026-12-01 12:15 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-01 — lõi đã đọc phiên trên route công khai ⇒ bỏ đường vòng, gắn đúng như lõi tự gắn
   mountActions(app, mounted);
+  // [2026-12-02 08:08 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — máy chạy thử: bộ gửi tới bản cài liên kết theo nhịp; đóng app ⇒ dừng
+  if (kn) { const stop = kn.startDispatch(); app.addHook('onClose', async () => stop()); }
   // bảng tuyến cho action-client của web-shell: mã ⇒ method + đường dẫn (chỉ action đã gắn)
   const routes = Object.fromEntries(mounted.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
   app.get('/vi-du/tuyen', async () => routes);
