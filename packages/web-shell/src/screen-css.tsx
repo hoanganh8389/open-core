@@ -40,6 +40,30 @@ export const SCREEN_CSS = `
 .bz-flt .bz-flt-checks input{height:auto}
 .bz-flt .bz-flt-checks label{white-space:nowrap}.bz-flt .bz-flt-checks input,.bz-flt .bz-flt-row>select,.bz-flt .bz-flt-range input{width:auto}
 .bz-flt .bz-flt-row>input,.bz-flt .bz-flt-row>select:only-child{flex:1 1 220px}
+/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" bên phải hàng chip + khung chọn / lưu (mockup f1, f16) */
+.bz-chips .bz-views{margin-left:auto;position:relative}
+.bz-chips .bz-views-btn{height:28px;padding:0 10px;font-size:13px;font-weight:600}
+.bz-views-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:280px;max-width:360px;background:${card};border:1px solid ${border};border-radius:10px;box-shadow:${v('shadow')};padding:8px;display:grid;gap:6px}
+.bz-views-pop ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.bz-views-pop li{display:flex;gap:4px;align-items:center}
+.bz-views-pop li>button:first-child{flex:1;text-align:left;border:0;height:32px}
+.bz-views-pop li[aria-current=true]>button:first-child{background:${primarySoft};color:${primary};font-weight:600}
+.bz-views-pop .bz-views-del{border:0;height:28px;padding:0 8px;color:${mfg}}
+.bz-views-pop .bz-views-save{justify-self:start;height:32px}
+.bz-views-form{display:grid;gap:6px}.bz-views-form label{font-size:13px;font-weight:600}.bz-views-form span{display:flex;gap:6px;justify-content:flex-end}
+/* [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "Thông tin thêm" (mockup e1…e4): nhóm trong sheet, mục trên chi tiết, nhãn nguồn theo bậc, "Áp cho" */
+.bz-ext{border-top:1px solid ${border};margin:0 20px;padding:12px 0 4px;display:grid;gap:8px}.bz-ext .bz-fields{padding:0}
+.bz-ext h3,.bz-ext-sec h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bz-ext h3 small{font-weight:500;color:${mfg};font-size:12px}
+.bz-ext-app{display:inline-flex;height:20px;padding:0 8px;border-radius:10px;background:${primarySoft};color:${primary};font-size:12px;font-weight:700;align-items:center}
+.bz-ext-sec{background:${card};border:1px solid ${border};border-radius:10px;margin-top:12px;display:grid}
+.bz-ext-sec>header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid ${border}}.bz-ext-sec>header h3{flex:1}
+.bz-ext-sec>.bz-info,.bz-ext-sec>.bz-hint,.bz-ext-sec>.bz-state{margin:10px 14px}
+.bz-src{display:inline-flex;height:20px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:600;background:${muted};color:${mfg};margin-left:8px;align-items:center}
+.bz-src[data-src=org],.bz-src[data-src=branch]{background:${v('warning-soft')};color:${v('warning')}}
+.bz-ext-sheet{margin:10px 14px}.bz-scope{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-weight:400}.bz-scope.bz-locked{color:${mfg}}
+/* [2026-12-02 07:53 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — ô chọn "Áp cho" bị kéo giãn (.bz-field input{width:100%} đứng sau thắng): tăng độ đặc hiệu, lý do khoá xuống dòng */
+.bz-field .bz-scope input{width:auto;height:auto;padding:0;margin:0;flex:none}.bz-scope small{flex-basis:100%;padding-left:22px}
+@media (max-width:640px){.bz-ext-sheet{margin:10px 0}.bz-ext-sheet footer button{flex:1;height:44px}}
 .bz-table{width:100%;border-collapse:collapse;background:${card};border:1px solid ${border};border-radius:10px;overflow:hidden}
 .bz-table th,.bz-table td{padding:9px 12px;text-align:left;border-bottom:1px solid ${border}}
 .bz-table th{font-size:12px;color:${mfg};background:${muted}}

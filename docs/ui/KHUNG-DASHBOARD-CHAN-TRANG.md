@@ -72,6 +72,7 @@ d6 (Lần theo sợi chỉ) dùng `core.trace.lookup` của lane T khi có; Bàn
 |---|---|---|---|
 | Chân trang "Open Silk phiên bản x", nhỏ, góc dưới phải | d1 | 1 | ☑ `OpenSilkFooter` · ảnh mã thật `mockup-shots/that-d1-dashboard.png` <!-- [2026-11-29 10:28 PM Johnny Chu - Chu Hoàng Anh] R-UX-14 — đợt 3 --> |
 | Bốn trạng thái của thẻ dashboard; thẻ lỗi không kéo thẻ khác | d3 | 1 | ☑ `DashboardScreen` · ảnh mã thật `that-d3-bon-trang-thai.png` |
+| Màn Tổng quan chạy thật trên app mẫu (thẻ số đếm bằng `count=exact`, danh sách đơn chờ có link) + chân trang <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> | ☑ `examples/tong-quan.mjs` + `#/tong-quan` (trang mặc định) · test `dashboard-app-mau.test.mjs` · self-check [`docs/tools/dashboard.selfcheck.js`](../tools/dashboard.selfcheck.js): Edge thật 5 PASS + 1 SKIP (không có thẻ lỗi) · ảnh `that-d1-app-mau.png` |
 | Chân trang điện thoại (11 px) | d4 | 1 | ☑ `@media (max-width:640px)` trong `DASHBOARD_CSS` · ảnh `that-d4-dien-thoai.png` |
 | Liên kết ứng dụng: sợi chỉ, ma trận trục × app, sheet liên kết | d5 | 3 | ☐ chờ nguồn dữ liệu ở lõi (§5) |
 | Lần theo sợi chỉ theo `doc_ref` | d6 | 1 | ☐ cần `core.trace.lookup` của lane T (S004-W4-4) |

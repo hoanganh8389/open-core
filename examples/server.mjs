@@ -28,6 +28,11 @@ const STATIC = {
   '/': [path.join(here, 'web', 'index.html'), 'text/html; charset=utf-8'],
   '/app.mjs': [path.join(here, 'web', 'app.mjs'), 'text/javascript'],
   '/app.css': [path.join(here, 'web', 'app.css'), 'text/css'],
+  // [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ — thẻ màn Tổng quan (tệp thuần dùng chung với test)
+  '/tong-quan.mjs': [path.join(here, 'tong-quan.mjs'), 'text/javascript'],
+  // [2026-12-02 08:07 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — tên bản cài / trục THỬ (dùng chung với máy chủ)
+  '/ket-noi.mjs': [path.join(here, 'ket-noi.mjs'), 'text/javascript'],
+  '/ket-noi-view.mjs': [path.join(here, 'web', 'ket-noi-view.mjs'), 'text/javascript'],
   '/tokens.css': [path.join(root, 'docs', 'ui', 'mockup-src', 'tokens.css'), 'text/css'],
   '/vendor/react.js': [UMD('react', 'react.development.js'), 'text/javascript'],
   '/vendor/react-dom.js': [UMD('react-dom', 'react-dom.development.js'), 'text/javascript'],

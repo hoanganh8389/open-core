@@ -60,7 +60,7 @@ Màn chứng từ của lõi (`core/document-search.ts`) và cột "Lưu trữ l
 | V2-2 | ☑ Cột `number` / `money` lấy `scale` từ `form.fields` cùng tên (PR này) | I | không |
 | V2-3 | ☑ Cột `status` lấy nhãn từ `detail.document.states` (PR này) | I | không |
 | V2-4 | ☑ Ô thêm bộ lọc theo `list.filters[].ops` (#227; mockup f1 / f16 chủ đã duyệt 2026-11-28) | I | đã có |
-| V2-5 | Vẽ `form.extension` ở form và chi tiết | I | **có**: chỗ đặt nhóm trường mở rộng |
+| V2-5 | Vẽ `form.extension` ở form và chi tiết | I | **có**: mockup e1…e4 [chủ đã duyệt 2026-12-02](TRUONG-MO-RONG.md) <!-- [2026-12-02 07:04 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> · ◐ đã làm, "Áp cho" tổ chức / chi nhánh chờ lane T <!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> |
 | V2-6 | "Tải thêm": chốt nối hay chuyển trang | chủ chốt | — |
 | V2-7 | Nhãn cho `partner` / `branch` / `user` | lõi trả kèm (lane T) rồi I vẽ | — |
 

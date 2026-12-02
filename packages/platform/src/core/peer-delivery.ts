@@ -95,6 +95,8 @@ export interface PeerDef {
 
 const KEY_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 export const peerConsumer = (instance: string): string => `peer.${instance}`;
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá setting_values (mảng tên bản cài) mà core.sync.peers.pause / resume ghi; vòng gửi đọc thẳng phiên bản hiện hành trong câu nhận việc
+export const PEERS_PAUSED_KEY = 'bizcity.sync.peers_paused';
 const peerDefs = new Map<string, PeerDef>();
 
 function urlProblem(u: string): string | null {
@@ -149,6 +151,8 @@ export function registerPeer(def: PeerDef): SubscriberDef {
 }
 
 export const listPeers = (): PeerDef[] => [...peerDefs.values()];
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — thông số kênh đã gộp mặc định (màn Kết nối hiện đúng số đang chạy, không phải số khai)
+export const peerLaneOf = (instance: string): Lane | null => { const d = peerDefs.get(instance); return d ? { ...LANE, ...d.lane } : null; };
 
 /** Phong bì sự kiện bizcity_event@1 1.3 (thân webhook app ngoài) dựng từ việc đã nhận — cùng khoá, cùng thứ tự với events.ts. */
 export const legacyEnvelope = (c: ClaimedDelivery): EventEnvelope => ({
@@ -202,12 +206,18 @@ type Signal = { net: 'ok' | 'fail' | 'none'; retryAfterSec?: number };
 /** ① NHẬN — giao dịch ngắn. Việc đầu của mỗi (đơn vị, subject) chưa xong. */
 async function claim(r: Registered, limit: number): Promise<ClaimedDelivery[]> {
   const blocking = r.ch.blockSubjectOnDead ? sql`d2.status IN ('pending', 'dead')` : sql`d2.status = 'pending'`;
+  // [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — kênh tới bản cài khác: đơn vị đang tạm dừng bản cài này ⇒ không nhận việc (cùng cách đọc với getSetting: phiên bản đơn vị hiện hành, ngày VN)
+  const peer = r.ch.id.startsWith('peer.') ? r.ch.id.slice(5) : null;
+  const notPaused = peer === null ? sql`TRUE` : sql`NOT COALESCE((SELECT sv.value ? ${peer} FROM setting_values sv
+       WHERE sv.tenant_id = o.tenant_id AND sv.key = ${PEERS_PAUSED_KEY} AND sv.scope_type = 'tenant' AND sv.scope_id = ''
+         AND sv.valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date ORDER BY sv.valid_from DESC, sv.version DESC LIMIT 1), FALSE)`;
   const res = await sql<ClaimedDelivery>`
     WITH cand AS (
       SELECT d.consumer, d.event_id
         FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
        WHERE d.consumer = ${r.ch.id} AND d.status = 'pending' AND d.next_at <= now()
          AND (d.locked_until IS NULL OR d.locked_until < now())
+         AND ${notPaused}
          AND NOT EXISTS (SELECT 1 FROM event_deliveries d2 JOIN event_outbox o2 ON o2.id = d2.event_id
                           WHERE d2.consumer = d.consumer AND ${blocking}
                             AND o2.tenant_id = o.tenant_id AND o2.subject = o.subject AND o2.seq < o.seq)

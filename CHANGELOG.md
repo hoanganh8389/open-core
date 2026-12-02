@@ -2,6 +2,21 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-④ — Kết nối + Chủ dữ liệu chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> App mẫu (`VI_DU_DEV=1`) có menu **Kết nối** (k1 Liên kết ứng dụng · k3 Thông số · k4 Hộp thư · k5 mở gói) và **Chủ dữ liệu**, vị trí nằm trên URL (R-ROUTE: đổi thư mục / ứng dụng ⇒ thêm lịch sử, đổi lọc ⇒ thay). Dữ liệu THỬ: trục "Tài sản" (`defineAxis`), bản cài "Kế toán mẫu" (gửi tới địa chỉ cục bộ không ai nghe ⇒ thấy đúng trạng thái thử lại) và "Bán hàng mẫu" (chỉ nhận); khoá ghép cặp sinh ngẫu nhiên mỗi lần chạy. Self-check `docs/tools/ket-noi.selfcheck.js`, `docs/tools/chu-du-lieu.selfcheck.js`.
+
+### Sửa (S007-④ — k3 chỉ đọc theo Q-K-3)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> Màn Thông số kết nối bỏ nút "Lưu" bị khoá (chủ chốt Q-K-3 = A: chỉ đọc tới 1.0), thay bằng câu nói sửa ở đâu.
+
+### Thêm (S007-V2-5 — "Thông tin thêm": trường mở rộng của app khác trên form và chi tiết; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> Màn khai `app` (`form.extension`) có nhóm "Thông tin thêm · app" trong sheet thêm / sửa, **lưu chung một nút** (Q-E-1: lưu bản ghi rồi `<app>.<thực-thể>-ext.set`; bước 2 lỗi ⇒ sheet giữ nguyên, báo phần chính đã lưu) và mục "Thông tin thêm" trên chi tiết có **nhãn nguồn theo bậc** (Q-E-2), bốn trạng thái, sheet "Sửa thông tin thêm" (chỉ "Cả đơn vị"; tổ chức / chi nhánh khoá kèm lý do). Ô bị che không gửi lại. App mẫu thêm app `vdkt` mở rộng Tài sản (màn `vidu.tai-san-kt`). Self-check `docs/tools/thong-tin-them.selfcheck.js`.
+
+### Thêm (S007-③ — màn Tổng quan chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu có màn **Tổng quan** (`#/tong-quan`, trang mặc định): ba thẻ số (tài sản đang dùng, đơn nghỉ chờ duyệt, nhân viên) đếm bằng `count=exact` của action danh sách + danh sách đơn chờ có link tới chi tiết; thẻ khai ở `examples/tong-quan.mjs` (tệp thuần, trang và test dùng chung). `DashboardCardView` nay giữ `meta` của phong bì (`KpiCard.value(d, meta)`, thêm tham số, không đổi tham số cũ) — trước đây bỏ mất `meta` nên thẻ số từ action danh sách không đếm được. Self-check `docs/tools/dashboard.selfcheck.js` (chỉ đọc). Kiểm: `dashboard-app-mau.test.mjs` 2 / 2 (qua HTTP); Edge thật 5 PASS + 1 SKIP; trang khác ⇒ bước "Có màn Tổng quan" SKIP.
+
+### Thêm (S007-V-3 — "★ Bộ lọc của tôi" / "💾 Lưu bộ lọc" theo người; lane I)
+- 2026-12-02 — <!-- [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 --> `SavedViews` bên phải hàng chip của danh sách (mockup f1, f16): chọn bộ lọc đã lưu, lưu bộ lọc đang xem có tên, xoá. Lưu theo **người** qua `core.me.meta.*` (S003-2), một khoá JSON do app khai, truyền cho web-shell bằng `viewsKey` (`ListScreen`, `ScreenRenderer`); lõi chưa gắn `core.me.meta` ⇒ không hiện. Phần thuần `saved-views-model.ts` (tên ≤ 60, ≤ 20 bộ lọc mỗi màn, cùng tên ⇒ thay, so bộ lọc bỏ thứ tự + con trỏ trang). App mẫu: khai `vidu.bo_loc`, gắn `USER_META_ACTIONS`, và **tạo người dùng thử có thật** trong `users` (trước đây khoá dùng thử xưng `user:1` không có bản ghi ⇒ tuỳ chọn cá nhân lỗi `DB_REFERENCE_MISSING`). Kiểm: `bo-loc-cua-toi.test.mjs` 3 / 3 (gồm qua HTTP); Edge thật: lưu "Xe cộ" → bỏ lọc → chọn lại ⇒ URL `?f.loai.in=xe`; hồ sơ trình duyệt mới vẫn thấy (lưu ở máy chủ). Bộ lọc theo tổ chức / đơn vị: chờ lõi.
+
 ### Thêm (S007-V2-4 — "＋ Thêm lọc" / sheet "Tất cả bộ lọc"; lane I)
 - 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Danh sách có nút "＋ Thêm lọc" (mockup f1) mở sheet "Tất cả bộ lọc" (f16): một dòng mỗi bộ lọc lõi khai; phép so chỉ trong `ops` lõi cho; ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ – đến · có / không · số · chữ · trống / có giá trị). Phần thuần `defaultOp`, `filterDraft`, `applyFilterDraft` (khoảng một đầu ⇒ `gte` / `lte` vì lõi đòi `between` đủ hai đầu), `OP_LABEL`. Kiểm: `them-loc.test.mjs` 4 / 4 (gồm qua HTTP: lõi nhận đúng chuỗi lọc sheet sinh ra); Edge thật trên app mẫu: lọc 15 → 10 dòng, URL `?f.loai.in=may-tinh`, chip "Loại là Máy tính", F5 giữ nguyên.
 
