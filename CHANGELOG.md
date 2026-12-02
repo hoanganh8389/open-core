@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-SEARCH-1 — tìm đa thực thể theo quyền, S005-F8-1 phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 --> **`core/search.ts`** + action **`core.search.query`** (`GET /api/v1/search?q=&limit=&sources=`, đăng nhập, `SEARCH_ACTIONS`). Dựng trên danh sách bizcity_list@1 đã có, **không bảng chỉ mục mới**: mỗi nguồn là một ListDef có cột `search`, lõi chạy đúng `listEngine.run` của danh sách đó. Vì vậy tìm có cùng quyền xem, cùng phạm vi theo vai, cùng che cột nhạy cảm, cùng điều kiện ngầm (ẩn lưu trữ) như danh sách.
+  - `registerSearchSource({ list, title, subtitle?, label?, route? })`. `defineEntity` có cột `search` **tự là nguồn** (dòng chính = `name` nếu có); chứng từ (`core.document.list`) là một nguồn.
+  - Kết quả nhóm theo nguồn, mỗi nguồn ≤ `limit` (mặc định 5, tối đa 20) + cờ `more`. Nguồn người xem không có quyền đọc ⇒ bỏ cả nhóm, không nêu tên. `list.ts` xuất `listScopeOf` / `listViewerOf`.
+  - Chưa có: bảng lệnh Ctrl K ở web-shell (lane I), xếp hạng giữa các nguồn, tìm bỏ dấu tiếng Việt.
+  - **Kiểm:** `search.test.mjs` 3 / 3 trên Postgres thật (nguồn tự khai · nhóm, giới hạn, cờ còn nữa · quyền đọc nguồn · ẩn lưu trữ · đơn vị khác · lọc nguồn · `%` là chữ · lỗi). Đột biến: bỏ kiểm quyền đọc nguồn ⇒ hỏng. Hồi quy: test entity / danh sách / chứng từ / màn / bản sao 72 / 72.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.

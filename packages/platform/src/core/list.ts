@@ -285,6 +285,9 @@ const scopeOf = (def: ListDef, ctx: ActionContext): ListScope => {
   return s;
 };
 const viewerOf = (ctx: ActionContext): Viewer => ({ can: (p) => ctx.can(p) });
+// [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — tìm đa thực thể (core/search.ts) chạy danh sách với đúng phạm vi + người xem như action danh sách
+export const listScopeOf = scopeOf;
+export const listViewerOf = viewerOf;
 
 /**
  * Khai danh sách ⇒ hai action: `<id>` (danh sách, đọc) và `<module>.<thực thể>.export` (xuất, ghi bằng chứng, quyền xuất riêng). App đưa cả hai vào `mountActions`.
