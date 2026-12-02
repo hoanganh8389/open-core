@@ -175,6 +175,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 
 <!-- [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 --> **Cập nhật:** V2-4 ☑ (#227, sheet "Tất cả bộ lọc"). **G3 ◐ (PR này):** "★ Bộ lọc của tôi" lưu theo người qua `core.me.meta`; app khai khoá json và truyền `viewsKey`. Còn: khoá chung do lõi khai (để app không phải tự khai), G4 bộ lọc theo đơn vị, G5 màn Cài đặt — đã gửi lane T (LANES 2026-12-02).
 
+<!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> **Cập nhật:** V2-5 ◐ (PR này): "Thông tin thêm" e1…e4 theo mockup đã duyệt; self-check 5 PASS / 0 FAIL / 1 SKIP ở cả máy tính và điện thoại. Còn "Áp cho" tổ chức / chi nhánh — chờ lane T chỉ nguồn danh sách (LANES §9.4).
+
 **Phương án:**
 1. **V-1 (G1, G2):** bảng đối chiếu `docs/ui/DOI-CHIEU-WEB-SHELL.md` (kiểu trường × danh sách / form / chi tiết × đã vẽ / thiếu) + test "mọi kiểu trường lõi khai đều có cách vẽ". Kết quả là danh sách việc V-2 còn lại.
 2. **Mockup V-3** (view đã lưu + màn Cài đặt): bốn trạng thái, máy tính + điện thoại, chủ duyệt.

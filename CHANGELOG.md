@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V2-5 — "Thông tin thêm": trường mở rộng của app khác trên form và chi tiết; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> Màn khai `app` (`form.extension`) có nhóm "Thông tin thêm · app" trong sheet thêm / sửa, **lưu chung một nút** (Q-E-1: lưu bản ghi rồi `<app>.<thực-thể>-ext.set`; bước 2 lỗi ⇒ sheet giữ nguyên, báo phần chính đã lưu) và mục "Thông tin thêm" trên chi tiết có **nhãn nguồn theo bậc** (Q-E-2), bốn trạng thái, sheet "Sửa thông tin thêm" (chỉ "Cả đơn vị"; tổ chức / chi nhánh khoá kèm lý do). Ô bị che không gửi lại. App mẫu thêm app `vdkt` mở rộng Tài sản (màn `vidu.tai-san-kt`). Self-check `docs/tools/thong-tin-them.selfcheck.js`.
+
 ### Thêm (S007-③ — màn Tổng quan chạy thật trên app mẫu; lane I)
 - 2026-12-02 — <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu có màn **Tổng quan** (`#/tong-quan`, trang mặc định): ba thẻ số (tài sản đang dùng, đơn nghỉ chờ duyệt, nhân viên) đếm bằng `count=exact` của action danh sách + danh sách đơn chờ có link tới chi tiết; thẻ khai ở `examples/tong-quan.mjs` (tệp thuần, trang và test dùng chung). `DashboardCardView` nay giữ `meta` của phong bì (`KpiCard.value(d, meta)`, thêm tham số, không đổi tham số cũ) — trước đây bỏ mất `meta` nên thẻ số từ action danh sách không đếm được. Self-check `docs/tools/dashboard.selfcheck.js` (chỉ đọc). Kiểm: `dashboard-app-mau.test.mjs` 2 / 2 (qua HTTP); Edge thật 5 PASS + 1 SKIP; trang khác ⇒ bước "Có màn Tổng quan" SKIP.
 
