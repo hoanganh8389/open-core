@@ -64,7 +64,17 @@ async function bat(inst) {
   });
   nut[inst] = child;
 }
-async function tat(inst) { const ch = nut[inst]; if (!ch) return; delete nut[inst]; const done = new Promise((ok) => ch.once('exit', ok)); ch.kill(); await done; }
+// [2026-12-02 07:48 PM Johnny Chu - Chu Hoàng Anh] L-101 không treo — tiến trình con đã thoát trước (hỏng giữa chừng) thì không chờ 'exit' nữa (sự kiện đã qua ⇒ chờ mãi, cả lượt node --test treo);
+//   không thoát trong 5 s ⇒ giết cứng. Máy tải nặng (ma trận lane R chạy song song) từng làm cả bộ test treo ở đây.
+async function tat(inst) {
+  const ch = nut[inst]; if (!ch) return; delete nut[inst];
+  if (ch.exitCode !== null || ch.signalCode !== null) return;
+  const done = new Promise((ok) => ch.once('exit', ok));
+  ch.kill();
+  const t = setTimeout(() => { try { ch.kill('SIGKILL'); } catch { /* đã thoát */ } }, 5_000);
+  await done; clearTimeout(t);
+}
+const coHan = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms).unref())]);
 
 let cA, cB, cC;
 before(async () => {
@@ -77,12 +87,19 @@ before(async () => {
   // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
   P.registerPeer({ instance: 'oc-b', url: inbound(portB), on: ['thu.don.da-gui'], key: async () => ({ keyId: 'k', secret: KEY }), lane: { breakerBaseMs: 500, breakerMaxMs: 2_000, baseDelayMs: 200, maxDelayMs: 800, timeoutMs: 3000 } });
 });
-after(async () => { await tat('oc-b'); await tat('oc-c'); for (const c of [cA, cB, cC]) await c?.end(); await appA.close(); await db.destroy(); });
+// [2026-12-02 07:48 PM Johnny Chu - Chu Hoàng Anh] L-101 không treo — mỗi bước dọn có hạn; xong mà còn tay cầm nào giữ tiến trình (ổ cắm keep-alive của bên đã chết…) thì tự thoát sau 10 s, giữ mã thoát của node:test
+after(async () => {
+  await tat('oc-b'); await tat('oc-c');
+  for (const c of [cA, cB, cC]) await coHan(c?.end(), 5_000);
+  await coHan(appA.close(), 5_000); await coHan(db.destroy(), 5_000);
+  setTimeout(() => process.exit(process.exitCode ?? 0), 10_000).unref();
+});
 
 const tA = async () => (await cA.query(`SELECT id::text FROM tenants WHERE code = 'cong-ty'`)).rows[0].id;
 const gui = async (subject, tong, docRef) => { const t = await tA(); return db.transaction().execute((trx) => emitEvent(trx, { tenantId: t, type: 'thu.don.da-gui', subject, source: 'thu', data: { tong, docRef }, actor: { kind: 'system', id: 'thu' } })); };
 /** Vòng của A (B, C tự chạy vòng riêng) tới khi `xong()` đúng. */
-async function cho(xong, ms = 30_000) {
+// [2026-12-02 07:48 PM Johnny Chu - Chu Hoàng Anh] L-101 không treo — 60 s (máy tải nặng: 30 s từng hết giờ dù chạy riêng thì qua trong ~10 s)
+async function cho(xong, ms = 60_000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
     await cA.query(`UPDATE event_deliveries SET next_at = now() WHERE status = 'pending' AND consumer = 'peer.oc-b'`);
