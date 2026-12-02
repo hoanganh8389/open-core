@@ -67,6 +67,98 @@ export function groupSettings(items: SettingItem[]): { group: string; label: str
   return out;
 }
 
+// [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — sheet "Sửa cài đặt" + "Lịch sử" (mockup s1…s4, chủ duyệt 2026-12-03 cùng Q-S-1…3 theo đề xuất):
+//   ô theo valueType (cùng bộ kiểu checkSettingValue của lõi), luật theo lớp (A: lý do + căn cứ + gõ lại mã khoá; B: lý do; C: tự do), ngày hiệu lực
+//   (tương lai được — "sắp hiệu lực"; quá khứ ⇒ lõi đòi lý do), câu lỗi theo mã lõi; lịch sử đánh dấu "đang áp" / "sắp hiệu lực".
+export type SettingInput =
+  | { kind: 'bool' } | { kind: 'enum'; options: string[] } | { kind: 'enum[]'; options: string[] }
+  | { kind: 'int'; min: number | null; max: number | null } | { kind: 'string' } | { kind: 'string[]' } | { kind: 'readonly'; why: string };
+
+/** Ô nhập theo valueType. Kiểu không sửa được bằng ô đơn (saved-views, kiểu lạ) ⇒ readonly kèm lý do. */
+export function settingInput(valueType: string): SettingInput {
+  if (valueType === 'boolean') return { kind: 'bool' };
+  if (valueType === 'string') return { kind: 'string' };
+  if (valueType === 'string[]') return { kind: 'string[]' };
+  const en = /^enum(\[\])?\(([^)]+)\)$/.exec(valueType);
+  if (en) return { kind: en[1] ? 'enum[]' : 'enum', options: en[2]!.split('|') };
+  const int = /^integer(?:\[(-?\d+)\.\.(-?\d+)\])?$/.exec(valueType);
+  if (int) return { kind: 'int', min: int[1] !== undefined ? Number(int[1]) : null, max: int[2] !== undefined ? Number(int[2]) : null };
+  if (valueType === 'saved-views') return { kind: 'readonly', why: 'Bộ lọc dùng chung sửa ở chính danh sách (★ Bộ lọc đã lưu), không sửa ở đây.' };
+  return { kind: 'readonly', why: `Kiểu "${valueType}" chưa có ô sửa trên màn này.` };
+}
+
+/** Chữ người gõ ⇒ giá trị gửi lõi, hoặc câu lỗi (kiểm trước, lõi vẫn kiểm lại). `raw` là chuỗi (ô chữ / số), mảng chuỗi (nhiều giá trị), hay boolean. */
+export function parseSettingInput(valueType: string, raw: unknown): { value: unknown } | { error: string } {
+  const inp = settingInput(valueType);
+  switch (inp.kind) {
+    case 'bool': return typeof raw === 'boolean' ? { value: raw } : { error: 'Chọn Bật hoặc Tắt.' };
+    case 'enum': return typeof raw === 'string' && inp.options.includes(raw) ? { value: raw } : { error: `Chọn một trong: ${inp.options.join(', ')}.` };
+    case 'enum[]': { const a = Array.isArray(raw) ? raw.map(String) : [];
+      return a.every((x) => inp.options.includes(x)) && new Set(a).size === a.length ? { value: a } : { error: `Mỗi giá trị phải thuộc: ${inp.options.join(', ')}, không trùng.` }; }
+    case 'int': { const s = String(raw ?? '').trim().replace(/[.\s]/g, '');
+      if (!/^-?\d+$/.test(s)) return { error: 'Nhập số nguyên.' };
+      const n = Number(s);
+      if ((inp.min !== null && n < inp.min) || (inp.max !== null && n > inp.max)) return { error: `Nhập số trong khoảng ${inp.min} … ${inp.max}.` };
+      return { value: n }; }
+    case 'string': { const s = String(raw ?? ''); return s.length <= 2000 ? { value: s } : { error: 'Tối đa 2000 ký tự.' }; }
+    case 'string[]': { const a = (Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(/\r?\n/)).map((x) => x.trim()).filter(Boolean);
+      return a.length <= 200 ? { value: a } : { error: 'Tối đa 200 dòng.' }; }
+    default: return { error: inp.why };
+  }
+}
+
+/** Luật theo lớp (Q-S-1, Q-S-2 chủ chốt): A ⇒ lý do + căn cứ + gõ lại mã khoá; B ⇒ lý do; C ⇒ không bắt buộc. Hiệu lực lùi về trước hôm nay ⇒ lõi đòi lý do ở mọi lớp. */
+export function editRules(cls: SettingItem['class'], validFrom: string, today: string): { reasonRequired: boolean; basisRequired: boolean; confirmKey: boolean } {
+  return { reasonRequired: cls === 'A' || cls === 'B' || validFrom < today, basisRequired: cls === 'A', confirmKey: cls === 'A' };
+}
+
+export interface EditDraft { raw: unknown; validFrom: string; reason: string; basis: { doc: string; article: string; clause: string; url: string } }
+/** Kiểm cả sheet trước khi gửi ⇒ lỗi theo ô (rỗng = được gửi). */
+export function editProblems(item: Pick<SettingItem, 'valueType' | 'class'>, d: EditDraft, today: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const v = parseSettingInput(item.valueType, d.raw); if ('error' in v) out.value = v.error;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.validFrom)) out.validFrom = 'Chọn ngày hiệu lực.';
+  const r = editRules(item.class, d.validFrom, today);
+  if (r.reasonRequired && d.reason.trim().length < 3) out.reason = item.class === 'A' || item.class === 'B' ? `Khoá lớp ${item.class} cần lý do (ít nhất 3 ký tự).` : 'Hiệu lực lùi về trước hôm nay — cần lý do (ít nhất 3 ký tự).';
+  if (d.reason.length > 500) out.reason = 'Lý do tối đa 500 ký tự.';
+  if (r.basisRequired && !d.basis.doc.trim()) out.basis = 'Khoá lớp A cần căn cứ pháp lý (tên văn bản).';
+  return out;
+}
+
+/** Đầu vào core.settings.set từ bản nháp đã kiểm (bậc đơn vị — chi nhánh chờ danh sách chi nhánh). */
+export function editInput(key: string, item: Pick<SettingItem, 'valueType'>, d: EditDraft): Record<string, unknown> {
+  const v = parseSettingInput(item.valueType, d.raw) as { value: unknown };
+  const b = d.basis;
+  const basis = b.doc.trim() ? { doc: b.doc.trim(), ...(b.article.trim() ? { article: b.article.trim() } : {}), ...(b.clause.trim() ? { clause: b.clause.trim() } : {}), ...(b.url.trim() ? { url: b.url.trim() } : {}) } : undefined;
+  return { key, value: v.value, scope: 'tenant', validFrom: d.validFrom, ...(d.reason.trim() ? { reason: d.reason.trim() } : {}), ...(basis ? { basis } : {}) };
+}
+
+/** Lỗi ghi ⇒ câu trong sheet (R-ERROR-UX: câu + cách sửa + mã). */
+export function setError(e: unknown): { field?: string; message: string } {
+  const x = (e ?? {}) as { code?: string; message?: string; requestId?: string; details?: { field?: string } };
+  const ma = `${x.code ?? 'LỖI'}${x.requestId ? ` · ${x.requestId}` : ''}`;
+  if (x.code === 'PERIOD_LOCKED') return { field: 'validFrom', message: `${x.message ?? 'Ngày hiệu lực rơi vào kỳ đã khoá.'} (${ma})` };
+  if (x.code === 'FORBIDDEN') return { message: `${x.message ?? 'Bạn chưa có quyền ghi khoá này.'} Cách sửa: nhờ chủ đơn vị cấp quyền. (${ma})` };
+  return { ...(x.details?.field ? { field: x.details.field } : {}), message: `${x.message ?? 'Không lưu được cài đặt.'} (${ma})` };
+}
+
+export interface SettingVersion { scope: string; scopeId: string; value: unknown; validFrom: string; version: number; reason: string | null; basis: SettingBasis | null; by: string; at: string }
+/** Lịch sử (core.settings.history) ⇒ dòng mới nhất trước, đánh dấu "đang áp" (bản hiệu lực ≤ hôm nay mới nhất của từng phạm vi) và "sắp hiệu lực". */
+export function historyRows(items: SettingVersion[], today: string): (SettingVersion & { mark: 'current' | 'upcoming' | null })[] {
+  const sorted = [...items].sort((a, b) => (b.validFrom.localeCompare(a.validFrom)) || (b.version - a.version));
+  const cur = new Set<string>();
+  return sorted.map((v) => {
+    const sc = `${v.scope}:${v.scopeId}`;
+    if (v.validFrom > today) return { ...v, mark: 'upcoming' as const };
+    if (!cur.has(sc)) { cur.add(sc); return { ...v, mark: 'current' as const }; }
+    return { ...v, mark: null };
+  });
+}
+/** Căn cứ ⇒ một dòng ngắn ("TT 99/2025 · Đ4 · K1"). */
+export const basisText = (b: SettingBasis | null | undefined) => !b ? '—' : [b.doc, b.article ? `Đ${b.article.replace(/^Điều\s*/i, '')}` : null, b.clause ? `K${b.clause.replace(/^Khoản\s*/i, '')}` : null].filter(Boolean).join(' · ');
+/** Hôm nay theo giờ Việt Nam (YYYY-MM-DD) — cùng mốc settingsToday của lõi. */
+export const vnToday = (now = Date.now()) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
+
 /** Lỗi đọc ⇒ câu + gợi ý (R-ERROR-UX). */
 export function settingsError(e: unknown): { message: string; hint?: string; code: string; requestId?: string } {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };

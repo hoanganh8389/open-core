@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 G6 — sửa cài đặt + lịch sử phiên bản; lane I)
+- 2026-12-03 — <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Màn "Cài đặt chung" có **"Sửa…"** (theo `canWrite`; thiếu quyền ⇒ khoá kèm quyền cần) và **"Lịch sử"** theo mockup s1…s4 (chủ duyệt 2026-12-03). Sheet sửa: ô theo kiểu của khoá, Áp cho (đơn vị), Hiệu lực từ (ngày tương lai ⇒ "sắp hiệu lực"), Lý do (bắt buộc lớp A / B), Căn cứ pháp lý (lớp A), Ảnh hưởng (`usedBy`); lớp A ⇒ hộp xác nhận nói hậu quả + gõ lại mã khoá; lỗi lõi (kỳ đã khoá…) hiện trong sheet. Sheet lịch sử đánh dấu "đang áp" / "sắp hiệu lực", bốn trạng thái. App mẫu khai một khoá lớp A thử.
+
 ### Thêm (S007-V-3 G5 — màn "Cài đặt chung" vẽ từ sổ cài đặt; lane I)
 - 2026-12-03 — <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> `SettingsScreen` (`@bizcity/web-shell/settings-screen`, mockup f9): "Đang xem ở bậc" Đơn vị · Chi nhánh (khoá kèm lý do: chưa có danh sách chi nhánh) · Cá nhân; nhóm theo miền khoá; mỗi khoá có nhãn, dòng "khoá · lớp · bậc ghi đè · căn cứ", giá trị theo kiểu (bật / tắt, số, liệt kê, bộ lọc dùng chung…) và nguồn ("đặt ở đơn vị · phiên bản N từ ngày", "kế thừa từ đơn vị", "mặc định"). Chỉ đọc đúng như f9 — sửa / lịch sử chờ mockup. App mẫu gắn `SETTINGS_ACTIONS`, menu "Cài đặt", bậc trên URL (`#/cai-dat?bac=user`). Self-check `docs/tools/cai-dat.selfcheck.js`.
 
