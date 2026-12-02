@@ -146,3 +146,19 @@ test('qua HTTP: gói ký thật vào sổ nhận ⇒ hộp đến / cách ly / l
   const sau = M.folderCounts((await call('core.sync.mailbox.list', { folder: 'inbox' })).counts);
   assert.deepEqual([sau.quarantined, sau.failed], [0, 0], 'sau khi mở lại / xử lý lại, không còn gói cần người xem');
 });
+
+// [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 — lọc Chiều / Vận chuyển / Nghiệp vụ theo nhãn đang hiện; lựa chọn lấy từ dòng đã nạp; bộ lọc do app giữ (URL)
+test('lọc k4: chiều, vận chuyển, nghiệp vụ, kết hợp ô tìm; lựa chọn từ dòng đã nạp; rỗng vì lọc ⇒ nút Bỏ lọc', () => {
+  const rows = LIST.rows;
+  assert.deepEqual(M.filterOptions(rows), { transport: ['Đã nhận', 'Thử lại'], business: ['Đã ghi sổ', 'Cách ly', '—'] });
+  assert.deepEqual(M.filterRows(rows, { dir: 'out' }).map((x) => x.dir), ['out']);
+  assert.deepEqual(M.filterRows(rows, { business: 'Cách ly' }).map((x) => x.ref), ['8']);
+  assert.deepEqual(M.filterRows(rows, { transport: 'Đã nhận', q: 'Q1' }).map((x) => x.ref), ['7', '8']);
+  assert.deepEqual(M.filterRows(rows, { dir: 'in', transport: 'Thử lại' }), []);
+  const doc = r(h(V.SyncMailboxScreen, { call: async () => ({}), initial: LIST, filter: { business: 'Cách ly' }, onFilter: () => {} }));
+  assert.match(doc, /<option value="Cách ly" selected="">Cách ly<\/option>/);
+  assert.match(doc, /data-ref="8"/); assert.ok(!/data-ref="7"/.test(doc), 'dòng không khớp bị ẩn');
+  assert.match(doc, />Bỏ lọc<\/button>/);
+  const rong = r(h(V.SyncMailboxScreen, { call: async () => ({}), initial: LIST, filter: { dir: 'in', transport: 'Thử lại' }, onFilter: () => {} }));
+  assert.match(rong, /Không gói nào khớp bộ lọc/);
+});

@@ -6,7 +6,7 @@
 /** Khuôn đầu ra `core.authority.get` (packages/platform/src/entity/authority.ts). */
 export interface AuthorityView { axis: string; ownerInstance: string; epoch: number; state: 'local' | 'transferring' | 'replica'; since: string }
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — pendingOutbox (#164): số gói của trục chờ gửi; null khi app không đưa eventPrefix
-export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null; offer?: Offer | null }
+export interface AuthorityGet { self: string | null; authority: AuthorityView | null; history: Record<string, unknown>[]; pendingOutbox?: number | null; offer?: Offer | null; delivery?: OfferDelivery | null }
 
 /** Trục app khai cho màn: mã (xuyên suốt) + tên gợi ý; `eventPrefix` (vd `catalog.item.`) để lõi đếm gói chờ gửi. */
 // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — entityType (vd catalog.item) — activate ghi ánh xạ theo loại thực thể này
@@ -205,3 +205,20 @@ export function mappingResult(p: MappingProposalLike, choices: Record<string, Am
   return { pairs, pending, keptApart, ready: pending === 0 };
 }
 export const ambiguousKey = kOf;
+
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — lời mời đã tới bên kia chưa: `delivery` của core.authority.get / list (lane T, #214) — thông điệp mới nhất CỦA MÌNH trong lời mời hiện hành
+export interface OfferDelivery { kind: string; eventId: string; at: string; state: 'no_route' | 'sending' | 'retrying' | 'delivered' | 'failed'; attempts: number; lastError: string | null; nextAt: string | null; deliveredAt: string | null }
+const hhmm = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return iso; const p = (x: number) => String(x).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}`; };
+/** Câu cho người: thông điệp (lời mời / đồng ý / từ chối) đã tới `peer` chưa, và làm gì nếu không. go: 'connect' ⇒ mở Kết nối · 'mailbox' ⇒ mở gói ở Hộp thư kết nối. */
+export function deliveryView(d: OfferDelivery | null | undefined, role: 'giver' | 'receiver', peer: string): { tone: Tone; title: string; detail: string; go: 'connect' | 'mailbox' | null } | null {
+  if (!d) return null;
+  const what = role === 'giver' ? 'Lời mời' : d.kind === 'declined' ? 'Lời từ chối' : 'Lời đồng ý';
+  switch (d.state) {
+    case 'delivered': return { tone: 'ok', title: `${what} đã tới ${peer}`, detail: d.deliveredAt ? `lúc ${hhmm(d.deliveredAt)}` : '', go: null };
+    case 'sending': return { tone: 'mute', title: `Đang gửi ${what.toLowerCase()} tới ${peer}…`, detail: d.nextAt ? `lượt gửi kế tiếp ${hhmm(d.nextAt)}` : '', go: null };
+    case 'retrying': return { tone: 'warn', title: `${what} chưa tới ${peer} — đang thử lại`, detail: [`đã thử ${d.attempts} lần`, d.lastError ? `lỗi: ${d.lastError}` : '', d.nextAt ? `thử lại lúc ${hhmm(d.nextAt)}` : ''].filter(Boolean).join(' · '), go: null };
+    case 'failed': return { tone: 'bad', title: `${what} không gửi được tới ${peer}`, detail: `hết lượt thử${d.lastError ? ` · lỗi: ${d.lastError}` : ''}. Mở gói ở Hộp thư kết nối để gửi lại.`, go: 'mailbox' };
+    case 'no_route': return { tone: 'bad', title: `${what} sẽ không tới ${peer}`, detail: `Bản cài này chưa có kết nối gửi tới ${peer} (hoặc kết nối không mang sự kiện chuyển chủ). Nối ${peer} ở Kết nối rồi cấp mã mới.`, go: 'connect' };
+    default: return null;
+  }
+}

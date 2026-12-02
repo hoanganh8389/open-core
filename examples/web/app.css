@@ -10,6 +10,8 @@ body { margin: 0; background: var(--background); color: var(--foreground); font:
 .vd-nav a.vd-on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
 .vd-main { padding: 22px 28px; min-width: 0; }
 .vd-app > footer { grid-column: 1 / -1; }
+/* [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — khe (vd thanh Bàn soi ở shell:footer:before, bọc trong .bz-slot có display:contents ⇒ trỏ vào khối bên trong) nằm suốt bề ngang, không lọt vào cột menu */
+.vd-app > .bz-slot > * { grid-column: 1 / -1; }
 @media (max-width: 640px) {
   /* [2026-11-30 08:39 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-23 lặp lại: cột 1fr giãn theo nội dung ⇒ tràn ngang trên điện thoại; dùng minmax(0,1fr) */
   .vd-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 52px auto 1fr auto; }
