@@ -10,11 +10,13 @@ export interface PeerLane { baseDelayMs?: number; maxDelayMs?: number; timeoutMs
 /** Một dòng của core.sync.peers.list. */
 export interface PeerInfo {
   instance: string; url: string | null; sends: string[]; receives: string[]; keys: PeerKey[];
+  // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — khớp #217: kho bí mật lỗi ⇒ keys rỗng + một câu; bản cài chỉ nhận ⇒ lane null
+  keysError?: string | null;
   circuit: { state: 'closed' | 'open' | 'half_open'; fails: number; openUntil: string | null } | null;
   deliveries: { pending: number; retry: number; dead: number; oldestPendingAt: string | null };
   lastReceiptAt: string | null; lastSentAt: string | null;
   paused: { by: string; at: string; reason: string | null } | null;
-  lane: PeerLane;
+  lane: PeerLane | null;
 }
 export interface PeerList { peers: PeerInfo[] }
 
@@ -24,6 +26,8 @@ const hm = (iso: string) => { const d = new Date(iso); const p = (x: number) => 
 /** Trạng thái một kết nối (k1). Thứ tự: tạm dừng › chưa có khoá › lỗi (mạch mở / gói hỏng hẳn) › đang nối (biên nhận khớp mới nhất) › đang thử lại › chưa khớp › chưa gửi. */
 export function peerStatus(p: PeerInfo): { key: string; label: string; tone: Tone; detail: string | null } {
   if (p.paused) return { key: 'paused', label: 'Tạm dừng', tone: 'warning', detail: `bởi ${p.paused.by}, ${hm(p.paused.at)}${p.paused.reason ? ` — "${p.paused.reason}"` : ''}` };
+  // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — kho bí mật lỗi KHÔNG phải "chưa ghép cặp"
+  if (p.keysError) return { key: 'error', label: 'Lỗi', tone: 'danger', detail: p.keysError };
   if (p.keys.length === 0) return { key: 'unpaired', label: 'Chờ ghép cặp', tone: undefined, detail: 'chưa dán khoá kết nối' };
   if (p.circuit?.state === 'open') return { key: 'error', label: 'Lỗi', tone: 'danger', detail: `ngắt mạch sau ${p.circuit.fails} lần lỗi${p.circuit.openUntil ? ` · thử lại lúc ${hm(p.circuit.openUntil)}` : ''}` };
   if (p.deliveries.dead > 0) return { key: 'error', label: 'Lỗi', tone: 'danger', detail: `${p.deliveries.dead} gói gửi không được` };
@@ -66,7 +70,8 @@ const LANE: [string, string, (v: number) => string][] = [
 ];
 function sec(ms: number): string { if (ms < 1000) return `${ms} ms`; const s = ms / 1000; if (s < 120) return `${+s.toFixed(1)} giây`; const m = s / 60; return m < 120 ? `${+m.toFixed(1)} phút` : `${+(m / 60).toFixed(1)} giờ`; }
 /** Thông số Lane (k3, chỉ đọc) ⇒ dòng có nhãn; khoá lạ vẫn hiện (không giấu). */
-export function laneRows(lane: PeerLane): { key: string; label: string; value: string }[] {
+export function laneRows(lane: PeerLane | null | undefined): { key: string; label: string; value: string }[] {
+  if (!lane) return []; // [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — bản cài chỉ nhận: không có kênh gửi
   const known = LANE.filter(([k]) => typeof lane[k] === 'number').map(([k, label, f]) => ({ key: k, label, value: f(lane[k] as number) }));
   const extra = Object.entries(lane).filter(([k, v]) => typeof v === 'number' && !LANE.some(([x]) => x === k)).map(([k, v]) => ({ key: k, label: k, value: String(v) }));
   return [...known, ...extra];

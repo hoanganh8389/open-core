@@ -61,3 +61,14 @@ test('vẽ k3: chỉ đọc — điểm nhận, khoá (mã + vân tay, không b�
   assert.match(doc, /disabled=""[^>]*>Lưu<\/button>/); assert.match(doc, /disabled=""[^>]*>⟲ Xoay khoá<\/button>/);
   assert.ok(!/<input|<textarea|<select/.test(doc), 'k3 chưa có ô sửa');
 });
+
+// [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — khớp #217: kho bí mật lỗi (keysError) ≠ chưa ghép cặp; bản cài chỉ nhận ⇒ lane null
+test('keysError ⇒ Lỗi (không phải Chờ ghép cặp), k3 nói thẳng; lane null ⇒ không thông số, câu "chỉ nhận"', () => {
+  const e = M.peerStatus(P({ keys: [], keysError: 'Không đọc được khoá kết nối ở kho bí mật' }));
+  assert.deepEqual([e.key, e.label, e.detail], ['error', 'Lỗi', 'Không đọc được khoá kết nối ở kho bí mật']);
+  assert.deepEqual(M.laneRows(null), []);
+  const k3 = r(h(V.PeerSettingsView, { peer: P({ keys: [], keysError: 'Không đọc được khoá kết nối ở kho bí mật' }), label: 'Kho', onBack: () => {} }));
+  assert.match(k3, /class="bz-peer-err" role="alert"><b>Không đọc được khoá/); assert.ok(!/Chưa dán khoá kết nối/.test(k3));
+  const nhan = r(h(V.PeerSettingsView, { peer: P({ url: null, sends: [], lane: null, circuit: null }), label: 'POS', onBack: () => {} }));
+  assert.match(nhan, /chỉ nhận từ đây — không có kênh gửi/);
+});

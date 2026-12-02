@@ -102,10 +102,12 @@ export function PeerSettingsView({ peer, label, onBack, self }: { peer: PeerInfo
         <dt>Nhận về</dt><dd className="bz-mono">{peer.receives.join(' · ') || '—'}</dd></dl></section>
       <section className="bz-card"><h4>Khoá <small>chỉ mã khoá và vân tay — không hiện bí mật</small></h4>
         {peer.keys.length ? <dl>{peer.keys.map((k) => <span key={k.keyId + k.direction} style={{ display: 'contents' }}><dt>{k.direction === 'gui' ? 'Khoá ký gói gửi đi' : 'Khoá nhận gói về'}</dt><dd className="bz-mono">{k.keyId} · vân tay {k.fingerprint}</dd></span>)}</dl>
-          : <p className="bz-hint">Chưa dán khoá kết nối.</p>}
+          : peer.keysError ? null : <p className="bz-hint">Chưa dán khoá kết nối.</p>}
+        {/* [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — kho bí mật lỗi: nói thẳng, không đoán là chưa ghép */}
+        {peer.keysError && <p className="bz-peer-err" role="alert"><b>{peer.keysError}</b> Cách sửa: kiểm tra kho bí mật của bản cài này rồi đọc lại.</p>}
         <span className="bz-peer-acts"><Locked label="⟲ Xoay khoá" why="Xoay khoá từ màn chưa có ở lõi." how="Chờ ghép cặp ở open-setup (C7)." /></span></section>
       <section className="bz-card"><h4>Nhịp gửi <small>đang dùng · chỉ đọc</small></h4>
-        {lane.length ? <dl>{lane.map((r) => <span key={r.key} style={{ display: 'contents' }}><dt>{r.label}</dt><dd><span className="bz-mono">{r.key}</span> · {r.value}</dd></span>)}</dl> : <p className="bz-hint">Lõi không trả thông số.</p>}
+        {lane.length ? <dl>{lane.map((r) => <span key={r.key} style={{ display: 'contents' }}><dt>{r.label}</dt><dd><span className="bz-mono">{r.key}</span> · {r.value}</dd></span>)}</dl> : <p className="bz-hint">{peer.sends.length ? 'Lõi không trả thông số.' : 'Bản cài này chỉ nhận từ đây — không có kênh gửi.'}</p>}
         <p className="bz-hint">Gói đầu của một chứng từ hỏng hẳn ⇒ dừng các gói sau của chứng từ đó (bắt buộc khi gửi tới ứng dụng OpenSilk).</p></section>
       {peer.circuit && <section className="bz-card"><h4>Ngắt mạch</h4><dl><dt>Trạng thái</dt><dd>{peer.circuit.state === 'open' ? 'Mở (tạm ngừng gửi)' : peer.circuit.state === 'half_open' ? 'Nửa mở (đang dò một gói)' : 'Đóng (gửi bình thường)'}</dd>
         <dt>Lỗi liên tiếp</dt><dd className="bz-mono">{peer.circuit.fails}</dd>{peer.circuit.openUntil && <><dt>Mở tới</dt><dd className="bz-mono">{shortAt(peer.circuit.openUntil)}</dd></>}</dl></section>}
@@ -115,6 +117,7 @@ export function PeerSettingsView({ peer, label, onBack, self }: { peer: PeerInfo
 
 /** CSS riêng (chỉ token, không dấu nháy, không mã màu). */
 export const SYNC_PEERS_CSS = `
+.bz-peer-err{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--destructive);background:var(--destructive-soft);border-radius:var(--radius-sm);font-size:var(--fs-sm)}.bz-peer-err b{color:var(--destructive)}
 .bz-peers{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground);min-width:0}
 .bz-peer-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-peer-head h3{margin:0}.bz-sp{flex:1}
 .bz-peer-self{padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--muted)}
