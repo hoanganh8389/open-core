@@ -10,6 +10,12 @@
   - Chưa có (S002-4 theo ADR-0003 §2.6): băm theo vùng, mốc chung con trỏ + digest ("đồng bộ xong"), digest > 50 000 dòng.
   - **Kiểm:** `sync-reconcile.test.mjs` 6 / 6 trên Postgres thật: khớp (không ghi sổ nhận, đơn vị khác không lẫn, nguồn nhận đúng mã đơn vị) · đủ năm loại lệch, mẫu sắp theo id, bia mộ chưa có không tính thiếu, đếm cách ly + chưa kiểm chủ · 401 / máy tắt / không phải JSON / sai khuôn / quá trần / nguồn ném lỗi (không lộ chi tiết) · `{ data: [...] }` qua `httpDigest` · lần cuối đọc từ bằng chứng, theo đơn vị · `NOT_FOUND` / `FORBIDDEN` / trợ lý / `ZOD`. Đột biến: bỏ lọc đơn vị ở digest bên này ⇒ 2 test hỏng; lỗi lấy digest ném ra thay vì trả kết quả ⇒ 2 test hỏng.
 
+### Sửa (SITE-DUONG-APP — tạo site kiểm đường ứng dụng trước khi bật)
+<!-- [2026-12-02 09:17 PM Johnny Chu - Chu Hoàng Anh] SITE-DUONG-APP — mục CHANGELOG -->
+- `createSite` ghi `db_host` / `db_port` theo `DATABASE_URL` (đường ứng dụng dùng) nhưng tạo database qua `PROVISION_DATABASE_URL`. Hai biến trỏ hai máy chủ khác nhau ⇒ trước: site `active` mà ứng dụng không vào được; nay: trước khi bật, vai trò của site nối thử database mới theo `DATABASE_URL`; hỏng ⇒ `SITE_PROVISION_FAILED` (nói rõ hai biến phải cùng máy chủ) và dọn ngược database, vai trò, dòng registry.
+- Không đổi `db_host`: `PROVISION_DATABASE_URL` có thể là đường trực tiếp còn `DATABASE_URL` qua bộ gộp kết nối (cùng máy chủ, khác đường) — vẫn đúng.
+- Thử (open-ketoan, lõi vá tạm vào `dist`): cùng máy chủ ⇒ tạo được; `DATABASE_URL` sai cổng ⇒ từ chối, không còn database / vai trò / dòng `sites`; `site-create`, `site-backup`, `site-provisioning-lifecycle`, `site-provisioning-api` 25 / 25 đạt.
+
 ### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
 - 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
 
