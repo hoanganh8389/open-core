@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-3 / I-1 — phép thử 6 + đối chiếu OM16 cho Bàn soi; lane I)
+- 2026-12-02 — <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> `packages/platform/test/inspect-co-lap.test.mjs` (phép thử 6, một tệp test âm): đơn vị A không đọc được trace / gói truy vết / liên kết / lần đọc đệm của B; giá trị đệm phạm vi tenant không sang B; tiến trình khác không thấy đệm (không kho dùng chung). Ghi rõ một chỗ chưa cô lập: `core.inspect.caches` trả số đếm đệm của cả tiến trình (Q-I-6, chờ chủ). Bảng đối chiếu OM16 ở `40-HOAN-THIEN-LANE-I.md` §2. Kiểm: 4 / 4; `inspect-*` + `cache-*` 64 / 64; `CACHE=off` ⇒ 3 ca đệm SKIP có lý do.
+
 ### Thêm (S007-I-4 — bơm lỗi cho Bàn soi trên app mẫu; lane I)
 - 2026-12-02 — <!-- [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 --> `examples/ban-soi-thu`: năm action `vidu.soi.*` gây đúng một sự cố mỗi cái (câu trùng / nghi N+1, câu chậm, câu SQL hỏng, gửi trùng new → replayed, từ chối quyền bằng khoá "chỉ xem"), chỉ gắn khi `INSPECTOR=dev` (`buildViDuApp({ faults })`); giá trị tham số mồi để kiểm Bàn soi không giữ giá trị. `docs/tools/ban-soi-bom-loi.selfcheck.js` chế độ ghi, phải bật bằng `window.BZ_BOM_LOI`. Kiểm: `ban-soi-bom-loi.test.mjs` 6 / 6 qua HTTP + Postgres; Edge thật 7 PASS + 1 SKIP (epoch cũ: chờ S006-I4-3 của lane T); web-shell 123 qua + 2 SKIP.
 

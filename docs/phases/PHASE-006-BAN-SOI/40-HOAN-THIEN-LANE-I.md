@@ -118,8 +118,31 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 |---|---|---|
 | 1 Gắn app mẫu | ☑ #222 | `ban-soi-app-mau.test.mjs` 2 / 2; ảnh `that-i-app-mau.png`; sửa thanh lọt cột menu + bảng không đọc lại |
 | 2 Self-check | ☑ #222 | `docs/tools/ban-soi.selfcheck.js`: Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL |
-| 3 Bơm lỗi | ◐ PR này | `examples/ban-soi-thu` (chỉ khi `INSPECTOR=dev`) + `ban-soi-bom-loi.test.mjs` 6 / 6 + `docs/tools/ban-soi-bom-loi.selfcheck.js` (chế độ ghi, bật bằng `window.BZ_BOM_LOI = 'co'`): Edge thật 7 PASS + 1 SKIP (epoch cũ ⇒ chờ S006-I4-3) |
-| 4 Phép thử 6 + OM16 | ☐ | — |
+| 3 Bơm lỗi | ☑ #223 | `examples/ban-soi-thu` (chỉ khi `INSPECTOR=dev`) + `ban-soi-bom-loi.test.mjs` 6 / 6 + `docs/tools/ban-soi-bom-loi.selfcheck.js` (chế độ ghi, bật bằng `window.BZ_BOM_LOI = 'co'`): Edge thật 7 PASS + 1 SKIP (epoch cũ ⇒ chờ S006-I4-3) |
+| 4 Phép thử 6 + OM16 | ◐ PR này <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> | `packages/platform/test/inspect-co-lap.test.mjs` 4 / 4 (trace · liên kết · gói · đệm giữa đơn vị; tiến trình khác không thấy đệm); bảng OM16 ngay dưới. Một chỗ chưa cô lập: `core.inspect.caches` trả số đếm của cả tiến trình (Q-I-6) |
+
+**Đối chiếu khả năng chẩn đoán (OM16)** <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 -->
+
+| Khối / yêu cầu | Bàn soi hôm nay | Bằng chứng / chờ |
+|---|---|---|
+| Tổng quan lượt | ☑ thời gian, số câu, lỗi, từ chối, câu trùng / N+1, đệm | `inspect.test.mjs`, thanh trên app mẫu |
+| SQL | ☑ câu chuẩn hoá (không giá trị), dấu vân, nơi gọi, thời gian, cờ trùng / N+1 / chậm / hỏng | `inspect-sql`, `ban-soi-bom-loi`; **chưa có số dòng trả về** |
+| Đệm | ☑ trúng / trượt / lỗi, khoá băm, số đếm vùng tên | `inspect-cache`; số đếm theo cả tiến trình (Q-I-6) |
+| Action | ☑ hiệu lực, kết quả, gửi trùng new / replayed, bước | `inspect-actions`, `ban-soi-bom-loi` |
+| Quyền | ◐ đã qua / bị từ chối / chưa đăng nhập; **quyền cụ thể action đòi chưa có trên span** | chờ lane R (thuộc tính span ở `core/actions.ts`) |
+| Module / phiên bản | ☑ lõi, app, module, migration cuối | ô Môi trường |
+| API / HTTP | ⛔ span yêu cầu HTTP ở máy chủ lõi | S006-I6-3, chờ `@bizcity/server` (lane R) |
+| Việc nền (jobs) | ☐ chưa có khối | chưa lên kế hoạch — cần nguồn từ lõi |
+| Sự kiện | ☑ sự kiện đã đẩy + bằng chứng theo trace | `core.inspect.links` |
+| Chứng từ | ⛔ `doc_ref` ⇒ phiên bản + liên kết | S006-I4-2, chờ S004-W4-4 (lane T) |
+| Đồng bộ & chủ dữ liệu | ⛔ sổ nhận, feed, epoch | S006-I4-3, chờ lane T |
+| Soi xuyên app | ◐ traceparent đi qua outbox và lời gọi ra ngoài; **chưa có màn ghép trace hai bản cài** | chờ S004-W4-4 (`core.trace.lookup`) |
+| Che dữ liệu trước khi giữ · bộ đệm có trần · lấy mẫu · cấm `dev` ở bản thật · quyền `devtools:read` | ☑ | `inspect-sql` vector, `inspect.test` trần, `inspect-sampled`, `env.ts` |
+| Gói truy vết cho AI (không tự chạy mã) | ☑ `bizcity_trace_pack@1`, tự quét | `inspect-pack` |
+| Bơm lỗi: câu trùng · từ chối quyền · chậm · hỏng · gửi trùng | ☑ | #223 |
+| Bơm lỗi: migration hỏng trên CSDL thử · peer thử lại · epoch cũ | ☐ · ⛔ · ⛔ | migration: chưa làm; peer / epoch: chờ khối Đồng bộ (S006-I4-3) |
+| Chi phí khi tắt · trần bộ nhớ | ☑ mốc đo S006-I1-4, test trần | — |
+| Sức khoẻ chỉ đọc | ☑ `/api/v1/system/health`, `/health/ready` có sẵn ở lõi (không thuộc Bàn soi) | — |
 
 ---
 
@@ -252,6 +275,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | Q-L-1 | Cập nhật checklist PHASE-007 ở kho nội bộ (đang cũ từ 2026-11-29)? | có — lane I sửa dòng của lane I · ✅ **chốt** |
 | Q-L-2 | Dùng **một** app mẫu `examples/web` làm chỗ thử chung cho cả năm mảng? | có · ✅ **chốt** |
 | Q-C-5 | Adapter Redis cho cache có trong 1.0 không? | không — giữ trong tiến trình; ghi R-STD-CACHE-1 là "memory đủ cho 1.0" · ✅ **chốt** |
+| Q-I-6 '+st+' | `core.inspect.caches` trả số đếm đệm của **cả tiến trình** (mọi đơn vị): người dev đơn vị A thấy mức hoạt động của B (không khoá, không giá trị). Sửa thế nào? | **đề xuất:** đếm theo đơn vị trong `defineCache` (tệp của lane I) và chỉ trả số của đơn vị người gọi; số toàn tiến trình chỉ qua cổng Vận hành (như `core.inspect.sample`) · chờ chủ |
 
 ## 8. Thứ tự PR dự kiến
 
