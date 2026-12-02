@@ -7,6 +7,10 @@ import { ScreenRenderer } from '@bizcity/web-shell/components.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — kiểu các màn lấy từ web-shell
 import { ScreenStyles } from '@bizcity/web-shell/screen-css.js';
+// [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — thanh Bàn soi cắm vào khe shell:footer:before; chỉ đăng ký khi máy chủ có gắn core.inspect.* (Bàn soi bật)
+import { Slot } from '@bizcity/web-shell/slots.js';
+import { registerInspectorBar } from '@bizcity/web-shell/inspector-bar.js';
+import { InspectorStyles } from '@bizcity/web-shell/inspector-css.js';
 
 const key = document.querySelector('meta[name="vi-du-key"]').content;
 
@@ -44,7 +48,7 @@ function App({ call }) {
     if (r.view === 'list' && loc.route.view === 'list' && loc.screen === screen) history.replaceState(null, '', next); else history.pushState(null, '', next);
     setLoc(parseHash());
   };
-  return h('div', { className: 'vd-app' }, h(ScreenStyles),
+  return h('div', { className: 'vd-app' }, h(ScreenStyles), h(InspectorStyles),
     h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử')),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
@@ -54,9 +58,11 @@ function App({ call }) {
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
         : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go })),
+    h(Slot, { name: 'shell:footer:before', ctx: { call } }),
     h(OpenSilkFooter, { call }));
 }
 
 const routes = await fetch('/vi-du/tuyen').then((r) => r.json());
 const call = createHttpCall(routes, { headers: () => ({ 'x-api-key': key }) });
+if (routes['core.inspect.traces']) registerInspectorBar();
 createRoot(document.getElementById('app')).render(h(App, { call }));

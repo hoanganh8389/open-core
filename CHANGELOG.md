@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S006-I5-2 / I5-3 — Bàn soi chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> App mẫu bật Bàn soi khi `INSPECTOR=dev | sampled` (`buildViDuApp({ inspector })`: tracing + `INSPECTOR_ACTIONS`); trang đặt khe `shell:footer:before` và cắm thanh khi bảng tuyến có `core.inspect.traces`. Self-check trình duyệt đầu tiên `docs/tools/ban-soi.selfcheck.js` (chỉ đọc, 8 bước, PASS / FAIL / SKIP, dòng `[claude-handoff]`). Hai lỗi chỉ thấy trên trình duyệt thật, đã sửa: thanh lọt vào cột menu (khe `display:contents` ⇒ app cho khối trong khe suốt bề ngang) và bảng báo "chưa có lượt" (mở bảng nay đọc lại danh sách). Kiểm: `ban-soi-app-mau.test.mjs` 2 / 2 (6 lần liên tiếp), web-shell 117 qua + 2 SKIP (chờ #214 / #217), self-check Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL.
+
 ### Thêm (S007-I-6 c3 — lời mời đã tới bên kia chưa; lane I)
 - 2026-12-02 — <!-- [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Sheet chuyển chủ hiện thông điệp mới nhất của mình (lời mời ở bên giao; lời đồng ý / từ chối ở bên nhận) đã tới bên kia chưa: đã tới · đang gửi · đang thử lại (số lần, lỗi, giờ) · không gửi được ⇒ nút "Mở trong Hộp thư" · không có kết nối ⇒ nút "Mở Kết nối". Danh sách trục gắn nhãn khi kẹt. `deliveryView` (thuần) + `DataAuthorityScreen` thêm `onOpenConnections` / `onOpenMailbox`. Đọc `delivery` của `core.authority.get` / `list` (lane T #214, chưa merge). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107. <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Test HTTP (lời mời tới bản cài chưa nối ⇒ `no_route`): ĐẠT trên bản gộp thử với #214; trên main SKIP tới khi #214 vào.
 
