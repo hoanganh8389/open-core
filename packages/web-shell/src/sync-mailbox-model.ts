@@ -64,10 +64,23 @@ export function reasonLine(reason: string | null | undefined): string | null {
 }
 
 /** Ô tìm (k4): mã chứng từ, mã gói, loại sự kiện, chủ thể, bản cài — không phân biệt hoa thường. */
-export function filterRows(rows: MailRow[], q: string): MailRow[] {
-  const s = q.trim().toLowerCase();
-  if (!s) return rows;
-  return rows.filter((r) => [r.eventId, r.ref, r.type, r.subject, r.docRef ?? '', r.peer].some((x) => x.toLowerCase().includes(s)));
+export function filterRows(rows: MailRow[], q: string | MailFilter): MailRow[] {
+  // [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 — thêm lọc Chiều / Vận chuyển / Nghiệp vụ (mockup k4), lọc theo NHÃN đang hiện trên dòng
+  const f: MailFilter = typeof q === 'string' ? { q } : q;
+  const s = (f.q ?? '').trim().toLowerCase();
+  return rows.filter((r) => (!s || [r.eventId, r.ref, r.type, r.subject, r.docRef ?? '', r.peer].some((x) => x.toLowerCase().includes(s)))
+    && (!f.dir || r.dir === f.dir)
+    && (!f.transport || transportView(r).label === f.transport)
+    && (!f.business || businessView(r).label === f.business));
+}
+
+/** Bộ lọc của danh sách k4 (ô tìm + ba ô chọn). Giá trị ô chọn = nhãn đang hiện (vd "Đã nhận", "Cách ly"). */
+export interface MailFilter { q?: string; dir?: 'in' | 'out' | null; transport?: string | null; business?: string | null }
+
+/** Lựa chọn cho ô Vận chuyển / Nghiệp vụ: các nhãn có trong dòng đã nạp, giữ thứ tự xuất hiện. */
+export function filterOptions(rows: MailRow[]): { transport: string[]; business: string[] } {
+  const uniq = (a: string[]) => [...new Set(a)];
+  return { transport: uniq(rows.map((r) => transportView(r).label)), business: uniq(rows.map((r) => businessView(r).label)) };
 }
 
 /** Giờ ngắn "HH:MM · dd/MM" (giờ máy người xem). */

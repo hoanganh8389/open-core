@@ -114,3 +114,20 @@ test('qua HTTP: trục defineAxis hiện ở danh sách với tên + đếm; rec
   const e = await loi(k('core.authority.records', { axis: 'chua_khai' }));
   assert.equal(e?.code, 'NOT_FOUND', 'trục chưa khai ⇒ NOT_FOUND');
 });
+
+// [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — qua HTTP: lời mời tới bản cài CHƯA nối ⇒ delivery no_route ⇒ màn nói "sẽ không tới", nút Mở Kết nối.
+//   Lõi chưa trả `delivery` (trước khi lane T #214 vào main) ⇒ SKIP có lý do, không giả lõi.
+test('qua HTTP: lời mời tới bản cài chưa nối ⇒ delivery no_route ⇒ deliveryView "sẽ không tới" + Mở Kết nối', { skip }, async (t) => {
+  configureInstance('cake-tiem-banh-a');
+  await c.query("INSERT INTO data_authority (tenant_id, axis, owner_instance) VALUES ($1, 'uom', 'cake-tiem-banh-a') ON CONFLICT DO NOTHING", [built.tenantId]);
+  const k = call();
+  await k('core.authority.freeze', { axis: 'uom', to: 'kho-chua-noi', reason: 'thử lời mời không có đường' });
+  const g = await k('core.authority.get', { axis: 'uom' });
+  if (!('delivery' in g)) { t.skip('lõi chưa trả delivery ở core.authority.get (#214)'); await k('core.authority.cancel', { axis: 'uom' }); return; }
+  assert.equal(g.delivery.state, 'no_route');
+  const v = m.deliveryView(g.delivery, 'giver', g.offer.to);
+  assert.deepEqual([v.tone, v.go, v.title], ['bad', 'connect', 'Lời mời sẽ không tới kho-chua-noi']);
+  const row = (await k('core.authority.list', {})).items.find((x) => x.axis === 'uom');
+  assert.equal(row.delivery.state, 'no_route', 'danh sách cũng có delivery (nhãn "lời mời chưa tới bên kia")');
+  await k('core.authority.cancel', { axis: 'uom' });
+});

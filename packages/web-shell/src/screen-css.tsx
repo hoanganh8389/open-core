@@ -32,6 +32,25 @@ export const SCREEN_CSS = `
 .bz-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .bz-chips .bz-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:auto;padding:2px 4px 2px 10px;border:0;border-radius:14px;cursor:default;background:${primarySoft};color:${primary};font-size:13px}
 .bz-chips .bz-chip button{height:22px;padding:0 6px;border:0;background:none;color:inherit}
+/* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — chip "＋ Thêm lọc" (viền đứt như f1) + hàng trong sheet Tất cả bộ lọc */
+.bz-chips .bz-chip-add{height:26px;padding:0 10px;border:1px dashed ${primary};background:none;color:${primary};cursor:pointer;font-size:13px}
+.bz-flt .bz-flt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bz-flt .bz-flt-range{display:inline-flex;gap:6px;align-items:center}
+.bz-flt .bz-flt-checks{display:flex;gap:6px 14px;flex-wrap:wrap}.bz-flt .bz-flt-checks label{display:inline-flex;gap:6px;align-items:center;font-weight:400}
+.bz-flt .bz-flt-checks input{height:auto}
+.bz-flt .bz-flt-checks label{white-space:nowrap}.bz-flt .bz-flt-checks input,.bz-flt .bz-flt-row>select,.bz-flt .bz-flt-range input{width:auto}
+.bz-flt .bz-flt-row>input,.bz-flt .bz-flt-row>select:only-child{flex:1 1 220px}
+/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" bên phải hàng chip + khung chọn / lưu (mockup f1, f16) */
+.bz-chips .bz-views{margin-left:auto;position:relative}
+.bz-chips .bz-views-btn{height:28px;padding:0 10px;font-size:13px;font-weight:600}
+.bz-views-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:280px;max-width:360px;background:${card};border:1px solid ${border};border-radius:10px;box-shadow:${v('shadow')};padding:8px;display:grid;gap:6px}
+.bz-views-pop ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.bz-views-pop li{display:flex;gap:4px;align-items:center}
+.bz-views-pop li>button:first-child{flex:1;text-align:left;border:0;height:32px}
+.bz-views-pop li[aria-current=true]>button:first-child{background:${primarySoft};color:${primary};font-weight:600}
+.bz-views-pop .bz-views-del{border:0;height:28px;padding:0 8px;color:${mfg}}
+.bz-views-pop .bz-views-save{justify-self:start;height:32px}
+.bz-views-form{display:grid;gap:6px}.bz-views-form label{font-size:13px;font-weight:600}.bz-views-form span{display:flex;gap:6px;justify-content:flex-end}
 .bz-table{width:100%;border-collapse:collapse;background:${card};border:1px solid ${border};border-radius:10px;overflow:hidden}
 .bz-table th,.bz-table td{padding:9px 12px;text-align:left;border-bottom:1px solid ${border}}
 .bz-table th{font-size:12px;color:${mfg};background:${muted}}

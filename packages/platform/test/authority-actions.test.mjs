@@ -53,6 +53,9 @@ test('mời (mã ghép) → chưa đồng ý thì không kích hoạt → bên k
   const stored = (await c.query("SELECT response::text r FROM action_requests WHERE response::text LIKE '%pairingToken%' ORDER BY created_at DESC LIMIT 1")).rows[0]?.r ?? '';
   assert.ok(stored && !stored.includes(`"${f.pairingToken}"`), 'kết quả lưu cho gửi lặp KHÔNG chứa mã');
   assert.equal((await goi(A.authorityPairingAction, { axis: 'item' }, qtri())).data.pairingToken, f.pairingToken, 'người có quyền xem lại được mã');
+  // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — get / list kèm trạng thái giao lời mời (khung này không khai registerPeer ⇒ no_route)
+  assert.deepEqual(((d) => [d.kind, d.state])((await goi(A.authorityGetAction, { axis: 'item' }, xem())).data.delivery), ['offered', 'no_route']);
+  assert.equal((await goi(A.authorityListAction, {}, xem())).data.items.find((i) => i.axis === 'item').delivery.state, 'no_route');
   assert.equal(await ma(goi(A.authorityPairingAction, { axis: 'item' }, xem())), 'FORBIDDEN', 'người chỉ đọc không xem được mã');
   assert.equal((await ma(goi(A.authorityActivateAction, { axis: 'item', eventPrefix: null, entityType: 'item', pairs: [] }, qtri()))), 'CONFLICT', 'chưa đồng ý ⇒ không gắn');
   await c.query("UPDATE data_authority SET offer = offer || '{\"status\":\"confirmed\",\"peerEpoch\":2}'::jsonb WHERE tenant_id = $1 AND axis = 'item'", [t1]);

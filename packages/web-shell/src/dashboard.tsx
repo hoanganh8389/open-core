@@ -25,13 +25,14 @@ type Tone = 'up' | 'down' | 'flat';
 type Err = { code?: string; message?: string; details?: { remedy?: { hint?: string } } };
 
 interface CardBase { key: string; title: string; action: string; input?: Record<string, unknown>; note?: string }
-export interface KpiCard extends CardBase { kind: 'kpi'; value: (d: Data) => string; delta?: (d: Data) => { text: string; tone?: Tone } | undefined }
+// [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ — tham số thứ hai `meta` (phong bì danh sách: total, sums…): thẻ số đếm bằng `count=exact` của action list. Thêm tham số, không đổi tham số cũ.
+export interface KpiCard extends CardBase { kind: 'kpi'; value: (d: Data, meta?: Data) => string; delta?: (d: Data, meta?: Data) => { text: string; tone?: Tone } | undefined }
 export interface ListCard extends CardBase { kind: 'list'; rows: (d: Data) => { label: string; tag?: string; tone?: 'ok' | 'warn' | 'bad'; meta?: string; href?: string }[]; empty?: string }
 export interface BarsCard extends CardBase { kind: 'bars'; bars: (d: Data) => { label: string; value: number }[]; empty?: string }
 export type DashboardCard = KpiCard | ListCard | BarsCard;
 
 /** Kết quả đã tải của một thẻ: dữ liệu (phần `data` của phong bì action) hoặc lỗi. */
-export type CardResult = { data: Data } | { error: Err };
+export type CardResult = { data: Data; meta?: Data } | { error: Err };
 
 /** Hàm thuần: trạng thái của một thẻ. Không có kết quả ⇒ đang tải; lỗi quyền ⇒ forbidden; kpi luôn "ready" khi có dữ liệu. */
 export function cardState(card: DashboardCard, r: CardResult | undefined): ViewState {
@@ -59,10 +60,10 @@ function CardState({ state, card, error }: { state: ViewState; card: DashboardCa
   return null;
 }
 
-function Body({ card, data }: { card: DashboardCard; data: Data }): ReactElement {
+function Body({ card, data, meta }: { card: DashboardCard; data: Data; meta?: Data }): ReactElement {
   if (card.kind === 'kpi') {
-    const d = card.delta?.(data);
-    return <div className="bz-kpi"><div className="bz-kpi-value">{card.value(data)}</div>{d ? <span className={`bz-delta bz-${d.tone ?? 'flat'}`}>{d.text}</span> : null}</div>;
+    const d = card.delta?.(data, meta);
+    return <div className="bz-kpi"><div className="bz-kpi-value">{card.value(data, meta)}</div>{d ? <span className={`bz-delta bz-${d.tone ?? 'flat'}`}>{d.text}</span> : null}</div>;
   }
   if (card.kind === 'list') {
     return (
@@ -100,7 +101,7 @@ export function DashboardCardView({ card, call, initial, reloadKey = 0 }: { card
     let live = true;
     setRes(undefined);
     call(card.action, card.input ?? {})
-      .then((r) => { if (live) setRes({ data: r?.data ?? r }); })
+      .then((r) => { if (live) setRes({ data: r?.data ?? r, ...(r?.meta ? { meta: r.meta } : {}) }); })
       .catch((e) => { if (live) setRes({ error: (e?.error ?? e) as Err }); });
     return () => { live = false; };
   }, [card.action, JSON.stringify(card.input ?? {}), call, reloadKey]);
@@ -108,7 +109,7 @@ export function DashboardCardView({ card, call, initial, reloadKey = 0 }: { card
   return (
     <section className={`bz-card bz-dash-card bz-${card.kind}-card`} data-card={card.key} data-state={state}>
       <header><h3>{card.title}</h3>{card.note ? <small>{card.note}</small> : null}</header>
-      {state === 'ready' && res && 'data' in res ? <Body card={card} data={res.data} /> : <CardState state={state} card={card} error={res && 'error' in res ? res.error : undefined} />}
+      {state === 'ready' && res && 'data' in res ? <Body card={card} data={res.data} meta={res.meta} /> : <CardState state={state} card={card} error={res && 'error' in res ? res.error : undefined} />}
     </section>
   );
 }
