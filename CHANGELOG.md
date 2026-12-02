@@ -5,6 +5,19 @@
 ### Thêm (S007-I-5 k4 — lọc hộp thư kết nối)
 - 2026-12-02 — <!-- [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 --> `SyncMailboxScreen`: ba ô chọn Chiều / Vận chuyển / Nghiệp vụ (lựa chọn lấy từ dòng đã nạp) + `Bỏ lọc`; prop `filter` / `onFilter` để app giữ bộ lọc trên URL. `filterRows` nhận thêm `MailFilter` (chuỗi vẫn dùng được), thêm `filterOptions`.
 
+### Thêm (S007-I-6 c8 — Chủ dữ liệu trên điện thoại; lane I)
+- 2026-12-02 — <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> Sheet của màn Chủ dữ liệu ở màn ≤ 640 px thành **sheet đáy** toàn bề ngang (bo hai góc trên), nút chính nằm trên, cao `--control` (44 px); ô trước → sau của Theo chủ mới xếp dọc. Sửa lỗi cả máy tính: đoạn cảnh báo trong sheet (`p.bz-auth-warn`) từng xếp flex nên mã `code` tách thành cột riêng. `DataAuthorityScreen` thêm `initialFollow` (mở sẵn sheet Theo chủ mới cho render máy chủ / test / ảnh; trục không có đề xuất ⇒ bỏ qua). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107; ảnh `docs/ui/mockup-shots/that-c8-theo-chu-moi.png`.
+
+### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
+- 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
+
+### Thêm (S003-2 — tuỳ chọn cá nhân ≈ wp_usermeta ở lõi)
+- 2026-12-01 — <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> **Migration 0017** `user_meta_values` (chỉ thêm bảng; tên KHÁC `user_meta` của open-cake 0103 có chủ ý — cùng lý do 0008: migration lõi chạy trước 0103 của Cake trên CSDL mới, lõi tạo `user_meta` thì Cake vỡ). Khoá ngoại tới `users`, RLS FORCE, giá trị ≤ 16 KB.
+  - `core/user-meta.ts`: `registerUserMetaKeys(app, defs)` (khuôn `UserMetaKeyDef` của authz manifest; khoá mang tiền tố app; enum có `values`), `checkUserMetaValue` (kiểm theo kiểu: string · text · int · bool · date · enum · string[] · json), `userMetaFor`.
+  - **`ctx.userMeta`** trong mọi action: `get` / `list(prefix)` / `set` / `delete` cho CHÍNH người gọi; khoá API / công khai ⇒ `UNAUTHORIZED`; khoá chưa đăng ký / sai kiểu ⇒ `VALIDATION_ERROR`.
+  - `core/user-meta-actions.ts`: `core.me.meta.list` (`GET /api/v1/me/meta`), `.set` (`PUT /api/v1/me/meta/:key`), `.delete` — quyền `documents:read` như bộ thông báo của tôi; không mở cho trợ lý; nhóm `USER_META_ACTIONS`.
+  - Kiểm: `user-meta.test.mjs` 4/4 (ctx.userMeta trong action của app, cô lập người / đơn vị, lỗi rõ, trợ lý bị chặn); `nen-tang` (danh sách migration + bảng) đạt. Cần cho open-ketoan đổi nguồn: không (kế toán nhận 0017 khi lên lõi, "chờ").
+
 ### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
 - 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
 

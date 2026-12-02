@@ -76,6 +76,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-11-30 09:42 PM Johnny Chu - Chu Hoàng Anh] S002-4e — cột xử lý sổ nhận + biên nhận nghiệp vụ: đi cùng 0012 / 0013, chờ R-FLOW
   '0015_platform_xu_ly_so_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0012 / 0013 (ADR-0003)',
   // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — cột lời đề nghị chuyển chủ trên data_authority: đi cùng 0007, chờ R-FLOW
+  // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân: kế toán chưa dùng; nhận khi lên lõi qua R-FLOW
+  '0017_platform_tuy_chon_ca_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng tuỳ chọn cá nhân của lõi',
   '0016_platform_loi_moi_chuyen_chu.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0007 (kế toán chưa dùng data_authority)',
 };
 
