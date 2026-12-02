@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-1 — đối chiếu kiểu trường lõi × web-shell; lane I)
+- 2026-12-02 — <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 --> `docs/ui/DOI-CHIEU-WEB-SHELL.md`: kiểu trường form, kiểu cột danh sách (`ColType`), thuộc tính metadata lõi gửi × chỗ web-shell dùng; việc V-2 còn lại. Test `doi-chieu-kieu-truong.test.mjs` đọc kiểu từ mã lõi: kiểu mới chưa vẽ ⇒ trượt. Sửa luôn: cột `datetime` hiện giờ địa phương (trước là chuỗi ISO thô), cột tiền / số theo `scale` của trường form (danh sách = chi tiết), cột `status` hiện nhãn trạng thái của màn chứng từ.
+
 ### Thêm (S007-I-3 / I-1 — phép thử 6 + đối chiếu OM16 cho Bàn soi; lane I)
 - 2026-12-02 — <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> `packages/platform/test/inspect-co-lap.test.mjs` (phép thử 6, một tệp test âm): đơn vị A không đọc được trace / gói truy vết / liên kết / lần đọc đệm của B; giá trị đệm phạm vi tenant không sang B; tiến trình khác không thấy đệm (không kho dùng chung). **Q-I-6 (chủ chốt 2026-12-02):** <!-- [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 --> `defineCache` đếm theo từng đơn vị (đọc, nạp, LRU, xoá tính cho đơn vị sở hữu); `stats(tenantId)` / `listCaches({ tenantId })`; vùng dùng chung xem theo đơn vị ⇒ cỡ `null`. `core.inspect.caches` mặc định chỉ trả số của đơn vị người gọi; `view: 'process'` (mọi đơn vị) qua cổng Vận hành. Thanh Bàn soi: "Của đơn vị này", vùng dùng chung hiện "dùng chung". Bảng đối chiếu OM16 ở `40-HOAN-THIEN-LANE-I.md` §2. Kiểm: `inspect-co-lap` 5 / 5, `cache.test` 16 / 16, `inspector-bar` 7 / 7; `CACHE=off` ⇒ 3 ca đệm SKIP có lý do.
 
