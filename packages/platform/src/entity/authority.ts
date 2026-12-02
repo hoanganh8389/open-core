@@ -14,7 +14,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Db } from '../db/client.js';
 import { Errors } from '../core/errors.js';
 import { AXIS_RECORDS_MAX, axisRecords, getAxis, listAxes, type AxisDef } from '../core/axes.js';
-import { handover, offerView } from '../core/handover.js';
+import { handover, offerDelivery, offerView } from '../core/handover.js';
 import { selfInstance } from '../core/instance.js';
 import { dataAuthority } from '../core/master-data.js';
 
@@ -31,6 +31,9 @@ const Offer = z.discriminatedUnion('role', [
   z.object({ role: z.literal('receiver'), id: z.string(), seq: z.number().int(), from: z.string(), fromEpoch: z.number().int(),
     status: z.enum(['offered', 'consent_sent', 'declined', 'code_dead', 'accepted', 'withdrawn']), attemptsLeft: z.number().int().nullable(), note: z.string().nullable(), at: z.string() }),
 ]);
+// [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — trạng thái giao thông điệp mới nhất của mình trong lời mời hiện hành ("lời mời chưa tới bên kia")
+const Delivery = z.object({ kind: z.string(), eventId: z.string(), at: z.string(), state: z.enum(['no_route', 'sending', 'retrying', 'delivered', 'failed']),
+  attempts: z.number().int(), lastError: z.string().nullable(), nextAt: z.string().nullable(), deliveredAt: z.string().nullable() });
 const PairingToken = z.string().regex(/^\d{4}$/, 'mã ghép gồm đúng 4 chữ số');
 // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — thông tin trục đã khai (defineAxis) cho màn: tên gợi ý, module, entityType, tiền tố sự kiện, có đọc bản ghi không, số bản ghi
 const AxisInfo = z.object({ axis: z.string(), label: z.string(), module: z.string(), entityType: z.string(), eventPrefix: z.string().nullable(), hasRecords: z.boolean(), count: z.number().int().nullable() });
@@ -46,7 +49,7 @@ const selfOrNull = () => { try { return selfInstance(); } catch { return null; }
 export const authorityGetAction = defineAction({
   id: 'core.authority.get', title: 'Chủ dữ liệu của một trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ axis: Axis, eventPrefix: EventPrefix.optional() }),
-  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), axisDef: AxisInfo.nullable(), offer: Offer.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
+  output: z.object({ self: z.string().nullable(), authority: Authority.nullable(), axisDef: AxisInfo.nullable(), offer: Offer.nullable(), delivery: Delivery.nullable(), history: History, pendingOutbox: z.number().int().nullable() }),
   expose: { http: { method: 'GET', path: '/api/v1/authority/:axis' }, mcp: true, ai: 'read' },
   async handler(ctx, { axis, eventPrefix }) {
     const tx = ctx.data.tx as Db;
@@ -56,7 +59,7 @@ export const authorityGetAction = defineAction({
     const def = getAxis(axis);
     const prefix = eventPrefix ?? def?.eventPrefix ?? null;
     const pendingOutbox = prefix ? await dataAuthority.pendingOutbox(tx, ctx.tenant.id, prefix) : null;
-    return { self: selfOrNull(), authority: a ? out(a) : null, axisDef: def ? await axisInfo(tx, ctx.tenant.id, def) : null, offer: offerView(row?.offer ?? null), history: (Array.isArray(row?.history) ? (row!.history as unknown[]).slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
+    return { self: selfOrNull(), authority: a ? out(a) : null, axisDef: def ? await axisInfo(tx, ctx.tenant.id, def) : null, offer: offerView(row?.offer ?? null), delivery: await offerDelivery(tx, ctx.tenant.id, axis, row?.offer ?? null), history: (Array.isArray(row?.history) ? (row!.history as unknown[]).slice(-20) : []) as Record<string, unknown>[], pendingOutbox };
   },
 });
 
@@ -66,13 +69,16 @@ export const authorityListAction = defineAction({
   id: 'core.authority.list', title: 'Chủ dữ liệu của mọi trục', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({}),
   // [2026-12-01 08:35 PM Johnny Chu - Chu Hoàng Anh] S004-DM-4a — `axes`: mọi trục đã khai (defineAxis) kể cả trục chưa có dòng chủ dữ liệu — thay danh sách màn phải tự khai
-  output: z.object({ self: z.string().nullable(), items: z.array(Authority.extend({ offer: Offer.nullable() })), axes: z.array(AxisInfo) }),
+  output: z.object({ self: z.string().nullable(), items: z.array(Authority.extend({ offer: Offer.nullable(), delivery: Delivery.nullable() })), axes: z.array(AxisInfo) }),
   expose: { http: { method: 'GET', path: '/api/v1/authority' }, mcp: true, ai: 'read' },
   async handler(ctx) {
     const tx = ctx.data.tx as Db;
-    const offers = new Map(((await tx.selectFrom('data_authority').select(['axis', 'offer']).where('tenant_id', '=', ctx.tenant.id).execute()) as { axis: string; offer: unknown }[]).map((r) => [r.axis, offerView(r.offer)]));
+    const rows = (await tx.selectFrom('data_authority').select(['axis', 'offer']).where('tenant_id', '=', ctx.tenant.id).execute()) as { axis: string; offer: unknown }[];
+    // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — kèm trạng thái giao lời mời (tuần tự: một giao dịch, một kết nối)
+    const offers = new Map<string, { offer: ReturnType<typeof offerView>; delivery: Awaited<ReturnType<typeof offerDelivery>> }>();
+    for (const r of rows) offers.set(r.axis, { offer: offerView(r.offer), delivery: await offerDelivery(tx, ctx.tenant.id, r.axis, r.offer) });
     const axes = await Promise.all(listAxes().map((d) => axisInfo(tx, ctx.tenant.id, d)));
-    return { self: selfOrNull(), items: (await dataAuthority.list(tx, ctx.tenant.id)).map((a) => ({ ...out(a), offer: offers.get(a.axis) ?? null })), axes };
+    return { self: selfOrNull(), items: (await dataAuthority.list(tx, ctx.tenant.id)).map((a) => ({ ...out(a), offer: offers.get(a.axis)?.offer ?? null, delivery: offers.get(a.axis)?.delivery ?? null })), axes };
   },
 });
 

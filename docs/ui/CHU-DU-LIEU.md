@@ -51,6 +51,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 | c3 | Epoch bên nhận vừa công bố (đọc `meta.owner` của gói gần nhất từ bản cài đó) | chưa có action đọc | trường trong `core.sync` / hộp thư, hoặc trả kèm ở `core.authority.get` |
 | c4 | Danh sách bản ghi **bên kia** (mã, id) để chạy `proposeMapping` | chưa có | đọc qua kết nối (gói danh mục) hoặc tải tệp từ bên kia — cần lane T chọn |
 | c2, c5 | Số gói của trục còn chờ gửi (để báo trước `OUTBOX_NOT_DRAINED`) | lõi chỉ báo lúc kích hoạt | trả kèm ở `core.authority.get` |
+| c3 | Lời mời (hoặc lời đồng ý / từ chối) đã tới bên kia chưa <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — lane T đã làm --> | **đã có**: `delivery` ở `core.authority.get` và từng dòng `core.authority.list` — `{ kind, eventId, at, state: no_route | sending | retrying | delivered | failed, attempts, lastError, nextAt, deliveredAt }`, thông điệp mới nhất của MÌNH trong lời mời hiện hành, đọc thẳng sổ giao tới `peer.<bên kia>` | `no_route` = chưa khai kết nối tới bản cài đó ⇒ lời mời không bao giờ tới (màn nói rõ, chỉ tới Kết nối); `failed` ⇒ mở Hộp thư kết nối bằng `eventId` để gửi lại |
 
 ## Checklist A — giao diện theo mockup
 

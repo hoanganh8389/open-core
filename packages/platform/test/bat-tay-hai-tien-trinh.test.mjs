@@ -18,7 +18,7 @@ if (urlA) process.env.DATABASE_URL = urlA;
 const S = await import('../dist/core/sync-inbound.js');
 const X = await import('../dist/core/sync-inbox.js');
 const P = await import('../dist/core/peer-delivery.js');
-const { handover, HANDOVER_EVENTS } = await import('../dist/core/handover.js');
+const { handover, HANDOVER_EVENTS, offerDelivery } = await import('../dist/core/handover.js');
 const { dataAuthority } = await import('../dist/core/master-data.js');
 const { registerErrorHandler } = await import('../dist/core/http.js');
 const { db } = await import('../dist/db/client.js');
@@ -56,7 +56,7 @@ before(async () => {
   cA = new pg.Client({ connectionString: urlA }); await cA.connect();
   cK = new pg.Client({ connectionString: urlK }); await cK.connect();
   tA = (await cA.query("SELECT id::text FROM tenants WHERE code = 'cong-ty'")).rows[0].id;
-  for (const axis of ['item', 'partner']) await db.transaction().execute((trx) => dataAuthority.ensureLocal(trx, tA, axis, 'oc-a'));
+  for (const axis of ['item', 'partner', 'warehouse']) await db.transaction().execute((trx) => dataAuthority.ensureLocal(trx, tA, axis, 'oc-a'));
   await batK();
   // [2026-12-01 09:32 PM Johnny Chu - Chu Hoàng Anh] L-101 — khung viết trước ngắt mạch (S002-4b, mặc định 5 lỗi ⇒ ngắt 30 s): nhịp thử 200 ms đủ 5 lỗi trước khi bên gửi kịp phát hết gói ⇒ gói sau không được thử trong 30 s ⇒ hết giờ trên máy chậm. Ngắt mạch ngắn cho khung (vẫn dùng thật).
   P.registerPeer({ instance: 'oc-k', url: `http://127.0.0.1:${portK}/api/v1/sync/inbound`, on: [...HANDOVER_EVENTS.toReceiver], key: async () => ({ keyId: 'k', secret: KEY }),
@@ -122,4 +122,25 @@ test('hai tiến trình: K từ chối kèm lý do ⇒ A thấy lý do, vẫn đ
   assert.deepEqual([a.offer.declineReason, a.state], ['chưa đối chiếu danh mục', 'transferring']);
   const e = await db.transaction().execute((trx) => handover.activate(trx, tA, 'partner', { instance: 'oc-a', actor: 'user:a', eventPrefix: null, mapping: { entityType: 'partner', pairs: [] } })).catch((x) => x);
   assert.equal(e.details?.reason, 'NOT_CONFIRMED');
+});
+
+// [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — "lời mời chưa tới bên kia" đọc từ sổ giao thật: K tắt ⇒ đang thử lại (kèm lỗi, lần sau);
+//   K bật lại ⇒ đã tới. Chạy CUỐI file (tắt / bật lại tiến trình K).
+test('hai tiến trình: K tắt ⇒ lời mời retrying kèm lỗi; K bật lại ⇒ delivered (đọc thẳng event_deliveries)', { skip }, async () => {
+  const dA = async (axis) => db.transaction().execute(async (trx) => offerDelivery(trx, tA, axis, (await offerA(axis)).offer));
+  const item = await dA('item');
+  assert.deepEqual([item.kind, item.state], ['confirmed', 'delivered'], 'thông điệp mới nhất của lời mời item đã tới K');
+  assert.ok(item.deliveredAt && !item.lastError && !item.nextAt);
+
+  const ch = k; const exited = new Promise((ok) => ch.once('exit', ok)); ch.kill(); await exited; k = null;
+  await db.transaction().execute((trx) => handover.offer(trx, tA, 'warehouse', { instance: 'oc-a', to: 'oc-k', actor: 'user:a' }));
+  assert.equal((await dA('warehouse')).state, 'sending', 'mới phát, chưa thử lần nào');
+  await cho(async () => (await dA('warehouse')).state === 'retrying', 10_000);
+  const w = await dA('warehouse');
+  assert.ok(w.attempts >= 1 && w.lastError && w.nextAt && !w.deliveredAt, JSON.stringify(w));
+
+  await batK();
+  await cho(async () => (await offerK('warehouse'))?.offer?.status === 'offered');
+  const w2 = await dA('warehouse');
+  assert.deepEqual([w2.kind, w2.state, w2.lastError, w2.nextAt], ['offered', 'delivered', null, null]);
 });
