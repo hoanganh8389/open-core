@@ -46,10 +46,16 @@ const { env } = await import(P('config/env.js'));
 // [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — `faults`: action bơm lỗi (examples/ban-soi-thu) + khoá "chỉ xem"; CHỈ khi Bàn soi bật ở chế độ dev (không bao giờ ở sampled / bản thật)
 // [2026-12-02 08:07 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — `ketNoi`: gắn Kết nối + Chủ dữ liệu (action hộp thư / chủ dữ liệu, trục + bản cài THỬ). Mặc định chỉ máy chạy thử
 //   (VI_DU_DEV=1) — test tự gắn action của lõi qua extraActions nên không bật (gắn hai lần ⇒ trùng route).
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev', ketNoi = process.env.VI_DU_DEV === '1' } = {}) {
+// [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — `caiDat`: gắn SETTINGS_ACTIONS của lõi cho màn "Cài đặt chung" (f9); nạp i18n + shared-views để khoá lõi có valueType
+//   được khai. Mặc định chỉ máy chạy thử (test tự gắn qua extraActions).
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev', ketNoi = process.env.VI_DU_DEV === '1', caiDat = process.env.VI_DU_DEV === '1' } = {}) {
   const soi = [];
   const kn = ketNoi ? await import('./ket-noi-mau/module.mjs') : null;
   if (kn) soi.push(...kn.KET_NOI_ACTIONS);
+  if (caiDat) {
+    await import(P('core/i18n.js')); await import(P('core/shared-views.js'));
+    soi.push(...(await import(P('core/settings-actions.js'))).SETTINGS_ACTIONS);
+  }
   if (inspector) {
     const { initTracing } = await import(P('core/tracing.js'));
     const ins = await import(P('inspect/collector.js'));
