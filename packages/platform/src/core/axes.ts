@@ -4,7 +4,7 @@
 //   tiền tố sự kiện (cổng OUTBOX_NOT_DRAINED), và hàm đọc bản ghi của trục ở bản cài này (id, mã, loại, tên) — để màn Chủ dữ liệu bước 3 chạy proposeMapping.
 //   Lõi KHÔNG đoán trục ở bảng nào: không khai ⇒ màn vẫn dùng được get/list (dòng data_authority), nhưng không có records / entityType / tiền tố mặc định.
 //   Lát này chỉ là sổ khai (không migration). Bảng bản sao sinh theo khuôn spine §3 (S004-DM-4b) làm sau.
-import { AXIS_KEY_RE } from '@bizcity/contracts';
+import { AXIS_KEY_RE, type ChangeRow } from '@bizcity/contracts';
 import type { Db } from '../db/client.js';
 
 /** Một bản ghi của trục, đủ để đề xuất ánh xạ (proposeMapping khớp theo (kind, code); `name` để người duyệt nhìn). */
@@ -26,6 +26,14 @@ export interface AxisDef {
   records?(tx: Db, tenantId: string, page: { cursor: string | null; limit: number }): Promise<AxisPage>;
   /** đếm bản ghi (màn danh sách trục) */
   count?(tx: Db, tenantId: string): Promise<number>;
+  // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — bản cài này là chủ ⇒ phục vụ digest / feed cho bản chiếu (core/sync/pull.ts; dựng nhanh bằng tableAxisServe)
+  serve?: AxisServe;
+}
+
+/** Phía chủ của trục: digest để đối chiếu, feed theo con trỏ. `version` = epoch ms của updated_at ở chủ. */
+export interface AxisServe {
+  digest(tx: Db, tenantId: string): Promise<{ id: string; version: number; deleted: boolean }[]>;
+  changes(tx: Db, tenantId: string, page: { since: string | null; limit: number }): Promise<{ rows: ChangeRow[]; cursor: string; hasMore: boolean }>;
 }
 
 const EVENT_PREFIX_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.$/;

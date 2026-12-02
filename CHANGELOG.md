@@ -2,6 +2,19 @@
 
 ## [Chưa phát hành]
 
+### Thêm (SYNC-PULL — S002-4 phía chủ: kéo digest / feed giữa các bản cài; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:18 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL --> **`core/sync/pull.ts`** theo `bizcity_sync@1` 0.2.0-draft §5b (bizcity-platform #56, chờ duyệt) và ADR-0003 §2.6.
+  - **Phía chủ:** `servePull` / `mountSyncPull(app)` mở `GET /api/v1/sync/:axis/digest?tenant=` và `GET /api/v1/sync/:axis?tenant=&since=&limit=`. Xác thực bằng chữ ký cặp bản cài trên `GET <đường dẫn + query>`. Nguồn phải được khai đọc trục: `registerPeerSource({ reads })`, nếu chưa ⇒ 403 `SYNC_PEER_NOT_ALLOWED`. Chỉ chủ hiện hành phục vụ, bản chiếu trả 409 `SYNC_NOT_OWNER` kèm chủ nó biết. Trả lời kèm `meta.owner`.
+  - **Feed theo nhật ký thay đổi, không theo mốc thời gian** (migration **0018** `sync_changelog` + hàm trigger `bizcity_sync_log()`): app gắn trigger vào bảng trục bằng `changelogTriggerDdl()` trong migration của chính app.
+    - Feed chụp toàn trục trước, sau đó chạy theo id nhật ký. Chỉ phát phần đã chốt (`xid < xmin` của snapshot), nên giao dịch dài commit muộn không bị sót.
+    - Dòng bị xoá hẳn ⇒ bia mộ. Con trỏ vượt nhật ký (CSDL khác hoặc đã khôi phục) ⇒ 409 `SYNC_CURSOR_EXPIRED`.
+    - Dựng nhanh bằng `tableAxisServe({ axis, table, columns, deleted })` gắn vào `defineAxis({ serve })`.
+  - **Phía bản chiếu:** `pullAxis` kéo tới hết, mỗi trang một giao dịch `syncReceiver.applyPage`. Chủ từ chối hoặc mạng hỏng ⇒ trả `stage` + lý do + câu hướng dẫn, không ném, con trỏ đứng yên. `peerDigestSource(peer, axis)` cắm digest có ký vào "Đối chiếu ngay". Cả hai dùng khoá ghép cặp của kênh gửi (`registerPeer`).
+  - **Kiểm:** `sync-pull.test.mjs` 8 / 8 trên Postgres thật.
+    - Các ca đã chạy: chụp + theo nhật ký nhiều trang; sửa / ngừng / xoá hẳn; giao dịch đang chạy giữ feed lại rồi không mất dòng; từ chối đúng lý do (chữ ký, query sửa sau khi ký, quyền đọc, trục / đơn vị, không phải chủ, con trỏ); đối chiếu ra khớp.
+    - Đột biến 8 / 8 bị bắt: bỏ cổng chủ, bỏ tiền tố đã chốt, bỏ trần đã chốt, ký không gồm query, bỏ quyền đọc, bỏ kiểm con trỏ vượt, xoá hẳn không thành bia mộ, chụp xong dừng luôn.
+  - **Chưa có:** dọn nhật ký theo hạn giữ, đối chiếu theo vùng, action / màn "kéo ngay".
+
 ### Thêm (KHUNG-JOB-2 — hẹn giờ một việc + huỷ việc chưa chạy; lane T)
 - 2026-12-02 — <!-- [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 --> `defineJob().enqueue` nhận **`runAt`** (mốc tuyệt đối, Date hoặc ISO) hoặc **`delayMs`** (trễ), tối đa 366 ngày, không cả hai. Thêm **`job.cancel(trx, tenantId, eventId, reason?)`**: huỷ việc chưa chạy (đang chờ, chưa thử lần nào) ⇒ `skipped` + lý do, không xoá; đã chạy thì không huỷ được. Ví dụ dùng: "nhắc khách sau 3 ngày", "30 phút chưa thanh toán thì huỷ đơn — đã thanh toán thì cancel".
   - `emitEvent` nhận `notBefore` / `delayMs` ⇒ `next_at` của việc giao tính theo **đồng hồ CSDL** (cùng cách HOTFIX-CLOCK). Dispatcher không đổi (vốn chỉ nhận việc `next_at <= now()`). Việc hẹn mang subject riêng ⇒ không chặn việc khác cùng loại.
