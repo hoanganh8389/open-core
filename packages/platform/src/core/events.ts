@@ -71,6 +71,9 @@ export interface EmitInput {
   causationId?: string | null;
   /** Chống phát trùng trong một đơn vị (vd `bizcity.clock.daily:2026-10-30`): đã có thì không phát, trả null. */
   dedupeKey?: string;
+  // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — hẹn giờ: việc giao của sự kiện này chưa chạy trước mốc (tuyệt đối) hoặc trước "bây giờ + delayMs" theo ĐỒNG HỒ CSDL (HOTFIX-CLOCK)
+  notBefore?: Date;
+  delayMs?: number;
 }
 
 export interface SubscriberContext {
@@ -172,7 +175,9 @@ export async function emitEvent(trx: Db, e: EmitInput): Promise<string | null> {
     if (!row) return null;
     const subs: SubscriberDef[] = [];
     for (const s of subscribersOf(e.type)) if (!s.accepts || await s.accepts(trx, e.tenantId, e.type)) subs.push(s);
-    if (subs.length) await trx.insertInto('event_deliveries').values(subs.map((s) => ({ tenant_id: e.tenantId, consumer: s.id, event_id: id }))).execute();
+    // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — hẹn giờ ⇒ next_at của việc giao (dispatcher vốn chỉ nhận việc next_at <= now())
+    const due = e.notBefore ? sql<Date>`greatest(${e.notBefore.toISOString()}::timestamptz, clock_timestamp())` : e.delayMs ? dbAfterMs(e.delayMs) : undefined;
+    if (subs.length) await trx.insertInto('event_deliveries').values(subs.map((s) => ({ tenant_id: e.tenantId, consumer: s.id, event_id: id, ...(due ? { next_at: due } : {}) }))).execute();
     return id;
   });
 }

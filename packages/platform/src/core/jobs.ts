@@ -17,6 +17,7 @@
  *   listJobDefs()                mọi việc đã khai (màn Việc nền: core.jobs.list).
  */
 import { randomUUID } from 'node:crypto';
+import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { Db } from '../db/client.js';
 import { defineSubscriber, emitEvent, localClock, registerSubscribers, type EventActorKind, type EventEnvelope, type SubscriberContext, type SubscriberDef } from './events.js';
@@ -41,13 +42,17 @@ export interface JobDef<I> {
   retry?: SubscriberDef['retry'];
   handle(ctx: SubscriberContext, data: I, event: EventEnvelope): Promise<void>;
 }
-export interface EnqueueInput<I> { tenantId: string; data: I; key?: string; subject?: string; actor?: { kind: EventActorKind; id: string } }
+// [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — runAt (mốc tuyệt đối) / delayMs (trễ): chạy không sớm hơn mốc; tối đa 366 ngày tới; không đồng thời cả hai
+export interface EnqueueInput<I> { tenantId: string; data: I; key?: string; subject?: string; actor?: { kind: EventActorKind; id: string }; runAt?: Date | string; delayMs?: number }
+export const JOB_MAX_DELAY_MS = 366 * 86_400_000;
 export interface JobHandle<I> {
   readonly id: string;
   readonly type: string;
   readonly subscriber: SubscriberDef;
   /** Xếp một việc trong giao dịch `trx`. Trả mã sự kiện, hoặc null khi `key` đã xếp trước đó trong đơn vị. */
   enqueue(trx: Db, input: EnqueueInput<I>): Promise<string | null>;
+  /** [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — huỷ một việc CHƯA chạy (đang chờ, chưa thử lần nào): ghi skipped + lý do, không xoá. Trả true khi huỷ được. */
+  cancel(trx: Db, tenantId: string, eventId: string, reason?: string): Promise<boolean>;
 }
 export interface JobInfo { id: string; module: string; kind: 'job' | 'schedule'; label: string; every: ScheduleEvery | null; on: string[] }
 
@@ -135,11 +140,28 @@ export function defineJob<I = Record<string, unknown>>(def: JobDef<I>): JobHandl
     enqueue(trx, input) {
       const data = parse(input.data);
       if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error(`Việc ${def.id}: dữ liệu phải là đối tượng`);
+      // [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 — kiểm hẹn giờ
+      if (input.runAt !== undefined && input.delayMs !== undefined) throw new Error(`Việc ${def.id}: chọn runAt hoặc delayMs, không cả hai`);
+      let notBefore: Date | undefined;
+      if (input.runAt !== undefined) {
+        notBefore = input.runAt instanceof Date ? input.runAt : new Date(input.runAt);
+        if (Number.isNaN(notBefore.getTime())) throw new Error(`Việc ${def.id}: runAt không phải thời điểm hợp lệ`);
+        if (notBefore.getTime() - Date.now() > JOB_MAX_DELAY_MS) throw new Error(`Việc ${def.id}: runAt quá 366 ngày tới`);
+      }
+      if (input.delayMs !== undefined && (!Number.isInteger(input.delayMs) || input.delayMs < 0 || input.delayMs > JOB_MAX_DELAY_MS)) {
+        throw new Error(`Việc ${def.id}: delayMs phải là số nguyên 0 – 366 ngày`);
+      }
       return emitEvent(trx, {
+        ...(notBefore ? { notBefore } : {}), ...(input.delayMs ? { delayMs: input.delayMs } : {}),
         tenantId: input.tenantId, type, subject: input.subject ?? `job:${def.id}:${randomUUID()}`, source: def.module,
         actor: input.actor ?? { kind: 'system', id: def.module }, data: data as Record<string, unknown>,
         ...(input.key ? { dedupeKey: `${type}:${input.key}` } : {}),
       });
+    },
+    async cancel(trx, tenantId, eventId, reason) {
+      const r = await sql`UPDATE event_deliveries SET status = 'skipped', done_at = clock_timestamp(), last_error = ${('huỷ: ' + (reason ?? 'không chạy nữa')).slice(0, 500)}
+         WHERE tenant_id = ${tenantId} AND consumer = ${def.id} AND event_id = ${eventId}::uuid AND status = 'pending' AND attempts = 0 AND consumed_at IS NULL`.execute(trx);
+      return Number(r.numAffectedRows ?? 0) > 0;
     },
   };
 }
