@@ -10,7 +10,9 @@
   - `core.settings.set` (`PUT …/values/:key`): `settings:write` + quyền riêng của khoá, cần `Idempotency-Key`, có bằng chứng `setting`, `mcp: false`, `ai: 'deny'`.
   - Mục sổ (`SettingEntry`) có thêm `label?` (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào chuẩn ở bizcity_settings@1 1.3.
   - **Khoá lõi `bizcity.list.saved_views`** (`SAVED_VIEWS_KEY`, `core/user-meta.ts`): tuỳ chọn cá nhân kiểu json cho bộ lọc đã lưu (bản đồ theo mã màn, khuôn `saved-views-model.ts` của web-shell); mọi app có ngay, không phải tự khai.
-  - Chưa có: `GET /api/v1/settings/overview` (sức khoẻ cấu hình), `defineSetting` một tên, bộ lọc dùng chung theo đơn vị.
+  - <!-- [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview --> **`core.settings.overview`** (`GET /api/v1/settings/overview`, 1.2): mọi khoá của sổ — lớp, nhóm, phạm vi, nơi lưu, có phiên bản không, giá trị hiện hành (chỉ khoá có `valueType` và không bí mật), số phiên bản, đổi gần nhất, bản sắp hiệu lực, căn cứ đang áp (`basisFrom`: phiên bản / sổ / thiếu), nơi dùng, sức khoẻ (`total`, `missingBasis`, `changedRecently` 30 ngày, `changedRecentlyClassA`, `upcoming`, `versioned`, `sealMissing`). Cùng khuôn open-ketoan S030-39.
+  - <!-- [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview --> **Khoá tên kiểu bí mật** (`connections` · `secret` · `password` · `token` · `apikey` · `api_key` là một đoạn của khoá, `isSecretSettingKey`): không bao giờ đọc ra giá trị — vắng ở `values`, `get` / `history` ⇒ `NOT_FOUND`, `overview` chỉ trạng thái. Trước đây chỉ lọc theo `valueType`.
+  - Chưa có: `defineSetting` một tên, bộ lọc dùng chung theo đơn vị.
   - **Kiểm:** `settings-actions.test.mjs` 6 / 6 trên Postgres thật. Đột biến: cho khoá không có `valueType` vào danh sách ⇒ 2 test hỏng; bỏ kiểm quyền xem của người khác ⇒ 1 test hỏng.
 
 ### Sửa (S006-C2-3 — bật / tắt phân hệ không còn giữ trạng thái cũ sau commit; lane I viết, lane R duyệt)
