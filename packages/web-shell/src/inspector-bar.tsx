@@ -80,6 +80,10 @@ export function InspectorBar({ call, initial, limit = 20 }: { call: Call; initia
   }, [call, limit]);
 
   useEffect(() => { if (!initial) { setCollapsed(readCollapsed()); load(); } }, [initial, load]);
+  // [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — mở bảng ⇒ đọc lại danh sách (lần đọc lúc tải trang chạy song song với lời gọi đầu của app nên thường rỗng; trình duyệt thật báo "chưa có lượt" dù máy chủ đã có 8)
+  const [opened, setOpened] = useState(0);
+  useEffect(() => { if (open && !initial) setOpened((n) => n + 1); }, [open, initial]);
+  useEffect(() => { if (opened > 0) load(); }, [opened, load]);
 
   // một lượt: chi tiết (thanh cần action gốc); sự kiện + đệm chỉ đọc khi bảng mở
   useEffect(() => {

@@ -32,8 +32,20 @@ const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
 export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
 
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [] } = {}) {
-  const mounted = [...ACTIONS, ...extraActions];
+// [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
+//   `inspector` mặc định theo biến môi trường; env.ts đã cấm INSPECTOR=dev ở NODE_ENV=production. Tắt ⇒ không gắn gì (thanh không hiện).
+const { env } = await import(P('config/env.js'));
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled' } = {}) {
+  const soi = [];
+  if (inspector) {
+    const { initTracing } = await import(P('core/tracing.js'));
+    const ins = await import(P('inspect/collector.js'));
+    const { INSPECTOR_ACTIONS } = await import(P('inspect/actions.js'));
+    initTracing();
+    if (!ins.inspectorEnabled()) ins.enableInspector({ duplicateMin: env.INSPECTOR_DUP_MIN });
+    soi.push(...INSPECTOR_ACTIONS);
+  }
+  const mounted = [...ACTIONS, ...extraActions, ...soi];
   // 1. Lược đồ: lõi rồi tới bảng của từng app mẫu (số 9xxx — sau dải của lõi, L-06)
   await runMigrations(log, { sources: [
     { name: 'core', dir: PLATFORM_MIGRATIONS_DIR },
