@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-4 — bơm lỗi cho Bàn soi trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 --> `examples/ban-soi-thu`: năm action `vidu.soi.*` gây đúng một sự cố mỗi cái (câu trùng / nghi N+1, câu chậm, câu SQL hỏng, gửi trùng new → replayed, từ chối quyền bằng khoá "chỉ xem"), chỉ gắn khi `INSPECTOR=dev` (`buildViDuApp({ faults })`); giá trị tham số mồi để kiểm Bàn soi không giữ giá trị. `docs/tools/ban-soi-bom-loi.selfcheck.js` chế độ ghi, phải bật bằng `window.BZ_BOM_LOI`. Kiểm: `ban-soi-bom-loi.test.mjs` 6 / 6 qua HTTP + Postgres; Edge thật 7 PASS + 1 SKIP (epoch cũ: chờ S006-I4-3 của lane T); web-shell 123 qua + 2 SKIP.
+
 ### Thêm (S006-I5-2 / I5-3 — Bàn soi chạy thật trên app mẫu; lane I)
 - 2026-12-02 — <!-- [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 --> App mẫu bật Bàn soi khi `INSPECTOR=dev | sampled` (`buildViDuApp({ inspector })`: tracing + `INSPECTOR_ACTIONS`); trang đặt khe `shell:footer:before` và cắm thanh khi bảng tuyến có `core.inspect.traces`. Self-check trình duyệt đầu tiên `docs/tools/ban-soi.selfcheck.js` (chỉ đọc, 8 bước, PASS / FAIL / SKIP, dòng `[claude-handoff]`). Hai lỗi chỉ thấy trên trình duyệt thật, đã sửa: thanh lọt vào cột menu (khe `display:contents` ⇒ app cho khối trong khe suốt bề ngang) và bảng báo "chưa có lượt" (mở bảng nay đọc lại danh sách). Kiểm: `ban-soi-app-mau.test.mjs` 2 / 2 (6 lần liên tiếp), web-shell 117 qua + 2 SKIP (chờ #214 / #217), self-check Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL.
 
