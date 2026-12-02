@@ -16,6 +16,7 @@
  *     ③ CHỐT  giao dịch ngắn, chỉ khi lease_token còn khớp: done (+ biên nhận) · skipped · pending hẹn lại (giãn nhịp có jitter, Retry-After có trần) · dead.
  *     Tiến trình chết giữa ② và ③ ⇒ giữ chỗ hết hạn ⇒ nhận lại ⇒ gửi lại cùng mã. started_attempts − attempts > ngưỡng ⇒ dead lớp `crash`.
  */
+import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { db, type Db } from '../db/client.js';
 import { dbAfterMs, defineSubscriber, registerEventLoop, registerSubscribers, eachSite, type EventEnvelope, type SubscriberDef } from './events.js';
@@ -24,7 +25,7 @@ import { logError } from './logger.js';
 import { instanceOrUndefined, selfInstance } from './instance.js';
 import { siteMode } from '../db/site.js';
 import { currentRequest } from './request-context.js';
-import { RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
+import { PING_EVENT_TYPE, RECEIPT_EVENT_TYPE, SYNC_CONTRACT, classifyResponse, signHmac, type DeliveryEnvelope, type PingReceipt, type SendClass, type SendResponse, type SyncEvent, type SyncTarget } from './sync-wire.js';
 
 // [2026-12-01 05:22 PM Johnny Chu - Chu Hoàng Anh] S002-4b ngắt mạch — ADR-0003 §5 "đích lỗi liên tiếp thì tạm ngắt, đích khác không bị ảnh hưởng":
 //   breakerAfter lỗi tạm liên tiếp ⇒ ngắt; breakerBaseMs / breakerMaxMs thời gian ngắt (nhân đôi mỗi lần dò hỏng, có trần).
@@ -95,6 +96,8 @@ export interface PeerDef {
 
 const KEY_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 export const peerConsumer = (instance: string): string => `peer.${instance}`;
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá setting_values (mảng tên bản cài) mà core.sync.peers.pause / resume ghi; vòng gửi đọc thẳng phiên bản hiện hành trong câu nhận việc
+export const PEERS_PAUSED_KEY = 'bizcity.sync.peers_paused';
 const peerDefs = new Map<string, PeerDef>();
 
 function urlProblem(u: string): string | null {
@@ -150,6 +153,59 @@ export function registerPeer(def: PeerDef): SubscriberDef {
 
 export const listPeers = (): PeerDef[] => [...peerDefs.values()];
 
+// [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — gửi THẲNG một gói thử tới bản cài đã khai (core.sync.peers.test). Không qua hàng đợi, không tính vào ngắt mạch,
+//   vẫn gửi khi kênh đang tạm dừng (thử trước khi chạy lại). Thời gian chờ = timeoutMs của kênh. Không ghi nhật ký thân phản hồi.
+export type PingStage = 'ok' | 'key' | 'network' | 'http' | 'receipt';
+export interface PingResult { peer: string; ok: boolean; stage: PingStage; eventId: string; httpStatus: number | null; reason: string | null; message: string; latencyMs: number; receivedAt: string | null }
+const PING_REASON: Record<string, string> = {
+  SYNC_SIGNATURE_INVALID: 'Bên nhận không nhận khoá của bản cài này: kiểm lại khoá đã dán ở hai bên (mã đối chiếu)',
+  SYNC_SIGNATURE_EXPIRED: 'Đồng hồ hai máy lệch quá cửa sổ chữ ký: chỉnh giờ máy',
+  SYNC_KEY_REVOKED: 'Khoá đang dùng đã bị thu hồi ở bên nhận: dán khoá mới',
+  SYNC_TARGET_UNKNOWN: 'Bên nhận không có đơn vị đích hoặc mã bản cài đích sai',
+  SYNC_PEER_NOT_ALLOWED: 'Bên nhận từ chối: bản cài bên đó có thể chưa hỗ trợ gói thử (bản cũ)',
+  SYNC_ENVELOPE_INVALID: 'Bên nhận không hiểu phong bì: hai bản cài lệch phiên bản giao thức',
+  SYNC_TOO_LARGE: 'Bên nhận từ chối vì gói quá lớn',
+};
+export async function pingPeer(a: { instance: string; tenantId: string; tenantCode: string; actor: SyncEvent['actor'] }): Promise<PingResult | null> {
+  const def = peerDefs.get(a.instance);
+  if (!def) return null;
+  const lane = { ...LANE, ...def.lane };
+  const target: SyncTarget = { instance: def.instance, tenant: def.targetTenant ? def.targetTenant(a.tenantCode) : a.tenantCode };
+  const event: SyncEvent = {
+    id: randomUUID(), type: PING_EVENT_TYPE, version: 1, tenant: a.tenantCode, occurredAt: new Date().toISOString(),
+    source: { module: 'bizcity.platform', instance: def.from ?? selfInstance() }, subject: `peer:${def.instance}`, actor: a.actor,
+    correlationId: null, causationId: null, data: {},
+  };
+  const base = { peer: def.instance, eventId: event.id, httpStatus: null as number | null, reason: null as string | null, receivedAt: null as string | null };
+  let k: { keyId: string; secret: string };
+  try { k = await def.key(a.tenantId); }
+  catch { return { ...base, ok: false, stage: 'key', reason: 'SYNC_KEY_UNAVAILABLE', message: 'Không đọc được khoá kết nối ở kho bí mật', latencyMs: 0 }; }
+  const env: DeliveryEnvelope = { contract: SYNC_CONTRACT, event, target };
+  const body = JSON.stringify(env);
+  const t0 = performance.now();
+  const resp = await send(lane, { url: def.url, body, headers: {
+    'content-type': 'application/json', 'user-agent': 'bizcity-sync/1', 'idempotency-key': event.id,
+    'bizcity-signature': signHmac(k.secret, body), 'bizcity-key-id': k.keyId, 'bizcity-source-instance': event.source.instance,
+  } });
+  const latencyMs = Math.round(performance.now() - t0);
+  if ('network' in resp) {
+    const msg = resp.network === 'timeout' ? `Quá ${lane.timeoutMs} ms không có trả lời` : resp.network === 'refused' ? 'Máy bên nhận từ chối kết nối (dịch vụ chưa chạy hoặc sai cổng)' : 'Lỗi mạng khi gửi';
+    return { ...base, ok: false, stage: 'network', reason: `network:${resp.network}`, message: msg, latencyMs };
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    const why = (resp.receipt as { error?: { details?: { reason?: unknown } } } | undefined)?.error?.details?.reason;
+    const reason = typeof why === 'string' && /^[A-Z_]{3,60}$/.test(why) ? why : `http:${resp.status}`;
+    return { ...base, ok: false, stage: 'http', httpStatus: resp.status, reason, message: PING_REASON[reason] ?? `Bên nhận trả HTTP ${resp.status}`, latencyMs };
+  }
+  const r = resp.receipt as Partial<PingReceipt> | undefined;
+  if (!r || r.kind !== 'ping' || r.eventId !== event.id || r.target?.instance !== target.instance || r.target?.tenant !== target.tenant) {
+    return { ...base, ok: false, stage: 'receipt', httpStatus: resp.status, reason: 'SYNC_RECEIPT_MISMATCH', message: 'Bên nhận trả lời nhưng không phải biên nhận gói thử khớp (sai địa chỉ hoặc bản cũ)', latencyMs };
+  }
+  return { ...base, ok: true, stage: 'ok', httpStatus: resp.status, message: 'Kết nối tốt: bên nhận đã kiểm khoá và đơn vị đích', latencyMs, receivedAt: typeof r.receivedAt === 'string' ? r.receivedAt : null };
+}
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — thông số kênh đã gộp mặc định (màn Kết nối hiện đúng số đang chạy, không phải số khai)
+export const peerLaneOf = (instance: string): Lane | null => { const d = peerDefs.get(instance); return d ? { ...LANE, ...d.lane } : null; };
+
 /** Phong bì sự kiện bizcity_event@1 1.3 (thân webhook app ngoài) dựng từ việc đã nhận — cùng khoá, cùng thứ tự với events.ts. */
 export const legacyEnvelope = (c: ClaimedDelivery): EventEnvelope => ({
   id: c.event_id, type: c.type, version: c.version, tenantId: String(c.tenant_id), occurredAt: new Date(c.occurred_at).toISOString(),
@@ -202,12 +258,18 @@ type Signal = { net: 'ok' | 'fail' | 'none'; retryAfterSec?: number };
 /** ① NHẬN — giao dịch ngắn. Việc đầu của mỗi (đơn vị, subject) chưa xong. */
 async function claim(r: Registered, limit: number): Promise<ClaimedDelivery[]> {
   const blocking = r.ch.blockSubjectOnDead ? sql`d2.status IN ('pending', 'dead')` : sql`d2.status = 'pending'`;
+  // [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — kênh tới bản cài khác: đơn vị đang tạm dừng bản cài này ⇒ không nhận việc (cùng cách đọc với getSetting: phiên bản đơn vị hiện hành, ngày VN)
+  const peer = r.ch.id.startsWith('peer.') ? r.ch.id.slice(5) : null;
+  const notPaused = peer === null ? sql`TRUE` : sql`NOT COALESCE((SELECT sv.value ? ${peer} FROM setting_values sv
+       WHERE sv.tenant_id = o.tenant_id AND sv.key = ${PEERS_PAUSED_KEY} AND sv.scope_type = 'tenant' AND sv.scope_id = ''
+         AND sv.valid_from <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date ORDER BY sv.valid_from DESC, sv.version DESC LIMIT 1), FALSE)`;
   const res = await sql<ClaimedDelivery>`
     WITH cand AS (
       SELECT d.consumer, d.event_id
         FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
        WHERE d.consumer = ${r.ch.id} AND d.status = 'pending' AND d.next_at <= now()
          AND (d.locked_until IS NULL OR d.locked_until < now())
+         AND ${notPaused}
          AND NOT EXISTS (SELECT 1 FROM event_deliveries d2 JOIN event_outbox o2 ON o2.id = d2.event_id
                           WHERE d2.consumer = d.consumer AND ${blocking}
                             AND o2.tenant_id = o.tenant_id AND o2.subject = o.subject AND o2.seq < o.seq)

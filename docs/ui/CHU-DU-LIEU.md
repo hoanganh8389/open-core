@@ -73,7 +73,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 |---|---|---|
 | `core.authority.decline` (§3) + action đọc thiếu ở §4 | lane T | ☐ đã gửi yêu cầu 2026-12-01 (LANES §9.4) |
 | `DataAuthorityScreen` trong `@bizcity/web-shell` dùng `ui-kit` (Sheet, Confirm, State, Locked) | lane I | ◐ lát 1 + 1b: `core.authority.list` ∪ trục app khai, `get` (+ `eventPrefix` ⇒ số gói chờ gửi trong sheet Đóng băng), đóng băng, huỷ chuyển, theo chủ mới |
-| Self-check trình duyệt đọc `core.authority.get` (chỉ đọc) | lane I | ☐ |
+| Self-check trình duyệt đọc `core.authority.list` (chỉ đọc) | lane I | ☑ <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> [`docs/tools/chu-du-lieu.selfcheck.js`](../tools/chu-du-lieu.selfcheck.js) |
 | Test HTTP: bốn bước trên hai bản cài thật + theo chủ mới trên bản thứ ba | lane I + T | ◐ `authority-http.test.mjs`: danh sách ⇒ đọc ⇒ đóng băng ⇒ huỷ, và cách ly ⇒ theo chủ mới, qua HTTP thật (một bản cài). Hai bản cài thật chờ lát 2 của lane T |
 
 ## Bằng chứng
@@ -82,4 +82,5 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 - `node --test packages/web-shell/test/authority-screen.test.mjs`: 9/9 (loại dòng, nút theo quyền, lịch sử, câu lỗi CONFLICT, xác nhận bằng mã trục, bốn trạng thái, một trục lỗi không kéo trục khác, CSS chỉ token).
 - Ảnh render thật (React render máy chủ + Edge headless): `node packages/web-shell/test/chup/chup-chu-du-lieu.mjs` ⇒ `that-c1-chu-du-lieu.png`, `that-c2-dong-bang.png`, `that-c8-dien-thoai.png`, `that-c8-theo-chu-moi.png` (<!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> màn thật mở sẵn bằng `initialFollow`).
 - <!-- [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — nối #164 --> `authority-http.test.mjs` 2/2: action-client ⇒ Fastify ⇒ authPlugin ⇒ mountActions(AUTHORITY_ACTIONS + SYNC_RECEIVER_ACTIONS) ⇒ Postgres, cùng lời gọi + hàm thuần màn dùng. `authority-screen.test.mjs` 12/12.
-- **Chưa có:** màn gắn vào một app thật (open-cake), self-check trình duyệt, khác mockup: nhãn "Chủ" dùng màu thành công thay đỏ thương hiệu.
+- <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> **Gắn app mẫu** (`#/chu-du-lieu`, trục "Tài sản" khai bằng `defineAxis`, bản cài này là chủ): self-check 5 PASS · 0 FAIL · 1 SKIP (không có nút khoá) ở 1270 px và 390 px; kiểm phân biệt: đổi loại dòng trên trang ⇒ mục 4 FAIL.
+- **Chưa có:** màn gắn vào một app thật (open-cake); chạy trọn bốn bước trên hai bản cài thật (K4, chờ E2E S007-T-7); khác mockup: nhãn "Chủ" dùng màu thành công thay đỏ thương hiệu.
