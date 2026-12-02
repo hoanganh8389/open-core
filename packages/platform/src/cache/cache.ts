@@ -5,6 +5,7 @@
  *
  *   defineCache<T>({ name, scope, ttlMs, max })   một vùng tên; trùng tên ⇒ ném (như trùng mã action)
  *   cache.get(key, { version }, load)             trúng ⇒ trả; trượt / hết hạn / khác phiên bản ⇒ nạp; nhiều lời gọi cùng khoá ⇒ nạp một lần
+ *   cache.wrapSync(key, opts, loadSync)           [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — như get có hàm nạp, nhưng hàm nạp đồng bộ (tệp manifest / workflow)
  *   cache.peek(key, { version })                  chỉ đọc đệm, không nạp, không đếm
  *   cache.set(key, value, { version })            ghi thẳng (vd vừa đọc xong ở chỗ khác)
  *   cache.forget(key) / forgetScope() / forgetAll()   xoá một khoá / mọi khoá của site (+ đơn vị) đang chạy / cả vùng tên
@@ -95,6 +96,9 @@ export interface Cache<T> {
   get(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
   get(key: string, opts?: CacheReadOptions): T | undefined;
   wrap(key: string, opts: CacheReadOptions, load: () => Promise<T>): Promise<T>;
+  // [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — wrap cho hàm nạp ĐỒNG BỘ (đọc tệp manifest / workflow): cùng phạm vi, hạn, số đếm, CACHE=off; không chống dồn (không có chờ)
+  /** Như wrap nhưng hàm nạp đồng bộ. Lỗi nạp: không vào đệm, ném lại nguyên lỗi. */
+  wrapSync(key: string, opts: CacheReadOptions, load: () => T): T;
   del(key: string, opts?: Pick<CacheReadOptions, 'tenantId'>): void;
   peek(key: string, opts?: CacheReadOptions): T | undefined;
   set(key: string, value: T, opts?: CacheReadOptions): void;
@@ -227,6 +231,43 @@ class CacheImpl<T> implements Cache<T> {
     })();
     this.inflight.set(full, p);
     return p;
+  }
+
+  // [2026-12-02 08:24 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 — wrapSync: như wrap, hàm nạp đồng bộ (tệp manifest / workflow đọc bằng readFileSync)
+  wrapSync(key: string, opts: CacheReadOptions, load: () => T): T {
+    const full = this.prefix(opts.tenantId) + key;
+    const t = this.who(opts.tenantId);
+    if (cacheOff()) {
+      this.bump(t, 'bypass');
+      requests.inc({ cache: this.name, result: 'bypass' });
+      return load();
+    }
+    const e = this.entries.get(full);
+    if (e && this.fresh(e, opts)) {
+      this.bump(t, 'hits');
+      requests.inc({ cache: this.name, result: 'hit' });
+      this.entries.delete(full);
+      this.entries.set(full, e);
+      inspectCacheRead(this.name, 'hit', 0, full);
+      return e.value;
+    }
+    const result = e ? 'stale' : 'miss';
+    this.bump(t, result === 'stale' ? 'stale' : 'misses');
+    requests.inc({ cache: this.name, result });
+    const started = this.now();
+    try {
+      const v = load();
+      this.store(full, v, opts.version, t);
+      inspectCacheRead(this.name, result, this.now() - started, full);
+      return v;
+    } catch (err) {
+      this.bump(t, 'loadErrors');
+      inspectCacheRead(this.name, 'error', this.now() - started, full);
+      throw err;
+    } finally {
+      this.bump(t, 'loads');
+      this.bump(t, 'loadMs', this.now() - started);
+    }
   }
 
   peek(key: string, opts?: CacheReadOptions): T | undefined {
