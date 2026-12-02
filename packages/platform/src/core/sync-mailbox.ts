@@ -54,7 +54,8 @@ export const syncMailboxListAction = defineAction({
   id: 'core.sync.mailbox.list', title: 'Hộp thư kết nối: danh sách gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ folder: z.enum(FOLDERS).default('inbox'), peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }),
   output: z.object({ folder: z.enum(FOLDERS), counts: z.record(z.string(), z.number()), rows: z.array(row) }),
-  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox' }, mcp: true, ai: 'read' },
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox' }, mcp: false, ai: 'deny' },
   async handler(ctx, { folder, peer, limit }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
     const inState: Record<string, string[] | null> = { inbox: null, buffered: ['buffered'], quarantined: ['quarantined'], failed: ['failed'], sent: [], outbox: [] };
@@ -95,7 +96,8 @@ export const syncMailboxOpenAction = defineAction({
   id: 'core.sync.mailbox.open', title: 'Hộp thư kết nối: mở một gói', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF }),
   output: z.record(z.string(), z.unknown()),
-  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox/:dir/:ref' }, mcp: true, ai: 'read' },
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'GET', path: '/api/v1/sync/mailbox/:dir/:ref' }, mcp: false, ai: 'deny' },
   async handler(ctx, { dir, ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
     if (dir === 'in') {
@@ -137,7 +139,8 @@ export const syncMailboxRetryAction = defineAction({
   id: 'core.sync.mailbox.retry', title: 'Hộp thư kết nối: thử lại gói lỗi', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ dir: z.enum(['in', 'out']), ref: REF, reason: z.string().trim().min(5).max(500) }),
   output: z.object({ ok: z.literal(true), state: z.string() }),
-  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/retry' }, mcp: true, ai: 'propose' },
+// [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — chủ chọn "sửa khai báo cho đúng": sync:manage rủi ro cao ⇒ runAction chặn trợ lý; khai mcp false / ai deny cho khớp
+  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/retry' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'sync-package', objectId: (i) => `${i.dir}:${i.ref}` },
   async handler(ctx, { dir, ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
@@ -159,7 +162,8 @@ export const syncMailboxReopenAction = defineAction({
   id: 'core.sync.mailbox.reopen', title: 'Hộp thư kết nối: mở lại gói từ cách ly', permission: 'sync:quarantine', effect: 'write', idempotency: 'required', sideEffects: ['external'],
   input: z.object({ ref: z.string().regex(/^\d{1,18}$/), reason: z.string().trim().min(5).max(500) }),
   output: z.object({ ok: z.literal(true), state: z.literal('received') }),
-  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/reopen' }, mcp: true, ai: 'deny' },
+  // [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — mcp false cho khớp ai deny (chủ chọn sửa khai báo cho đúng)
+  expose: { http: { method: 'POST', path: '/api/v1/sync/mailbox/reopen' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'sync-package', objectId: (i) => `in:${i.ref}` },
   async handler(ctx, { ref }) {
     const tx = ctx.data.tx; const t = ctx.tenant.id;
