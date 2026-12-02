@@ -10,6 +10,8 @@
  *   core.sync.mailbox.retry   (sync:manage, ghi)  gói đến `failed` ⇒ xử lý lại; gói đi `dead` lỗi tạm / crash ⇒ gửi lại. Lỗi vĩnh viễn: sửa ở nguồn, không thử lại.
  *   core.sync.mailbox.reopen  (sync:quarantine, ghi) gói đến `quarantined` ⇒ xử lý lại với NỘI DUNG GỐC; bắt buộc lý do; bản cách ly vì khác nội dung
  *                                                  (SYNC_CONTENT_MISMATCH) không mở lại được (bên gửi phải gửi mã mới).
+ *   core.sync.peers.pause / resume (sync:manage, ghi, bằng chứng, không cho trợ lý) {peer, reason}: gói xếp hàng, không mất; ghi bizcity.sync.peers_paused
+ *                                                  (setting_values, có phiên bản: ai / lúc nào / lý do là chính dòng phiên bản). ([2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng)
  *   core.sync.peers.list      (sync:manage, đọc, không cho trợ lý)  mọi bản cài đã nối: địa chỉ (chỉ tên máy), loại gói gửi / nhận, khoá (mã khoá + vân tay, KHÔNG bí mật),
  *                                                  ngắt mạch, số gói chờ / thử lại / bỏ, biên nhận cuối, gói cuối, thông số kênh. ([2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1)
  * Chỉ gói đi tới bản cài OpenSilk (consumer `peer.*`); webhook app ngoài xem ở màn sự kiện của hệ thống. Ghi có bằng chứng (audit_logs) qua runtime action.
@@ -20,7 +22,8 @@ import { defineAction, type AnyActionDef } from './actions.js';
 import { registerModulePermissions } from './auth.js';
 import { Errors } from './errors.js';
 import { pairKeys } from './pair-check.js';
-import { listPeers, peerCircuits, peerConsumer, peerLaneOf } from './peer-delivery.js';
+import { listPeers, peerCircuits, peerConsumer, peerLaneOf, PEERS_PAUSED_KEY } from './peer-delivery.js';
+import { getSetting, registerCoreSetting, setSetting, settingHistory } from './settings.js';
 import { listPeerSources } from './sync-inbound.js';
 
 // Hai quyền của module `sync` (mockup k4 / k5 chủ duyệt 2026-11-30). Khai là quyền MODULE, không thêm vào quyền nền: app nào gắn hộp thư mới có;
@@ -190,6 +193,23 @@ const PeerOut = z.object({
   paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(),
   lane: LaneOut.nullable(),
 });
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá lõi: chủ chọn lưu ở setting_values (2026-12-02). Loại B (vận hành), chỉ người có sync:manage ghi.
+registerCoreSetting({ key: PEERS_PAUSED_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '[]', class: 'B', permission: 'sync:manage', valueType: 'string[]' });
+type Paused = { by: string; at: string; reason: string };
+/** Bản cài đang tạm dừng của đơn vị ⇒ ai / lúc nào / lý do: phiên bản CŨ NHẤT trong chuỗi phiên bản liên tiếp gần nhất còn chứa bản cài đó. */
+async function pausedMap(tx: Parameters<typeof getSetting>[0], tenantId: string): Promise<Map<string, Paused>> {
+  const cur = (await getSetting(tx, tenantId, PEERS_PAUSED_KEY)).value;
+  const names = Array.isArray(cur) ? (cur as string[]) : [];
+  const out = new Map<string, Paused>();
+  if (!names.length) return out;
+  const hist = (await settingHistory(tx, tenantId, PEERS_PAUSED_KEY)).filter((h) => h.scope === 'tenant');
+  for (const p of names) {
+    let from: (typeof hist)[number] | undefined;
+    for (const h of hist) { if (Array.isArray(h.value) && (h.value as string[]).includes(p)) from = h; else break; }
+    out.set(p, { by: from?.by ?? 'không rõ', at: from?.at ?? new Date(0).toISOString(), reason: from?.reason ?? '' });
+  }
+  return out;
+}
 const hostOf = (u: string): string | null => { try { return new URL(u).host; } catch { return null; } };
 export const syncPeersListAction = defineAction({
   id: 'core.sync.peers.list', title: 'Kết nối: các bản cài đã nối', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
@@ -203,6 +223,7 @@ export const syncPeersListAction = defineAction({
     const recvs = new Map(listPeerSources().map((d) => [d.instance, d]));
     const names = [...new Set([...sends.keys(), ...recvs.keys()])].sort();
     const circuits = new Map(peerCircuits().map((c) => [c.consumer, c]));
+    const paused = await pausedMap(tx, t);
     const st = new Map((await sql<{ consumer: string; pending: number; retry: number; dead: number; oldest: Date | null; receipt: Date | null; sent: Date | null }>`
       SELECT d.consumer,
              count(*) FILTER (WHERE d.status = 'pending' AND d.attempts = 0)::int AS pending,
@@ -225,7 +246,7 @@ export const syncPeersListAction = defineAction({
         instance, url: s ? hostOf(s.url) : null, sends: s ? [...s.on] : [], receives: r ? [...r.on] : [], keys, keysError,
         circuit: c ? { state: c.state === 'half-open' ? 'half_open' as const : c.state, fails: c.failures, openUntil: c.openUntil } : null,
         deliveries: { pending: d?.pending ?? 0, retry: d?.retry ?? 0, dead: d?.dead ?? 0, oldestPendingAt: d?.oldest ? iso(d.oldest) : null },
-        lastReceiptAt: d?.receipt ? iso(d.receipt) : null, lastSentAt: d?.sent ? iso(d.sent) : null, paused: null,
+        lastReceiptAt: d?.receipt ? iso(d.receipt) : null, lastSentAt: d?.sent ? iso(d.sent) : null, paused: paused.get(instance) ?? null,
         lane: lane ? { baseDelayMs: lane.baseDelayMs, maxDelayMs: lane.maxDelayMs, timeoutMs: lane.timeoutMs, maxAttempts: lane.maxAttempts, breakerAfter: lane.breakerAfter, breakerBaseMs: lane.breakerBaseMs, breakerMaxMs: lane.breakerMaxMs } : null,
       });
     }
@@ -233,4 +254,39 @@ export const syncPeersListAction = defineAction({
   },
 });
 
-export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction] as AnyActionDef[];
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — tạm dừng / chạy lại gửi tới một bản cài (chủ duyệt 2026-12-02). Chỉ bản cài đã khai registerPeer (có kênh gửi). Gói mới vẫn vào hàng đợi;
+//   vòng gửi bỏ qua (không tốn lần thử, không mở ngắt mạch). Gọi lại khi đã ở trạng thái đó ⇒ không ghi phiên bản mới (changed: false).
+const PeerArg = z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'mã bản cài dạng chữ thường, số, -');
+const PauseOut = z.object({ peer: z.string(), paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(), changed: z.boolean() });
+async function setPaused(ctx: { data: { tx: unknown }; tenant: { id: string }; actor: { id: string }; can(p: string): boolean }, peer: string, on: boolean, reason: string | undefined) {
+  if (!listPeers().some((d) => d.instance === peer)) throw Errors.notFound(`Không có kết nối gửi tới bản cài ${peer}`);
+  const tx = ctx.data.tx as Parameters<typeof getSetting>[0];
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${'sync.peers_paused:' + ctx.tenant.id}))`.execute(tx); // hai người bấm cùng lúc không làm mất tên nhau
+  const cur = (await getSetting(tx, ctx.tenant.id, PEERS_PAUSED_KEY)).value;
+  const names = Array.isArray(cur) ? (cur as string[]) : [];
+  const has = names.includes(peer);
+  if (has !== on) {
+    const next = on ? [...names, peer].sort() : names.filter((x) => x !== peer);
+    await setSetting(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, can: (p) => ctx.can(p) }, PEERS_PAUSED_KEY,
+      { value: next, reason: reason?.trim() || (on ? undefined : 'chạy lại') });
+  }
+  return { peer, paused: (await pausedMap(tx, ctx.tenant.id)).get(peer) ?? null, changed: has !== on };
+}
+export const syncPeersPauseAction = defineAction({
+  id: 'core.sync.peers.pause', title: 'Kết nối: tạm dừng gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({ peer: PeerArg, reason: z.string().trim().min(3, 'lý do tạm dừng ít nhất 3 ký tự').max(500) }),
+  output: PauseOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/pause' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, true, reason); },
+});
+export const syncPeersResumeAction = defineAction({
+  id: 'core.sync.peers.resume', title: 'Kết nối: chạy lại gửi tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'required', sideEffects: ['settings'],
+  input: z.object({ peer: PeerArg, reason: z.string().trim().max(500).optional() }),
+  output: PauseOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/resume' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, false, reason); },
+});
+
+export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction, syncPeersPauseAction, syncPeersResumeAction] as AnyActionDef[];

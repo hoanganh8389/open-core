@@ -102,3 +102,44 @@ test('không có sync:manage ⇒ FORBIDDEN; đơn vị khác thấy số gói c�
   assert.ok(dong(r2, 'ke-toan').lastReceiptAt, 'gói của chính đơn vị này đã có biên nhận');
   assert.equal(await ma(goi(nguoi(t1, 1, 'sync:manage'), 'mcp:thu')), 'FORBIDDEN', 'quyền rủi ro cao: trợ lý không làm thay');
 });
+
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — chủ duyệt 2026-12-02, lưu ở setting_values: tạm dừng ⇒ gói mới vẫn vào hàng đợi, vòng gửi
+//   bỏ qua (không tốn lần thử), đơn vị khác vẫn gửi; peers.list thấy ai / lúc nào / lý do; gọi lại không ghi phiên bản mới; chạy lại ⇒ gói đi hết.
+let kk = 0;
+const ghi = (def, input, auth, via) => runAction(def, input, { auth, requestId: `r-pause-${++kk}`, idempotencyKey: `khoa-pause-${String(kk).padStart(4, '0')}`, ...(via ? { via } : {}) });
+const choGui = async () => { for (let n = 0; n < 3; n++) { await c.query("UPDATE event_deliveries SET next_at = now() WHERE status = 'pending' AND consumer = 'peer.ke-toan'"); await P.dispatchPeersOnce({ instances: ['ke-toan'] }); } };
+const viec = async (t, type) => (await c.query(`SELECT d.status, d.attempts FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id WHERE d.consumer = 'peer.ke-toan' AND o.tenant_id = $1 AND o.type = $2`, [t, type])).rows;
+
+test('tạm dừng / chạy lại: gói ở lại hàng đợi, không tốn lần thử; đơn vị khác vẫn gửi; ai / lúc nào / lý do; gọi lại không ghi thêm', { skip }, async () => {
+  const ql = nguoi(t1, 7, 'sync:manage');
+  const p = await ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'kế toán bảo trì máy chủ' }, ql);
+  assert.deepEqual([p.data.changed, p.data.paused.reason, p.data.paused.by], [true, 'kế toán bảo trì máy chủ', 'user:7']);
+  assert.equal((await ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'bấm lại lần nữa' }, ql)).data.changed, false, 'đã dừng ⇒ không ghi phiên bản mới');
+  assert.equal((await c.query("SELECT count(*)::int n FROM setting_values WHERE tenant_id = $1 AND key = 'bizcity.sync.peers_paused'", [t1])).rows[0].n, 1);
+
+  await phat(t1, 'thu.don.da-tao', 50); await phat(t2, 'thu.don.da-tao', 51);
+  await choGui();
+  const dung = await viec(t1, 'thu.don.da-tao');
+  assert.ok(dung.some((x) => x.status === 'pending' && x.attempts === 0), `gói mới của đơn vị đang dừng ở lại, chưa thử lần nào: ${JSON.stringify(dung)}`);
+  assert.ok((await viec(t2, 'thu.don.da-tao')).every((x) => x.status === 'done'), 'đơn vị khác không bị dừng');
+  const l = dong(await goi(ql), 'ke-toan');
+  assert.deepEqual([l.paused?.reason, l.paused?.by, l.deliveries.pending >= 1], ['kế toán bảo trì máy chủ', 'user:7', true]);
+  assert.equal(dong(await goi(nguoi(t2, 3, 'sync:manage')), 'ke-toan').paused, null, 'tạm dừng theo đơn vị');
+
+  const r = await ghi(M.syncPeersResumeAction, { peer: 'ke-toan' }, ql);
+  assert.deepEqual([r.data.changed, r.data.paused], [true, null]);
+  assert.equal((await ghi(M.syncPeersResumeAction, { peer: 'ke-toan' }, ql)).data.changed, false);
+  await choGui();
+  assert.ok((await viec(t1, 'thu.don.da-tao')).every((x) => x.status === 'done'), 'chạy lại ⇒ gói đi hết');
+  assert.deepEqual((await c.query("SELECT value, reason, created_by FROM setting_values WHERE tenant_id = $1 AND key = 'bizcity.sync.peers_paused' ORDER BY version", [t1])).rows,
+    [{ value: ['ke-toan'], reason: 'kế toán bảo trì máy chủ', created_by: 'user:7' }, { value: [], reason: 'chạy lại', created_by: 'user:7' }], 'lịch sử có phiên bản');
+});
+
+test('tạm dừng: lỗi rõ — bản cài không có kênh gửi ⇒ NOT_FOUND; lý do ngắn ⇒ ZOD; thiếu quyền ⇒ FORBIDDEN; trợ lý ⇒ FORBIDDEN', { skip }, async () => {
+  const ql = nguoi(t1, 7, 'sync:manage');
+  assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'pos-1', reason: 'chỉ nhận thôi' }, ql)), 'NOT_FOUND', 'chỉ nhận ⇒ không có gì để dừng');
+  assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'x' }, ql)), 'ZOD');
+  assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'không có quyền' }, nguoi(t1, 2, 'documents:read'))), 'FORBIDDEN');
+  assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'trợ lý làm thay' }, ql, 'mcp:thu')), 'FORBIDDEN');
+  assert.deepEqual(M.SYNC_MAILBOX_ACTIONS.slice(-2).map((a) => [a.id, a.effect, a.expose.ai]), [['core.sync.peers.pause', 'write', 'deny'], ['core.sync.peers.resume', 'write', 'deny']]);
+});
