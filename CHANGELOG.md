@@ -5,6 +5,11 @@
 ### Thêm (KHUNG-TEST-2 — test bảo mật cho vé phiên đăng nhập; lane T)
 - 2026-12-02 — <!-- [2026-12-02 11:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-2 --> `session-tokens.test.mjs` 4 / 4 cho `signSession` / `verifySession` (P1 có mã ở lõi mà chưa test trực tiếp): vé đúng ⇒ đủ trường, vé cũ không có `sid` / `sv` vẫn nhận ở chế độ một site · sửa payload để leo quyền, sửa chữ ký, khoá khác, `alg: none`, HS512 ⇒ null · hết hạn, thiếu `sub` / `tid` ⇒ null · nhiều site: vé site A dùng ở site B ⇒ null, vé không có `sid` ⇒ null. Đột biến: bỏ giới hạn HS256 ⇒ hỏng; bỏ kiểm site của vé ⇒ hỏng. Không đổi mã nguồn.
 
+### Thêm (KHUNG-JOB-2 — hẹn giờ một việc + huỷ việc chưa chạy; lane T)
+- 2026-12-02 — <!-- [2026-12-02 11:41 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-2 --> `defineJob().enqueue` nhận **`runAt`** (mốc tuyệt đối, Date hoặc ISO) hoặc **`delayMs`** (trễ), tối đa 366 ngày, không cả hai. Thêm **`job.cancel(trx, tenantId, eventId, reason?)`**: huỷ việc chưa chạy (đang chờ, chưa thử lần nào) ⇒ `skipped` + lý do, không xoá; đã chạy thì không huỷ được. Ví dụ dùng: "nhắc khách sau 3 ngày", "30 phút chưa thanh toán thì huỷ đơn — đã thanh toán thì cancel".
+  - `emitEvent` nhận `notBefore` / `delayMs` ⇒ `next_at` của việc giao tính theo **đồng hồ CSDL** (cùng cách HOTFIX-CLOCK). Dispatcher không đổi (vốn chỉ nhận việc `next_at <= now()`). Việc hẹn mang subject riêng ⇒ không chặn việc khác cùng loại.
+  - **Kiểm:** `jobs-run-at.test.mjs` 4 / 4 trên Postgres thật (chưa tới giờ ⇒ không chạy · việc thường không bị chặn · tới giờ chạy một lần · runAt quá khứ chạy ngay · huỷ · kiểm lúc xếp · giao dịch huỷ). Đột biến: bỏ ghi next_at ⇒ hỏng; huỷ không kiểm đã chạy ⇒ hỏng. Hồi quy sự kiện / outbox / thông báo / sổ nhận 33 / 33.
+
 ### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
   - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
