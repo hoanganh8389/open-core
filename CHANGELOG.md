@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-④ K2 — Thử kết nối · Tạm dừng / Chạy lại trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Liên kết ứng dụng (k1) và Thông số kết nối (k3) mở khoá theo #218 / #229: **Thử kết nối** (gói thử riêng; kết quả hỏng hiện chặng — khoá / mạng / HTTP / biên nhận — kèm cách sửa và mã gói thử), **Tạm dừng** (lý do bắt buộc, lỗi trong sheet), **Chạy lại** (đang tạm dừng thì chỉ còn nút này, đúng mockup). Bản cài chỉ nhận không có nút. App mẫu truyền `call` cho k3. Test HTTP thật: tạm dừng ⇒ "Tạm dừng" + chỉ Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ `ok=false` chặng `key`.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
