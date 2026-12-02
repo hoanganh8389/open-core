@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-REPORT-1 — khung báo cáo ở lõi, S005-F9-1 phần lõi theo PHASE-005 · 85; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> **`core/report.ts`**: `defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill?, maxSourceRows? })` ⇒ `<key>.run` (`GET /api/v1/reports/<key>`) + `<key>.export` (CSV, bằng chứng, không cho trợ lý). `core.reports.list` (`REPORT_ACTIONS`) liệt kê báo cáo người xem có quyền chạy.
+  - **Lõi không tính số nghiệp vụ** (Q-P5-12): app khai `source` (truy vấn trong giao dịch đã gắn đơn vị, nhận `branchScope` của vai); lõi nhóm theo chiều chọn (`groupBy`), gộp `sum` / `count` / `min` / `max` (`{ op, of }` để gộp một cột nhiều cách).
+  - **Số thập phân chính xác bằng BigInt** (không Number — R-MONEY): số có phần lẻ phải là chuỗi; tổng vượt 2^53 vẫn đúng.
+  - Drill-down mỗi dòng tới màn danh sách nguồn đã lọc sẵn.
+  - **Vết:** mỗi lần chạy một dòng nhật ký `report.run` (mã lần chạy, tham số, băm truy vấn, số dòng — không chép số liệu); tệp xuất mang mã lần chạy.
+  - **CSV:** BOM, nhãn, dòng tổng, chặn công thức bảng tính.
+  - Trần dòng nguồn (mặc định 100 000) ⇒ lỗi rõ.
+  - Chưa có: PDF / Excel theo mẫu in, chạy nền + chuông, đệm kết quả (`invalidateOn`), màn báo cáo ở web-shell (lane I).
+  - **Kiểm:** `report.test.mjs` 5 / 5 trên Postgres thật. Đột biến: cộng bằng Number ⇒ hỏng; bỏ chặn công thức CSV ⇒ hỏng. `kiem-tien` đạt.
+
 ### Thêm (KHUNG-SEARCH-1 — tìm đa thực thể theo quyền, S005-F8-1 phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 --> **`core/search.ts`** + action **`core.search.query`** (`GET /api/v1/search?q=&limit=&sources=`, đăng nhập, `SEARCH_ACTIONS`). Dựng trên danh sách bizcity_list@1 đã có, **không bảng chỉ mục mới**: mỗi nguồn là một ListDef có cột `search`, lõi chạy đúng `listEngine.run` của danh sách đó. Vì vậy tìm có cùng quyền xem, cùng phạm vi theo vai, cùng che cột nhạy cảm, cùng điều kiện ngầm (ẩn lưu trữ) như danh sách.
   - `registerSearchSource({ list, title, subtitle?, label?, route? })`. `defineEntity` có cột `search` **tự là nguồn** (dòng chính = `name` nếu có); chứng từ (`core.document.list`) là một nguồn.
