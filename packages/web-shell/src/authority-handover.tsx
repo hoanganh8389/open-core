@@ -5,19 +5,29 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Btn, PinDisplay, PinInput, PIN_LENGTH, Sheet, type UiError } from './ui-kit.js';
-import { authorityError, giverView, receiverView, type AxisDef, type GiverOffer, type ProposeMapping, type ReceiverOffer, type ScreenError, type Tone } from './authority-model.js';
+import { authorityError, deliveryView, giverView, receiverView, type AxisDef, type OfferDelivery, type GiverOffer, type ProposeMapping, type ReceiverOffer, type ScreenError, type Tone } from './authority-model.js';
 import { MappingStep, RecordsDownload } from './authority-mapping.js';
 
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 const ErrLine = ({ err }: { err: UiError | null }) => err ? <p className="bz-auth-cerr" role="alert"><b>{err.message}</b>{err.hint ? ` Cách sửa: ${err.hint}` : ''} <code>{[err.code, err.requestId].filter(Boolean).join(' · ')}</code></p> : null;
 const Status = ({ tone, title, detail }: { tone: Tone; title: string; detail: string }) => <div className={`bz-auth-st bz-auth-st-${tone}`} role="status"><b>{title}</b>{detail && <span>{detail}</span>}</div>;
 
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — dòng "lời mời đã tới bên kia chưa" (+ nút tới Kết nối / Hộp thư khi app truyền)
+export interface DeliveryLinks { delivery?: OfferDelivery | null; onOpenConnections?: () => void; onOpenMailbox?: (eventId: string) => void }
+function DeliveryLine({ role, peer, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & { role: 'giver' | 'receiver'; peer: string }) {
+  const v = deliveryView(delivery, role, peer);
+  if (!v || !delivery) return null;
+  const btn = v.go === 'connect' && onOpenConnections ? <Btn size="sm" onClick={onOpenConnections}>Mở Kết nối</Btn>
+    : v.go === 'mailbox' && onOpenMailbox ? <Btn size="sm" onClick={() => onOpenMailbox(delivery.eventId)}>Mở trong Hộp thư</Btn> : null;
+  return <div className={`bz-auth-st bz-auth-st-${v.tone} bz-auth-dlv`} role="status" data-delivery={delivery.state}><b>{v.title}</b>{v.detail && <span>{v.detail}</span>}{btn}</div>;
+}
+
 /** Đọc lại trục mỗi `ms` khi đang chờ bên kia (tắt khi đóng sheet). */
 function usePoll(on: boolean, fn: () => void, ms = 5000) {
   useEffect(() => { if (!on) return; const t = setInterval(fn, ms); return () => clearInterval(t); }, [on, fn, ms]);
 }
 
-export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, initialCode, now, propose }: {
+export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, initialCode, now, propose, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & {
   def: AxisDef; offer: GiverOffer; call: Call; onChanged: () => void; onCancel: () => void; onClose: () => void;
   // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — hàm ghép mã của @bizcity/contracts (app truyền vào) */
   propose?: ProposeMapping;
@@ -48,6 +58,7 @@ export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, 
             <li key={t} className={v.step != null && i + 1 < v.step ? 'bz-done' : v.step === i + 1 ? 'bz-cur' : undefined}>{i + 1}. {t}</li>))}
         </ol>
         <Status tone={v.tone} title={v.title} detail={v.detail} />
+        <DeliveryLine role="giver" peer={offer.to} delivery={delivery} {...(onOpenConnections ? { onOpenConnections } : {})} {...(onOpenMailbox ? { onOpenMailbox } : {})} />
         {v.showCode && (code
           ? <PinDisplay code={code} expiresAt={expiresAt} {...(now != null ? { now } : {})} {...(v.canReissue ? { onRenew: () => void reissue(), renewBusy: busy } : {})} />
           : <p className="bz-hint">{err ? 'Không đọc được mã ghép.' : 'Đang đọc mã ghép…'}</p>)}
@@ -60,7 +71,7 @@ export function GiverHandover({ def, offer, call, onChanged, onCancel, onClose, 
   );
 }
 
-export function ReceiverHandover({ def, offer, call, onChanged, onClose }: {
+export function ReceiverHandover({ def, offer, call, onChanged, onClose, delivery, onOpenConnections, onOpenMailbox }: DeliveryLinks & {
   def: AxisDef; offer: ReceiverOffer; call: Call; onChanged: () => void; onClose: () => void;
 }): ReactElement {
   const v = receiverView(offer);
@@ -85,6 +96,7 @@ export function ReceiverHandover({ def, offer, call, onChanged, onClose }: {
             <Btn disabled={busy} onClick={onClose}>Đóng</Btn></>}>
       <div className="bz-auth-form">
         <Status tone={v.tone} title={v.title} detail={v.detail} />
+        {offer.status !== 'offered' && <DeliveryLine role="receiver" peer={offer.from} delivery={delivery} {...(onOpenConnections ? { onOpenConnections } : {})} {...(onOpenMailbox ? { onOpenMailbox } : {})} />}
         <dl className="bz-auth-dl"><dt>Từ</dt><dd className="bz-mono">{offer.from} · epoch {offer.fromEpoch}</dd><dt>Gửi lúc</dt><dd>{offer.at.slice(0, 16).replace('T', ' ')}</dd>
           <dt>Sau khi nhận</dt><dd>bạn là chủ {def.label}; sửa được sau khi bên giao kích hoạt</dd></dl>
         {(offer.status === 'consent_sent' || offer.status === 'accepted') && <RecordsDownload def={def} call={call} />}

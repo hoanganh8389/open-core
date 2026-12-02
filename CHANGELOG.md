@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 c3 — lời mời đã tới bên kia chưa; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Sheet chuyển chủ hiện thông điệp mới nhất của mình (lời mời ở bên giao; lời đồng ý / từ chối ở bên nhận) đã tới bên kia chưa: đã tới · đang gửi · đang thử lại (số lần, lỗi, giờ) · không gửi được ⇒ nút "Mở trong Hộp thư" · không có kết nối ⇒ nút "Mở Kết nối". Danh sách trục gắn nhãn khi kẹt. `deliveryView` (thuần) + `DataAuthorityScreen` thêm `onOpenConnections` / `onOpenMailbox`. Đọc `delivery` của `core.authority.get` / `list` (lane T #214, chưa merge). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107. <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 --> Test HTTP (lời mời tới bản cài chưa nối ⇒ `no_route`): ĐẠT trên bản gộp thử với #214; trên main SKIP tới khi #214 vào.
+
 ### Thêm (S007-I-5 k1 / k3 — Liên kết ứng dụng)
 - 2026-12-02 — <!-- [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 --> `@bizcity/web-shell/sync-peers`: `LinkedAppsScreen` (k1: năm ô số, bảng kết nối, trạng thái "Đang nối" chỉ khi biên nhận khớp mới nhất) và `PeerSettingsView` (k3, chỉ đọc) + `SyncPeersStyles`; phần thuần `sync-peers-model`. Gọi `core.sync.peers.list` (khuôn lane T chốt, **chưa có trong lõi** — lõi cũ báo "Bản lõi này chưa có danh sách liên kết") và `core.authority.list`. Tạm dừng / Thử kết nối / Đối soát / Lưu: nút khoá nói vì sao.
   - <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 --> Khớp `core.sync.peers.list` thật của lane T (#217): `keysError` ⇒ trạng thái "Lỗi" + câu ở k3; `lane` null (bản cài chỉ nhận) ⇒ "chỉ nhận từ đây — không có kênh gửi". `test/sync-peers-http.test.mjs`: action-client ⇒ Fastify ⇒ Postgres với máy đích cục bộ — đang nối / lỗi kho khoá / chỉ nhận, không lộ bí mật; chạy trên bản gộp thử với #217 ĐẠT, trên main SKIP tới khi #217 vào.

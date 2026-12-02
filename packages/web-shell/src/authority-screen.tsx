@@ -33,6 +33,9 @@ export interface DataAuthorityProps {
   initialDefined?: AxisInfo[];
   // [2026-12-01 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 3 — proposeMapping của @bizcity/contracts — bước 3 duyệt ánh xạ (web-shell không tự phụ thuộc gói contracts) */
   proposeMapping?: ProposeMapping;
+  // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — lời mời không tới bên kia ⇒ nút tới màn Kết nối / mở gói ở Hộp thư kết nối (app gắn đường dẫn; thiếu ⇒ chỉ có câu) */
+  onOpenConnections?: () => void;
+  onOpenMailbox?: (eventId: string) => void;
   // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — mở sẵn sheet Theo chủ mới cho một trục (render máy chủ / test / ảnh điện thoại); trục không có đề xuất ⇒ bỏ qua */
   initialFollow?: string;
 }
@@ -41,7 +44,7 @@ const TONE: Record<RowKind, 'success' | 'warning' | 'info' | 'danger' | undefine
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, initialFollow }: DataAuthorityProps): ReactElement {
+export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, onOpenConnections, onOpenMailbox, initialFollow }: DataAuthorityProps): ReactElement {
   // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — dòng = trục app khai ∪ trục lõi biết (core.authority.list, #164); dòng cách ly để đề xuất Theo chủ mới (c6)
   const [listed, setListed] = useState<{ axis: string }[] | undefined>(initialListed);
   const [defined, setDefined] = useState<AxisInfo[]>(initialDefined ?? []);
@@ -110,6 +113,10 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
   const invites = axes.map((d) => ({ d, o: offerOf(d.axis) })).filter((x) => receiverNeedsAction(x.o));
   const handDef = hand ? axes.find((d) => d.axis === hand.axis) : undefined;
   const handOffer = hand ? offerOf(hand.axis) : null;
+  // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — trạng thái giao lời mời của trục đang mở + nút tới Kết nối / Hộp thư
+  const deliveryOf = (axis: string) => { const r = res[axis]; return r && 'data' in r ? r.data.delivery ?? null : null; };
+  const links = { delivery: hand ? deliveryOf(hand.axis) : null, ...(onOpenConnections ? { onOpenConnections } : {}), ...(onOpenMailbox ? { onOpenMailbox } : {}) };
+  const stuck = (axis: string) => { const x = deliveryOf(axis)?.state; return x === 'no_route' || x === 'failed'; };
 
   let body: ReactElement;
   if (axes.length === 0) body = <State kind="empty" title="Chưa có trục danh mục nào" desc="Ứng dụng này chưa khai trục dùng chung với ứng dụng khác. Chủ dữ liệu xuất hiện khi bạn nối một ứng dụng." />;
@@ -130,7 +137,7 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
               <tr key={d.axis} data-axis={d.axis} data-kind={k} aria-selected={pick === d.axis} onClick={() => setPick(d.axis)}>
                 <td><b>{d.label}</b><small>{d.axis}{d.count != null ? ` · ${d.count} bản ghi` : ''}</small></td>
                 <td><Badge {...(TONE[k] ? { tone: TONE[k] } : {})}>{KIND_LABEL[k]}</Badge></td>
-                <td className="bz-mono">{owner}{a && g.self === a.ownerInstance ? <small>(bản cài này)</small> : null}{suggest(d) ? <> <Badge tone="danger">đã đổi chủ?</Badge></> : null}{receiverNeedsAction(offerOf(d.axis)) ? <> <Badge tone="warning">được mời nhận chủ</Badge></> : null}</td>
+                <td className="bz-mono">{owner}{a && g.self === a.ownerInstance ? <small>(bản cài này)</small> : null}{suggest(d) ? <> <Badge tone="danger">đã đổi chủ?</Badge></> : null}{receiverNeedsAction(offerOf(d.axis)) ? <> <Badge tone="warning">được mời nhận chủ</Badge></> : null}{stuck(d.axis) ? <> <Badge tone="danger">{offerOf(d.axis)?.role === 'giver' ? 'lời mời chưa tới bên kia' : 'trả lời chưa tới bên kia'}</Badge></> : null}</td>
                 <td className="bz-mono" data-l="Epoch:">{a?.epoch ?? '—'}</td>
                 <td data-l="Từ lúc:">{a ? fmt(a.since) : '—'}</td>
                 <td onClick={(e) => e.stopPropagation()}><div className="bz-auth-acts">
@@ -194,9 +201,9 @@ export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, ini
         </div>}
       </Sheet>
 
-      {hand && handDef && handOffer?.role === 'giver' && !ask && <GiverHandover def={handDef} offer={handOffer as GiverOffer} call={call} initialCode={freshCode[hand.axis] ?? null} {...(proposeMapping ? { propose: proposeMapping } : {})}
+      {hand && handDef && handOffer?.role === 'giver' && !ask && <GiverHandover {...links} def={handDef} offer={handOffer as GiverOffer} call={call} initialCode={freshCode[hand.axis] ?? null} {...(proposeMapping ? { propose: proposeMapping } : {})}
         onChanged={() => loadAxis(handDef)} onClose={() => setHand(null)} onCancel={() => { setErr(null); setAsk({ op: 'cancel', def: handDef }); }} />}
-      {hand && handDef && handOffer?.role === 'receiver' && <ReceiverHandover def={handDef} offer={handOffer} call={call} onChanged={() => loadAxis(handDef)} onClose={() => setHand(null)} />}
+      {hand && handDef && handOffer?.role === 'receiver' && <ReceiverHandover {...links} def={handDef} offer={handOffer} call={call} onChanged={() => loadAxis(handDef)} onClose={() => setHand(null)} />}
 
       <Confirm open={!!ask} busy={busy} danger={ask?.op === 'freeze'}
         title={ask?.op === 'freeze' ? `Đóng băng ${ask.def.label}?` : ask?.op === 'follow' ? `Theo chủ mới cho ${ask.def.label}?` : `Huỷ chuyển ${ask?.def.label ?? ''}?`}
@@ -238,6 +245,7 @@ p.bz-auth-warn{display:block}
 .bz-auth-ba{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--space-2);align-items:center}.bz-auth-ba>div{display:grid;gap:2px;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);font-weight:400}.bz-auth-ba small{color:var(--muted-foreground)}
 .bz-auth-st{display:grid;gap:2px;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--muted);font-size:var(--fs-sm)}
 .bz-auth-st-ok{border-color:var(--success);background:var(--success-soft)}.bz-auth-st-warn{border-color:var(--warning);background:var(--warning-soft)}.bz-auth-st-bad{border-color:var(--destructive);background:var(--destructive-soft)}
+.bz-auth-dlv .bz-btn{justify-self:start;margin-top:var(--space-1)}
 .bz-auth-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2);font-size:var(--fs-xs);font-weight:400}
 .bz-auth-steps li{padding:var(--space-2);border-radius:var(--radius-sm);background:var(--muted);color:var(--muted-foreground)}
 .bz-auth-steps li.bz-done{background:var(--success-soft);color:var(--success)}.bz-auth-steps li.bz-cur{background:var(--primary-soft);color:var(--primary);font-weight:700}
