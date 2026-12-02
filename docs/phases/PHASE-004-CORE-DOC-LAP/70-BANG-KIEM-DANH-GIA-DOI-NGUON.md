@@ -82,7 +82,8 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 | Dấu duyệt migration 0195; đóng dòng NT-MH-032 | chủ |
 | Diễn tập B1–B4 trên **bản sao CSDL thật** (ẩn danh) — cổng ③, trước khi `dev` → `main` / bản cài thật | chủ cấp bản sao · lane R chạy |
 | Merge #197 / #198 (K-15, K-14b), #200 / #201 (L-4) | chủ |
-| MD-2: open-ketoan làm theo ADR-0001 sửa đổi 1 (#833) | lane R (dòng CLAIMS) |
+| MD-2: open-ketoan làm theo ADR-0001 sửa đổi 1 — PR open-ketoan #841 (0196) | lane R (dòng CLAIMS #837) |
+| K-16: sổ nhận chung cho open-ketoan <!-- [2026-12-02 10:00 AM Johnny Chu - Chu Hoàng Anh] S004-DG-2 K-16 --> — NT-BH-077 (bán khi mất mạng, open-ketoan) muốn chuyển nhận đơn gửi bù sang sổ nhận `event_inbox` của lõi, cần (a) bật migration lõi 0013 / 0015 cho CSDL kế toán (đang **hoãn**, `migrate-ketoan-legacy.ts`), (b) `registerInboxHandler` qua `@bizcity/module-sdk`. Đợt này module pos tự làm, không chặn | lane R (0.7.x hoặc 0.8) |
 
 ## 6. Chạy lại
 
