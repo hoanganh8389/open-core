@@ -29,7 +29,13 @@ const { NhanVien } = await import('./nhan-vien/module.mjs');
 const { TaiSan } = await import('./so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
 
-export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction];
+// [2026-12-02 06:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — bộ lọc đã lưu theo người: app khai MỘT khoá tuỳ chọn cá nhân kiểu json + gắn core.me.meta.*; trang truyền VIEWS_KEY cho web-shell
+const { registerUserMetaKeys } = await import(P('core/user-meta.js'));
+const { USER_META_ACTIONS } = await import(P('core/user-meta-actions.js'));
+export const VIEWS_KEY = 'vidu.bo_loc';
+registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json' }]);
+
+export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS];
 
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
@@ -58,19 +64,25 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
   const t = await db.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst()
     ?? await db.insertInto('tenants').values({ id: Number((await db.selectFrom('tenants').select(db.fn.max('id').as('m')).executeTakeFirst())?.m ?? 0) + 1, code: tenantCode, name: 'Công ty ví dụ' }).returning('id').executeTakeFirstOrThrow();
   const tenantId = String(t.id);
+  // [2026-12-02 06:45 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — người dùng thử CÓ THẬT trong bảng users (tuỳ chọn cá nhân user_meta_values có khoá ngoại tới users;
+  //   trước: khoá dùng thử xưng "user:1" không có bản ghi ⇒ lưu bộ lọc lỗi DB_REFERENCE_MISSING). password_hash 'x' không phải băm hợp lệ ⇒ không đăng nhập bằng mật khẩu được.
+  const nguoiThu = async (email, ten, role) => (await db.selectFrom('users').select('id').where('tenant_id', '=', t.id).where('email', '=', email).executeTakeFirst())
+    ?? await db.insertInto('users').values({ tenant_id: t.id, email, full_name: ten, password_hash: 'x', role, is_active: true }).returning('id').executeTakeFirstOrThrow();
+  const chu = await nguoiThu('chu-thu@vi-du.invalid', 'Chủ thử', 'owner');
 
   // 2. Khoá dùng thử: vai owner THẬT (rolePermissions — L-10), sinh mỗi lần dựng
   const key = `vidu_${randomBytes(18).toString('hex')}`;
   registerApiKeyResolver({ prefix: 'vidu_', async resolve(_req, k) {
     if (k !== key) return null;
-    return { tenantId, actor: 'user:1', actorName: 'Chủ thử', kind: 'user', role: 'owner', permissions: rolePermissions('owner') };
+    return { tenantId, actor: `user:${chu.id}`, actorName: 'Chủ thử', kind: 'user', role: 'owner', permissions: rolePermissions('owner') };
   } });
 
   // [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — khoá "chỉ xem" (documents:read) để bơm lỗi từ chối quyền; chỉ khi có bơm lỗi
   const viewerKey = inspector && faults ? `vxem_${randomBytes(18).toString('hex')}` : null;
+  const xem = viewerKey ? await nguoiThu('xem-thu@vi-du.invalid', 'Người xem thử', 'viewer') : null;
   if (viewerKey) registerApiKeyResolver({ prefix: 'vxem_', async resolve(_req, k) {
     if (k !== viewerKey) return null;
-    return { tenantId, actor: 'user:2', actorName: 'Người xem thử', kind: 'user', role: 'viewer', permissions: new Set(['documents:read']) };
+    return { tenantId, actor: `user:${xem.id}`, actorName: 'Người xem thử', kind: 'user', role: 'viewer', permissions: new Set(['documents:read']) };
   } });
 
   // 3. Khung lõi + action của hai app
