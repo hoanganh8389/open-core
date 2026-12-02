@@ -47,7 +47,7 @@ Màn d5 cần đọc đúng những trường này — gửi lane T để API đ
 | Ma trận trục × app | mỗi (app, trục): vai `owner` · `replica` · `outbox` · `none`; `lastSyncedAt`; số chờ gửi sau | manifest `bizcity.app.json` (`axes.owns` / `uses`) + `sync_cursors` + `event_outbox` |
 | Cột đối chiếu | mỗi (app, trục): kết quả lần đối chiếu cuối (`match` · số lệch), mã `RC-SPINE-<trục>`, thời điểm | `defineReconciler` |
 | Sheet liên kết | phạm vi đã cấp, sự kiện nhận, bốn mặt kiểm (changefeed · digest · tra mã · `Idempotency-Key`) đạt / không | cấu hình liên kết + "Thử kết nối" |
-| Thử kết nối / Đối chiếu ngay | hai action ghi có quyền riêng, trả lỗi theo R-ERROR-UX | lane T |
+| Thử kết nối / Đối chiếu ngay | hai action ghi có quyền riêng, trả lỗi theo R-ERROR-UX. Đối chiếu ngay = `core.sync.reconcile.run { peer, axis }` <!-- [2026-12-02 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay --> (trả `status: match | mismatch | error` · `stage` · `reason` · câu · số lệch theo loại · tối đa 20 mã mẫu mỗi loại); ô "đối chiếu" của ma trận trục × app đọc `core.sync.reconcile.list` (lần cuối: ai, lúc nào, kết quả) | lane T |
 
 Khi lane T có API đọc: lane I dựng `LinkedAppsScreen` (tệp mới trong web-shell, như `dashboard.tsx`) và chụp so mockup d5.
 
