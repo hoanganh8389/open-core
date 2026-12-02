@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 G5 — màn "Cài đặt chung" vẽ từ sổ cài đặt; lane I)
+- 2026-12-03 — <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> `SettingsScreen` (`@bizcity/web-shell/settings-screen`, mockup f9): "Đang xem ở bậc" Đơn vị · Chi nhánh (khoá kèm lý do: chưa có danh sách chi nhánh) · Cá nhân; nhóm theo miền khoá; mỗi khoá có nhãn, dòng "khoá · lớp · bậc ghi đè · căn cứ", giá trị theo kiểu (bật / tắt, số, liệt kê, bộ lọc dùng chung…) và nguồn ("đặt ở đơn vị · phiên bản N từ ngày", "kế thừa từ đơn vị", "mặc định"). Chỉ đọc đúng như f9 — sửa / lịch sử chờ mockup. App mẫu gắn `SETTINGS_ACTIONS`, menu "Cài đặt", bậc trên URL (`#/cai-dat?bac=user`). Self-check `docs/tools/cai-dat.selfcheck.js`.
+
 ### Thêm (S007-④ K2 — Đối soát trên màn Kết nối; lane I)
 - 2026-12-02 — <!-- [2026-12-02 11:50 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát --> Màn Liên kết ứng dụng nối `core.sync.reconcile.*` (#234) đúng mockup k1: ô số thứ năm **"Đối soát gần nhất"** (khớp x / y trục, nêu trục lệch + số dòng hoặc lỗi), **"⟳ Đối soát tất cả"** và **"Đối soát ngay"** theo dòng (chỉ bản cài có trục khai `registerDigestSource`). Sheet chạy lần lượt từng trục, hiện tiến độ + câu của lõi (lệch nêu cách sửa; lỗi theo chặng); lỗi một trục không chặn trục sau. App chưa gắn ⇒ nút khoá kèm lý do. App mẫu khai một nguồn đối soát thử. `ket-noi.selfcheck.js` mục 5 so ô số với máy chủ.
 
