@@ -1,23 +1,67 @@
 <!-- [2026-11-30 11:18 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — README khởi tạo lại theo bản chủ gửi: One Business Document. One App.; ảnh tổng quan nền trắng đỏ-đen; thêm mục "kế toán từ một tài liệu, dữ liệu vẫn xuyên suốt". Câu văn viết "Open Silk" theo docs/BRAND.md §1. -->
+<!-- [2026-12-02 11:53 PM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — viết lại README theo bản chủ gửi: Vibe Anything. Build with Trust.; bảng 14 nỗi đau khi vibe code → giá trị; 7 nhóm giá trị cốt lõi; giữ bản hiện tại, mẫu code đã đo, cách cài, khối footer sinh tự động. -->
 <p align="center"><img src="docs/brand/opensilk-tong-quan.svg" alt="Open Silk — One Business Document. One App. Tài liệu nghiệp vụ đi qua AI + Open Silk thành ứng dụng doanh nghiệp; CRM, POS, Kho, Kế toán, AI Agent nối bằng một sợi chỉ đỏ: một mã cho mỗi khách hàng, mặt hàng, chứng từ. Vibe Fast · Build Trust · Connected by Design." width="820"></p>
 
-# Open Silk — One Business Document. One App.
+# Open Silk
 
-**Một tài liệu nghiệp vụ. Một ứng dụng doanh nghiệp.**
+**Vibe Anything. Build with Trust.**
 
-*Vibe Fast. Build Trust. Connected by Design.*
+*Nền tảng mã nguồn mở để con người và AI cùng xây dựng những phần mềm doanh nghiệp đáng tin cậy, dễ dùng và kết nối liền mạch.*
 
-Open Silk là nền tảng mã nguồn mở hướng tới giúp mọi người biến **một tài liệu nghiệp vụ** thành **ứng dụng doanh nghiệp** bằng AI. Các ứng dụng cùng theo chuẩn Open Silk có thể tự nhận diện, kết nối, giao tiếp và đồng bộ dữ liệu khi được cấp quyền và có hợp đồng tương thích.
+> Repo `open-silk` (trước 29/11/2026 là `open-core`) · gói `@bizcity/*` · **by BizCity** · bản hiện tại **0.7.4** · tên gọi: [docs/BRAND.md](docs/BRAND.md).
 
-> Repo `open-silk` (trước 29/11/2026 là `open-core`) · gói `@bizcity/*` · **by BizCity** · tên gọi: [docs/BRAND.md](docs/BRAND.md).
+---
 
-## Tầm nhìn
+## Viết phần mềm chưa bao giờ dễ như bây giờ. Nhưng...
 
-Bạn muốn có phần mềm bán hàng, nhân sự, kho, kế toán cho doanh nghiệp mình.
+AI có thể giúp bạn viết một phần mềm bán hàng chỉ trong vài giờ.
 
-Thay vì bắt đầu bằng hàng nghìn dòng code, bạn bắt đầu bằng **một tài liệu** mô tả doanh nghiệp vận hành thế nào. AI đọc tài liệu, hỏi lại chỗ chưa rõ, xây ứng dụng trên Open Silk và kiểm thử theo chính đặc tả đó. Bạn duyệt những quyết định quan trọng trước khi dùng thật.
+Giao diện đẹp. Tính năng chạy được. Bạn rất hào hứng.
 
-**Bạn lo nghiệp vụ. AI lo xây. Open Silk lo nền.**
+Nhưng khi chuẩn bị đưa vào sử dụng thực tế, hàng loạt câu hỏi xuất hiện:
+
+- AI thiết kế cơ sở dữ liệu đã đúng chưa?
+- Phần mềm có đủ an toàn, bảo mật không?
+- Khi có hàng triệu đơn hàng, hệ thống còn chạy tốt không?
+- Số liệu doanh thu, tồn kho, lợi nhuận có chính xác không?
+- Khi thêm phần mềm kế toán, nhân sự, sản xuất, dữ liệu có kết nối được với nhau không?
+- Giao diện nhìn đẹp nhưng nhân viên có thực sự dễ sử dụng không?
+- Khi thêm tính năng mới, liệu AI có làm hỏng những tính năng đang chạy tốt không?
+- Nếu xảy ra lỗi hoặc mất dữ liệu, ai sẽ xử lý?
+- Sau một vài năm, liệu mình còn làm chủ được hệ thống do chính mình tạo ra không?
+
+Viết một phần mềm chạy được đã trở nên dễ dàng hơn.
+
+**Viết một phần mềm đủ tin cậy để vận hành cả doanh nghiệp vẫn là một bài toán khó.**
+
+Open Silk được xây dựng để giải quyết bài toán đó.
+
+## Nỗi đau khi vibe code, và giá trị Open Silk hướng tới
+
+| Nỗi đau khi vibe code | Giá trị Open Silk hướng tới |
+|---|---|
+| Không biết AI thiết kế cơ sở dữ liệu đúng chưa | [Standard — Chuẩn](#01-chuẩn--standard) |
+| Không biết hệ thống có lỗ hổng bảo mật không | [Standard — Chuẩn](#01-chuẩn--standard) |
+| Demo chạy tốt, đưa vào vận hành lại phát sinh lỗi | [Trust — Tin cậy](#02-tin-cậy--trust) |
+| Không biết số liệu có thực sự chính xác không | [Trust — Tin cậy](#02-tin-cậy--trust) |
+| Không biết lỗi ở đâu, không biết cách khôi phục | [Trust — Tin cậy](#02-tin-cậy--trust) |
+| Viết thêm phần mềm khác nhưng dữ liệu không liên thông | [Continuity — Liền mạch](#03-liền-mạch--continuity) |
+| Mỗi phần mềm có một bộ danh mục, phải nhập liệu nhiều lần | [Continuity — Liền mạch](#03-liền-mạch--continuity) |
+| Giao diện đẹp nhưng nhân viên thao tác khó khăn | [Usability — Dễ dùng](#04-dễ-dùng--usability) |
+| Dữ liệu ngày càng nhiều, phần mềm ngày càng chậm | [Scalability — Mở rộng](#05-mở-rộng-và-tiến-hóa--scalability--evolvability) |
+| Thêm tính năng mới lại làm hỏng tính năng cũ | [Evolvability — Tiến hóa](#05-mở-rộng-và-tiến-hóa--scalability--evolvability) |
+| Đổi AI agent hoặc developer, người mới không hiểu hệ thống | [Evolvability — Tiến hóa](#05-mở-rộng-và-tiến-hóa--scalability--evolvability) |
+| AI sửa code liên tục, tốn token và thời gian | [Simplicity — Đơn giản](#06-đơn-giản-và-kế-thừa--simplicity--reusability) |
+| Hàng nghìn người cùng viết lại những tính năng giống nhau | [Reusability — Kế thừa](#06-đơn-giản-và-kế-thừa--simplicity--reusability) |
+| Thay thế SaaS nhưng lại phụ thuộc nền tảng vibe code | [Sovereignty — Tự chủ](#07-tự-chủ--sovereignty) |
+
+## Bạn lo nghiệp vụ. AI lo xây. Open Silk lo nền.
+
+Thay vì yêu cầu AI xây dựng mọi thứ từ đầu, hãy để AI phát triển ứng dụng trên một nền tảng chung, với những thành phần có thể kế thừa, những quy tắc rõ ràng và cơ chế kiểm chứng.
+
+Bạn tập trung vào cách doanh nghiệp của mình vận hành.
+
+Open Silk tập trung xây dựng nền móng để phần mềm của bạn có thể vận hành đúng, kết nối với các phần mềm khác và phát triển lâu dài.
 
 ```text
 Tài liệu nghiệp vụ → AI + Open Silk → Ứng dụng doanh nghiệp
@@ -25,19 +69,53 @@ Tài liệu nghiệp vụ → AI + Open Silk → Ứng dụng doanh nghiệp
                                  App khác & AI Agent
 ```
 
-## Ba trụ cột
+## 7 giá trị cốt lõi
 
-| | |
-|---|---|
-| **Vibe Fast — xây nhanh** | Không bắt đầu từ số không. Dữ liệu, đăng nhập, phân quyền, form, danh sách, API, workflow, chứng từ, báo cáo, công cụ phát triển: dùng lại từ nền chung. AI chỉ viết phần làm nên khác biệt. |
-| **Build Trust — đáng tin** | Phần mềm doanh nghiệp phải chạy **đúng**, kiểm chứng và truy vết được. Giao dịch, kiểm dữ liệu, bộ kiểm chuẩn, lưu vết, chống gửi lặp, Bàn soi nằm sẵn trong nền. AI không được bỏ qua bất biến nghiệp vụ để app "chạy cho nhanh". |
-| **Connected by Design — kết nối từ gốc** | App theo chuẩn Open Silk nhận ra nhau, trao đổi chứng từ và đồng bộ dữ liệu khi được cấp quyền. Không chung mã nguồn, không chung cơ sở dữ liệu, không viết lại tích hợp cho mỗi app mới. |
+### 01. Chuẩn — Standard
 
-## Một tài liệu thành phần mềm kế toán — dữ liệu vẫn xuyên suốt
+**Đúng ngay từ nền móng.**
 
-Ba doanh nghiệp làm kế toán theo ba cách: bán lẻ, dịch vụ, sản xuất. Mỗi nơi viết **một tài liệu** tả cách mình làm. AI đọc từng tài liệu và dựng **ba phần mềm kế toán khác nhau** trên Open Silk.
+Bạn không cần tự nghiên cứu lại cách thiết kế cơ sở dữ liệu, phân quyền, bảo mật, quản lý chứng từ hay xử lý dữ liệu mỗi khi tạo một phần mềm mới.
 
-Khác nhau ở **nghiệp vụ**. Giống nhau ở **nền**: thứ giữ dữ liệu xuyên suốt nằm trong lõi, AI không viết lại và không được bỏ qua.
+Open Silk xây dựng các chuẩn chung về:
+
+- Thiết kế và lưu trữ dữ liệu.
+- Bảo mật, đăng nhập và phân quyền.
+- Xử lý dữ liệu khối lượng lớn.
+- Danh mục, định danh và chứng từ.
+- Giao tiếp, đồng bộ giữa các ứng dụng.
+
+AI có một bộ quy tắc để tuân theo, thay vì tự quyết định mọi thứ từ đầu.
+
+### 02. Tin cậy — Trust
+
+**Không chỉ chạy được, mà phải chạy đúng.**
+
+Một đơn hàng không được ghi nhận hai lần.
+
+Một giao dịch lỗi không được làm sai số liệu.
+
+Một nhân viên không được truy cập dữ liệu ngoài phạm vi quyền hạn.
+
+Một thay đổi không được âm thầm phá hỏng những nghiệp vụ đang hoạt động.
+
+Open Silk đặt việc kiểm chứng, kiểm soát tính toàn vẹn dữ liệu, lưu vết và phát hiện sai lệch ngay trong thiết kế nền tảng: giao dịch, chống gửi lặp, lưu vết, bộ kiểm chuẩn chung. AI không được bỏ qua bất biến nghiệp vụ để app "chạy cho nhanh".
+
+Niềm tin phải đến từ khả năng kiểm chứng, không chỉ từ lời khẳng định của AI.
+
+### 03. Liền mạch — Continuity
+
+**Nhiều phần mềm. Một dòng dữ liệu xuyên suốt.**
+
+Hôm nay bạn tự viết phần mềm bán hàng.
+
+Ngày mai bạn viết thêm phần mềm kho.
+
+Tháng sau bạn viết phần mềm kế toán, nhân sự, sản xuất.
+
+Bạn không nên phải nhập lại toàn bộ danh mục, xây lại cơ sở dữ liệu hay viết lại mọi tích hợp.
+
+Các ứng dụng xây dựng theo chuẩn Open Silk hướng tới khả năng nhận diện, kết nối và trao đổi dữ liệu với nhau khi được cấp quyền. Lõi giữ những thứ làm nên dòng dữ liệu xuyên suốt:
 
 | Lõi giữ | Nghĩa là |
 |---|---|
@@ -45,21 +123,82 @@ Khác nhau ở **nghiệp vụ**. Giống nhau ở **nền**: thứ giữ dữ l
 | **Một chủ dữ liệu** | Mỗi loại dữ liệu chỉ một nơi được sửa. Nơi khác đọc, hoặc gửi đề xuất. |
 | **Chứng từ nối chuỗi** | Đơn → phiếu xuất → hoá đơn → bút toán: có phiên bản, người duyệt, lưu vết. Cầm một mã, lần ra cả câu chuyện. |
 | **Gửi có biên nhận** | App trao đổi qua hộp thư nghiệp vụ. *Đã nhận* chưa phải *đã ghi sổ*. Gửi lại không nhân đôi. |
-| **Bộ kiểm chung** | App sinh ra phải qua cùng bộ kiểm chuẩn trước khi nối với app khác. |
 
-Nên phần mềm kế toán sinh từ tài liệu của bạn **vẫn nối được** với CRM, bán hàng, kho của chính bạn — mà không ai phải viết lại tích hợp.
+Mỗi ứng dụng có thể vận hành độc lập, nhưng khi kết nối, chúng có thể trở thành một hệ thống quản trị thống nhất.
 
-> **Hôm nay:** open-cake (CRM) chạy trên lõi Open Silk 0.7.2; open-ketoan (kế toán) đã chạy thử trên gói lõi phát hành. Luồng *tài liệu → ứng dụng* và phần *nối nhiều app* đang hoàn thiện, chưa phải kết quả đo. Chi tiết: [docs/PROGRESS.md](docs/PROGRESS.md).
+Giống như những viên ngọc độc lập được nối với nhau bằng một sợi chỉ.
 
-## Một lõi. Hàng nghìn ứng dụng.
+### 04. Dễ dùng — Usability
 
-Open Silk không phải một ERP nguyên khối. Mỗi app có mã nguồn, cơ sở dữ liệu và vòng đời riêng. **Chạy riêng khi cần, nối lại khi muốn.**
+**Phần mềm được tạo bởi AI, nhưng phải phục vụ con người.**
 
-**Silk Thread** là lớp hợp đồng chung: định danh bất biến, Master Data, Document, Data Authority, REST API, Event, Sync. Trao đổi mặc định bằng PostgreSQL + Transactional Outbox / Inbox; không bắt buộc message broker trung tâm.
+Một phần mềm tốt không chỉ có giao diện đẹp.
 
-**Một đơn hàng đi xuyên doanh nghiệp:** CRM nhận đơn → bán hàng lập phiếu → kho xuất hàng → kế toán ghi sổ và báo lại → sản xuất nhận nhu cầu → AI Agent theo dõi, phát hiện lệch, hỗ trợ trong phạm vi quyền.
+Nhân viên phải dễ tìm kiếm, dễ nhập liệu, dễ tra cứu, dễ phát hiện sai sót và ít phải thực hiện những thao tác không cần thiết.
 
-**Independent Apps. Connected Intelligence. Continuous Business.**
+Open Silk xây dựng và chuẩn hóa các thành phần giao diện phổ biến:
+
+- Danh sách, bộ lọc, tìm kiếm.
+- Biểu mẫu nhập liệu.
+- Chứng từ và quy trình phê duyệt.
+- Nhập, xuất dữ liệu.
+- Báo cáo và dashboard.
+
+Mục tiêu là tạo ra trải nghiệm nhất quán giữa các ứng dụng, đồng thời tiếp tục hoàn thiện dựa trên phản hồi của người dùng thực tế.
+
+Không phải mỗi lần vibe code là một lần phát minh lại cách sử dụng phần mềm.
+
+### 05. Mở rộng và tiến hóa — Scalability & Evolvability
+
+**Doanh nghiệp lớn lên, phần mềm phải lớn theo.**
+
+Từ một cửa hàng đến hàng trăm cửa hàng.
+
+Từ vài nghìn bản ghi đến hàng triệu giao dịch.
+
+Từ một ứng dụng nhỏ đến một hệ thống gồm nhiều ứng dụng chuyên biệt.
+
+Open Silk hướng tới kiến trúc có thể mở rộng từng phần, kiểm thử khi nâng cấp và thay thế từng ứng dụng mà không phải xây lại toàn bộ hệ thống. Quy tắc, hợp đồng và tài liệu nằm trong repo, để AI agent hay developer mới đều đọc được cách hệ thống vận hành.
+
+Ứng dụng có thể thay đổi.
+
+Công nghệ có thể thay đổi.
+
+Nhưng dữ liệu, lịch sử và nghiệp vụ của doanh nghiệp phải được giữ gìn.
+
+### 06. Đơn giản và kế thừa — Simplicity & Reusability
+
+**Đừng bắt đầu lại từ số 0.**
+
+Tại sao hàng nghìn người cùng vibe code phần mềm lại phải viết lại chức năng đăng nhập, phân quyền, danh mục, form nhập liệu, API và báo cáo?
+
+Những gì có thể dùng chung, hãy cùng nhau xây dựng một lần và sử dụng nhiều lần.
+
+Những gì đặc thù, hãy để mỗi người tự phát triển.
+
+Mỗi ứng dụng mới, mỗi module mới và mỗi đóng góp từ cộng đồng đều có thể giúp những người đi sau bắt đầu nhanh hơn.
+
+**Start with 90% done.** Bắt đầu với 90% đã hoàn tất, chỉ cần bổ sung thêm tài liệu nghiệp vụ.
+
+Đó là mục tiêu mà Open Silk hướng tới (mục tiêu thiết kế, chưa phải kết quả đo): để con người và AI tập trung vào phần nghiệp vụ tạo ra giá trị thực sự.
+
+### 07. Tự chủ — Sovereignty
+
+**Phần mềm của bạn. Dữ liệu của bạn. Quyết định của bạn.**
+
+Bạn có thể sở hữu mã nguồn, tự triển khai, lựa chọn hạ tầng, lựa chọn AI agent và phát triển phần mềm theo nhu cầu của mình.
+
+Không bị buộc phải sử dụng một nhà cung cấp AI.
+
+Không bị buộc phải sử dụng một nền tảng triển khai duy nhất.
+
+Không bị buộc phải thay thế toàn bộ hệ thống chỉ vì muốn thay đổi một ứng dụng.
+
+Mã nguồn mở không chỉ giúp giảm chi phí bản quyền.
+
+Quan trọng hơn, nó trao lại quyền làm chủ công nghệ cho doanh nghiệp.
+
+---
 
 ## Bạn viết gì, Open Silk lo gì
 
@@ -86,48 +225,81 @@ export const NhomKhachScreen = defineScreen({
 
 Open Silk tự lo: API, chống trùng mã, danh sách lọc – tìm – sắp, nhập / xuất, màn danh sách + form + chi tiết, menu, phân quyền, lưu vết, công cụ cho AI agent (MCP). **Đo trên module mẫu:** máy chủ 177 → 78 dòng; một màn 110 → 8 dòng ([Scoreboard DX](docs/scoreboard/DX.md)).
 
-## Dành cho ai?
+## Một lõi. Hàng nghìn ứng dụng.
 
-- **Chủ doanh nghiệp:** mô tả nghiệp vụ, làm chủ phần mềm và dữ liệu.
-- **Chuyên gia nghiệp vụ:** biến kiến thức ngành thành đặc tả kiểm chứng được.
-- **Vibe coder, developer:** xây trên nền chung, đóng góp ngược năng lực phổ thông.
-- **AI Agent:** xây, kiểm thử, giao tiếp qua công cụ, hợp đồng và phạm vi quyền rõ ràng.
+Từ Open Silk, cộng đồng có thể cùng nhau xây dựng:
 
-## Hệ sinh thái
-
-| Repo | Là gì | Với Open Silk |
+| Ứng dụng | Nghiệp vụ | Hôm nay |
 |---|---|---|
-| [open-cake](https://github.com/hoanganh8389/open-cake) | CRM / chăm sóc khách đa kênh | chạy trên **0.7.2** |
-| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán + ERP nội bộ; nơi lõi sinh ra | đang chuyển sang bản phát hành ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md)) |
-| open-kiot · open-pos · [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | Bán lẻ, POS WordPress + cầu nối | nối qua hợp đồng chung |
-| open-hrm · open-mrp · open-wms | nhân sự · sản xuất · kho | kế hoạch |
+| [open-cake](https://github.com/hoanganh8389/open-cake) | Bán hàng online, CRM, chăm sóc khách hàng | chạy trên lõi **0.7.2** |
+| [open-ketoan](https://github.com/hoanganh8389/open-ketoan) | Kế toán, tài chính; nơi lõi sinh ra | đang chuyển sang bản phát hành ([PHASE-001](docs/phases/PHASE-001-OPEN-KETOAN-TREN-OPEN-CORE/README.md)) |
+| open-kiot · open-pos · [open-ketoan-bridge](https://github.com/hoanganh8389/open-ketoan-bridge) | Bán hàng, quản lý cửa hàng, POS | nối qua hợp đồng chung |
+| open-wms | Quản lý kho | kế hoạch |
+| open-hrm | Nhân sự, chấm công, tiền lương | kế hoạch |
+| open-mrp | Quản lý sản xuất | kế hoạch |
+| open-anything | Bất kỳ ứng dụng nghiệp vụ nào bạn cần | bạn xây |
+
+Mỗi ứng dụng có thể có mã nguồn, cơ sở dữ liệu và vòng đời phát triển riêng. **Chạy riêng khi cần, nối lại khi muốn.**
+
+Open Silk là sợi chỉ kết nối những ứng dụng đó: **Silk Thread** là lớp hợp đồng chung (định danh bất biến, Master Data, Document, Data Authority, REST API, Event, Sync), trao đổi mặc định bằng PostgreSQL + Transactional Outbox / Inbox, không bắt buộc message broker trung tâm.
+
+**Independent Apps. Connected Intelligence. Continuous Business.**
 
 Repo nền đi cùng: [bizcity-platform](https://github.com/hoanganh8389/bizcity-platform) (chuẩn + bộ kiểm) · [bizcity-open-setup](https://github.com/hoanganh8389/bizcity-open-setup) (cấp bản cài). Bảng đầy đủ: [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md).
 
-## Mã nguồn mở. Tự chủ. Xuyên suốt.
+## Một tài liệu nghiệp vụ. Một ứng dụng.
 
-Lấy cảm hứng từ tơ lụa Việt Nam, Open Silk dệt hàng nghìn ứng dụng độc lập thành một hệ thống liền mạch, mà không tước quyền tự chủ của từng ứng dụng và từng doanh nghiệp.
+Hãy tưởng tượng bạn muốn xây dựng một phần mềm quản lý xưởng sản xuất.
 
-Sứ mệnh: **dân chủ hoá việc xây dựng và làm chủ phần mềm quản trị doanh nghiệp.**
+Bạn bắt đầu bằng một tài liệu mô tả:
 
-**Standalone by default. Connected by design.**
+- Xưởng của bạn vận hành như thế nào.
+- Ai làm việc gì.
+- Dữ liệu nào cần quản lý.
+- Quy trình nào cần kiểm soát.
+- Kết quả nào cần đạt được.
 
-## Trạng thái phát triển
+AI sử dụng tài liệu đó để phát triển ứng dụng trên nền Open Silk, kế thừa những thành phần có sẵn và kiểm thử theo yêu cầu nghiệp vụ. Bạn duyệt những quyết định quan trọng trước khi dùng thật.
 
-Đây là tầm nhìn và kiến trúc đích, **không** phải cam kết rằng mọi tài liệu nghiệp vụ hôm nay đều tự sinh được ứng dụng production hoàn chỉnh. Khung khai báo đã có nền; luồng tài liệu → ứng dụng, kiểm chứng nghiệp vụ và liên thông nhiều app còn phải hoàn thiện và chứng minh bằng kịch bản chạy thật.
+Bạn không cần bắt đầu bằng hàng nghìn dòng code.
 
-<!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
-> **Bản hiện tại:** 🟢 **0.7.4** <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 --> — hết bốn lỗi lõi mở (route công khai đọc phiên, gửi lặp có đầu ra lồng, móc sau commit, phiên bản lõi), sửa epoch khi chuyển chủ dữ liệu, thêm `ui-kit`. Trước đó **0.7.3** <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 --> — bản bảo mật: `fastify` 5.12.8 (app nâng cùng bản), sổ nhận đồng bộ 0013–0015. Trước đó **0.7.2** <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 --> — sửa đua vai module khi nhiều site cùng máy chủ cài một lúc, kiểu bảng bắt kịp open-ketoan, giao tới bản cài khác (0012). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28). Lịch sử bản: [CHANGELOG.md](CHANGELOG.md).
+Bạn bắt đầu bằng chính kiến thức và kinh nghiệm của mình.
 
-| Muốn biết | Mở |
-|---|---|
-| Tiến độ kỹ thuật | [docs/PROGRESS.md](docs/PROGRESS.md) |
-| Lộ trình, thước đo sứ mệnh | [docs/ROADMAP.md](docs/ROADMAP.md) |
-| Kiến trúc, nhân, hợp đồng | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/KERNEL.md](docs/KERNEL.md) |
-| Nền tảng, giá trị cốt lõi | [docs/FOUNDATION.md](docs/FOUNDATION.md) |
-| Ai làm gì | [docs/phases/LANES.md](docs/phases/LANES.md) · [AGENTS.md](AGENTS.md) |
+## Vibe Anything. Clone Everything. Share Everything.
 
-## Cài
+Chúng tôi không có tham vọng tự xây dựng tất cả phần mềm trên thế giới.
+
+Chúng tôi muốn cùng cộng đồng xây dựng một nền tảng để bất kỳ ai cũng có thể tạo ra phần mềm của riêng mình.
+
+Người hiểu bán lẻ xây phần mềm bán lẻ.
+
+Người hiểu kế toán xây phần mềm kế toán.
+
+Người hiểu sản xuất xây phần mềm sản xuất.
+
+Mỗi người có thể clone, phát triển, kiểm chứng và chia sẻ lại những gì mình đã làm.
+
+Người sau kế thừa thành quả của người trước.
+
+Càng nhiều người tham gia, nền tảng càng hoàn thiện, việc xây dựng phần mềm càng đơn giản.
+
+Tham gia: [Clone Everything](https://github.com/hoanganh8389/clone-everything).
+
+## Dành cho ai?
+
+- **Chủ doanh nghiệp:** muốn tự làm chủ phần mềm và dữ liệu.
+- **Vibe coder:** muốn xây nhanh nhưng không phải đánh đổi sự tin cậy.
+- **Developer:** muốn tập trung vào nghiệp vụ thay vì viết lại nền tảng.
+- **Chuyên gia nghiệp vụ:** muốn biến kiến thức và kinh nghiệm thành phần mềm.
+- **AI Agent:** cần một nền tảng có chuẩn, quy tắc và công cụ kiểm chứng rõ ràng.
+
+## Bắt đầu
+
+- [Clone Everything](https://github.com/hoanganh8389/clone-everything): một tài liệu nghiệp vụ thành một ứng dụng.
+- [open-ketoan](https://github.com/hoanganh8389/open-ketoan) · [open-cake](https://github.com/hoanganh8389/open-cake): hai app xây trên lõi Open Silk.
+- [Open Silk Releases](https://github.com/hoanganh8389/open-silk/releases): gói `@bizcity/*` đã phát hành.
+
+### Cài gói lõi
 
 ```json
 "@bizcity/contracts":  "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-contracts-0.7.4.tgz",
@@ -137,15 +309,45 @@ Sứ mệnh: **dân chủ hoá việc xây dựng và làm chủ phần mềm qu
 "@bizcity/catalog":    "https://github.com/hoanganh8389/open-silk/releases/download/v0.7.4/bizcity-catalog-0.7.4.tgz"
 ```
 
-Test trên Postgres 16 thật: `docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua. <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> Mỗi worktree để lại khoảng 75 CSDL `oc_t_…` trên máy thử; xoá worktree không xoá chúng. Xem và dọn: `node tools/don-csdl-thu.mjs` (chỉ liệt kê) · `--xoa` (xoá CSDL của worktree không còn, tạo quá 24 giờ, không ai đang nối).
+### Chạy test
+
+Trên Postgres 16 thật: `docker run -d --name oc-test-pg --shm-size=1g -e POSTGRES_USER=octest -e POSTGRES_PASSWORD=octest -p 127.0.0.1:55499:5432 postgres:16-alpine` rồi `TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres pnpm test`. Không có `TEST_DATABASE_URL` thì các ca cần CSDL bỏ qua. <!-- [2026-12-01 02:08 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-97 — công cụ dọn CSDL thử mồ côi --> Mỗi worktree để lại khoảng 75 CSDL `oc_t_…` trên máy thử; xoá worktree không xoá chúng. Xem và dọn: `node tools/don-csdl-thu.mjs` (chỉ liệt kê) · `--xoa` (xoá CSDL của worktree không còn, tạo quá 24 giờ, không ai đang nối).
+
+## Tài liệu kỹ thuật
+
+| Muốn biết | Mở |
+|---|---|
+| Nền tảng, giá trị cốt lõi | [docs/FOUNDATION.md](docs/FOUNDATION.md) |
+| Kiến trúc, nhân, hợp đồng | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/KERNEL.md](docs/KERNEL.md) |
+| Hệ sinh thái | [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) |
+| Hướng dẫn cho AI agent, ai làm gì | [AGENTS.md](AGENTS.md) · [docs/phases/LANES.md](docs/phases/LANES.md) |
+| Tiến độ kỹ thuật | [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Lộ trình, thước đo sứ mệnh | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| Bảng điểm | [docs/scoreboard/SCOREBOARD.md](docs/scoreboard/SCOREBOARD.md) |
+| Lịch sử bản | [CHANGELOG.md](CHANGELOG.md) |
+
+## Trạng thái dự án
+
+Open Silk đang được phát triển và kiểm chứng từng bước thông qua các ứng dụng thực tế.
+
+<!-- [2026-11-27 11:20 PM Johnny Chu - Chu Hoàng Anh] C1 — chủ chốt Q-CORE-1…7 (bizcity-platform NC-003): repo mã lõi riêng, mọi gói @bizcity/* chung một số phiên bản. -->
+> **Bản hiện tại:** 🟢 **0.7.4** <!-- [2026-12-01 12:37 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.4 --> — hết bốn lỗi lõi mở (route công khai đọc phiên, gửi lặp có đầu ra lồng, móc sau commit, phiên bản lõi), sửa epoch khi chuyển chủ dữ liệu, thêm `ui-kit`. Trước đó **0.7.3** <!-- [2026-11-30 11:13 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.3 --> — bản bảo mật: `fastify` 5.12.8 (app nâng cùng bản), sổ nhận đồng bộ 0013–0015. Trước đó **0.7.2** <!-- [2026-11-30 08:26 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.2 --> — sửa đua vai module khi nhiều site cùng máy chủ cài một lúc, kiểu bảng bắt kịp open-ketoan, giao tới bản cài khác (0012). **Mức đáp ứng tài liệu:** open-core 55 % · open-cake 51 % · open-ketoan 65 % ([scoreboard](docs/scoreboard/SCOREBOARD.md), đo 2026-11-28).
+
+Các giá trị trên là nguyên tắc thiết kế và mục tiêu phát triển của nền tảng. Khả năng mở rộng dữ liệu lớn, bảo mật, trải nghiệm người dùng và liên thông nhiều ứng dụng cần tiếp tục được kiểm thử, đo lường và hoàn thiện. Luồng *tài liệu → ứng dụng* và phần *nối nhiều app* đang hoàn thiện, chưa phải kết quả đo.
+
+Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.
+
+Chúng tôi hướng tới một nền tảng đáng tin cậy bằng những kết quả có thể kiểm chứng, thay vì những lời hứa.
 
 ## Giấy phép
 
-GPL-2.0-or-later ([LICENSE](LICENSE)). Open Silk là sản phẩm của BizCity. Nhãn hiệu: [TRADEMARK.md](TRADEMARK.md).
+[GPL-2.0-or-later](LICENSE). Open Silk là sản phẩm của BizCity. Nhãn hiệu: [TRADEMARK.md](TRADEMARK.md).
 
 ---
 
 **Open Silk — One Thread. Infinite Apps. Infinite Agents.**
+
+*Vibe Fast. Build Trust. Connected by Design.*
 
 <!-- opensilk:footer:start -->
 ---
