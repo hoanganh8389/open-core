@@ -141,5 +141,5 @@ test('tạm dừng: lỗi rõ — bản cài không có kênh gửi ⇒ NOT_FOUN
   assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'x' }, ql)), 'ZOD');
   assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'không có quyền' }, nguoi(t1, 2, 'documents:read'))), 'FORBIDDEN');
   assert.equal(await ma(ghi(M.syncPeersPauseAction, { peer: 'ke-toan', reason: 'trợ lý làm thay' }, ql, 'mcp:thu')), 'FORBIDDEN');
-  assert.deepEqual(M.SYNC_MAILBOX_ACTIONS.slice(-2).map((a) => [a.id, a.effect, a.expose.ai]), [['core.sync.peers.pause', 'write', 'deny'], ['core.sync.peers.resume', 'write', 'deny']]);
+  assert.deepEqual([M.syncPeersPauseAction, M.syncPeersResumeAction].map((a) => [a.id, a.effect, a.expose.ai]), [['core.sync.peers.pause', 'write', 'deny'], ['core.sync.peers.resume', 'write', 'deny']]);
 });

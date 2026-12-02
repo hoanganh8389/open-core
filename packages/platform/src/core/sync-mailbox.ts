@@ -12,6 +12,7 @@
  *                                                  (SYNC_CONTENT_MISMATCH) không mở lại được (bên gửi phải gửi mã mới).
  *   core.sync.peers.pause / resume (sync:manage, ghi, bằng chứng, không cho trợ lý) {peer, reason}: gói xếp hàng, không mất; ghi bizcity.sync.peers_paused
  *                                                  (setting_values, có phiên bản: ai / lúc nào / lý do là chính dòng phiên bản). ([2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng)
+ *   core.sync.peers.test      (sync:manage, gửi ra ngoài, không cho trợ lý) {peer}: gửi thẳng một gói thử, trả biên nhận / lý do hỏng + thời gian. ([2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối)
  *   core.sync.peers.list      (sync:manage, đọc, không cho trợ lý)  mọi bản cài đã nối: địa chỉ (chỉ tên máy), loại gói gửi / nhận, khoá (mã khoá + vân tay, KHÔNG bí mật),
  *                                                  ngắt mạch, số gói chờ / thử lại / bỏ, biên nhận cuối, gói cuối, thông số kênh. ([2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1)
  * Chỉ gói đi tới bản cài OpenSilk (consumer `peer.*`); webhook app ngoài xem ở màn sự kiện của hệ thống. Ghi có bằng chứng (audit_logs) qua runtime action.
@@ -22,7 +23,7 @@ import { defineAction, type AnyActionDef } from './actions.js';
 import { registerModulePermissions } from './auth.js';
 import { Errors } from './errors.js';
 import { pairKeys } from './pair-check.js';
-import { listPeers, peerCircuits, peerConsumer, peerLaneOf, PEERS_PAUSED_KEY } from './peer-delivery.js';
+import { listPeers, peerCircuits, peerConsumer, peerLaneOf, pingPeer, PEERS_PAUSED_KEY } from './peer-delivery.js';
 import { getSetting, registerCoreSetting, setSetting, settingHistory } from './settings.js';
 import { listPeerSources } from './sync-inbound.js';
 
@@ -289,4 +290,28 @@ export const syncPeersResumeAction = defineAction({
   async handler(ctx, { peer, reason }) { return setPaused(ctx as never, peer, false, reason); },
 });
 
-export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction, syncPeersPauseAction, syncPeersResumeAction] as AnyActionDef[];
+// [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối — "Thử kết nối" (chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận không xử lý). Lỗi kết nối KHÔNG phải lỗi action:
+//   trả 200 với ok=false + stage + reason + message để màn hình hiện đúng chỗ hỏng. Bản cài chưa khai gửi ⇒ NOT_FOUND.
+const PingOut = z.object({
+  peer: z.string(), ok: z.boolean(), stage: z.enum(['ok', 'key', 'network', 'http', 'receipt']), eventId: z.string(),
+  httpStatus: z.number().nullable(), reason: z.string().nullable(), message: z.string(), latencyMs: z.number(), receivedAt: z.string().nullable(),
+});
+const SYNC_ACTOR_KINDS = ['user', 'apikey', 'ai', 'system'] as const;
+export const syncPeersTestAction = defineAction({
+  id: 'core.sync.peers.test', title: 'Kết nối: thử kết nối tới một bản cài', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
+  input: z.object({ peer: PeerArg }),
+  output: PingOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/peers/:peer/test' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
+  async handler(ctx, { peer }) {
+    const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id as never).executeTakeFirst();
+    if (!t) throw Errors.notFound('Không có đơn vị');
+    const kind = (SYNC_ACTOR_KINDS as readonly string[]).includes(ctx.actor.kind) ? (ctx.actor.kind as (typeof SYNC_ACTOR_KINDS)[number]) : 'user';
+    const r = await pingPeer({ instance: peer, tenantId: ctx.tenant.id, tenantCode: String(t.code), actor: { kind, id: ctx.actor.id.slice(0, 120) } });
+    if (!r) throw Errors.notFound(`Không có kết nối gửi tới bản cài ${peer}`);
+    ctx.evidence.note('ping', { ok: r.ok, stage: r.stage, reason: r.reason, httpStatus: r.httpStatus, latencyMs: r.latencyMs });
+    return r;
+  },
+});
+
+export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction, syncPeersPauseAction, syncPeersResumeAction, syncPeersTestAction] as AnyActionDef[];
