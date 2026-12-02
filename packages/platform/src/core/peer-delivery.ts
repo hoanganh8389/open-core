@@ -149,6 +149,8 @@ export function registerPeer(def: PeerDef): SubscriberDef {
 }
 
 export const listPeers = (): PeerDef[] => [...peerDefs.values()];
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — thông số kênh đã gộp mặc định (màn Kết nối hiện đúng số đang chạy, không phải số khai)
+export const peerLaneOf = (instance: string): Lane | null => { const d = peerDefs.get(instance); return d ? { ...LANE, ...d.lane } : null; };
 
 /** Phong bì sự kiện bizcity_event@1 1.3 (thân webhook app ngoài) dựng từ việc đã nhận — cùng khoá, cùng thứ tự với events.ts. */
 export const legacyEnvelope = (c: ClaimedDelivery): EventEnvelope => ({

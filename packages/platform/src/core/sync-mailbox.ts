@@ -10,6 +10,8 @@
  *   core.sync.mailbox.retry   (sync:manage, ghi)  gói đến `failed` ⇒ xử lý lại; gói đi `dead` lỗi tạm / crash ⇒ gửi lại. Lỗi vĩnh viễn: sửa ở nguồn, không thử lại.
  *   core.sync.mailbox.reopen  (sync:quarantine, ghi) gói đến `quarantined` ⇒ xử lý lại với NỘI DUNG GỐC; bắt buộc lý do; bản cách ly vì khác nội dung
  *                                                  (SYNC_CONTENT_MISMATCH) không mở lại được (bên gửi phải gửi mã mới).
+ *   core.sync.peers.list      (sync:manage, đọc, không cho trợ lý)  mọi bản cài đã nối: địa chỉ (chỉ tên máy), loại gói gửi / nhận, khoá (mã khoá + vân tay, KHÔNG bí mật),
+ *                                                  ngắt mạch, số gói chờ / thử lại / bỏ, biên nhận cuối, gói cuối, thông số kênh. ([2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1)
  * Chỉ gói đi tới bản cài OpenSilk (consumer `peer.*`); webhook app ngoài xem ở màn sự kiện của hệ thống. Ghi có bằng chứng (audit_logs) qua runtime action.
  */
 import { z } from 'zod';
@@ -17,6 +19,9 @@ import { sql } from 'kysely';
 import { defineAction, type AnyActionDef } from './actions.js';
 import { registerModulePermissions } from './auth.js';
 import { Errors } from './errors.js';
+import { pairKeys } from './pair-check.js';
+import { listPeers, peerCircuits, peerConsumer, peerLaneOf } from './peer-delivery.js';
+import { listPeerSources } from './sync-inbound.js';
 
 // Hai quyền của module `sync` (mockup k4 / k5 chủ duyệt 2026-11-30). Khai là quyền MODULE, không thêm vào quyền nền: app nào gắn hộp thư mới có;
 //   bảng vai của app đang chạy (open-ketoan) không đổi. Chủ đơn vị (vai quản trị cao) có sẵn; vai khác được cấp ở màn quyền.
@@ -167,4 +172,61 @@ export const syncMailboxReopenAction = defineAction({
   },
 });
 
-export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction] as AnyActionDef[];
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối: một dòng mỗi bản cài đã nối (khai registerPeer để gửi và / hoặc registerPeerSource để nhận). Khuôn đã chốt với lane I 2026-12-02.
+//   Đọc bộ nhớ tiến trình (khai báo, ngắt mạch) + sổ giao (event_deliveries); không bảng mới. paused luôn null tới khi chủ duyệt việc lưu tạm dừng.
+//   Khoá: chỉ mã khoá + vân tay (SHA-256 16 hex) — không bao giờ bí mật, không mã đối chiếu (đó là core.sync.pair-code, settings:write, không cho trợ lý).
+//   Đọc khoá ở kho bí mật lỗi ⇒ keys rỗng + keysError (một dòng, không lộ chi tiết kho) — không làm hỏng cả danh sách.
+const LaneOut = z.object({ baseDelayMs: z.number(), maxDelayMs: z.number(), timeoutMs: z.number(), maxAttempts: z.number(), breakerAfter: z.number(), breakerBaseMs: z.number(), breakerMaxMs: z.number() });
+const PeerOut = z.object({
+  instance: z.string(), url: z.string().nullable(), sends: z.array(z.string()), receives: z.array(z.string()),
+  keys: z.array(z.object({ keyId: z.string(), direction: z.enum(['gui', 'nhan']), fingerprint: z.string() })), keysError: z.string().nullable(),
+  circuit: z.object({ state: z.enum(['closed', 'open', 'half_open']), fails: z.number(), openUntil: z.string().nullable() }).nullable(),
+  deliveries: z.object({ pending: z.number(), retry: z.number(), dead: z.number(), oldestPendingAt: z.string().nullable() }),
+  lastReceiptAt: z.string().nullable(), lastSentAt: z.string().nullable(),
+  paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(),
+  lane: LaneOut.nullable(),
+});
+const hostOf = (u: string): string | null => { try { return new URL(u).host; } catch { return null; } };
+export const syncPeersListAction = defineAction({
+  id: 'core.sync.peers.list', title: 'Kết nối: các bản cài đã nối', permission: 'sync:manage', effect: 'read', idempotency: 'natural',
+  input: z.object({}),
+  output: z.object({ peers: z.array(PeerOut) }),
+  // sync:manage là quyền rủi ro cao ⇒ runAction không cho trợ lý gọi (BIZCITY-MODULE §3); khai đúng thực tế: không mở MCP
+  expose: { http: { method: 'GET', path: '/api/v1/sync/peers' }, mcp: false, ai: 'deny' },
+  async handler(ctx) {
+    const tx = ctx.data.tx; const t = ctx.tenant.id;
+    const sends = new Map(listPeers().map((d) => [d.instance, d]));
+    const recvs = new Map(listPeerSources().map((d) => [d.instance, d]));
+    const names = [...new Set([...sends.keys(), ...recvs.keys()])].sort();
+    const circuits = new Map(peerCircuits().map((c) => [c.consumer, c]));
+    const st = new Map((await sql<{ consumer: string; pending: number; retry: number; dead: number; oldest: Date | null; receipt: Date | null; sent: Date | null }>`
+      SELECT d.consumer,
+             count(*) FILTER (WHERE d.status = 'pending' AND d.attempts = 0)::int AS pending,
+             count(*) FILTER (WHERE d.status = 'pending' AND d.attempts > 0)::int AS retry,
+             count(*) FILTER (WHERE d.status = 'dead')::int AS dead,
+             min(o.occurred_at) FILTER (WHERE d.status = 'pending') AS oldest,
+             max(d.receipt_at) AS receipt, max(o.occurred_at) AS sent
+        FROM event_deliveries d JOIN event_outbox o ON o.id = d.event_id
+       WHERE d.tenant_id = ${t} AND d.consumer LIKE 'peer.%' GROUP BY d.consumer`.execute(tx)).rows.map((r) => [r.consumer, r]));
+    const peers = [];
+    for (const instance of names) {
+      const s = sends.get(instance); const r = recvs.get(instance);
+      const c = s ? circuits.get(peerConsumer(instance)) : undefined;
+      const d = st.get(peerConsumer(instance));
+      let keys: { keyId: string; direction: 'gui' | 'nhan'; fingerprint: string }[] = []; let keysError: string | null = null;
+      try { keys = (await pairKeys(t, instance)).map(({ keyId, direction, fingerprint }) => ({ keyId, direction, fingerprint })); }
+      catch { keysError = 'Không đọc được khoá kết nối ở kho bí mật'; }
+      const lane = peerLaneOf(instance);
+      peers.push({
+        instance, url: s ? hostOf(s.url) : null, sends: s ? [...s.on] : [], receives: r ? [...r.on] : [], keys, keysError,
+        circuit: c ? { state: c.state === 'half-open' ? 'half_open' as const : c.state, fails: c.failures, openUntil: c.openUntil } : null,
+        deliveries: { pending: d?.pending ?? 0, retry: d?.retry ?? 0, dead: d?.dead ?? 0, oldestPendingAt: d?.oldest ? iso(d.oldest) : null },
+        lastReceiptAt: d?.receipt ? iso(d.receipt) : null, lastSentAt: d?.sent ? iso(d.sent) : null, paused: null,
+        lane: lane ? { baseDelayMs: lane.baseDelayMs, maxDelayMs: lane.maxDelayMs, timeoutMs: lane.timeoutMs, maxAttempts: lane.maxAttempts, breakerAfter: lane.breakerAfter, breakerBaseMs: lane.breakerBaseMs, breakerMaxMs: lane.breakerMaxMs } : null,
+      });
+    }
+    return { peers };
+  },
+});
+
+export const SYNC_MAILBOX_ACTIONS: AnyActionDef[] = [syncMailboxListAction, syncMailboxOpenAction, syncMailboxRetryAction, syncMailboxReopenAction, syncPeersListAction] as AnyActionDef[];

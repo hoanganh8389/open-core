@@ -49,6 +49,8 @@ export function registerPeerSource(def: PeerSourceDef): void {
 }
 // [2026-12-01 07:27 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2b — đọc khai báo nguồn (đối chiếu khoá đã dán, core/pair-check.ts); không lộ ra ngoài lõi qua HTTP
 export const peerSourceOf = (instance: string): PeerSourceDef | undefined => sources.get(instance);
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối liệt kê mọi bản cài được phép gửi tới đây (core.sync.peers.list)
+export const listPeerSources = (): PeerSourceDef[] => [...sources.values()];
 
 const fail = (code: ErrorCode, reason: string, message: string, extra: Record<string, unknown> = {}) =>
   new AppError(code, message, ERROR_CATALOG[code].http, { reason, ...extra });
