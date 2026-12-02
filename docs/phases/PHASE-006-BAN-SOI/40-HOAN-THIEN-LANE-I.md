@@ -1,11 +1,11 @@
-# Lane I — hoàn thiện theo chuẩn: phân tích trước khi làm
+ ✅ chốt | ✅ chốt | ✅ chốt | ✅ chốt | ✅ chốt | ✅ chốt |# Lane I — hoàn thiện theo chuẩn: phân tích trước khi làm
 
 <!-- [2026-12-02 02:08 PM Johnny Chu - Chu Hoàng Anh] LANE-I-HT — tài liệu phân tích: ba câu chờ chủ ở k1 / k3, rồi kế hoạch hoàn thiện năm mảng theo thứ tự chủ chốt -->
 
 **Người đọc:** chủ chương trình (duyệt phương án) và lane T / R (phần phụ thuộc).
 **Đọc từ:** `origin/main` @ `9d1d565` (2026-12-02, sau #208 · #210 · #211 · #213 · #216).
 **Thứ tự chủ chốt (2026-12-02):** ① Bàn soi → ② giao diện chung → ③ dashboard + chân trang → ④ kết nối → chủ dữ liệu → ⑤ cache.
-**Trạng thái tài liệu:** đề xuất — chưa có dòng mã nào theo tài liệu này. Mỗi mảng chỉ bắt đầu khi chủ duyệt phương án của mảng đó.
+**Trạng thái tài liệu:** <!-- [2026-12-02 02:16 PM Johnny Chu - Chu Hoàng Anh] LANE-I-HT — chủ chốt: đồng ý theo đề xuất --> **chủ chốt 2026-12-02 02:16 PM: đồng ý theo mọi đề xuất** (§7). Q-K-1 = A · Q-K-2 = A · Q-K-3 = A · Q-L-1 có · Q-L-2 có · Q-C-5 không Redis. Lane I làm theo §8; phần lõi của Q-K-1 / Q-K-2 đã gửi lane T (LANES 2026-12-02).
 
 ---
 
@@ -235,14 +235,14 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 
 ## 7. Câu chờ chủ (gom)
 
-| Mã | Câu | Đề xuất |
+| Mã | Câu | Đề xuất ⇒ **chốt 2026-12-02** |
 |---|---|---|
-| Q-K-1 | Tạm dừng kết nối lưu ở đâu? | A — `setting_values`, phạm vi đơn vị |
-| Q-K-2 | Thử kết nối gửi gì? | A — phong bì `ping` trong `bizcity_sync@1` 1.x; hoặc C (bỏ nút) tới 1.0 |
-| Q-K-3 | Có sửa thông số kết nối từ màn không? | A — không, k3 chỉ đọc, bỏ nút Lưu khỏi mockup; xét lại B sau |
-| Q-L-1 | Cập nhật checklist PHASE-007 ở kho nội bộ (đang cũ từ 2026-11-29)? | có — lane I sửa dòng của lane I |
-| Q-L-2 | Dùng **một** app mẫu `examples/web` làm chỗ thử chung cho cả năm mảng? | có |
-| Q-C-5 | Adapter Redis cho cache có trong 1.0 không? | không — giữ trong tiến trình; ghi R-STD-CACHE-1 là "memory đủ cho 1.0" |
+| Q-K-1 | Tạm dừng kết nối lưu ở đâu? | A — `setting_values`, phạm vi đơn vị · ✅ **chốt** |
+| Q-K-2 | Thử kết nối gửi gì? | A — phong bì `ping` trong `bizcity_sync@1` 1.x · ✅ **chốt A** |
+| Q-K-3 | Có sửa thông số kết nối từ màn không? | A — không, k3 chỉ đọc, bỏ nút Lưu khỏi mockup; xét lại B sau · ✅ **chốt** |
+| Q-L-1 | Cập nhật checklist PHASE-007 ở kho nội bộ (đang cũ từ 2026-11-29)? | có — lane I sửa dòng của lane I · ✅ **chốt** |
+| Q-L-2 | Dùng **một** app mẫu `examples/web` làm chỗ thử chung cho cả năm mảng? | có · ✅ **chốt** |
+| Q-C-5 | Adapter Redis cho cache có trong 1.0 không? | không — giữ trong tiến trình; ghi R-STD-CACHE-1 là "memory đủ cho 1.0" · ✅ **chốt** |
 
 ## 8. Thứ tự PR dự kiến
 
