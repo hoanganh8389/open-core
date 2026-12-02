@@ -6,7 +6,7 @@
   "primitives": [
     { "id": "P1", "erp": "E-1", "name": "Người dùng · danh tính (sub = wp:<id>, SSO, external_sub)", "levels": { "open-core": 2, "open-cake": 3, "open-ketoan": 3 },
       "evidence": { "open-core": "packages/platform/src/core/auth.ts, security/tokens.ts, db/migrations/0003_platform_external_sub.sql — open-cake đang dùng; chưa test SSO ở lõi", "open-cake": "apps/api/src/auth/routes.ts (/api/v1/auth/wp-sso), test/auth.http.test.ts — chưa dùng external_sub", "open-ketoan": "apps/api/src/modules/auth/wp-sso.ts, 0183_nguoi_dung_external_sub.sql, test/wp-sso-sub-aud.test.ts" },
-      "gap": "test SSO ở lõi; open-cake ghép theo external_sub" },
+      "gap": "SSO (wp-sso) vẫn ở app, chưa lên lõi; vé phiên của lõi đã có test (session-tokens, 2026-12-02); open-cake ghép theo external_sub" },
     { "id": "P2", "erp": "E-2", "name": "Vai · quyền · phạm vi · màn × thao tác", "levels": { "open-core": 3, "open-cake": 3, "open-ketoan": 3 },
       "evidence": { "open-core": "core/authz/*, roles.ts, 0002_platform_vai_theo_app.sql, test/roles.test.mjs, open-cake dùng (vai: mức 4) — màn × thao tác chưa có ở lõi (mức 1, S003-3 ⛔)", "open-cake": "apps/api/src/auth/authz.ts, staff.ts, care/scope.ts, test/scope.http.test.ts", "open-ketoan": "modules/access/man-hinh.ts, man-hinh-module.ts, test/phan-quyen-man-hinh.test.ts" },
       "gap": "màn × thao tác lên lõi (S003-3, chờ NT-HT-003)" },
