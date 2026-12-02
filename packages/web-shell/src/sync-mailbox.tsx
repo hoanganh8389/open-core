@@ -10,8 +10,8 @@ import type { Call } from './components.js';
 import { Badge, Btn, Locked, Search, Sheet, State, cx, type UiError } from './ui-kit.js';
 import { styleEl } from './style-el.js';
 import {
-  MAIL_FOLDERS, businessView, filterRows, folderCounts, mailboxError, packageActions, packageTitle, reasonLine, shortAt, transportView,
-  type MailFolder, type MailList, type MailPackage, type MailRow,
+  MAIL_FOLDERS, businessView, filterOptions, filterRows, folderCounts, mailboxError, packageActions, packageTitle, reasonLine, shortAt, transportView,
+  type MailFilter, type MailFolder, type MailList, type MailPackage, type MailRow,
 } from './sync-mailbox-model.js';
 
 export interface MailPeer { instance: string; label: string }
@@ -29,16 +29,22 @@ export interface SyncMailboxProps {
   onOpen?: (dir: 'in' | 'out', ref: string) => void;
   /** Đọc sẵn (render máy chủ / test) ⇒ khỏi gọi lần đầu. */
   initial?: MailList;
+  // [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 — lọc Chiều / Vận chuyển / Nghiệp vụ; lọc đáng giữ khi tải lại ⇒ app giữ trên URL (R-ROUTE), thiếu ⇒ màn tự giữ */
+  filter?: MailFilter; onFilter?: (f: MailFilter) => void;
 }
 
 /** k4 — Hộp thư kết nối. */
-export function SyncMailboxScreen({ call, peers = [], canQuarantine = false, folder: f0, onFolder, peer: p0, onPeer, onOpen, initial }: SyncMailboxProps): ReactElement {
+export function SyncMailboxScreen({ call, peers = [], canQuarantine = false, folder: f0, onFolder, peer: p0, onPeer, onOpen, initial, filter: fl0, onFilter }: SyncMailboxProps): ReactElement {
   const [fIn, setFIn] = useState<MailFolder>(f0 ?? initial?.folder ?? 'inbox');
   const [pIn, setPIn] = useState<string | null>(p0 ?? null);
   const folder = f0 ?? fIn; const peer = p0 !== undefined ? p0 : pIn;
   const [data, setData] = useState<MailList | null>(initial ?? null);
   const [err, setErr] = useState<UiError | null>(null);
-  const [q, setQ] = useState('');
+  // [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 — lọc Chiều / Vận chuyển / Nghiệp vụ; */
+  const [flIn, setFlIn] = useState<MailFilter>({});
+  const fl = fl0 ?? flIn; const setFl = (x: MailFilter) => (onFilter ? onFilter(x) : setFlIn(x));
+  const q = fl.q ?? ''; const setQ = (v: string) => setFl({ ...fl, q: v });
+  const anyFilter = !!(q.trim() || fl.dir || fl.transport || fl.business);
   const [open, setOpen] = useState<{ dir: 'in' | 'out'; ref: string } | null>(null);
   const load = useCallback(() => {
     setErr(null); setData(null);
@@ -54,7 +60,8 @@ export function SyncMailboxScreen({ call, peers = [], canQuarantine = false, fol
   if (open) return <SyncPackageView call={call} peers={peers} canQuarantine={canQuarantine} dir={open.dir} pkgRef={open.ref} onBack={() => { setOpen(null); load(); }} />;
 
   const n = data ? folderCounts(data.counts) : null;
-  const rows = data ? filterRows(data.rows, q) : [];
+  const rows = data ? filterRows(data.rows, fl) : [];
+  const opts = data ? filterOptions(data.rows) : { transport: [], business: [] };
   const cur = MAIL_FOLDERS.find((x) => x.id === folder)!;
   return <div className="bz-mail" data-folder={folder}>
     <nav className="bz-mail-box" aria-label="Thư mục hộp thư kết nối">
@@ -71,11 +78,16 @@ export function SyncMailboxScreen({ call, peers = [], canQuarantine = false, fol
       <header className="bz-mail-head"><h3>{cur.label}{peer && <small> · {peerName(peers, peer)}</small>}</h3>
         <Search value={q} onChange={setQ} placeholder="Mã chứng từ, mã gói, loại sự kiện…" />
         <Btn size="sm" onClick={load}>⟳ Nạp</Btn></header>
+      {data && data.rows.length > 0 && <div className="bz-mail-filters">
+        <label>Chiều<select value={fl.dir ?? ''} onChange={(e) => setFl({ ...fl, dir: (e.target.value || null) as MailFilter['dir'] })}><option value="">tất cả</option><option value="in">← đến</option><option value="out">đi →</option></select></label>
+        <label>Vận chuyển<select value={fl.transport ?? ''} onChange={(e) => setFl({ ...fl, transport: e.target.value || null })}><option value="">tất cả</option>{opts.transport.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+        <label>Nghiệp vụ<select value={fl.business ?? ''} onChange={(e) => setFl({ ...fl, business: e.target.value || null })}><option value="">tất cả</option>{opts.business.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+        {anyFilter && <Btn size="sm" tone="ghost" onClick={() => setFl({})}>Bỏ lọc</Btn>}</div>}
       {err ? <State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={err} action={<Btn onClick={load}>Thử lại</Btn>} />
         : !data ? <State kind="loading" title="Đang đọc hộp thư…" />
-        : rows.length === 0 ? <State kind="empty" title={q ? 'Không gói nào khớp ô tìm' : `${cur.label}: chưa có gói nào`}
-            desc={q ? 'Thử mã khác, hoặc xoá ô tìm.' : cur.attention ? 'Không có gói nào cần người xem.' : 'Gói đi / đến với bản cài đã liên kết sẽ hiện ở đây.'}
-            {...(q ? { action: <Btn onClick={() => setQ('')}>Xoá ô tìm</Btn> } : {})} />
+        : rows.length === 0 ? <State kind="empty" title={anyFilter ? 'Không gói nào khớp bộ lọc' : `${cur.label}: chưa có gói nào`}
+            desc={anyFilter ? 'Đổi ô tìm / ô chọn, hoặc bỏ lọc.' : cur.attention ? 'Không có gói nào cần người xem.' : 'Gói đi / đến với bản cài đã liên kết sẽ hiện ở đây.'}
+            {...(anyFilter ? { action: <Btn onClick={() => setFl({})}>Bỏ lọc</Btn> } : {})} />
         : <div className="bz-mail-scroll"><table className="bz-mail-list">
             <thead><tr><th>Thời gian</th><th>Chiều</th><th>Ứng dụng</th><th>Loại sự kiện</th><th>Chứng từ</th><th>Vận chuyển</th><th>Nghiệp vụ</th><th>Lần thử</th></tr></thead>
             <tbody>{rows.map((r) => {
@@ -208,6 +220,9 @@ export const SYNC_MAILBOX_CSS = `
 .bz-mail-main,.bz-mail-pkg{display:grid;gap:var(--space-3);min-width:0}
 .bz-mail-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-mail-head h3{margin:0;margin-right:auto}
 .bz-mail-head h3 small{font-weight:400;color:var(--muted-foreground)}.bz-sp{flex:1}
+.bz-mail-filters{display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-3);font-size:var(--fs-sm)}
+.bz-mail-filters label{display:grid;gap:2px;color:var(--muted-foreground)}
+.bz-mail-filters select{font:inherit;color:var(--foreground);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2)}
 .bz-mail-scroll{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
 .bz-mail-list{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 .bz-mail-list th{text-align:left;font-weight:600;color:var(--muted-foreground);padding:var(--space-2);border-bottom:1px solid var(--border);white-space:nowrap}

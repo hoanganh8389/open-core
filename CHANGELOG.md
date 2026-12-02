@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k4 — lọc hộp thư kết nối)
+- 2026-12-02 — <!-- [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 --> `SyncMailboxScreen`: ba ô chọn Chiều / Vận chuyển / Nghiệp vụ (lựa chọn lấy từ dòng đã nạp) + `Bỏ lọc`; prop `filter` / `onFilter` để app giữ bộ lọc trên URL. `filterRows` nhận thêm `MailFilter` (chuỗi vẫn dùng được), thêm `filterOptions`.
+
 ### Thêm (S007-I-6 c8 — Chủ dữ liệu trên điện thoại; lane I)
 - 2026-12-02 — <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> Sheet của màn Chủ dữ liệu ở màn ≤ 640 px thành **sheet đáy** toàn bề ngang (bo hai góc trên), nút chính nằm trên, cao `--control` (44 px); ô trước → sau của Theo chủ mới xếp dọc. Sửa lỗi cả máy tính: đoạn cảnh báo trong sheet (`p.bz-auth-warn`) từng xếp flex nên mã `code` tách thành cột riêng. `DataAuthorityScreen` thêm `initialFollow` (mở sẵn sheet Theo chủ mới cho render máy chủ / test / ảnh; trục không có đề xuất ⇒ bỏ qua). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107; ảnh `docs/ui/mockup-shots/that-c8-theo-chu-moi.png`.
 
