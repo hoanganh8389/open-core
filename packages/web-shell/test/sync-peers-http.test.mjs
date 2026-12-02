@@ -14,7 +14,9 @@ const V = await import('../dist/sync-peers.js');
 const r = (el) => renderToStaticMarkup(el);
 const MB = await import('../../platform/dist/core/sync-mailbox.js');
 const coAction = !!MB.syncPeersListAction;
-const built = url && coAction ? await (async () => { const { buildViDuApp } = await import('../../../examples/app.mjs'); return buildViDuApp({ extraActions: [...MB.SYNC_MAILBOX_ACTIONS] }); })() : null;
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — gắn thêm core.sync.reconcile.* (#234) như app thật
+const RA = await import('../../platform/dist/core/sync/reconcile-actions.js');
+const built = url && coAction ? await (async () => { const { buildViDuApp } = await import('../../../examples/app.mjs'); return buildViDuApp({ extraActions: [...MB.SYNC_MAILBOX_ACTIONS, ...RA.SYNC_RECONCILE_ACTIONS] }); })() : null;
 let srv;
 after(async () => { await built?.app.close(); await built?.db.destroy(); if (srv) await new Promise((ok) => srv.close(ok)); });
 
@@ -69,4 +71,28 @@ test('qua HTTP: tạm dừng (có lý do) ⇒ danh sách "Tạm dừng" + chỉ 
   assert.deepEqual([ping.ok, ping.stage], [false, 'key'], 'lỗi kết nối là KẾT QUẢ 200, không phải lỗi gọi');
   assert.match(M.pingLine(ping).title, /khoá/);
   assert.ok(!JSON.stringify(ping).includes('vault://'), 'không lộ đường kho bí mật');
+});
+
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — QUA HTTP thật (#234): hai nguồn digest (một trả 2 dòng bản chiếu chưa có ⇒ lệch, một ném ⇒ lỗi chặng fetch);
+//   reconcile.list hiện lần chạy cuối; màn tính ô số bằng chính reconcileSummary.
+test('qua HTTP: đối soát — lệch nêu số dòng thiếu, nguồn hỏng ⇒ chặng fetch, list giữ lần chạy cuối ⇒ ô số "khớp 0 / 2"', { skip: !coAction ? 'lõi chưa có core.sync.peers.list' : skipDb }, async () => {
+  const R = await import('../../platform/dist/core/sync/reconcile.js');
+  R.registerDigestSource({ peer: 'ui-pos', axis: 'item', digest: async () => [{ id: 'm-1', version: 1 }, { id: 'm-2', version: 1 }] });
+  R.registerDigestSource({ peer: 'ui-pos', axis: 'partner', digest: async () => { throw new Error('chủ không trả lời'); } });
+  const { createHttpCall } = await import('../dist/action-client.js');
+  const fetchVia = async (u, init = {}) => { const x = await built.app.inject({ method: init.method ?? 'GET', url: u, headers: init.headers, payload: init.body }); return { status: x.statusCode, ok: x.statusCode < 400, json: async () => x.json() }; };
+  const call = createHttpCall(built.routes, { fetch: fetchVia, headers: () => ({ 'x-api-key': built.key }) });
+  assert.deepEqual((await call('core.sync.reconcile.list', {})).items.map((i) => [i.axis, i.last]), [['item', null], ['partner', null]], 'chưa chạy lần nào');
+  const lech = await call('core.sync.reconcile.run', { peer: 'ui-pos', axis: 'item' });
+  assert.deepEqual([lech.status, lech.counts.missing], ['mismatch', 2]);
+  assert.match(M.reconcileLine(lech, 'Mặt hàng').title, /lệch 2 dòng/);
+  const hong = await call('core.sync.reconcile.run', { peer: 'ui-pos', axis: 'partner' });
+  assert.deepEqual([hong.status, hong.stage], ['error', 'fetch']);
+  const sau = (await call('core.sync.reconcile.list', {})).items;
+  const s = M.reconcileSummary(sau, { item: 'Mặt hàng', partner: 'Khách' });
+  assert.deepEqual([s.ran, s.match], [2, 0]);
+  assert.deepEqual(s.mismatched.map((m) => [m.label, m.rows, m.error]), [['Mặt hàng', 2, false], ['Khách', null, true]]);
+  const html = r(h(V.LinkedAppsScreen, { call, initial: await call('core.sync.peers.list', {}), initialAuthority: [], initialReconcile: sau, axisLabels: { item: 'Mặt hàng', partner: 'Khách' } }));
+  assert.ok(html.includes('Đối soát gần nhất</small><b class="bz-peer-bad">khớp 0 / 2</b><span>lệch: Mặt hàng (2 dòng), Khách (lỗi)'), 'ô số thứ năm');
+  assert.match(html, /data-peer="ui-pos"[\s\S]*?>Đối soát ngay<\/button>/);
 });

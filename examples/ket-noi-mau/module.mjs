@@ -33,7 +33,12 @@ const khoaThu = randomBytes(24).toString('hex'); // khoá ghép cặp THỬ, ch�
 registerPeer({ instance: 'ke-toan-mau', url: 'http://127.0.0.1:9/khong-co-ai-nghe', on: ['vidu.tai-san.created'], key: async () => ({ keyId: 'thu-1', secret: khoaThu }) });
 registerPeerSource({ instance: 'pos-mau', on: ['vidu.ban-hang.created'], keys: async () => ({ active: { 'thu-pos': khoaThu } }) });
 
-export const KET_NOI_ACTIONS = [...SYNC_MAILBOX_ACTIONS, ...AUTHORITY_ACTIONS, ...SYNC_RECEIVER_ACTIONS];
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — nguồn digest THỬ: chủ "pos-mau" có 2 khách mà bản chiếu ở đây chưa nhận ⇒ màn thấy "lệch 2 dòng" thật
+const { registerDigestSource } = await import(P('core/sync/reconcile.js'));
+const { SYNC_RECONCILE_ACTIONS } = await import(P('core/sync/reconcile-actions.js'));
+registerDigestSource({ peer: KET_NOI.doiSoat.peer, axis: KET_NOI.doiSoat.axis, digest: async () => [{ id: 'kh-thu-1', version: 1 }, { id: 'kh-thu-2', version: 1 }] });
+
+export const KET_NOI_ACTIONS = [...SYNC_MAILBOX_ACTIONS, ...AUTHORITY_ACTIONS, ...SYNC_RECEIVER_ACTIONS, ...SYNC_RECONCILE_ACTIONS];
 
 const { emitEvent } = await import(P('core/events.js'));
 const { dispatchPeersOnce } = await import(P('core/peer-delivery.js'));
