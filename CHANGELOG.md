@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V2-4 — "＋ Thêm lọc" / sheet "Tất cả bộ lọc"; lane I)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Danh sách có nút "＋ Thêm lọc" (mockup f1) mở sheet "Tất cả bộ lọc" (f16): một dòng mỗi bộ lọc lõi khai; phép so chỉ trong `ops` lõi cho; ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ – đến · có / không · số · chữ · trống / có giá trị). Phần thuần `defaultOp`, `filterDraft`, `applyFilterDraft` (khoảng một đầu ⇒ `gte` / `lte` vì lõi đòi `between` đủ hai đầu), `OP_LABEL`. Kiểm: `them-loc.test.mjs` 4 / 4 (gồm qua HTTP: lõi nhận đúng chuỗi lọc sheet sinh ra); Edge thật trên app mẫu: lọc 15 → 10 dòng, URL `?f.loai.in=may-tinh`, chip "Loại là Máy tính", F5 giữ nguyên.
+
+### Sửa (L-115)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Trên app mẫu, tìm / lọc / sắp / bỏ chip ở danh sách **không có tác dụng** (URL thành `??…`, phần sau bị rơi khi đọc lại). `ScreenRenderer` nay trả `search` không kèm `?` đầu (quy ước `ScreenRoute.search`); app mẫu tách hash ở dấu `?` đầu tiên. Chỉ thấy được trên trình duyệt thật — ghi ở `docs/LOI-DA-GAP.md`.
+
 ### Thêm (S007-V-1 — đối chiếu kiểu trường lõi × web-shell; lane I)
 - 2026-12-02 — <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 --> `docs/ui/DOI-CHIEU-WEB-SHELL.md`: kiểu trường form, kiểu cột danh sách (`ColType`), thuộc tính metadata lõi gửi × chỗ web-shell dùng; việc V-2 còn lại. Test `doi-chieu-kieu-truong.test.mjs` đọc kiểu từ mã lõi: kiểu mới chưa vẽ ⇒ trượt. Sửa luôn: cột `datetime` hiện giờ địa phương (trước là chuỗi ISO thô), cột tiền / số theo `scale` của trường form (danh sách = chi tiết), cột `status` hiện nhãn trạng thái của màn chứng từ.
 

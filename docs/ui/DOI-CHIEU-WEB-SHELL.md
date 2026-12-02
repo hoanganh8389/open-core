@@ -47,7 +47,7 @@ Màn chứng từ của lõi (`core/document-search.ts`) và cột "Lưu trữ l
 | `ref` | `form.fields`, `list.columns` | ☑ | — |
 | `storage` | `form.fields` | — | thông tin cho lõi, giao diện không cần |
 | `form.extension` (trường app khai thêm bằng `extendEntity`) | `screenMeta` khi gọi kèm `app` | ☐ **không vẽ** ở form lẫn chi tiết | lưu qua action giá trị mở rộng của lõi |
-| `list.filters[].ops` | `list.filters` | ☐ **không có ô thêm bộ lọc**: chỉ chip đọc từ URL | cần ô chọn trường + phép so + giá trị theo `ops` |
+| `list.filters[].ops` | `list.filters` | ☑ "＋ Thêm lọc" → sheet "Tất cả bộ lọc" (V2-4, #227) <!-- [2026-12-02 06:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 --> | — |
 | `list.columns[].sort` | `list.columns` | ☑ bấm tiêu đề cột để sắp | — |
 | `nextCursor` | phản hồi `list` | ◐ "Tải thêm" chuyển sang trang sau (thay danh sách, không nối) | chốt hành vi: nối hay chuyển trang |
 | `pattern` của `code` | **không gửi** | — | lõi kiểm ở máy chủ; lỗi về đúng trường |
@@ -59,9 +59,9 @@ Màn chứng từ của lõi (`core/document-search.ts`) và cột "Lưu trữ l
 | V2-1 | ☑ Kiểu `datetime`: hiện giờ địa phương (PR này) | I | không |
 | V2-2 | ☑ Cột `number` / `money` lấy `scale` từ `form.fields` cùng tên (PR này) | I | không |
 | V2-3 | ☑ Cột `status` lấy nhãn từ `detail.document.states` (PR này) | I | không |
-| V2-4 | Ô thêm bộ lọc theo `list.filters[].ops` (ô chọn trường, phép so, giá trị; enum hiện nhãn) | I | **có**: mockup bộ lọc, chủ duyệt |
+| V2-4 | ☑ Ô thêm bộ lọc theo `list.filters[].ops` (#227; mockup f1 / f16 chủ đã duyệt 2026-11-28) | I | đã có |
 | V2-5 | Vẽ `form.extension` ở form và chi tiết | I | **có**: chỗ đặt nhóm trường mở rộng |
 | V2-6 | "Tải thêm": chốt nối hay chuyển trang | chủ chốt | — |
 | V2-7 | Nhãn cho `partner` / `branch` / `user` | lõi trả kèm (lane T) rồi I vẽ | — |
 
-V2-1…V2-3 là sửa hiển thị, không đổi bố cục: đã làm cùng PR với tài liệu này <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 -->. V2-4 và V2-5 cần mockup trước (luật giao diện trước).
+V2-1…V2-3 là sửa hiển thị, không đổi bố cục: đã làm cùng PR với tài liệu này <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 -->. V2-4 làm theo mockup f1 / f16 đã duyệt. V2-5 cần mockup trước (luật giao diện trước).
