@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-TEST-2 — test bảo mật cho vé phiên đăng nhập; lane T)
+- 2026-12-02 — <!-- [2026-12-02 11:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-2 --> `session-tokens.test.mjs` 4 / 4 cho `signSession` / `verifySession` (P1 có mã ở lõi mà chưa test trực tiếp): vé đúng ⇒ đủ trường, vé cũ không có `sid` / `sv` vẫn nhận ở chế độ một site · sửa payload để leo quyền, sửa chữ ký, khoá khác, `alg: none`, HS512 ⇒ null · hết hạn, thiếu `sub` / `tid` ⇒ null · nhiều site: vé site A dùng ở site B ⇒ null, vé không có `sid` ⇒ null. Đột biến: bỏ giới hạn HS256 ⇒ hỏng; bỏ kiểm site của vé ⇒ hỏng. Không đổi mã nguồn.
+
 ### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
   - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
