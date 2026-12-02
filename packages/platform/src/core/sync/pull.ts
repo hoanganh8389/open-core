@@ -294,8 +294,10 @@ export interface PullResult {
 /** Kéo feed của một trục từ chủ tới hết (hoặc `maxPages`). Mỗi trang một giao dịch trong ngữ cảnh đơn vị; trang lỗi ⇒ huỷ trang đó, con trỏ đứng yên. */
 export async function pullAxis(a: { tenantId: string; tenantCode: string; peer: string; axis: string; limit?: number; maxPages?: number; onApply?: OnApply }): Promise<PullResult> {
   const out: PullResult = { peer: a.peer, axis: a.axis, stage: 'done', reason: null, message: '', pages: 0, applied: { insert: 0, update: 0, tombstone: 0 }, skipped: { STALE: 0, DUPLICATE: 0 }, quarantined: 0, blockedAt: null, cursor: null, done: false };
-  const limit = Math.min(Math.max(Math.trunc(a.limit ?? FEED_LIMIT_DEFAULT), 1), FEED_LIMIT_MAX);
-  const maxPages = Math.max(Math.trunc(a.maxPages ?? 50), 1);
+  // số đếm, không phải tiền: chỉ nhận số nguyên dương, còn lại dùng mặc định (không làm tròn)
+  const posInt = (v: number | undefined, dflt: number) => (Number.isInteger(v) && v! >= 1 ? v! : dflt);
+  const limit = Math.min(posInt(a.limit, FEED_LIMIT_DEFAULT), FEED_LIMIT_MAX);
+  const maxPages = posInt(a.maxPages, 50);
   const inTenant = <T>(fn: (trx: Db) => Promise<T>) => withRequestContext({ requestId: currentRequest()?.requestId ?? `sync-pull-${a.peer}-${a.axis}`, correlationId: currentRequest()?.correlationId ?? `sync-pull-${a.peer}-${a.axis}`, tenantId: a.tenantId, ...(currentRequest()?.siteId ? { siteId: currentRequest()!.siteId } : {}) },
     () => db.transaction().execute(fn));
   for (;;) {
