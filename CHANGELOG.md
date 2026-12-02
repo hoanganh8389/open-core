@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-JOB-1 — việc nền + việc định kỳ cho module; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 --> **`core/jobs.ts`**: lớp khai báo trên outbox + đồng hồ sẵn có. **Không bảng mới, không `setInterval`** (SC-EVT-1). Mỗi việc là một subscriber, nên kế thừa sẵn: một giao dịch, thử lại, dead, module tắt ⇒ skipped, chống trùng giữa nhiều tiến trình, phát lại.
+  - `defineSchedule({ id, module, every, handle })`: `hourly` · `daily` · `{ dailyAt }` · `{ weekly, at? }` · `{ monthly: 1–28, at? }` theo giờ Việt Nam, cho từng đơn vị. Các lượt của một lịch trong một đơn vị **giữ thứ tự**: lượt lỗi chờ thử lại thì lượt sau chờ.
+  - `defineJob({ id, module, input?, handle })` ⇒ `enqueue(trx, { tenantId, data, key?, subject? })`: xếp cùng giao dịch, `key` chống xếp trùng, dữ liệu kiểm bằng zod lúc xếp và lúc chạy.
+  - `registerJobs`, `listJobDefs`, `scheduleDue` (hàm thuần).
+  - Action (`JOBS_ACTIONS`): `core.jobs.list` (`GET /api/v1/jobs`: chờ / thử lại / dead / lần xong cuối / lỗi cuối theo đơn vị) · `core.jobs.run` (`POST /api/v1/jobs/:id/run`, `settings:write`, bằng chứng, không cho trợ lý): chạy ngay một lịch cho đơn vị.
+  - Chưa có: hẹn giờ một việc vào lúc cụ thể (`runAt`), nhịp dưới một giờ.
+  - **Kiểm:** `jobs.test.mjs` 6 / 6 trên Postgres thật, đồng hồ thật của lõi: thứ Hai 08:00 / 09:00, thứ Ba 15/12 10:00 giờ VN, mỗi lịch chạy đúng lúc · đồng hồ lặp không chạy trùng · thử lại + giữ thứ tự · module tắt · giao dịch huỷ ⇒ không có việc · khoá trùng · sai khuôn · `list` / `run` / quyền / trợ lý. Đột biến: bỏ lọc thứ trong tuần ⇒ hỏng; bỏ khoá chống trùng ⇒ hỏng.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
