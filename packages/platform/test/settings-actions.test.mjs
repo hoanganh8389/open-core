@@ -16,6 +16,8 @@ writeFileSync(path.join(root, 'docs/contracts/bizcity-settings.registry.json'), 
   { key: 'bizcity.thu.so', label: 'Số thử', owner: 'thu', scopes: ['tenant', 'user'], storage: 'setting_values', class: 'B', valueType: 'integer', default: '1', usedBy: [{ kind: 'form', ref: 'thu.form' }] },
   { key: 'bizcity.thu.loai_a', owner: 'thu', scopes: ['tenant'], storage: 'setting_values', class: 'A', valueType: 'enum(a|b)', default: 'a', permission: 'thu:quyen', basis: { doc: 'TT 99/2025', article: '5' } },
   { key: 'bizcity.thu.bi_mat', owner: 'thu', scopes: ['tenant'], storage: 'tenants.settings.biMat', class: 'B' },
+  // [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — khoá tên kiểu bí mật CÓ valueType: không bao giờ lộ giá trị
+  { key: 'bizcity.thu.api_key', owner: 'thu', scopes: ['tenant'], storage: 'setting_values', class: 'B', valueType: 'string', default: '' },
 ] }));
 process.env.BIZCITY_APP_ROOT = root;
 
@@ -46,6 +48,7 @@ test('khai action: ba đường đọc (đăng nhập), một đường ghi sett
     ['core.settings.get', 'documents:read', 'read', 'GET', '/api/v1/settings/values/:key'],
     ['core.settings.history', 'documents:read', 'read', 'GET', '/api/v1/settings/values/:key/history'],
     ['core.settings.set', 'settings:write', 'write', 'PUT', '/api/v1/settings/values/:key'],
+    ['core.settings.overview', 'documents:read', 'read', 'GET', '/api/v1/settings/overview'],
   ]);
   assert.deepEqual([A.settingsSetAction.expose.mcp, A.settingsSetAction.expose.ai, A.settingsSetAction.sideEffects], [false, 'deny', ['settings']]);
 });
@@ -100,4 +103,32 @@ test('khoá lõi bizcity.list.saved_views: có sẵn (json), mọi người lưu
   await goi(M.meMetaSetAction, { key: 'bizcity.list.saved_views', value: v }, doc(3));
   assert.deepEqual((await goi(M.meMetaListAction, { prefix: 'bizcity.list' }, doc(3))).data.values['bizcity.list.saved_views'], v);
   assert.deepEqual((await goi(M.meMetaListAction, { prefix: 'bizcity.list' }, doc(4))).data.values, {}, 'theo người');
+});
+
+// [2026-12-02 09:54 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 overview — tổng quan mọi khoá + sức khoẻ; khoá bí mật chỉ hiện trạng thái
+test('khoá tên kiểu bí mật có valueType: không ở values, get / history ⇒ NOT_FOUND; ghi vẫn được (giá trị không bao giờ đọc ra)', { skip }, async () => {
+  assert.equal(A.isSecretSettingKey('bizcity.thu.api_key'), true);
+  assert.equal(A.isSecretSettingKey('bizcity.thu.token_ttl'), false, 'chỉ khi cả một đoạn của khoá là từ bí mật');
+  await goi(A.settingsSetAction, { key: 'bizcity.thu.api_key', value: 'sk-thu-khong-duoc-lo' }, ql());
+  assert.ok(!(await goi(A.settingsValuesAction, {}, doc())).data.items.some((x) => x.key === 'bizcity.thu.api_key'));
+  assert.equal(await ma(goi(A.settingsGetAction, { key: 'bizcity.thu.api_key' }, doc())), 'NOT_FOUND');
+  assert.equal(await ma(goi(A.settingsHistoryAction, { key: 'bizcity.thu.api_key' }, ql())), 'NOT_FOUND');
+});
+
+test('overview: mọi khoá của sổ; bí mật / chưa có valueType chỉ trạng thái; số phiên bản, đổi gần nhất, bản sắp hiệu lực, căn cứ, sức khoẻ', { skip }, async () => {
+  const mai = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  await goi(A.settingsSetAction, { key: 'bizcity.thu.so', value: 7, validFrom: mai }, ql());
+  const r = (await goi(A.settingsOverviewAction, {}, doc())).data;
+  assert.deepEqual(r.items.map((x) => x.key), ['bizcity.thu.api_key', 'bizcity.thu.bi_mat', 'bizcity.thu.loai_a', 'bizcity.thu.so']);
+  const by = Object.fromEntries(r.items.map((x) => [x.key, x]));
+  assert.deepEqual([by['bizcity.thu.api_key'].secret, by['bizcity.thu.api_key'].current, by['bizcity.thu.api_key'].versions], [true, null, 1], 'có phiên bản nhưng không lộ giá trị');
+  assert.ok(!JSON.stringify(r).includes('sk-thu-khong-duoc-lo'));
+  assert.deepEqual([by['bizcity.thu.bi_mat'].versioned, by['bizcity.thu.bi_mat'].current, by['bizcity.thu.bi_mat'].storage], [false, null, 'tenants.settings.biMat']);
+  const so = by['bizcity.thu.so'];
+  assert.deepEqual([so.current.value, so.versions, so.upcoming?.validFrom, so.lastChange?.by, so.label, so.group], [5, 3, mai, 'user:9', 'Số thử', 'thu']);
+  const a = by['bizcity.thu.loai_a'];
+  assert.deepEqual([a.basisFrom, a.basis?.doc, a.current.value], ['registry', 'TT 99/2025', 'b']);
+  assert.deepEqual([r.health.total, r.health.versioned, r.health.upcoming, r.health.missingBasis, r.health.recentDays], [4, 3, 1, 3, 30]);
+  assert.equal(r.health.changedRecentlyClassA, 1);
+  assert.ok(r.health.sealMissing === null || Number.isInteger(r.health.sealMissing));
 });
