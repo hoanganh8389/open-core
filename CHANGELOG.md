@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (S006-C2-3 — bật / tắt phân hệ không còn giữ trạng thái cũ sau commit; lane I viết, lane R duyệt)
+- 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 --> Tắt / bật phân hệ cho đơn vị: một yêu cầu khác đọc chen giữa lúc ghi và lúc commit từng nạp lại trạng thái cũ vào đệm ⇒ phân hệ đã tắt vẫn chạy tới 30 giây. Nay `setModuleEnabled` nhận `ctx` và xoá đệm lại sau commit (như #202). Đệm phân hệ tắt (`core.modules.disabled`) và bật / tắt shadow quyền (`core.authz.shadow-enabled`) dời khỏi `new Map()` sang `defineCache` (giữ hạn 30 / 15 giây, hiện ở Bàn soi).
+
 ### Thêm (S006-C2 bước 4 — máy kiểm đệm Map tự viết; lane I)
 - 2026-12-02 — <!-- [2026-12-02 09:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2 bước 4 --> `node tools/kiem-dem.mjs --check`: Map / WeakMap cấp module trong `packages/*/src` có tên cache / memo hoặc giá trị mang mốc `at: number` ⇒ phải dùng `defineCache` (R-STD-CACHE-1); miễn chỉ khi có chú thích `kiem-dem: miễn — <lý do>`. Sổ nợ `tools/kiem-dem.no.json` (4 mục, chỉ được giảm). Test `packages/platform/test/kiem-dem.test.mjs`.
 

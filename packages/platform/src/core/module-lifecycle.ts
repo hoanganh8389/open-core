@@ -101,7 +101,7 @@ export const hashOfIdentity = (m: LifecycleModule): string => `sha256:${createHa
  * Bật / tắt module cho đơn vị (tenant_modules; không có dòng = bật). Bật: mọi module trong requires.modules phải đang bật ở đơn vị.
  * Tắt: module đang bật khác cần nó ⇒ chặn, nêu tên (đặc tả 50 §4). Gọi onEnable / onDisable sau khi ghi (tắt KHÔNG xoá dữ liệu).
  */
-export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: string; enabled: boolean; by: string; reason?: string }, mods: readonly LifecycleModule[] = registeredModules()): Promise<void> {
+export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: string; enabled: boolean; by: string; reason?: string }, mods: readonly LifecycleModule[] = registeredModules(), after?: { afterCommit(fn: () => void | Promise<void>): void }): Promise<void> { // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — `after` (ctx của action) ⇒ xoá đệm phân hệ tắt lại SAU commit (trước: chỉ xoá trong giao dịch — cùng loại lỗi S006-C1-4); dấu đặt cuối dòng để không xê dòng sổ nợ kiem-bao-mat
   const m = mods.find((x) => x.manifest.key === input.key);
   if (!m) throw Errors.notFound(`module ${input.key}`);
   const off = await disabledModules(input.tenantId, trx);
@@ -114,7 +114,7 @@ export async function setModuleEnabled(trx: Db, input: { tenantId: string; key: 
   }
   await sql`INSERT INTO tenant_modules (tenant_id, module_key, enabled, changed_by, reason) VALUES (${input.tenantId}, ${input.key}, ${input.enabled}, ${input.by}, ${input.reason ?? null})
     ON CONFLICT (tenant_id, module_key) DO UPDATE SET enabled = EXCLUDED.enabled, changed_at = now(), changed_by = EXCLUDED.changed_by, reason = EXCLUDED.reason`.execute(trx);
-  forgetTenantModules(input.tenantId);
+  forgetTenantModules(input.tenantId, after);
   const hook = input.enabled ? m.lifecycle?.onEnable : m.lifecycle?.onDisable;
   await hook?.(ctxOf(m, trx, () => {}), input.tenantId);
 }
@@ -161,7 +161,8 @@ const toggle = (enabled: boolean) => defineAction({
   effect: 'write', idempotency: 'natural', sideEffects: ['settings'], input: Toggle, output: z.object({ key: z.string(), enabled: z.boolean() }),
   expose: { http: { method: 'POST', path: `/api/v1/modules/:key/${enabled ? 'enable' : 'disable'}` }, mcp: true },
   async handler(ctx, { key, reason }) {
-    await setModuleEnabled(ctx.data.tx, { tenantId: ctx.tenant.id, key, enabled, by: ctx.actor.id, reason });
+    // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — truyền ctx ⇒ xoá đệm lại sau commit
+    await setModuleEnabled(ctx.data.tx, { tenantId: ctx.tenant.id, key, enabled, by: ctx.actor.id, reason }, registeredModules(), ctx);
     return { key, enabled };
   },
 });

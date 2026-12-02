@@ -10,20 +10,6 @@
     },
     {
       "rule": "CACHE-1.map-dem",
-      "file": "packages/platform/src/core/authz/shadow.ts",
-      "line": 48,
-      "name": "enabledCache",
-      "fp": "CACHE-1.map-dem|packages/platform/src/core/authz/shadow.ts|constenabledCache=newMap<string,{on:boolean;at:number}>();"
-    },
-    {
-      "rule": "CACHE-1.map-dem",
-      "file": "packages/platform/src/core/module-registry.ts",
-      "line": 102,
-      "name": "cache",
-      "fp": "CACHE-1.map-dem|packages/platform/src/core/module-registry.ts|constcache=newMap<string,{at:number;off:Set<string>}>();"
-    },
-    {
-      "rule": "CACHE-1.map-dem",
       "file": "packages/platform/src/db/site-registry.ts",
       "line": 49,
       "name": "byHost",
