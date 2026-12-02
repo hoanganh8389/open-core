@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
+- 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
+
 ### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
 - 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
 

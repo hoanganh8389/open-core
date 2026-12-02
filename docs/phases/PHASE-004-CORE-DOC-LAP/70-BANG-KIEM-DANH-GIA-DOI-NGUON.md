@@ -62,7 +62,7 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 |---|---|---|---|---|
 | 1 | lỗi có sẵn | 22 ca / 16 tệp test hỏng (site-backup ×5 `pg_dump` sai host / cổng — **lỗi thật**; site-lifecycle; site-provisioning ×3; vai-tro-don-vi; phu-luc-hop-dong; sinh-ma-hang; authz-manifest; module-manifests; phan-quyen-dang-ky; findings; gates; db-rules; mat-khau ×2; costing; nt-bh-035) | không — y hệt nền riêng | #804 (PHAT-HANH-0.2.0 đợt 2) |
 | 2 | lỗi có sẵn | 23 kiểm `selfcheck --strict` | không — y hệt dev sạch | #807 (đợt 3) |
-| 3 | **xung đột** (mới thấy) <!-- [2026-12-01 10:39 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 — phân loại lại sau khi đọc test (open-ketoan #833) --> | danh mục: **4** mã dùng lại cho mặt hàng khác (MD-2: `sku` B2-XOA xoá rồi tạo lại; `alias` XC-M1 / `external:woocommerce` wc-101 qua **gộp**; `alias` IM-A-CU đóng rồi dùng lại) — đúng **luật nghiệp vụ đã thiết kế** của app, trái vế "mã đã cấp không cấp lại" của **ADR-0001 MD-2** (không chồng hiệu lực thì đúng: M-2.chong = 0) | không — y hệt nền riêng | chủ chốt ở #833: app theo ADR, hay sửa ADR cho gộp có dấu vết (đề xuất: sửa ADR cho gộp, chặn xoá-tạo-lại) |
+| 3 | **xung đột** (mới thấy) <!-- [2026-12-01 10:39 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 — phân loại lại sau khi đọc test (open-ketoan #833) --> | danh mục: **4** mã dùng lại cho mặt hàng khác (MD-2: `sku` B2-XOA xoá rồi tạo lại; `alias` XC-M1 / `external:woocommerce` wc-101 qua **gộp**; `alias` IM-A-CU đóng rồi dùng lại) — đúng **luật nghiệp vụ đã thiết kế** của app, trái vế "mã đã cấp không cấp lại" của **ADR-0001 MD-2** (không chồng hiệu lực thì đúng: M-2.chong = 0) | không — y hệt nền riêng | **chủ chốt 2026-12-02:** ADR-0001 sửa đổi 1 (gộp có dấu vết được; XC-M1, wc-101 hợp lệ) — còn 2 việc của app: B2-XOA (tạo lại ⇒ gắn định danh cũ), IM-A-CU (CSDL chặn cấp lại ngoài chuỗi gộp) — open-ketoan #833 |
 | 4 | ~~lỗi~~ dữ liệu thử | danh mục: 1 mặt hàng hai ĐVT gốc (MD-3: DCDVT01) — test `doi-chieu-tu-dong` **chèn thẳng SQL** để kiểm bộ đối chiếu `UNIT_BASE_INVALID` bắt được | không | không phải lỗi — bộ đối chiếu báo đúng |
 | 5 | xung đột | dòng CLAIMS NT-MH-032 chồng `packages/platform/src/db/types.ts` | — | chủ cho merge #830 / #831 khi dòng còn mở (2026-12-01); dòng chờ dấu duyệt 0195 |
 | 6 | khoảng trống | 5 reason `SECRETS_*` chưa có ở BIZCITY-ERRORS §4c | không (nợ có sẵn) | ✅ #831 |
@@ -82,7 +82,7 @@ Công cụ: `tools/dien-tap/dien-tap.mjs` (diễn tập B1–B4) và `tools/dien
 | Dấu duyệt migration 0195; đóng dòng NT-MH-032 | chủ |
 | Diễn tập B1–B4 trên **bản sao CSDL thật** (ẩn danh) — cổng ③, trước khi `dev` → `main` / bản cài thật | chủ cấp bản sao · lane R chạy |
 | Merge #197 / #198 (K-15, K-14b), #200 / #201 (L-4) | chủ |
-| Chốt MD-2 ↔ ADR-0001 (open-ketoan #833) | chủ · người giữ danh mục |
+| MD-2: open-ketoan làm theo ADR-0001 sửa đổi 1 (#833) | lane R (dòng CLAIMS) |
 
 ## 6. Chạy lại
 
