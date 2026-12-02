@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
+import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, withoutView, withView } from './saved-views-model.js';
 import { applyFilterDraft, filterDraft, OP_LABEL, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
@@ -26,8 +27,10 @@ export interface ListProps {
   /** Dữ liệu sẵn (render lần đầu / máy chủ); có thì không gọi action ở lần đầu. */
   initial?: { rows: Record<string, unknown>[]; next?: string | null; total?: number } | { error: Err };
   onOpen?: (id: string) => void; onCreate?: () => void; onExported?: (file: { filename?: string; content?: string; format: string }) => void;
+  // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
+  viewsKey?: string;
 }
-export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported }: ListProps): ReactElement {
+export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey }: ListProps): ReactElement {
   const st = parseListUrl(search, meta);
   const first = initial && 'rows' in initial ? initial : null;
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(first?.rows ?? null);
@@ -73,6 +76,8 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         ))}
         {/* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — "＋ Thêm lọc" (mockup f1) mở sheet Tất cả bộ lọc */}
         {meta.list.filters.length > 0 && <button type="button" className="bz-chip bz-chip-add" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>＋ Thêm lọc</button>}
+        {/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi" bên phải hàng chip (mockup f1) */}
+        {viewsKey && <SavedViews meta={meta} call={call} viewsKey={viewsKey} search={search} onSearch={onSearch} />}
       </div>
       {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
@@ -280,7 +285,8 @@ export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: S
 /** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
 // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — `search`: chuỗi query KHÔNG kèm "?" đầu (vd "q=x&f.loai.in=xe"); app tự đặt "?" khi dựng URL
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
-export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void }): ReactElement {
+// [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — viewsKey chuyển xuống ListScreen (bộ lọc đã lưu theo người)
+export function ScreenRenderer({ meta, call, route, onRoute, viewsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
   if (route.view === 'form' && meta.form) {
     const done = (r: Record<string, unknown>) => onRoute({ view: 'detail', id: String(r.id ?? route.id), search: route.search });
@@ -292,7 +298,7 @@ export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMet
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;
   // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — ScreenRoute.search KHÔNG có "?" đầu (listUrl trả "?…"); trước đây app ghép thêm "?" ⇒ "??…" ⇒ mọi tìm / lọc / sắp bị rơi khi đọc lại URL
   return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
-    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} />;
+    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} />;
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -516,5 +522,53 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
       ))}</div>
       <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>Bỏ hết lọc</button><button type="button" onClick={onClose}>Huỷ</button><button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>Áp dụng</button></footer>
     </aside>
+  );
+}
+
+// [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" + "💾 Lưu bộ lọc" (mockup f1, f16): bộ lọc đã lưu theo NGƯỜI qua core.me.meta.
+//   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ gì. Không có view theo đơn vị (chờ lõi).
+export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void }): ReactElement | null {
+  const [value, setValue] = useState<unknown>(undefined);
+  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
+  const [open, setOpen] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    call('core.me.meta.list', { prefix: viewsKey }).then((r) => { if (live) { setValue(r?.values?.[viewsKey]); setState('ready'); } },
+      (e) => { if (live) setState(e?.code === 'NOT_FOUND' && !e?.status ? 'off' : 'error'); });
+    return () => { live = false; };
+  }, [call, viewsKey]);
+  if (state === 'off') return null;
+  const views = savedViewsOf(value, meta.key);
+  const cur = currentView(views, search, meta);
+  const save = (next: unknown, done: () => void) => {
+    setBusy(true); setErr(null);
+    call('core.me.meta.set', { key: viewsKey, value: next }).then(() => { setBusy(false); setValue(next); done(); },
+      (e) => { setBusy(false); setErr(`${e?.message ?? 'Không lưu được'} — Cách sửa: thử lại; vẫn lỗi thì báo quản trị kèm mã ${e?.code ?? 'INTERNAL_ERROR'}`); });
+  };
+  return (
+    <span className="bz-views">
+      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={state === 'loading'} onClick={() => { setOpen(!open); setNaming(null); setErr(null); }}>
+        ★ Bộ lọc của tôi{state === 'loading' ? ' …' : state === 'error' ? ' — không đọc được' : cur ? `: ${cur.name}` : ''} ▾</button>
+      {open && <div className="bz-views-pop" role="menu" aria-label="Bộ lọc của tôi">
+        {views.length === 0 && state === 'ready' && <p className="bz-hint">Chưa lưu bộ lọc nào ở màn này.</p>}
+        {state === 'error' && <p className="bz-field-error" role="alert">Không đọc được bộ lọc đã lưu — Cách sửa: tải lại trang.</p>}
+        <ul>{views.map((x) => (
+          <li key={x.name} aria-current={cur?.name === x.name || undefined}>
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); onSearch(x.search ? `?${x.search}` : ''); }}>{x.name}</button>
+            <button type="button" className="bz-views-del" aria-label={`Xoá bộ lọc ${x.name}`} disabled={busy} onClick={() => save(withoutView(value, meta.key, x.name), () => {})}>✕</button>
+          </li>))}</ul>
+        {naming === null
+          ? <button type="button" className="bz-views-save" disabled={state !== 'ready'} onClick={() => setNaming(cur?.name ?? '')}>💾 Lưu bộ lọc đang xem…</button>
+          : <form className="bz-views-form" onSubmit={(e) => { e.preventDefault(); const r = withView(value, meta.key, naming, normSearch(search, meta)); if ('error' in r) { setErr(r.error); return; } save(r.value, () => { setNaming(null); setOpen(false); }); }}>
+              <label htmlFor="bz-views-name">Tên bộ lọc</label>
+              <input id="bz-views-name" value={naming} maxLength={SAVED_VIEW_NAME_MAX} onChange={(e) => setNaming(e.target.value)} />
+              <span><button type="button" onClick={() => { setNaming(null); setErr(null); }}>Huỷ</button><button type="submit" className="bz-primary" disabled={busy} aria-busy={busy}>Lưu</button></span>
+            </form>}
+        {err && <p className="bz-field-error" role="alert">{err}</p>}
+      </div>}
+    </span>
   );
 }
