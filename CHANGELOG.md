@@ -2,11 +2,19 @@
 
 ## [Chưa phát hành]
 
+## [0.7.8] — 2026-12-02
+<!-- [2026-12-02 09:51 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.8 — SITE-DUONG-APP: tạo site kiểm đường ứng dụng trước khi bật -->
+
+> **Bản bảo trì dòng 0.7** (nhánh `release/0.7`). Phụ thuộc dùng chung như 0.7.7.
+
 ### Sửa (SITE-DUONG-APP — tạo site kiểm đường ứng dụng trước khi bật)
 <!-- [2026-12-02 09:17 PM Johnny Chu - Chu Hoàng Anh] SITE-DUONG-APP — mục CHANGELOG -->
 - `createSite` ghi `db_host` / `db_port` theo `DATABASE_URL` (đường ứng dụng dùng) nhưng tạo database qua `PROVISION_DATABASE_URL`. Hai biến trỏ hai máy chủ khác nhau ⇒ trước: site `active` mà ứng dụng không vào được; nay: trước khi bật, vai trò của site nối thử database mới theo `DATABASE_URL`; hỏng ⇒ `SITE_PROVISION_FAILED` (nói rõ hai biến phải cùng máy chủ) và dọn ngược database, vai trò, dòng registry.
 - Không đổi `db_host`: `PROVISION_DATABASE_URL` có thể là đường trực tiếp còn `DATABASE_URL` qua bộ gộp kết nối (cùng máy chủ, khác đường) — vẫn đúng.
 - Thử (open-ketoan, lõi vá tạm vào `dist`): cùng máy chủ ⇒ tạo được; `DATABASE_URL` sai cổng ⇒ từ chối, không còn database / vai trò / dòng `sites`; `site-create`, `site-backup`, `site-provisioning-lifecycle`, `site-provisioning-api` 25 / 25 đạt.
+
+### Nâng cấp từ 0.7.7
+- Đổi URL gói `@bizcity/*` sang `0.7.8`. Không đổi API. Bản cài nhiều site: `PROVISION_DATABASE_URL` phải cùng máy chủ PostgreSQL với `DATABASE_URL` — lệch thì tạo site nay báo lỗi thay vì tạo site không vào được.
 
 ## [0.7.7] — 2026-12-01
 <!-- [2026-12-01 07:58 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.7 — K-12b: 0.7.6 làm hỏng cài MỚI open-ketoan -->
