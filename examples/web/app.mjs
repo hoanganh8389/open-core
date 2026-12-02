@@ -16,12 +16,14 @@ const key = document.querySelector('meta[name="vi-du-key"]').content;
 
 /** #/vidu.tai-san/detail/7?q=x ⇒ { screen, view, id, search } */
 function parseHash() {
-  const [p, search = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — tách ở dấu "?" ĐẦU TIÊN (split('?') làm rơi phần sau khi chuỗi có "??"); bỏ "?" thừa
+  const raw = location.hash.replace(/^#\/?/, ''); const at = raw.indexOf('?');
+  const p = at < 0 ? raw : raw.slice(0, at); const search = at < 0 ? '' : raw.slice(at + 1).replace(/^\?+/, '');
   const [screen = '', view = 'list', id] = p.split('/').map(decodeURIComponent);
   return { screen, route: { view: ['list', 'form', 'detail'].includes(view) ? view : 'list', ...(id ? { id } : {}), search } };
 }
 function hashOf(screen, r) {
-  return `#/${encodeURIComponent(screen)}/${r.view}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${r.search ? `?${r.search}` : ''}`;
+  return `#/${encodeURIComponent(screen)}/${r.view}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${r.search ? `?${r.search.replace(/^\?+/, '')}` : ''}`;
 }
 
 function Loi({ e }) {

@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V2-4 — "＋ Thêm lọc" / sheet "Tất cả bộ lọc"; lane I)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Danh sách có nút "＋ Thêm lọc" (mockup f1) mở sheet "Tất cả bộ lọc" (f16): một dòng mỗi bộ lọc lõi khai; phép so chỉ trong `ops` lõi cho; ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ – đến · có / không · số · chữ · trống / có giá trị). Phần thuần `defaultOp`, `filterDraft`, `applyFilterDraft` (khoảng một đầu ⇒ `gte` / `lte` vì lõi đòi `between` đủ hai đầu), `OP_LABEL`. Kiểm: `them-loc.test.mjs` 4 / 4 (gồm qua HTTP: lõi nhận đúng chuỗi lọc sheet sinh ra); Edge thật trên app mẫu: lọc 15 → 10 dòng, URL `?f.loai.in=may-tinh`, chip "Loại là Máy tính", F5 giữ nguyên.
+
+### Sửa (L-115)
+- 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Trên app mẫu, tìm / lọc / sắp / bỏ chip ở danh sách **không có tác dụng** (URL thành `??…`, phần sau bị rơi khi đọc lại). `ScreenRenderer` nay trả `search` không kèm `?` đầu (quy ước `ScreenRoute.search`); app mẫu tách hash ở dấu `?` đầu tiên. Chỉ thấy được trên trình duyệt thật — ghi ở `docs/LOI-DA-GAP.md`.
+
 ### Thêm (S007-I-3 / I-1 — phép thử 6 + đối chiếu OM16 cho Bàn soi; lane I)
 - 2026-12-02 — <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> `packages/platform/test/inspect-co-lap.test.mjs` (phép thử 6, một tệp test âm): đơn vị A không đọc được trace / gói truy vết / liên kết / lần đọc đệm của B; giá trị đệm phạm vi tenant không sang B; tiến trình khác không thấy đệm (không kho dùng chung). **Q-I-6 (chủ chốt 2026-12-02):** <!-- [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 --> `defineCache` đếm theo từng đơn vị (đọc, nạp, LRU, xoá tính cho đơn vị sở hữu); `stats(tenantId)` / `listCaches({ tenantId })`; vùng dùng chung xem theo đơn vị ⇒ cỡ `null`. `core.inspect.caches` mặc định chỉ trả số của đơn vị người gọi; `view: 'process'` (mọi đơn vị) qua cổng Vận hành. Thanh Bàn soi: "Của đơn vị này", vùng dùng chung hiện "dùng chung". Bảng đối chiếu OM16 ở `40-HOAN-THIEN-LANE-I.md` §2. Kiểm: `inspect-co-lap` 5 / 5, `cache.test` 16 / 16, `inspector-bar` 7 / 7; `CACHE=off` ⇒ 3 ca đệm SKIP có lý do.
 
