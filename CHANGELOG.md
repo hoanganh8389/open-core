@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-SEARCH-1 — tìm đa thực thể theo quyền, S005-F8-1 phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 --> **`core/search.ts`** + action **`core.search.query`** (`GET /api/v1/search?q=&limit=&sources=`, đăng nhập, `SEARCH_ACTIONS`). Dựng trên danh sách bizcity_list@1 đã có, **không bảng chỉ mục mới**: mỗi nguồn là một ListDef có cột `search`, lõi chạy đúng `listEngine.run` của danh sách đó. Vì vậy tìm có cùng quyền xem, cùng phạm vi theo vai, cùng che cột nhạy cảm, cùng điều kiện ngầm (ẩn lưu trữ) như danh sách.
+  - `registerSearchSource({ list, title, subtitle?, label?, route? })`. `defineEntity` có cột `search` **tự là nguồn** (dòng chính = `name` nếu có); chứng từ (`core.document.list`) là một nguồn.
+  - Kết quả nhóm theo nguồn, mỗi nguồn ≤ `limit` (mặc định 5, tối đa 20) + cờ `more`. Nguồn người xem không có quyền đọc ⇒ bỏ cả nhóm, không nêu tên. `list.ts` xuất `listScopeOf` / `listViewerOf`.
+  - Chưa có: bảng lệnh Ctrl K ở web-shell (lane I), xếp hạng giữa các nguồn, tìm bỏ dấu tiếng Việt.
+  - **Kiểm:** `search.test.mjs` 3 / 3 trên Postgres thật (nguồn tự khai · nhóm, giới hạn, cờ còn nữa · quyền đọc nguồn · ẩn lưu trữ · đơn vị khác · lọc nguồn · `%` là chữ · lỗi). Đột biến: bỏ kiểm quyền đọc nguồn ⇒ hỏng. Hồi quy: test entity / danh sách / chứng từ / màn / bản sao 72 / 72.
+
 ### Thêm (KHUNG-JOB-1 — việc nền + việc định kỳ cho module; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 --> **`core/jobs.ts`**: lớp khai báo trên outbox + đồng hồ sẵn có. **Không bảng mới, không `setInterval`** (SC-EVT-1). Mỗi việc là một subscriber, nên kế thừa sẵn: một giao dịch, thử lại, dead, module tắt ⇒ skipped, chống trùng giữa nhiều tiến trình, phát lại.
   - `defineSchedule({ id, module, every, handle })`: `hourly` · `daily` · `{ dailyAt }` · `{ weekly, at? }` · `{ monthly: 1–28, at? }` theo giờ Việt Nam, cho từng đơn vị. Các lượt của một lịch trong một đơn vị **giữ thứ tự**: lượt lỗi chờ thử lại thì lượt sau chờ.

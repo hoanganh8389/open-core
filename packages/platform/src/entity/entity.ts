@@ -17,6 +17,7 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
+import { registerSearchSource } from '../core/search.js';
 import { notifyMentions } from './mentions.js';
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
@@ -277,6 +278,16 @@ export function defineEntity(input: EntityInput): EntityDef {
     defaultSort: [{ field: sortField, dir: 'asc' }], ...(archive ? { defaultWhere: [{ unlessField: 'archived_at', sql: 'archived_at IS NULL' }] } : {}), http: { path },
     ...(decorate ? { decorate } : {}),
   });
+
+  // [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 — thực thể có cột search ⇒ tự là một nguồn tìm (core.search.query): dòng chính = cột "name" nếu tìm được, không thì cột search đầu
+  {
+    const sc = listed.def.columns.filter((c) => c.search).map((c) => c.field);
+    if (sc.length) {
+      const title = sc.includes('name') ? 'name' : sc[0]!;
+      const sub = sc.find((f) => f !== title);
+      registerSearchSource({ list: listed.def, title, ...(sub ? { subtitle: sub } : {}) });
+    }
+  }
 
   async function findById(tx: unknown, tenantId: string, id: string) {
     const r = await any(tx).selectFrom(table).select(COLS).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
