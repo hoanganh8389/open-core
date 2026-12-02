@@ -101,6 +101,8 @@ test('kênh đang tạm dừng vẫn thử được (thử trước khi chạy l
 
 test('lỗi rõ: bản cài chưa khai gửi ⇒ NOT_FOUND; thiếu quyền ⇒ FORBIDDEN; trợ lý ⇒ FORBIDDEN', { skip }, async () => {
   assert.equal(await ma(thu('khong-co')), 'NOT_FOUND');
+  // [2026-12-02 08:31 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — câu không lặp "Không tìm thấy Không có …"
+  await assert.rejects(thu('khong-co'), (e) => e.message === 'Không tìm thấy kết nối gửi tới bản cài khong-co');
   assert.equal(await ma(thu('oc-thu-ping', nguoi(t1, 2, 'documents:read'))), 'FORBIDDEN');
   assert.equal(await ma(thu('oc-thu-ping', nguoi(t1, 1, 'sync:manage'), 'mcp:thu')), 'FORBIDDEN');
 });
