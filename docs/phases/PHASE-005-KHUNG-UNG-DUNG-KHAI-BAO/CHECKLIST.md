@@ -42,7 +42,7 @@
 | S005-F8-2 | saved views + bulk actions qua action | T | S003-15 | ☐ |
 | S005-F8-3 | nhập: ghép cột → xem trước → dry-run từng dòng qua action → ghi theo lô; XLSX (ADR phụ thuộc) | T | S003-10 (= S005-F2-3) | ☐ |
 | **F9** | **Reporting** ([85](85-REPORTING.md)) | | | |
-| S005-F9-1 | `@bizcity/reporting`: `defineReport`, màn báo cáo, drill-down, PDF / Excel, chạy nền, lineage | T | — | ☐ |
+| S005-F9-1 | `@bizcity/reporting`: `defineReport`, màn báo cáo, drill-down, PDF / Excel, chạy nền, lineage | T | — | ◐ <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> lõi: `defineReport` (`core/report.ts`) — nguồn của app, nhóm / tổng thập phân chính xác, drill-down, CSV, vết từng lần chạy; test `report` 5 / 5. Chưa: PDF / Excel mẫu in, chạy nền, đệm, màn web-shell |
 | **UC** | **Upgrade & Conformance** ([90](90-UPGRADE-CONFORMANCE.md)) | | | |
 | S005-UC-1 | `bizcity release check` 7 bước + `release-report.json` (`bizcity_conformance_report@1`) | **R** | S004-W1-3, W2-6 | ☐ |
 | S005-UC-2 | migration theo phiên bản module (`migrations.since`, `reversible`); bộ CSDL mẫu theo bản (N-1, N-2) | **R** | — | ☐ |

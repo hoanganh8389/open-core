@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-REPORT-1 — khung báo cáo ở lõi, S005-F9-1 phần lõi theo PHASE-005 · 85; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> **`core/report.ts`**: `defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill?, maxSourceRows? })` ⇒ `<key>.run` (`GET /api/v1/reports/<key>`) + `<key>.export` (CSV, bằng chứng, không cho trợ lý). `core.reports.list` (`REPORT_ACTIONS`) liệt kê báo cáo người xem có quyền chạy.
+  - **Lõi không tính số nghiệp vụ** (Q-P5-12): app khai `source` (truy vấn trong giao dịch đã gắn đơn vị, nhận `branchScope` của vai); lõi nhóm theo chiều chọn (`groupBy`), gộp `sum` / `count` / `min` / `max` (`{ op, of }` để gộp một cột nhiều cách).
+  - **Số thập phân chính xác bằng BigInt** (không Number — R-MONEY): số có phần lẻ phải là chuỗi; tổng vượt 2^53 vẫn đúng.
+  - Drill-down mỗi dòng tới màn danh sách nguồn đã lọc sẵn.
+  - **Vết:** mỗi lần chạy một dòng nhật ký `report.run` (mã lần chạy, tham số, băm truy vấn, số dòng — không chép số liệu); tệp xuất mang mã lần chạy.
+  - **CSV:** BOM, nhãn, dòng tổng, chặn công thức bảng tính.
+  - Trần dòng nguồn (mặc định 100 000) ⇒ lỗi rõ.
+  - Chưa có: PDF / Excel theo mẫu in, chạy nền + chuông, đệm kết quả (`invalidateOn`), màn báo cáo ở web-shell (lane I).
+  - **Kiểm:** `report.test.mjs` 5 / 5 trên Postgres thật. Đột biến: cộng bằng Number ⇒ hỏng; bỏ chặn công thức CSV ⇒ hỏng. `kiem-tien` đạt.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
