@@ -8,4 +8,6 @@ export const KET_NOI = {
     { instance: 'pos-mau', label: 'Bán hàng mẫu (thử)' },
   ],
   axes: [{ axis: 'tai_san', label: 'Tài sản' }],
+  // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — trục THỬ có nguồn đối soát: "Bán hàng mẫu" làm chủ "Khách hàng", bản này giữ bản chiếu
+  doiSoat: { peer: 'pos-mau', axis: 'khach', label: 'Khách hàng' },
 };

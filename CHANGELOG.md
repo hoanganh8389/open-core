@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-④ K2 — Đối soát trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:50 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát --> Màn Liên kết ứng dụng nối `core.sync.reconcile.*` (#234) đúng mockup k1: ô số thứ năm **"Đối soát gần nhất"** (khớp x / y trục, nêu trục lệch + số dòng hoặc lỗi), **"⟳ Đối soát tất cả"** và **"Đối soát ngay"** theo dòng (chỉ bản cài có trục khai `registerDigestSource`). Sheet chạy lần lượt từng trục, hiện tiến độ + câu của lõi (lệch nêu cách sửa; lỗi theo chặng); lỗi một trục không chặn trục sau. App chưa gắn ⇒ nút khoá kèm lý do. App mẫu khai một nguồn đối soát thử. `ket-noi.selfcheck.js` mục 5 so ô số với máy chủ.
+
 ### Thêm (S007-④ K2 — Thử kết nối · Tạm dừng / Chạy lại trên màn Kết nối; lane I)
 - 2026-12-02 — <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Liên kết ứng dụng (k1) và Thông số kết nối (k3) mở khoá theo #218 / #229: **Thử kết nối** (gói thử riêng; kết quả hỏng hiện chặng — khoá / mạng / HTTP / biên nhận — kèm cách sửa và mã gói thử), **Tạm dừng** (lý do bắt buộc, lỗi trong sheet), **Chạy lại** (đang tạm dừng thì chỉ còn nút này, đúng mockup). Bản cài chỉ nhận không có nút. App mẫu truyền `call` cho k3. Test HTTP thật: tạm dừng ⇒ "Tạm dừng" + chỉ Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ `ok=false` chặng `key`.
 
