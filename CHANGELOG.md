@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k1 — "Đối chiếu ngay" digest một trục; lane T)
+- 2026-12-02 — <!-- [2026-12-02 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay --> **`core/sync/reconcile.ts`** + **`core.sync.reconcile.run`** (`POST /api/v1/sync/reconcile/:peer/:axis`, `sync:manage`, gọi ra ngoài `external`, bằng chứng `sync-reconcile` `<peer>:<axis>`, không cho trợ lý / MCP) + **`core.sync.reconcile.list`** (`GET /api/v1/sync/reconcile`, đọc). Chủ chọn làm 2026-12-02 (R-SPINE-8: mỗi cặp app – chủ – trục có một phép đối chiếu `RC-SPINE-<trục>`, lệch ⇒ chỉ ra, không ghi đè).
+  - App khai `registerDigestSource({ peer, axis, digest })` (lõi không biết địa chỉ / khoá API của chủ, cùng chỗ app kéo feed); `httpDigest(url, { headers, timeoutMs })` gọi sẵn `GET …/sync/:axis/digest` của chủ (bizcity_master_data@1 §3.1): không theo chuyển hướng, hết giờ, lỗi có lý do (`http:<mã>`, `network:*`, `shape`, `too_large`), không giữ thân phản hồi.
+  - Digest bên này = bản chiếu đã áp (`sync_inbox`) theo đơn vị; so bằng `diffDigest` (hàm thuần, vector chung) ⇒ `counts` (bên này, bên kia, thiếu, thừa, cũ hơn, mới hơn, lệch bia mộ) + tối đa 20 mã mẫu mỗi loại + số dòng cách ly chưa xử lý + số dòng chưa kiểm chủ + con trỏ. Không ghi gì vào sổ nhận. Lỗi lấy digest **không** phải lỗi action: `status: 'error'` + `stage` + câu.
+  - Không bảng mới: lần chạy là bằng chứng (`audit_logs.after_data.notes.reconcile`); `.list` đọc lần cuối mỗi cặp (ai, lúc nào, kết quả).
+  - Chưa có (S002-4 theo ADR-0003 §2.6): băm theo vùng, mốc chung con trỏ + digest ("đồng bộ xong"), digest > 50 000 dòng.
+  - **Kiểm:** `sync-reconcile.test.mjs` 6 / 6 trên Postgres thật: khớp (không ghi sổ nhận, đơn vị khác không lẫn, nguồn nhận đúng mã đơn vị) · đủ năm loại lệch, mẫu sắp theo id, bia mộ chưa có không tính thiếu, đếm cách ly + chưa kiểm chủ · 401 / máy tắt / không phải JSON / sai khuôn / quá trần / nguồn ném lỗi (không lộ chi tiết) · `{ data: [...] }` qua `httpDigest` · lần cuối đọc từ bằng chứng, theo đơn vị · `NOT_FOUND` / `FORBIDDEN` / trợ lý / `ZOD`. Đột biến: bỏ lọc đơn vị ở digest bên này ⇒ 2 test hỏng; lỗi lấy digest ném ra thay vì trả kết quả ⇒ 2 test hỏng.
+
 ### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
 - 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
 
