@@ -112,6 +112,15 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 
 **Nghiệm thu:** I5-2, I5-3, S007-I-1, I-3, I-4 ☑. B6 và B7 vẫn ⛔ và ghi rõ chờ ai.
 
+**Tiến độ** <!-- [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 -->
+
+| Bước | Trạng thái | Bằng chứng |
+|---|---|---|
+| 1 Gắn app mẫu | ☑ #222 | `ban-soi-app-mau.test.mjs` 2 / 2; ảnh `that-i-app-mau.png`; sửa thanh lọt cột menu + bảng không đọc lại |
+| 2 Self-check | ☑ #222 | `docs/tools/ban-soi.selfcheck.js`: Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL |
+| 3 Bơm lỗi | ◐ PR này | `examples/ban-soi-thu` (chỉ khi `INSPECTOR=dev`) + `ban-soi-bom-loi.test.mjs` 6 / 6 + `docs/tools/ban-soi-bom-loi.selfcheck.js` (chế độ ghi, bật bằng `window.BZ_BOM_LOI = 'co'`): Edge thật 7 PASS + 1 SKIP (epoch cũ ⇒ chờ S006-I4-3) |
+| 4 Phép thử 6 + OM16 | ☐ | — |
+
 ---
 
 ## 3. Giao diện chung (V) — thứ tự ②

@@ -35,7 +35,8 @@ export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(Tai
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
 //   `inspector` mặc định theo biến môi trường; env.ts đã cấm INSPECTOR=dev ở NODE_ENV=production. Tắt ⇒ không gắn gì (thanh không hiện).
 const { env } = await import(P('config/env.js'));
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled' } = {}) {
+// [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — `faults`: action bơm lỗi (examples/ban-soi-thu) + khoá "chỉ xem"; CHỈ khi Bàn soi bật ở chế độ dev (không bao giờ ở sampled / bản thật)
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev' } = {}) {
   const soi = [];
   if (inspector) {
     const { initTracing } = await import(P('core/tracing.js'));
@@ -44,6 +45,7 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
     initTracing();
     if (!ins.inspectorEnabled()) ins.enableInspector({ duplicateMin: env.INSPECTOR_DUP_MIN });
     soi.push(...INSPECTOR_ACTIONS);
+    if (faults) soi.push(...(await import('./ban-soi-thu/module.mjs')).BOM_LOI_ACTIONS);
   }
   const mounted = [...ACTIONS, ...extraActions, ...soi];
   // 1. Lược đồ: lõi rồi tới bảng của từng app mẫu (số 9xxx — sau dải của lõi, L-06)
@@ -64,6 +66,13 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
     return { tenantId, actor: 'user:1', actorName: 'Chủ thử', kind: 'user', role: 'owner', permissions: rolePermissions('owner') };
   } });
 
+  // [2026-12-02 02:35 PM Johnny Chu - Chu Hoàng Anh] S007-I-4 — khoá "chỉ xem" (documents:read) để bơm lỗi từ chối quyền; chỉ khi có bơm lỗi
+  const viewerKey = inspector && faults ? `vxem_${randomBytes(18).toString('hex')}` : null;
+  if (viewerKey) registerApiKeyResolver({ prefix: 'vxem_', async resolve(_req, k) {
+    if (k !== viewerKey) return null;
+    return { tenantId, actor: 'user:2', actorName: 'Người xem thử', kind: 'user', role: 'viewer', permissions: new Set(['documents:read']) };
+  } });
+
   // 3. Khung lõi + action của hai app
   const app = Fastify({ logger: false });
   app.setValidatorCompiler(validatorCompiler); // L-05: mountActions dùng schema zod
@@ -76,5 +85,5 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
   // bảng tuyến cho action-client của web-shell: mã ⇒ method + đường dẫn (chỉ action đã gắn)
   const routes = Object.fromEntries(mounted.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
   app.get('/vi-du/tuyen', async () => routes);
-  return { app, routes, key, tenantId, db };
+  return { app, routes, key, viewerKey, tenantId, db };
 }
