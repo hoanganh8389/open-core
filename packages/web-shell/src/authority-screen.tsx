@@ -36,19 +36,27 @@ export interface DataAuthorityProps {
   // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — lời mời không tới bên kia ⇒ nút tới màn Kết nối / mở gói ở Hộp thư kết nối (app gắn đường dẫn; thiếu ⇒ chỉ có câu) */
   onOpenConnections?: () => void;
   onOpenMailbox?: (eventId: string) => void;
+  // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — mở sẵn sheet Theo chủ mới cho một trục (render máy chủ / test / ảnh điện thoại); trục không có đề xuất ⇒ bỏ qua */
+  initialFollow?: string;
 }
 
 const TONE: Record<RowKind, 'success' | 'warning' | 'info' | 'danger' | undefined> = { own: 'success', transferring: 'warning', replica: 'info', 'other-owner': 'danger', none: undefined };
 const fmt = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 const uiErr = (e: unknown): UiError => { const x = authorityError((e ?? {}) as ScreenError); return { message: x.message, ...(x.hint ? { hint: x.hint } : {}), code: x.code, ...(x.requestId ? { requestId: x.requestId } : {}) }; };
 
-export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, onOpenConnections, onOpenMailbox }: DataAuthorityProps): ReactElement {
+export function DataAuthorityScreen({ axes: declared, peers, canWrite, call, initial, initialQuarantine, initialListed, initialDefined, proposeMapping, onOpenConnections, onOpenMailbox, initialFollow }: DataAuthorityProps): ReactElement {
   // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — dòng = trục app khai ∪ trục lõi biết (core.authority.list, #164); dòng cách ly để đề xuất Theo chủ mới (c6)
   const [listed, setListed] = useState<{ axis: string }[] | undefined>(initialListed);
   const [defined, setDefined] = useState<AxisInfo[]>(initialDefined ?? []);
   const axes = mergeAxes(declared, listed, defined);
   const [quar, setQuar] = useState<Record<string, QuarantineRow[]>>(initialQuarantine ?? {});
-  const [follow, setFollow] = useState<{ def: AxisDef; to: string; ownerEpoch: number; from: string; fromEpoch: number; count: number } | null>(null);
+  const [follow, setFollow] = useState<{ def: AxisDef; to: string; ownerEpoch: number; from: string; fromEpoch: number; count: number } | null>(() => {
+    // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — cùng quy tắc openFollow, đọc từ initial / initialQuarantine
+    const d = initialFollow ? axes.find((a) => a.axis === initialFollow) : undefined; const r = d ? initial?.[d.axis] : undefined;
+    if (!d || !r || !('data' in r) || !r.data.authority) return null;
+    const sg = followSuggestion(r.data, initialQuarantine?.[d.axis]); if (!sg) return null;
+    return { def: d, to: sg.to, ownerEpoch: sg.ownerEpoch, from: r.data.authority.ownerInstance, fromEpoch: r.data.authority.epoch, count: sg.count };
+  });
   const [res, setRes] = useState<Record<string, AxisResult>>(initial ?? {});
   const [pick, setPick] = useState<string>(axes[0]?.axis ?? '');
   const [freeze, setFreeze] = useState<AxisDef | null>(null);
@@ -231,6 +239,8 @@ export const AUTHORITY_CSS = `
 .bz-auth-hist h3{margin:0 0 var(--space-3);font-size:var(--fs-md);display:flex;gap:var(--space-2)}.bz-auth-hist h3 small{margin-left:auto;color:var(--muted-foreground);font-weight:400}
 .bz-auth-hist ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}.bz-auth-hist li{display:grid;gap:2px;font-size:var(--fs-sm)}.bz-auth-hist small{color:var(--muted-foreground);font-size:var(--fs-xs)}
 .bz-auth-warn{display:flex;align-items:center;gap:var(--space-3);margin:0;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);background:var(--warning-soft);color:var(--foreground);border:1px solid var(--warning)}.bz-auth-warn span{flex:1}
+/* [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — đoạn cảnh báo trong sheet là chữ liền: không xếp flex (mã code từng thành cột riêng) */
+p.bz-auth-warn{display:block}
 .bz-auth-warn code,.bz-auth-ba .bz-mono{font-family:var(--font-mono)}
 .bz-auth-ba{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--space-2);align-items:center}.bz-auth-ba>div{display:grid;gap:2px;padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);font-weight:400}.bz-auth-ba small{color:var(--muted-foreground)}
 .bz-auth-st{display:grid;gap:2px;padding:var(--space-3) var(--space-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--muted);font-size:var(--fs-sm)}
@@ -262,6 +272,10 @@ export const AUTHORITY_CSS = `
   .bz-auth-table td{border:0;padding:2px 0}
   .bz-auth-table td[data-l]::before{content:attr(data-l);color:var(--muted-foreground);font-size:var(--fs-xs);margin-right:var(--space-1)}
   .bz-auth-acts{justify-content:stretch}.bz-auth-acts .bz-btn{flex:1;min-height:var(--control)}
+  .bz-auth .bz-overlay{align-items:flex-end}
+  .bz-auth .bz-overlay>.bz-panel{width:100%;max-height:88%;border-left:0;border-top:1px solid var(--border);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+  .bz-auth .bz-panel footer{flex-direction:column-reverse;align-items:stretch}.bz-auth .bz-panel footer .bz-btn{height:var(--control)}
+  .bz-auth-ba{grid-template-columns:1fr}.bz-auth-ba>span{justify-self:center;transform:rotate(90deg)}
 }
 `;
 

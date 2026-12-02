@@ -276,3 +276,22 @@ test('c3 vẽ: sheet bên giao có dòng giao + nút tới Kết nối / Hộp t
   const html = renderToStaticMarkup(h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial: init }));
   assert.match(row(html, 'item'), /lời mời chưa tới bên kia/); assert.ok(!/chưa tới bên kia/.test(row(html, 'uom')));
 });
+
+// [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — sheet Theo chủ mới trên điện thoại: mở sẵn được, trước → sau đủ, sheet đáy + nút 44 px ở màn hẹp
+test('c8: initialFollow mở sheet Theo chủ mới (trước → sau, cảnh báo, lý do, Theo …); trục không có đề xuất ⇒ không mở; CSS điện thoại = sheet đáy, nút --control', () => {
+  const init = { item: { data: g('local', SELF, 3) }, supplier: { data: g('replica', 'kiot-q1', 4) } };
+  const iq = { supplier: [q('kt-tiem-banh-a', 5)] };
+  const ve2 = (initialFollow) => renderToStaticMarkup(h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial: init, initialQuarantine: iq, initialFollow }));
+  const html = ve2('supplier');
+  assert.match(html, /role="dialog"[^>]*aria-label="Theo chủ mới: Nhà cung cấp"/);
+  assert.match(html, /bz-auth-ba[^]*?kiot-q1[^]*?epoch 4[^]*?→[^]*?kt-tiem-banh-a[^]*?epoch 5/);
+  assert.match(html, /gói của <code>kiot-q1<\/code> cho Nhà cung cấp sẽ bị cách ly/);
+  assert.match(html, /<textarea maxLength="500"/); assert.match(html, />Theo kt-tiem-banh-a…<\/button>/);
+  assert.ok(!/role="dialog"/.test(ve2('item')), 'trục chủ, không cách ly ⇒ không mở');
+  assert.ok(!/role="dialog"/.test(ve2('khong-co')));
+  const phone = /@media \(max-width:640px\)\{([^]*?)\n\}/.exec(AUTHORITY_CSS)[1];
+  assert.match(phone, /\.bz-auth \.bz-overlay\{align-items:flex-end\}/);
+  assert.match(phone, /\.bz-overlay>\.bz-panel\{width:100%;[^}]*border-radius:var\(--radius-lg\) var\(--radius-lg\) 0 0/);
+  assert.match(phone, /footer\{flex-direction:column-reverse;[^}]*\}\.bz-auth \.bz-panel footer \.bz-btn\{height:var\(--control\)\}/);
+});
+test('c8: đoạn cảnh báo trong sheet là chữ liền (p.bz-auth-warn không flex)', () => { assert.match(AUTHORITY_CSS, /p\.bz-auth-warn\{display:block\}/); });
