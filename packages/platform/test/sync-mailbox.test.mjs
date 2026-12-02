@@ -49,7 +49,9 @@ test('hai quyền mới là quyền của module sync (không thêm vào quyền
     ['core.sync.mailbox.list', 'sync:manage', 'read'], ['core.sync.mailbox.open', 'sync:manage', 'read'],
     ['core.sync.mailbox.retry', 'sync:manage', 'write'], ['core.sync.mailbox.reopen', 'sync:quarantine', 'write'],
     // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 — màn Kết nối đi cùng nhóm hộp thư (test riêng: sync-peers.test.mjs)
-    ['core.sync.peers.list', 'sync:manage', 'read']]);
+    ['core.sync.peers.list', 'sync:manage', 'read'],
+    // [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — chủ duyệt 2026-12-02
+    ['core.sync.peers.pause', 'sync:manage', 'write'], ['core.sync.peers.resume', 'sync:manage', 'write']]);
   assert.equal(M.syncMailboxReopenAction.expose.ai, 'deny');
   // [2026-12-02 01:57 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k4 — mọi action sync:manage / sync:quarantine khai đúng: không mở cho trợ lý (runAction chặn quyền rủi ro cao)
   for (const a of M.SYNC_MAILBOX_ACTIONS) assert.deepEqual([a.id, a.expose.mcp, a.expose.ai], [a.id, false, 'deny']);

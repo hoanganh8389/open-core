@@ -89,6 +89,18 @@ export function settingsRegistry(): Map<string, SettingEntry> {
 
 const TENANT_STORAGE = /^tenants\.settings\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$/;
 
+// [2026-12-02 01:59 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 tạm dừng — khoá cấu hình do LÕI sở hữu (không nằm trong registry JSON của app): lưu ở setting_values, ghi qua đúng một đường setSetting.
+//   App đã khai cùng khoá trong registry của mình ⇒ giữ bản của app nếu cùng owner 'core'; khác owner ⇒ lỗi lúc nạp.
+export function registerCoreSetting(entry: SettingEntry): void {
+  if (entry.owner !== 'core') throw new Error(`Khoá lõi ${entry.key}: owner phải là "core"`);
+  if (!/^bizcity\.[a-z0-9_]+(\.[a-z0-9_]+)+$/.test(entry.key)) throw new Error(`Khoá lõi ${entry.key}: phải dạng bizcity.<nhóm>.<tên>`);
+  if (entry.storage !== VALUES_STORAGE || !entry.valueType) throw new Error(`Khoá lõi ${entry.key}: lưu ở ${VALUES_STORAGE} và có valueType`);
+  const reg = settingsRegistry();
+  const cur = reg.get(entry.key);
+  if (cur && cur.owner !== 'core') throw new Error(`Khoá lõi ${entry.key}: trùng khoá của ${cur.owner}`);
+  if (!cur) reg.set(entry.key, entry);
+}
+
 // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G2): khoá cấu hình do module SDK khai (modules/<key>/settings.registry.json) gộp vào registry lúc nạp module
 /**
  * Gộp khoá của một module vào registry. Mỗi khoá: `owner` = mã module, `key` dưới `bizcity.<module_gạch_dưới>.`, lưu ở
