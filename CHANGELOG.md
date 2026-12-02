@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-JOB-1 — việc nền + việc định kỳ cho module; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 --> **`core/jobs.ts`**: lớp khai báo trên outbox + đồng hồ sẵn có. **Không bảng mới, không `setInterval`** (SC-EVT-1). Mỗi việc là một subscriber, nên kế thừa sẵn: một giao dịch, thử lại, dead, module tắt ⇒ skipped, chống trùng giữa nhiều tiến trình, phát lại.
+  - `defineSchedule({ id, module, every, handle })`: `hourly` · `daily` · `{ dailyAt }` · `{ weekly, at? }` · `{ monthly: 1–28, at? }` theo giờ Việt Nam, cho từng đơn vị. Các lượt của một lịch trong một đơn vị **giữ thứ tự**: lượt lỗi chờ thử lại thì lượt sau chờ.
+  - `defineJob({ id, module, input?, handle })` ⇒ `enqueue(trx, { tenantId, data, key?, subject? })`: xếp cùng giao dịch, `key` chống xếp trùng, dữ liệu kiểm bằng zod lúc xếp và lúc chạy.
+  - `registerJobs`, `listJobDefs`, `scheduleDue` (hàm thuần).
+  - Action (`JOBS_ACTIONS`): `core.jobs.list` (`GET /api/v1/jobs`: chờ / thử lại / dead / lần xong cuối / lỗi cuối theo đơn vị) · `core.jobs.run` (`POST /api/v1/jobs/:id/run`, `settings:write`, bằng chứng, không cho trợ lý): chạy ngay một lịch cho đơn vị.
+  - Chưa có: hẹn giờ một việc vào lúc cụ thể (`runAt`), nhịp dưới một giờ.
+  - **Kiểm:** `jobs.test.mjs` 6 / 6 trên Postgres thật, đồng hồ thật của lõi: thứ Hai 08:00 / 09:00, thứ Ba 15/12 10:00 giờ VN, mỗi lịch chạy đúng lúc · đồng hồ lặp không chạy trùng · thử lại + giữ thứ tự · module tắt · giao dịch huỷ ⇒ không có việc · khoá trùng · sai khuôn · `list` / `run` / quyền / trợ lý. Đột biến: bỏ lọc thứ trong tuần ⇒ hỏng; bỏ khoá chống trùng ⇒ hỏng.
+
 ### Thêm (KHUNG-TEST-1 — test trực tiếp cho sáu khối framework mỏng test; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:26 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-1 --> `khoi-mong-test.test.mjs` 11 / 11 trên Postgres thật. Đánh giá độ trưởng thành 2026-12-02 thấy sáu khối có mã chạy thật mà không có test API:
   - **hook**: khai sai bị chặn · module tắt không bị hỏi · đọc bảng module bằng vai `mod_<khoá>_rw` (chưa có vai ⇒ `NOT_READY`, có vai ⇒ đúng vai rồi trả vai cũ);
