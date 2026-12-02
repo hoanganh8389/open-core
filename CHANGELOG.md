@@ -2,6 +2,16 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-FILE-1 — đường dẫn ký tải tệp đính kèm; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:48 PM Johnny Chu - Chu Hoàng Anh] KHUNG-FILE-1 --> **`core/file-links.ts`**. Không bảng mới: vé tự mang thông tin + chữ ký.
+  - **`core.files.link`** (`POST /api/v1/files/link`, `documents:read`, `FILE_ACTIONS`, không cho trợ lý): `{ attachmentId, ttlSec? (30–3600, mặc định 300), inline? }` ⇒ `{ url, expiresAt }`. Mỗi lần cấp một dòng nhật ký `file.link`.
+  - **`mountFileLinks(app)`**: `GET /api/v1/files/dl?t=<vé>`, công khai, xác thực bằng vé. Kiểm chữ ký (thời gian hằng) rồi hạn (hết hạn ⇒ 410, sai ⇒ 403); đọc tệp trong **đúng đơn vị / site của vé** (`documents.readAttachment` kiểm băm); tệp đã gỡ hoặc mất trên ổ ⇒ 404 dù vé còn hạn; mỗi lần tải một dòng `file.download`.
+  - Vé = HMAC-SHA256 bằng khoá dẫn xuất riêng từ `JWT_SECRET`: đổi khoá máy chủ ⇒ mọi vé cũ hết hiệu lực; hạn tối đa 1 giờ thay cho thu hồi từng vé.
+  - **Header an toàn:** `nosniff`, CSP `sandbox`, `no-referrer`, cache `private` ≤ hạn, `Content-Disposition` theo RFC 6266 / 5987 (tên tiếng Việt). Chỉ ảnh png / jpeg / gif / webp, PDF, chữ thường mở trong trình duyệt; HTML / SVG luôn tải về dạng nhị phân.
+  - Vé đi qua query (`?t=`) vì tham số đường dẫn của Fastify mặc định trần 100 ký tự (đo được 414).
+  - Chưa có: tải lên qua đường dẫn ký, lưu ở kho đối tượng (S3 / R2).
+  - **Kiểm:** `file-links.test.mjs` 5 / 5 trên Postgres thật + Fastify thật. Đột biến: bỏ kiểm tệp đã gỡ ⇒ hỏng; bỏ kiểm hạn ⇒ hỏng.
+
 ### Thêm (KHUNG-REPORT-1 — khung báo cáo ở lõi, S005-F9-1 phần lõi theo PHASE-005 · 85; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> **`core/report.ts`**: `defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill?, maxSourceRows? })` ⇒ `<key>.run` (`GET /api/v1/reports/<key>`) + `<key>.export` (CSV, bằng chứng, không cho trợ lý). `core.reports.list` (`REPORT_ACTIONS`) liệt kê báo cáo người xem có quyền chạy.
   - **Lõi không tính số nghiệp vụ** (Q-P5-12): app khai `source` (truy vấn trong giao dịch đã gắn đơn vị, nhận `branchScope` của vai); lõi nhóm theo chiều chọn (`groupBy`), gộp `sum` / `count` / `min` / `max` (`{ op, of }` để gộp một cột nhiều cách).
