@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-I18N-2 — chuỗi giao diện của khung web-shell sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:24 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 --> **`@bizcity/web-shell`**: chữ người dùng thấy trên thành phần chung đi qua khoá; tiếng Việt là nguồn, `en` là bản dịch. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: `SHELL_MESSAGES` vùng tên `shell`, **190 khoá** `vi` + đủ 190 khoá `en` (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **`i18n.tsx`** (+ phần thuần `i18n-core.ts`): `makeT(locale, catalogs)` (ngôn ngữ ⇒ tiếng Việt ⇒ chính khoá; tham số thiếu giữ `{tên}`; `t('ns:khoá')` cho vùng tên của máy chủ), `shellT` (tiếng Việt), `I18nProvider({ call?, locale?, initial? })` (khởi đầu tiếng Việt; có `call` ⇒ gọi `core.i18n.catalog` một lần, được thì đổi ngôn ngữ + gộp bộ chuỗi máy chủ, lỗi thì giữ tiếng Việt), `useT()` (dùng được không cần provider), `loadShellCatalog(call, locale?)`. Xuất qua `index.ts`.
+  - Đã chuyển: `components.tsx`, `ui-kit.tsx` (`uiText(t)`; `UI_TEXT` giữ nguyên giá trị tiếng Việt; prop `text` của app vẫn thắng), `dashboard.tsx`, `footer.tsx`, `model.ts`, `field-kinds.ts`, `extension-model.ts`, `saved-views-model.ts`, `action-client.ts`. Module thuần nhận tham số `t` tuỳ chọn (mặc định tiếng Việt; `HttpCallOptions.t` cho action-client) ⇒ lời gọi cũ ra đúng câu cũ. Thêm `OP_TEXT_KEYS`, `OP_LABEL_KEYS`, `opLabel(op, t)`; `OP_TEXT` / `OP_LABEL` giữ giá trị cũ.
+  - **Chưa chuyển — giao lane I:** màn chuyển chủ (`authority-*`), đồng bộ (`sync-*`), ghép cặp (`peer-pair`), thanh soi (`inspector-*`). Câu lỗi do máy chủ trả, nhãn trong metadata và lỗi lập trình viên (`registerFieldKind`) giữ nguyên.
+  - Test `packages/web-shell/test/i18n-shell.test.mjs` (5 test: khoá + tham số vi/en, lùi bậc của `makeT`, không provider = tiếng Việt cũ, provider `en`, máy chủ lỗi ⇒ tiếng Việt). Toàn bộ test web-shell: 153/153 qua. So HTML của 41 trường hợp (thành phần + hàm thuần) giữa bản trước và bản này ở tiếng Việt: giống hệt.
+
 ### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
   - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
