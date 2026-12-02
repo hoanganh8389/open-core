@@ -13,6 +13,60 @@
   - Chưa làm: chuyển chuỗi đang viết thẳng trong mã và thông báo lỗi sang khoá (làm dần theo màn); web-shell nạp `core.i18n.catalog` (lane I).
   - **Kiểm:** `i18n.test.mjs` 5 / 5 (Postgres thật cho catalog). Đột biến: bỏ kiểm tham số bản dịch ⇒ hỏng; định dạng qua Number ⇒ hỏng.
 
+### Thêm (KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh, S007-V-3 phần 2; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 --> **`core/shared-views.ts`** (`SHARED_VIEWS_ACTIONS`). Không bảng mới: khoá lõi **`bizcity.list.shared_views`** ở `setting_values`, phạm vi `tenant` / `branch`. Mỗi lần sửa một phiên bản (ai, lúc nào, lý do); không đổi gì thì không thêm phiên bản; mỗi bộ lọc ghi người tạo + lúc tạo.
+  - `core.views.shared.list` (`GET /api/v1/views/shared/:screen`, đăng nhập): bộ lọc của đơn vị + của các chi nhánh trong phạm vi vai người xem, kèm `canWrite`.
+  - `core.views.shared.save` / `.delete` (`settings:write`, bằng chứng, không cho trợ lý): thêm / thay / xoá theo tên (không phân biệt hoa thường), ≤ 20 bộ lọc / màn. Chi nhánh phải có thật (cổng MASTERDATA) và trong phạm vi vai của người ghi. Khoá tư vấn chống hai người lưu cùng lúc làm mất bộ lọc của nhau.
+  - Kiểu giá trị mới **`saved-views`** trong `checkSettingValue` (chặt, không phải json tự do): ≤ 50 màn, ≤ 20 bộ lọc, tên 1–60, chuỗi lọc ≤ 2000, chỉ các trường `name` / `search` / `by` / `at`. Cùng khuôn với bộ lọc theo người của web-shell.
+  - **Kiểm:** `shared-views.test.mjs` 4 / 4 trên Postgres thật. Đột biến: bỏ kiểm phạm vi chi nhánh khi ghi ⇒ hỏng; bỏ lọc chi nhánh khi đọc ⇒ hỏng. Hồi quy cài đặt 17 / 17.
+
+### Thêm (KHUNG-FILE-1 — đường dẫn ký tải tệp đính kèm; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:48 PM Johnny Chu - Chu Hoàng Anh] KHUNG-FILE-1 --> **`core/file-links.ts`**. Không bảng mới: vé tự mang thông tin + chữ ký.
+  - **`core.files.link`** (`POST /api/v1/files/link`, `documents:read`, `FILE_ACTIONS`, không cho trợ lý): `{ attachmentId, ttlSec? (30–3600, mặc định 300), inline? }` ⇒ `{ url, expiresAt }`. Mỗi lần cấp một dòng nhật ký `file.link`.
+  - **`mountFileLinks(app)`**: `GET /api/v1/files/dl?t=<vé>`, công khai, xác thực bằng vé. Kiểm chữ ký (thời gian hằng) rồi hạn (hết hạn ⇒ 410, sai ⇒ 403); đọc tệp trong **đúng đơn vị / site của vé** (`documents.readAttachment` kiểm băm); tệp đã gỡ hoặc mất trên ổ ⇒ 404 dù vé còn hạn; mỗi lần tải một dòng `file.download`.
+  - Vé = HMAC-SHA256 bằng khoá dẫn xuất riêng từ `JWT_SECRET`: đổi khoá máy chủ ⇒ mọi vé cũ hết hiệu lực; hạn tối đa 1 giờ thay cho thu hồi từng vé.
+  - **Header an toàn:** `nosniff`, CSP `sandbox`, `no-referrer`, cache `private` ≤ hạn, `Content-Disposition` theo RFC 6266 / 5987 (tên tiếng Việt). Chỉ ảnh png / jpeg / gif / webp, PDF, chữ thường mở trong trình duyệt; HTML / SVG luôn tải về dạng nhị phân.
+  - Vé đi qua query (`?t=`) vì tham số đường dẫn của Fastify mặc định trần 100 ký tự (đo được 414).
+  - Chưa có: tải lên qua đường dẫn ký, lưu ở kho đối tượng (S3 / R2).
+  - **Kiểm:** `file-links.test.mjs` 5 / 5 trên Postgres thật + Fastify thật. Đột biến: bỏ kiểm tệp đã gỡ ⇒ hỏng; bỏ kiểm hạn ⇒ hỏng.
+
+### Thêm (KHUNG-REPORT-1 — khung báo cáo ở lõi, S005-F9-1 phần lõi theo PHASE-005 · 85; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:43 PM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-1 --> **`core/report.ts`**: `defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill?, maxSourceRows? })` ⇒ `<key>.run` (`GET /api/v1/reports/<key>`) + `<key>.export` (CSV, bằng chứng, không cho trợ lý). `core.reports.list` (`REPORT_ACTIONS`) liệt kê báo cáo người xem có quyền chạy.
+  - **Lõi không tính số nghiệp vụ** (Q-P5-12): app khai `source` (truy vấn trong giao dịch đã gắn đơn vị, nhận `branchScope` của vai); lõi nhóm theo chiều chọn (`groupBy`), gộp `sum` / `count` / `min` / `max` (`{ op, of }` để gộp một cột nhiều cách).
+  - **Số thập phân chính xác bằng BigInt** (không Number — R-MONEY): số có phần lẻ phải là chuỗi; tổng vượt 2^53 vẫn đúng.
+  - Drill-down mỗi dòng tới màn danh sách nguồn đã lọc sẵn.
+  - **Vết:** mỗi lần chạy một dòng nhật ký `report.run` (mã lần chạy, tham số, băm truy vấn, số dòng — không chép số liệu); tệp xuất mang mã lần chạy.
+  - **CSV:** BOM, nhãn, dòng tổng, chặn công thức bảng tính.
+  - Trần dòng nguồn (mặc định 100 000) ⇒ lỗi rõ.
+  - Chưa có: PDF / Excel theo mẫu in, chạy nền + chuông, đệm kết quả (`invalidateOn`), màn báo cáo ở web-shell (lane I).
+  - **Kiểm:** `report.test.mjs` 5 / 5 trên Postgres thật. Đột biến: cộng bằng Number ⇒ hỏng; bỏ chặn công thức CSV ⇒ hỏng. `kiem-tien` đạt.
+
+### Thêm (KHUNG-SEARCH-1 — tìm đa thực thể theo quyền, S005-F8-1 phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:35 PM Johnny Chu - Chu Hoàng Anh] KHUNG-SEARCH-1 --> **`core/search.ts`** + action **`core.search.query`** (`GET /api/v1/search?q=&limit=&sources=`, đăng nhập, `SEARCH_ACTIONS`). Dựng trên danh sách bizcity_list@1 đã có, **không bảng chỉ mục mới**: mỗi nguồn là một ListDef có cột `search`, lõi chạy đúng `listEngine.run` của danh sách đó. Vì vậy tìm có cùng quyền xem, cùng phạm vi theo vai, cùng che cột nhạy cảm, cùng điều kiện ngầm (ẩn lưu trữ) như danh sách.
+  - `registerSearchSource({ list, title, subtitle?, label?, route? })`. `defineEntity` có cột `search` **tự là nguồn** (dòng chính = `name` nếu có); chứng từ (`core.document.list`) là một nguồn.
+  - Kết quả nhóm theo nguồn, mỗi nguồn ≤ `limit` (mặc định 5, tối đa 20) + cờ `more`. Nguồn người xem không có quyền đọc ⇒ bỏ cả nhóm, không nêu tên. `list.ts` xuất `listScopeOf` / `listViewerOf`.
+  - Chưa có: bảng lệnh Ctrl K ở web-shell (lane I), xếp hạng giữa các nguồn, tìm bỏ dấu tiếng Việt.
+  - **Kiểm:** `search.test.mjs` 3 / 3 trên Postgres thật (nguồn tự khai · nhóm, giới hạn, cờ còn nữa · quyền đọc nguồn · ẩn lưu trữ · đơn vị khác · lọc nguồn · `%` là chữ · lỗi). Đột biến: bỏ kiểm quyền đọc nguồn ⇒ hỏng. Hồi quy: test entity / danh sách / chứng từ / màn / bản sao 72 / 72.
+
+### Thêm (KHUNG-JOB-1 — việc nền + việc định kỳ cho module; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:30 PM Johnny Chu - Chu Hoàng Anh] KHUNG-JOB-1 --> **`core/jobs.ts`**: lớp khai báo trên outbox + đồng hồ sẵn có. **Không bảng mới, không `setInterval`** (SC-EVT-1). Mỗi việc là một subscriber, nên kế thừa sẵn: một giao dịch, thử lại, dead, module tắt ⇒ skipped, chống trùng giữa nhiều tiến trình, phát lại.
+  - `defineSchedule({ id, module, every, handle })`: `hourly` · `daily` · `{ dailyAt }` · `{ weekly, at? }` · `{ monthly: 1–28, at? }` theo giờ Việt Nam, cho từng đơn vị. Các lượt của một lịch trong một đơn vị **giữ thứ tự**: lượt lỗi chờ thử lại thì lượt sau chờ.
+  - `defineJob({ id, module, input?, handle })` ⇒ `enqueue(trx, { tenantId, data, key?, subject? })`: xếp cùng giao dịch, `key` chống xếp trùng, dữ liệu kiểm bằng zod lúc xếp và lúc chạy.
+  - `registerJobs`, `listJobDefs`, `scheduleDue` (hàm thuần).
+  - Action (`JOBS_ACTIONS`): `core.jobs.list` (`GET /api/v1/jobs`: chờ / thử lại / dead / lần xong cuối / lỗi cuối theo đơn vị) · `core.jobs.run` (`POST /api/v1/jobs/:id/run`, `settings:write`, bằng chứng, không cho trợ lý): chạy ngay một lịch cho đơn vị.
+  - Chưa có: hẹn giờ một việc vào lúc cụ thể (`runAt`), nhịp dưới một giờ.
+  - **Kiểm:** `jobs.test.mjs` 6 / 6 trên Postgres thật, đồng hồ thật của lõi: thứ Hai 08:00 / 09:00, thứ Ba 15/12 10:00 giờ VN, mỗi lịch chạy đúng lúc · đồng hồ lặp không chạy trùng · thử lại + giữ thứ tự · module tắt · giao dịch huỷ ⇒ không có việc · khoá trùng · sai khuôn · `list` / `run` / quyền / trợ lý. Đột biến: bỏ lọc thứ trong tuần ⇒ hỏng; bỏ khoá chống trùng ⇒ hỏng.
+
+### Thêm (KHUNG-TEST-1 — test trực tiếp cho sáu khối framework mỏng test; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:26 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-1 --> `khoi-mong-test.test.mjs` 11 / 11 trên Postgres thật. Đánh giá độ trưởng thành 2026-12-02 thấy sáu khối có mã chạy thật mà không có test API:
+  - **hook**: khai sai bị chặn · module tắt không bị hỏi · đọc bảng module bằng vai `mod_<khoá>_rw` (chưa có vai ⇒ `NOT_READY`, có vai ⇒ đúng vai rồi trả vai cũ);
+  - **bí mật module**: khai sai gộp lỗi · quyền `secrets:read:<module>` · chỉ khoá API đọc được giá trị (phiên giao diện bị chặn dù có quyền) · tên module khác bị chặn · mỗi lần đọc một dòng nhật ký không có giá trị;
+  - **site pool**: một site một pool · `SITE_NOT_FOUND` không rơi sang site khác · multi thiếu ngữ cảnh ⇒ `SITE_CONTEXT_MISSING` · `forEachSite` lỗi một site không chặn site sau, bỏ pool tạm `prov:`;
+  - **`defineWebModule`**: đường dẫn, khe, quyền, gộp lỗi, `webModuleParts`;
+  - **`registerModuleSettings`**: bảy luật kiểm, lỗi thì không ghi khoá nào;
+  - **`registerEventLoop`**: chạy theo nhịp, không chồng lượt, lỗi không dừng vòng, dừng thì chờ lượt đang chạy và gỡ logger.
+  - Đột biến: bỏ bỏ-qua-module-tắt ở hook · bỏ kiểm "chỉ khoá API" khi đọc bí mật · bỏ cờ chống chồng lượt ⇒ mỗi lần một test hỏng. Không đổi mã nguồn.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
