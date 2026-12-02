@@ -168,7 +168,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | G3 | **View đã lưu** (bộ lọc + cột + sắp có tên) theo **người**. Có thể dựng ngay trên `core.me.meta.*` (S003-2, #207 đã merge), không cần lõi mới. | V-3 ☐ | — |
 | G4 | View đã lưu theo **tổ chức / đơn vị** (dùng chung) | V-3 ☐ | cần action lõi (lane T) |
 | G5 | **Màn Cài đặt vẽ từ registry**: kho cài đặt `settings.ts` có, nhưng chưa có action công khai để liệt kê khoá + kiểu + giá trị | V-3 ☐ | cần action lõi (lane T) |
-| G6 | Mockup cho G3–G5 (luật "giao diện trước": chưa có mockup chủ duyệt thì chưa viết mã) | — | chủ duyệt |
+| G6 | Mockup cho G3–G5 (luật "giao diện trước": chưa có mockup chủ duyệt thì chưa viết mã) | — | chủ duyệt · <!-- [2026-12-03 12:10 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> ◐ mockup sửa / lịch sử cài đặt: [`docs/ui/CAI-DAT.md`](../../ui/CAI-DAT.md) (s1…s4, chờ duyệt) |
 
 **Tiến độ:** <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 --> bước 1 ◐: bảng [`docs/ui/DOI-CHIEU-WEB-SHELL.md`](../../ui/DOI-CHIEU-WEB-SHELL.md) + test `doi-chieu-kieu-truong.test.mjs`; sửa luôn V2-1…3 (datetime, số lẻ cột tiền, nhãn trạng thái). Còn V2-4 (ô thêm bộ lọc) và V2-5 (trường mở rộng) cần mockup; V2-6 chờ chủ; V2-7 chờ lõi.
 
