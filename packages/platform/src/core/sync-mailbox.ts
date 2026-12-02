@@ -260,7 +260,8 @@ export const syncPeersListAction = defineAction({
 const PeerArg = z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'mã bản cài dạng chữ thường, số, -');
 const PauseOut = z.object({ peer: z.string(), paused: z.object({ by: z.string(), at: z.string(), reason: z.string() }).nullable(), changed: z.boolean() });
 async function setPaused(ctx: { data: { tx: unknown }; tenant: { id: string }; actor: { id: string }; can(p: string): boolean }, peer: string, on: boolean, reason: string | undefined) {
-  if (!listPeers().some((d) => d.instance === peer)) throw Errors.notFound(`Không có kết nối gửi tới bản cài ${peer}`);
+  // [2026-12-02 08:31 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — notFound tự thêm "Không tìm thấy": chỉ truyền tên thứ cần tìm
+  if (!listPeers().some((d) => d.instance === peer)) throw Errors.notFound(`kết nối gửi tới bản cài ${peer}`);
   const tx = ctx.data.tx as Parameters<typeof getSetting>[0];
   await sql`SELECT pg_advisory_xact_lock(hashtext(${'sync.peers_paused:' + ctx.tenant.id}))`.execute(tx); // hai người bấm cùng lúc không làm mất tên nhau
   const cur = (await getSetting(tx, ctx.tenant.id, PEERS_PAUSED_KEY)).value;
@@ -305,10 +306,11 @@ export const syncPeersTestAction = defineAction({
   evidence: { objectType: 'sync-peer', objectId: (i) => i.peer },
   async handler(ctx, { peer }) {
     const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id as never).executeTakeFirst();
-    if (!t) throw Errors.notFound('Không có đơn vị');
+    // [2026-12-02 08:31 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — câu lỗi: "Không tìm thấy đơn vị" / "Không tìm thấy kết nối gửi tới bản cài …" (trước lặp chữ)
+    if (!t) throw Errors.notFound('đơn vị');
     const kind = (SYNC_ACTOR_KINDS as readonly string[]).includes(ctx.actor.kind) ? (ctx.actor.kind as (typeof SYNC_ACTOR_KINDS)[number]) : 'user';
     const r = await pingPeer({ instance: peer, tenantId: ctx.tenant.id, tenantCode: String(t.code), actor: { kind, id: ctx.actor.id.slice(0, 120) } });
-    if (!r) throw Errors.notFound(`Không có kết nối gửi tới bản cài ${peer}`);
+    if (!r) throw Errors.notFound(`kết nối gửi tới bản cài ${peer}`);
     ctx.evidence.note('ping', { ok: r.ok, stage: r.stage, reason: r.reason, httpStatus: r.httpStatus, latencyMs: r.latencyMs });
     return r;
   },
