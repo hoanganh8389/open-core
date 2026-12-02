@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k1 / k3 — Liên kết ứng dụng)
+- 2026-12-02 — <!-- [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 --> `@bizcity/web-shell/sync-peers`: `LinkedAppsScreen` (k1: năm ô số, bảng kết nối, trạng thái "Đang nối" chỉ khi biên nhận khớp mới nhất) và `PeerSettingsView` (k3, chỉ đọc) + `SyncPeersStyles`; phần thuần `sync-peers-model`. Gọi `core.sync.peers.list` (khuôn lane T chốt, **chưa có trong lõi** — lõi cũ báo "Bản lõi này chưa có danh sách liên kết") và `core.authority.list`. Tạm dừng / Thử kết nối / Đối soát / Lưu: nút khoá nói vì sao.
+  - <!-- [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 --> Khớp `core.sync.peers.list` thật của lane T (#217): `keysError` ⇒ trạng thái "Lỗi" + câu ở k3; `lane` null (bản cài chỉ nhận) ⇒ "chỉ nhận từ đây — không có kênh gửi". `test/sync-peers-http.test.mjs`: action-client ⇒ Fastify ⇒ Postgres với máy đích cục bộ — đang nối / lỗi kho khoá / chỉ nhận, không lộ bí mật; chạy trên bản gộp thử với #217 ĐẠT, trên main SKIP tới khi #217 vào.
+
 ### Thêm (S007-I-5 k4 — lọc hộp thư kết nối)
 - 2026-12-02 — <!-- [2026-12-02 09:21 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 --> `SyncMailboxScreen`: ba ô chọn Chiều / Vận chuyển / Nghiệp vụ (lựa chọn lấy từ dòng đã nạp) + `Bỏ lọc`; prop `filter` / `onFilter` để app giữ bộ lọc trên URL. `filterRows` nhận thêm `MailFilter` (chuỗi vẫn dùng được), thêm `filterOptions`.
 
