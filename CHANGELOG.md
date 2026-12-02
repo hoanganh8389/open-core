@@ -2,11 +2,23 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
+
+### Đổi (S007-V2-6 — "Tải thêm" nối trang sau; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 --> Chủ chốt: "Tải thêm" ở cuối danh sách **nối** trang sau vào các dòng đang xem (trước: chuyển trang, thay cả danh sách). URL giữ nguyên (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải ⇒ nút khoá "Đang tải thêm…"; lỗi ⇒ câu + cách sửa, giữ dòng đã có. Kiểm: `tai-them.test.mjs` 2 / 2 (qua HTTP: hai trang nối đủ 53 dòng, không trùng, giữ bộ lọc); Edge thật: 50 → 53 dòng, URL giữ, hết trang ⇒ nút ẩn.
+
 ### Thêm (S007-I-6 k2 — "Thử kết nối" giữa hai bản cài; lane T)
 - 2026-12-02 — <!-- [2026-12-02 06:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối --> **`core.sync.peers.test`** (`POST /api/v1/sync/peers/:peer/test`, `sync:manage`, ghi ra ngoài `external`, có bằng chứng `sync-peer`, không cho trợ lý / MCP). Chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận và không xử lý.
   - **Loại gói mới `bizcity.sync.ping.sent`** (`PING_EVENT_TYPE`, `sync-wire.ts`) + `PingReceipt` (`kind: 'ping'`). Bên nhận (`receiveDelivery`) kiểm như mọi gói tới bước đích (kích thước, chữ ký, phong bì, nguồn, đích + đơn vị) rồi trả 200 + biên nhận gói thử: **không ghi sổ nhận, không chạy handler, không phát gì**, không cần khai loại này trong `on` của nguồn.
   - **Bên gửi** `pingPeer()` (`peer-delivery.ts`): ký như gói thường, gửi thẳng (không hàng đợi, không đụng ngắt mạch), chờ tối đa `timeoutMs` của kênh; vẫn thử được khi kênh đang tạm dừng. Lỗi kết nối **không** phải lỗi action: trả `ok` + `stage` (`key` · `network` · `http` · `receipt` · `ok`) + `reason` + câu hướng dẫn + `latencyMs`. Bản cài bên kia còn cũ (chưa biết gói thử) ⇒ 403 `SYNC_PEER_NOT_ALLOWED` ⇒ câu "có thể chưa hỗ trợ gói thử (bản cũ)". Bản cài chưa khai gửi ⇒ `NOT_FOUND`.
   - **Kiểm:** `sync-peers-ping.test.mjs` 5 / 5 trên Postgres thật qua điểm nhận THẬT: khớp ⇒ biên nhận gói thử, số dòng `event_inbox` / `event_outbox` / `event_deliveries` không đổi, ngắt mạch không đổi, một bằng chứng · khoá hai bên lệch (401 `SYNC_SIGNATURE_INVALID`) · đích sai (404 `SYNC_TARGET_UNKNOWN`) · bản cũ (403) · biên nhận giao thường thay vì biên nhận gói thử · máy tắt (`network:refused`, không mở ngắt mạch dù `breakerAfter` 1) · kho bí mật lỗi (không lộ chi tiết) · kênh tạm dừng vẫn thử được · thiếu quyền / trợ lý ⇒ `FORBIDDEN`. Đột biến: bỏ nhánh gói thử ở bên nhận ⇒ 2 test hỏng; bỏ kiểm `kind: 'ping'` ⇒ 1 test hỏng.
+
+### Thêm (S007-④ — Kết nối + Chủ dữ liệu chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> App mẫu (`VI_DU_DEV=1`) có menu **Kết nối** (k1 Liên kết ứng dụng · k3 Thông số · k4 Hộp thư · k5 mở gói) và **Chủ dữ liệu**, vị trí nằm trên URL (R-ROUTE: đổi thư mục / ứng dụng ⇒ thêm lịch sử, đổi lọc ⇒ thay). Dữ liệu THỬ: trục "Tài sản" (`defineAxis`), bản cài "Kế toán mẫu" (gửi tới địa chỉ cục bộ không ai nghe ⇒ thấy đúng trạng thái thử lại) và "Bán hàng mẫu" (chỉ nhận); khoá ghép cặp sinh ngẫu nhiên mỗi lần chạy. Self-check `docs/tools/ket-noi.selfcheck.js`, `docs/tools/chu-du-lieu.selfcheck.js`.
+
+### Sửa (S007-④ — k3 chỉ đọc theo Q-K-3)
+- 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> Màn Thông số kết nối bỏ nút "Lưu" bị khoá (chủ chốt Q-K-3 = A: chỉ đọc tới 1.0), thay bằng câu nói sửa ở đâu.
 
 ### Thêm (S007-V2-5 — "Thông tin thêm": trường mở rộng của app khác trên form và chi tiết; lane I)
 - 2026-12-02 — <!-- [2026-12-02 07:54 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> Màn khai `app` (`form.extension`) có nhóm "Thông tin thêm · app" trong sheet thêm / sửa, **lưu chung một nút** (Q-E-1: lưu bản ghi rồi `<app>.<thực-thể>-ext.set`; bước 2 lỗi ⇒ sheet giữ nguyên, báo phần chính đã lưu) và mục "Thông tin thêm" trên chi tiết có **nhãn nguồn theo bậc** (Q-E-2), bốn trạng thái, sheet "Sửa thông tin thêm" (chỉ "Cả đơn vị"; tổ chức / chi nhánh khoá kèm lý do). Ô bị che không gửi lại. App mẫu thêm app `vdkt` mở rộng Tài sản (màn `vidu.tai-san-kt`). Self-check `docs/tools/thong-tin-them.selfcheck.js`.

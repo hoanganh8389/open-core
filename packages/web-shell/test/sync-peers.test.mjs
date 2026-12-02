@@ -58,7 +58,9 @@ test('vẽ k3: chỉ đọc — điểm nhận, khoá (mã + vân tay, không b�
   assert.match(doc, /k-1 · vân tay 7F2A 91C0/);
   assert.match(doc, /Số lần thử tối đa<\/dt><dd><span class="bz-mono">maxAttempts<\/span> · 12 lần/);
   assert.match(doc, /Nửa mở \(đang dò một gói\)/);
-  assert.match(doc, /disabled=""[^>]*>Lưu<\/button>/); assert.match(doc, /disabled=""[^>]*>⟲ Xoay khoá<\/button>/);
+  // [2026-12-02 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — Q-K-3 = A: không có nút Lưu, có câu "Chỉ đọc"; Xoay khoá vẫn khoá kèm lý do
+  assert.ok(!/>Lưu<\/button>/.test(doc), 'k3 không có nút Lưu (Q-K-3)'); assert.match(doc, /Chỉ đọc — thông số khai trong mã/);
+  assert.match(doc, /disabled=""[^>]*>⟲ Xoay khoá<\/button>/);
   assert.ok(!/<input|<textarea|<select/.test(doc), 'k3 chưa có ô sửa');
 });
 

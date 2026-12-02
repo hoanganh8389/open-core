@@ -235,6 +235,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | K5 | Kết nối + Chủ dữ liệu chưa gắn vào app nào. Vị trí (thư mục, gói, trục) chưa nối URL thật (R-ROUTE) | — |
 | K6 | Self-check chỉ đọc cho cả hai màn | — |
 
+<!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> **Cập nhật (PR này):** K1 ☑ (#214, #217 đã vào `main`: hai test HTTP chạy thật, web-shell 143 đạt · 0 bỏ qua) · K2 ◐ (Q-K-3: bỏ nút Lưu ở k3; Tạm dừng / Thử kết nối còn khoá kèm lý do tới khi #218 / #229 vào `main`) · K5 ☑ app mẫu gắn k1 / k3 / k4 / k5 + Chủ dữ liệu trên URL (`examples/web/ket-noi-view.mjs`) · K6 ☑ `docs/tools/ket-noi.selfcheck.js` + `chu-du-lieu.selfcheck.js`. Còn K3 (lõi), K4 (E2E lane T).
+
 **Phương án:**
 1. Khi #214 / #217 vào `main`: chạy lại web-shell, hai test HTTP phải **PASS** (hết SKIP). Ghi vào hai tài liệu UI.
 2. App mẫu gắn k1 → k3 → k4 / k5 và Chủ dữ liệu, mỗi màn một đường dẫn (`?plugin=…&r=…`). Mở khoá các nút theo quyết định Q-K-1…3.
@@ -263,6 +265,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | C4 | Đối chiếu OM13 (cache / cài đặt / lưu trữ), S007-I-2: không bắt buộc Redis khi chạy riêng, khoá có instance / đơn vị / phiên bản quyền | I |
 | C5 | Cô lập cache giữa instance: gộp vào phép thử 6 ở §2 bước 4 | I |
 | C6 | Adapter Redis (R-STD-CACHE-1 ◐): tài liệu đã chốt "không Redis ở C0–C3" | **chủ quyết** (Q-C-5) |
+
+<!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> **Cập nhật (PR này):** C1 ☑ §7 sửa theo mã hiện tại · C4 ☑ §8 đối chiếu OM13 — phát hiện mới cho C2: `module-lifecycle.ts` xoá đệm phân hệ tắt **trong** giao dịch, trước commit (cùng loại lỗi S006-C1-4) · C5 ☑ đã gộp ở phép thử 6 (`inspect-co-lap.test.mjs`). <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> C3 ☑ khai báo thư viện + tệp workflow dời sang `defineCache` (`global`), thêm `wrapSync` cho hàm nạp đồng bộ.
 
 **Phương án:**
 1. Sửa §7 (C1) + đối chiếu OM13 (C4) trong cùng PR tài liệu.

@@ -93,7 +93,23 @@ Lane I viết `defineCache` và PR dời; tệp thuộc lane khác thì lane đ�
 | R-CACHE-1 | không đệm số dư, sổ, công nợ, tồn kho, báo cáo, trạng thái chứng từ | ✅ không có bộ đệm nào như vậy; chưa có bộ kiểm chặn | S006-C1-3 (ghi vào tài liệu dùng) |
 | R-CACHE-3 | chỉ danh mục chậm đổi + tra cứu ngoài; TTL ≤ 5 phút | ✅ hạn mặc định 5 phút, khai quá 5 phút ⇒ ném lúc khai; `core.authz.extra-roles` nay cũng hết hạn sau 5 phút (trước: cả ngày theo `authz_version`) <!-- [2026-11-29 05:07 PM Johnny Chu - Chu Hoàng Anh] S006-C1-3 --> | xong S006-C1-3 |
 | R-CACHE-4 · R-SITE-6 | khoá có site + tenant + config_version | ✅ site / đơn vị do lõi ghép; phiên bản truyền khi đọc | — |
-| R-CACHE-5 | xoá sau commit, qua sự kiện | ❌ `forget` chạy ngay tại chỗ gọi | S006-C1-4 (Q-C-3, cần lane R) |
+| R-CACHE-5 | xoá sau commit, qua sự kiện | ◐ <!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> hai đệm đã dời xoá **sau commit** qua `ctx.afterCommit` (#202, S006-C1-4): vai trò bổ sung (`role-assignments.ts`), trạng thái phiên (`session-state.ts`) — `cache-sau-commit.test.mjs`. Còn **phân hệ tắt**: `module-lifecycle.ts` gọi `forgetTenantModules` TRONG giao dịch, trước commit (cùng loại lỗi S006-C1-4) | dời theo S006-C2-3 (lane R duyệt) |
 | R-CACHE-6 | mặc định trong tiến trình; test không Redis | ✅ | — |
-| R-STD-CACHE-1 | một giao diện `get / set / del / wrap`, adapter `memory` + `redis`; không `new Map()` làm đệm | ◐ `get` (không hàm nạp = chỉ đọc; có hàm nạp = `wrap`), `wrap`, `set`, `del` có; adapter chỉ `memory` (redis chỉ cần khi ≥ 2 bản API, Q-CACHE-1); còn 5 bộ đệm `Map` chưa dời | S006-C2-3…4; adapter redis khi có nhu cầu (ADR riêng, R-PLAT-5) |
+| R-STD-CACHE-1 | một giao diện `get / set / del / wrap`, adapter `memory` + `redis`; không `new Map()` làm đệm | ◐ <!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> `get / set / del / wrap` có; adapter chỉ `memory` — chủ chốt Q-C-5: **không Redis cho 1.0**. Còn `Map` làm đệm dữ liệu: `authz/shadow.ts` (bật bóng quyền + danh mục quyền), `module-registry.ts` (phân hệ tắt). <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> Đã dời (S006-C2-4): `libraries/context.ts` ⇒ `core.libraries.module-decls`, `workflow.ts` ⇒ `core.workflow.files` (phạm vi `global`, đọc tệp đồng bộ qua `wrapSync` — `cache-dong-bo.test.mjs`). `authz/engine.ts` `patternCache` chỉ nhớ biểu thức đã dịch từ mẫu quyền (tính thuần, không đọc dữ liệu) — đề xuất miễn, ghi lý do | S006-C2-3 (shadow, module-registry: lane R duyệt) · S006-C2-4 (libraries, workflow) |
 | R-STD-CACHE-4 · SC-CACHE-P2 | mỗi chỗ đệm khai khoá, TTL, sự kiện làm mất hiệu lực; test xanh khi `CACHE=off` | ✅ `invalidatedBy` bắt buộc, hiện ở `listCaches`; `CACHE=off` ⇒ đi thẳng nguồn; `CACHE=off pnpm test` 184 đạt + 15 bỏ qua, 0 hỏng | xong S006-C1-3; đưa `CACHE=off` vào `pnpm test` / CI = yêu cầu lane R |
+
+## 8. Đối chiếu OM13 — cache / cài đặt / tệp (S007-I-2) <!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 -->
+
+Yêu cầu tóm tắt (bảng khoảng cách nội bộ của PHASE-007, diễn đạt lại): đơn vị nằm trong khoá do **ngữ cảnh chạy** ghép, không do người gọi tự ghép; xoá sau commit; backend đệm hỏng thì **báo**, không âm thầm rơi về bộ nhớ; không bắt buộc Redis khi chạy một bản; khoá có bản cài / đơn vị / phiên bản quyền. Không học: cấp tổ chức chỉ là metadata của khoá.
+
+| Yêu cầu | Trên `main` | Bằng chứng | Còn |
+|---|---|---|---|
+| Đơn vị vào khoá từ ngữ cảnh chạy | ☑ `prefix()` lấy site từ `currentSiteId()` và đơn vị từ ngữ cảnh yêu cầu; truyền đơn vị khác ngữ cảnh ⇒ ném `CacheScopeError`; thiếu đơn vị ở phạm vi `tenant` ⇒ ném, không đọc / ghi | `cache.test.mjs` (phạm vi tenant; đơn vị tường minh khác ngữ cảnh ⇒ ném) | — |
+| Khoá có bản cài / đơn vị / phiên bản quyền | ☑ site + đơn vị do lõi ghép; phiên bản (vd `tenants.authz_version`) truyền khi đọc, khác phiên bản ⇒ nạp lại. Bản cài: đệm sống trong tiến trình, không dùng chung giữa bản cài nên không cần tiền tố bản cài | `cache.test.mjs` (phiên bản), `role-cache-site.test.mjs`, `inspect-co-lap.test.mjs` (phép thử 6) | Thêm tiền tố bản cài khi có adapter dùng chung (Redis) — chưa có |
+| Xoá sau commit | ◐ vai trò bổ sung + trạng thái phiên ☑; phân hệ tắt ✗ (§7, R-CACHE-5) | `cache-sau-commit.test.mjs` | S006-C2-3 |
+| Backend hỏng thì báo, không rơi im lặng | ☑ chỉ có bộ nhớ, không có tầng rơi; hàm nạp lỗi ⇒ ném nguyên lỗi, **không** ghi đệm, đếm `loadErrors`, Bàn soi ghi `error` | `cache.test.mjs` (lỗi nạp) | Khi có adapter Redis: lỗi kết nối phải ném / đếm, không đổi sang bộ nhớ (ghi vào ADR adapter) |
+| Không bắt buộc Redis khi chạy một bản | ☑ mặc định bộ nhớ; `CACHE=off` ⇒ đi thẳng nguồn, kết quả không đổi | `cache.test.mjs` (SC-CACHE-P2) | — |
+| Cài đặt hai tầng có đệm cả kết quả âm | ◐ `setting_values` của lõi (lane T); không thuộc `defineCache` hôm nay | — | ngoài lane I |
+| Tệp đính kèm theo phạm vi đơn vị | ngoài cache — lane T | — | — |
+
+**Kết luận:** những gì OM13 đòi ở lớp đệm đã có, trừ một chỗ xoá trước commit (phân hệ tắt) — sửa trong lượt dời S006-C2-3. Không có việc mới cho Redis (Q-C-5).
