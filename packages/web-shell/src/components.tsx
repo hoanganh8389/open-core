@@ -42,6 +42,16 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 — chủ chốt: "Tải thêm" NỐI trang sau vào danh sách đang xem (liền mạch), không đổi URL
+  //   (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải thêm ⇒ khoá nút; lỗi ⇒ câu + nút thử lại, giữ các dòng đã có.
+  const [more, setMore] = useState<'idle' | 'busy' | Err>('idle');
+  const loadMore = () => {
+    if (!next || more === 'busy') return;
+    setMore('busy');
+    call(meta.list!.action, { ...meta.list!.fixed, ...listInput({ ...st, cursor: next }) }).then((r) => {
+      setRows((old) => [...(old ?? []), ...((r?.data ?? []) as Record<string, unknown>[])]); setNext(r?.meta?.nextCursor ?? null); setMore('idle');
+    }, (e) => setMore(e ?? { message: 'Không tải thêm được' }));
+  };
   // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-2 — cột số / tiền lấy số lẻ (scale) từ trường form cùng tên ⇒ danh sách và chi tiết hiện như nhau (lõi không gửi scale ở list.columns)
   const scaleOf: Record<string, number | undefined> = Object.fromEntries((meta.form?.fields ?? []).map((f) => [f.name, f.scale]));
   // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-3 — cột trạng thái chứng từ hiện nhãn của màn (detail.document.states)
@@ -50,7 +60,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   useEffect(() => {
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
-    setRows(null); setError(null);
+    setRows(null); setError(null); setMore('idle');
     call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st) }).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,7 +129,8 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           })}</tbody>
         </table>
       )}
-      {next && <button type="button" className="bz-more" onClick={() => onSearch(listUrl({ ...st, cursor: next }))}>Tải thêm</button>}
+      {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? 'Không tải thêm được'} — Cách sửa: bấm "Tải thêm" để thử lại{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}
+      {next && <button type="button" className="bz-more" disabled={more === 'busy'} aria-busy={more === 'busy'} onClick={loadMore}>{more === 'busy' ? 'Đang tải thêm…' : 'Tải thêm'}</button>}
     </section>
   );
 }

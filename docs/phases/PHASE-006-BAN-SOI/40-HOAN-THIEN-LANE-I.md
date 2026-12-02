@@ -266,7 +266,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | C5 | Cô lập cache giữa instance: gộp vào phép thử 6 ở §2 bước 4 | I |
 | C6 | Adapter Redis (R-STD-CACHE-1 ◐): tài liệu đã chốt "không Redis ở C0–C3" | **chủ quyết** (Q-C-5) |
 
-<!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> **Cập nhật (PR này):** C1 ☑ §7 sửa theo mã hiện tại · C4 ☑ §8 đối chiếu OM13 — phát hiện mới cho C2: `module-lifecycle.ts` xoá đệm phân hệ tắt **trong** giao dịch, trước commit (cùng loại lỗi S006-C1-4) · C5 ☑ đã gộp ở phép thử 6 (`inspect-co-lap.test.mjs`).
+<!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> **Cập nhật (PR này):** C1 ☑ §7 sửa theo mã hiện tại · C4 ☑ §8 đối chiếu OM13 — phát hiện mới cho C2: `module-lifecycle.ts` xoá đệm phân hệ tắt **trong** giao dịch, trước commit (cùng loại lỗi S006-C1-4) · C5 ☑ đã gộp ở phép thử 6 (`inspect-co-lap.test.mjs`). <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> C3 ☑ khai báo thư viện + tệp workflow dời sang `defineCache` (`global`), thêm `wrapSync` cho hàm nạp đồng bộ.
 
 **Phương án:**
 1. Sửa §7 (C1) + đối chiếu OM13 (C4) trong cùng PR tài liệu.
