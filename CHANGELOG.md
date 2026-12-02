@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 c8 — Chủ dữ liệu trên điện thoại; lane I)
+- 2026-12-02 — <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> Sheet của màn Chủ dữ liệu ở màn ≤ 640 px thành **sheet đáy** toàn bề ngang (bo hai góc trên), nút chính nằm trên, cao `--control` (44 px); ô trước → sau của Theo chủ mới xếp dọc. Sửa lỗi cả máy tính: đoạn cảnh báo trong sheet (`p.bz-auth-warn`) từng xếp flex nên mã `code` tách thành cột riêng. `DataAuthorityScreen` thêm `initialFollow` (mở sẵn sheet Theo chủ mới cho render máy chủ / test / ảnh; trục không có đề xuất ⇒ bỏ qua). Kiểm: `authority-screen.test.mjs` 24/24, web-shell 107/107; ảnh `docs/ui/mockup-shots/that-c8-theo-chu-moi.png`.
+
 ### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
 - 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
 
