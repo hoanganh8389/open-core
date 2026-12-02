@@ -110,6 +110,34 @@ export function pingLine(r: PingResult): { tone: Tone; title: string; detail: st
   return { tone: r.ok ? 'success' : 'danger', title: r.stage === 'http' && r.httpStatus ? `${s.title} ${r.httpStatus}` : s.title, detail: `${r.message}${bits ? ` (${bits})` : ''}`, hint: r.ok ? '' : s.hint };
 }
 
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — #234 (core.sync.reconcile.list / .run): mockup k1 có ô số "Đối soát gần nhất",
+//   nút "⟳ Đối soát tất cả" ở đầu và "Đối soát ngay" theo dòng. Chỉ cặp (bản cài chủ, trục) app đã khai nguồn digest mới đối soát được.
+export interface ReconcileCounts { local: number; remote: number; missing: number; extra: number; stale: number; ahead: number; deletedMismatch: number }
+export interface ReconcileLast { status: 'match' | 'mismatch' | 'error'; stage: string; reason: string | null; message: string; counts: ReconcileCounts; at: string; by?: string }
+export interface ReconcileItem { peer: string; axis: string; check: string; last: ReconcileLast | null }
+export interface ReconcileResult extends ReconcileLast { peer: string; axis: string; check: string; quarantinedOpen: number; ownerUnverified: number; durationMs: number }
+
+/** Số dòng lệch của một lần đối soát. */
+export const diffRows = (c: ReconcileCounts) => c.missing + c.extra + c.stale + c.ahead + c.deletedMismatch;
+
+/** Ô số "Đối soát gần nhất" (mockup: "khớp 5 / 6 trục · lệch: Khách (2 dòng)"). Chưa đối soát lần nào ⇒ ran = 0. */
+export function reconcileSummary(items: ReconcileItem[], axisLabels: Record<string, string> = {}) {
+  const ran = items.filter((i) => i.last);
+  const bad = ran.filter((i) => i.last!.status !== 'match');
+  return {
+    total: items.length, ran: ran.length, match: ran.length - bad.length,
+    mismatched: bad.map((i) => ({ peer: i.peer, axis: i.axis, label: axisLabels[i.axis] ?? i.axis, rows: i.last!.status === 'mismatch' ? diffRows(i.last!.counts) : null, error: i.last!.status === 'error' })),
+  };
+}
+
+/** Một kết quả đối soát ⇒ câu (câu chi tiết lấy nguyên của lõi — lõi đã nói cách sửa). */
+export function reconcileLine(r: ReconcileLast, axisLabel: string): { tone: Tone; title: string; detail: string } {
+  if (r.status === 'match') return { tone: 'success', title: `${axisLabel}: khớp`, detail: `${r.counts.local} / ${r.counts.remote} dòng` };
+  if (r.status === 'mismatch') return { tone: 'warning', title: `${axisLabel}: lệch ${diffRows(r.counts)} dòng`, detail: r.message };
+  const STAGE: Record<string, string> = { fetch: 'không lấy được dữ liệu của chủ', shape: 'dữ liệu của chủ sai khuôn', too_large: 'trục quá lớn để đối soát một lần' };
+  return { tone: 'danger', title: `${axisLabel}: ${STAGE[r.stage] ?? 'lỗi đối soát'}`, detail: r.message };
+}
+
 /** Lỗi đọc danh sách ⇒ câu + gợi ý. */
 export function peersError(e: unknown): UiError {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
