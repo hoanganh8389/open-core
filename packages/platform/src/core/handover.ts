@@ -50,6 +50,36 @@ export function offerView(o: unknown): OfferView | null {
   return null;
 }
 
+// [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — "lời mời chưa tới bên kia": trạng thái giao thông điệp mới nhất CỦA MÌNH trong lời mời hiện hành,
+//   đọc thẳng sổ giao (event_deliveries, consumer peer.<bên kia>) — không lưu thêm gì. Bên giao: offered / reissued / wrong / … tới `to`;
+//   bên nhận: consent / declined tới `from`. Hàng đợi giữ thứ tự theo subject ⇒ thông điệp mới nhất đã giao thì mọi thông điệp trước đã giao.
+//   no_route = không có việc giao tới bên kia (chưa khai registerPeer cho bản cài đó, hoặc kênh không nghe bizcity.authority.*) — lời mời KHÔNG BAO GIỜ tới.
+export type OfferDelivery = {
+  kind: string; eventId: string; at: string;
+  state: 'no_route' | 'sending' | 'retrying' | 'delivered' | 'failed';
+  attempts: number; lastError: string | null; nextAt: string | null; deliveredAt: string | null;
+};
+const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString());
+export async function offerDelivery(tx: Db, tenantId: string, axis: string, offer: unknown): Promise<OfferDelivery | null> {
+  const r = offer as OfferRecord | null | undefined;
+  if (!r || typeof r !== 'object' || (r.role !== 'giver' && r.role !== 'receiver')) return null;
+  const peer = r.role === 'giver' ? r.to : r.from;
+  const types = r.role === 'giver' ? HANDOVER_EVENTS.toReceiver : HANDOVER_EVENTS.toGiver;
+  const row = (await sql<{ id: string; type: string; occurred_at: Date; status: string | null; attempts: number | null; last_error: string | null; next_at: Date | null; done_at: Date | null }>`
+    SELECT o.id::text, o.type, o.occurred_at, d.status, d.attempts, d.last_error, d.next_at, d.done_at
+      FROM event_outbox o LEFT JOIN event_deliveries d ON d.event_id = o.id AND d.consumer = ${`peer.${peer}`}
+     WHERE o.tenant_id = ${tenantId} AND o.subject = ${`authority:${axis}`} AND o.type IN (${sql.join([...types])}) AND o.data->>'offerId' = ${r.id}
+     ORDER BY o.seq DESC LIMIT 1`.execute(tx)).rows[0];
+  if (!row) return null;
+  const state: OfferDelivery['state'] = row.status === 'done' ? 'delivered' : row.status === 'dead' ? 'failed'
+    : row.status === 'pending' ? ((row.attempts ?? 0) > 0 ? 'retrying' : 'sending') : 'no_route';
+  return {
+    kind: row.type.slice('bizcity.authority.'.length), eventId: row.id, at: iso(row.occurred_at)!, state, attempts: row.attempts ?? 0,
+    lastError: state === 'retrying' || state === 'failed' ? (row.last_error ?? '').slice(0, 200) || null : null,
+    nextAt: state === 'retrying' || state === 'sending' ? iso(row.next_at) : null, deliveredAt: state === 'delivered' ? iso(row.done_at) : null,
+  };
+}
+
 export const proofOf = (offerId: string, salt: string, pin: string) => createHash('sha256').update(`${offerId}|${salt}|${pin}`).digest('hex');
 const newPin = () => String(randomInt(0, 10_000)).padStart(4, '0');
 const newSalt = () => randomBytes(12).toString('base64url');

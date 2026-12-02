@@ -9,7 +9,7 @@ import pg from 'pg';
 import { csdlMoi, themDonVi, skip } from './_csdl.mjs';
 
 const url = await csdlMoi('oc_t_bat_tay');
-const { handover, HANDOVER_EVENTS } = await import('../dist/core/handover.js');
+const { handover, HANDOVER_EVENTS, offerDelivery } = await import('../dist/core/handover.js');
 const { dataAuthority } = await import('../dist/core/master-data.js');
 const { processInboxOnce } = await import('../dist/core/sync-inbox.js');
 const { configureInstance } = await import('../dist/core/instance.js');
@@ -141,6 +141,13 @@ test('gói giả nguồn: lời đồng ý ký bởi bản cài khác bị từ 
   await tx((trx) => handover.offer(trx, tA, 'uom', { instance: A, to: 'kiot-1', actor: 'user:1' }));
   await relay(tA, tK);
   assert.equal((await row(tK, 'uom'))?.offer ?? null, null);
+  // [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — không có kênh tới kiot-1 (không registerPeer) ⇒ màn phải thấy 'lời mời không có đường tới bên kia'
+  assert.equal(await tx((trx) => offerDelivery(trx, tA, 'uom', null)), null, 'không có lời mời ⇒ null');
+  const dd = await tx(async (trx) => offerDelivery(trx, tA, 'uom', (await row(tA, 'uom')).offer));
+  assert.deepEqual([dd.kind, dd.state, dd.attempts, dd.lastError, dd.deliveredAt], ['offered', 'no_route', 0, null, null]);
+  // bên nhận: thông điệp mới nhất của K trong lời mời org_unit là accepted (relay ở trên đã chuyển confirmed của A; khung này chuyển tay, không kênh) ⇒ no_route
+  const dk = await tx(async (trx) => offerDelivery(trx, tK, 'org_unit', (await row(tK, 'org_unit')).offer));
+  assert.deepEqual([dk.kind, dk.state], ['accepted', 'no_route']);
 });
 
 test('L-100 trên CSDL thật: lời mời cũ tới trễ không ghi đè lời mời mới ở bên nhận', { skip }, async () => {
