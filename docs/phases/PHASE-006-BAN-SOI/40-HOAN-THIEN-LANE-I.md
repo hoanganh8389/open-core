@@ -272,7 +272,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 1. Sửa §7 (C1) + đối chiếu OM13 (C4) trong cùng PR tài liệu.
 2. C2 (một PR, lane R duyệt).
 3. C3.
-4. Bộ kiểm "không ai dùng `new Map()` làm đệm ngoài `defineCache`" (R-STD-CACHE-1) trong `kiem-*`.
+4. Bộ kiểm "không ai dùng `new Map()` làm đệm ngoài `defineCache`" (R-STD-CACHE-1) trong `kiem-*`. <!-- [2026-12-02 09:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2 bước 4 --> ☑ `tools/kiem-dem.mjs` (+ `kiem-dem.test.mjs`): bắt Map cấp module có tên cache / memo hoặc giá trị mang `at: number`; trên `main` bắt đúng 4 chỗ, không bắt nhầm sổ đăng ký nào. Gắn vào `pnpm test` là việc lane R (`package.json`).
 
 ---
 
