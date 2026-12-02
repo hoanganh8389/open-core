@@ -36,6 +36,31 @@ test('peerKpis, peerAxes, laneRows, peersError', () => {
   assert.match(M.peersError({ code: 'FORBIDDEN' }).hint, /sync:manage/);
 });
 
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — nút theo dòng, lý do tạm dừng, câu kết quả thử kết nối theo chặng
+test('peerRowActions / pauseReasonError / pingLine: chỉ bản cài gửi tới mới thử / tạm dừng; tạm dừng ⇒ chỉ Chạy lại; câu theo chặng hỏng', () => {
+  assert.deepEqual(M.peerRowActions(P()), { test: true, pause: true, resume: false });
+  assert.deepEqual(M.peerRowActions(P({ paused: { by: 'Lan', at: '2026-12-02T01:15:00Z', reason: 'bảo trì' } })), { test: false, pause: false, resume: true });
+  assert.deepEqual(M.peerRowActions(P({ lane: null, sends: [] })), { test: false, pause: false, resume: false }, 'chỉ nhận ⇒ không có kênh gửi để thử / dừng');
+  assert.match(M.pauseReasonError('  ab '), /ít nhất 3 ký tự/); assert.equal(M.pauseReasonError('bảo trì'), null); assert.match(M.pauseReasonError('x'.repeat(501)), /500/);
+  const base = { peer: 'kt-a', eventId: 'e-1', httpStatus: null, reason: null, latencyMs: 42, receivedAt: null };
+  const ok = M.pingLine({ ...base, ok: true, stage: 'ok', message: 'Bên kia trả biên nhận khớp' });
+  assert.deepEqual([ok.tone, ok.title, ok.hint], ['success', 'Kết nối được', '']); assert.match(ok.detail, /42 ms/);
+  const h401 = M.pingLine({ ...base, ok: false, stage: 'http', httpStatus: 401, reason: 'signature', message: 'Bên kia từ chối' });
+  assert.deepEqual([h401.tone, h401.title], ['danger', 'Bên kia trả lỗi 401']); assert.match(h401.detail, /HTTP 401 · 42 ms · signature/); assert.match(h401.hint, /nhật ký/);
+  assert.match(M.pingLine({ ...base, ok: false, stage: 'network', message: 'ECONNREFUSED' }).hint, /địa chỉ điểm nhận/);
+  assert.match(M.pingLine({ ...base, ok: false, stage: 'key', message: 'kho lỗi' }).title, /khoá/);
+  assert.match(M.pingLine({ ...base, ok: false, stage: 'receipt', message: 'sai' }).hint, /cùng cặp/);
+});
+
+test('vẽ nút theo dòng: đang tạm dừng ⇒ "Chạy lại" (nút chính), không có Thử / Tạm dừng; chỉ nhận ⇒ không nút; k3 có nút khi app truyền call', () => {
+  const dung = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: [P({ paused: { by: 'Lan', at: '2026-12-02T01:15:00Z', reason: 'bảo trì' } })] }, initialAuthority: [], now: NOW }));
+  assert.match(dung, /bz-btn-primary bz-btn-sm">Chạy lại<\/button>/); assert.ok(!/>Thử kết nối<|>Tạm dừng<\/button>/.test(dung));
+  const nhan = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: [P({ lane: null, sends: [], lastSentAt: null, lastReceiptAt: null })] }, initialAuthority: [], now: NOW }));
+  assert.ok(!/>Thử kết nối<|>Tạm dừng<|>Chạy lại</.test(nhan));
+  assert.match(r(h(V.PeerSettingsView, { peer: P(), call: async () => ({}) })), />Thử kết nối<\/button>/);
+  assert.ok(!/>Thử kết nối</.test(r(h(V.PeerSettingsView, { peer: P() }))), 'không truyền call ⇒ không nút');
+});
+
 test('vẽ k1: ô số, bảng kết nối, trục bản chiếu, nút chờ lõi bị khoá nói vì sao; rỗng / chưa có action có lý do', () => {
   const ps = [P(), P({ instance: 'kiot', url: null, lastSentAt: '2026-12-02T03:39:00Z', deliveries: { pending: 14, retry: 3, dead: 0, oldestPendingAt: '2026-12-02T03:34:00Z' } })];
   const doc = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: ps }, initialAuthority: [{ axis: 'item', ownerInstance: 'kt-a' }], axisLabels: { item: 'Mặt hàng' },
@@ -45,7 +70,9 @@ test('vẽ k1: ô số, bảng kết nối, trục bản chiếu, nút chờ lõ
   assert.match(doc, /data-peer="kt-a" data-status="ok"><td><b>Open Kế Toán<\/b><small class="bz-mono">kt-a · ketoan.vi-du.vn/);
   assert.match(doc, /data-peer="kiot" data-status="retry">.*chưa có điểm nhận/);
   assert.match(doc, /<span class="bz-peer-chips"><span>Mặt hàng<\/span>/);
-  assert.match(doc, /disabled=""[^>]*>Thử kết nối<\/button>/); assert.match(doc, /disabled=""[^>]*>Tạm dừng<\/button>/);
+  // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — #218 / #229 đã có ⇒ Thử kết nối / Tạm dừng MỞ (không disabled); Đối soát còn khoá kèm lý do
+  assert.match(doc, /class="bz-btn bz-btn-sm">Thử kết nối<\/button><button type="button" class="bz-btn bz-btn-sm">Tạm dừng<\/button>/);
+  assert.ok(!/disabled=""[^>]*>(Thử kết nối|Tạm dừng)<\/button>/.test(doc), 'không còn khoá');
   assert.match(doc, /disabled=""[^>]*>⟳ Đối soát tất cả<\/button>/);
   assert.match(doc, /aria-label="Thông số Open Kế Toán"/);
   assert.match(r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: [] }, onAdd: () => {} })), /Chưa nối với ứng dụng nào/);
