@@ -9,6 +9,9 @@
   - `core/user-meta-actions.ts`: `core.me.meta.list` (`GET /api/v1/me/meta`), `.set` (`PUT /api/v1/me/meta/:key`), `.delete` — quyền `documents:read` như bộ thông báo của tôi; không mở cho trợ lý; nhóm `USER_META_ACTIONS`.
   - Kiểm: `user-meta.test.mjs` 4/4 (ctx.userMeta trong action của app, cô lập người / đơn vị, lỗi rõ, trợ lý bị chặn); `nen-tang` (danh sách migration + bảng) đạt. Cần cho open-ketoan đổi nguồn: không (kế toán nhận 0017 khi lên lõi, "chờ").
 
+### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
+- 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
+
 ### Tài liệu (S004-DG-2 — bảng kiểm đánh giá đổi nguồn + bài học; lane R)
 - 2026-12-01 — <!-- [2026-12-01 10:26 PM Johnny Chu - Chu Hoàng Anh] S004-DG-2 --> `docs/phases/PHASE-004-CORE-DOC-LAP/70-BANG-KIEM-DANH-GIA-DOI-NGUON.md`: đổi nguồn open-ketoan lên 0.7.7 trên dữ liệu sinh bằng test (53 → 444 đơn vị) — diễn tập B1–B4 ĐẠT, 78 / 80 mục giống hệt trước / sau (chỉ lược đồ đổi), L-2 / L-4 / L-6 = 0, test và bộ kiểm chuẩn không kém nền riêng; đếm lỗi / xung đột / khoảng trống của lõi và nghiệp vụ. `docs/LOI-DA-GAP.md` nhóm E (L-103…L-114) + phép kiểm 10.
 
