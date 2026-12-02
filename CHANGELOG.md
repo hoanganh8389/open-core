@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
+
 ### Đổi (S007-V2-6 — "Tải thêm" nối trang sau; lane I)
 - 2026-12-02 — <!-- [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 --> Chủ chốt: "Tải thêm" ở cuối danh sách **nối** trang sau vào các dòng đang xem (trước: chuyển trang, thay cả danh sách). URL giữ nguyên (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải ⇒ nút khoá "Đang tải thêm…"; lỗi ⇒ câu + cách sửa, giữ dòng đã có. Kiểm: `tai-them.test.mjs` 2 / 2 (qua HTTP: hai trang nối đủ 53 dòng, không trùng, giữ bộ lọc); Edge thật: 50 → 53 dòng, URL giữ, hết trang ⇒ nút ẩn.
 
