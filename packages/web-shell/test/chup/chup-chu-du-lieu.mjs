@@ -56,7 +56,9 @@ const trang = (inner) => `<!doctype html><html lang="vi"><head><meta charset="ut
 const gO = { role: 'giver', id: 'o1', seq: 1, to: 'kt-tiem-banh-a', fromEpoch: 3, status: 'open', attemptsLeft: 5, expiresAt: '2026-12-01T10:12:00Z', peerEpoch: null, declineReason: null, at: '2026-12-01T10:02:00Z' };
 const rO = { role: 'receiver', id: 'o1', seq: 1, from: 'cake-tiem-banh-a', fromEpoch: 3, status: 'offered', attemptsLeft: 4, note: null, at: '2026-12-01T10:02:00Z' };
 const c3 = h('div', { className: 'grid2' },
-  h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: gO, call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, initialCode: '4729', now: Date.parse('2026-12-01T10:02:19Z') }),
+  // [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — kèm dòng giao lời mời (đang thử lại) như delivery của lõi (#214)
+  h(GiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: gO, call: async () => ({}), onChanged: noop, onCancel: noop, onClose: noop, initialCode: '4729', now: Date.parse('2026-12-01T10:02:19Z'),
+    delivery: { kind: 'offered', eventId: 'ev-1', at: '2026-12-01T10:02:00Z', state: 'retrying', attempts: 2, lastError: 'ECONNREFUSED', nextAt: '2026-12-01T10:03:00Z', deliveredAt: null }, onOpenMailbox: noop }),
   h(ReceiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rO, call: async () => ({}), onChanged: noop, onClose: noop }));
 const rec = (id, code, name) => ({ id, code, kind: null, name });
 const LOC = { axis: 'item', instance: 'cake-tiem-banh-a', at: '2026-12-01T10:20:00Z', items: [rec('12', 'BM-001', 'Bánh mì bơ tỏi'), rec('13', 'BM-002', 'Bánh mì hoa cúc'), rec('188', 'BM-TIRA', 'Tiramisu'), rec('191', 'BM-TIRA', 'Tiramisu (ngưng bán)'), rec('400', 'CU-01', 'Bánh quy cũ')] };
