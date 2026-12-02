@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-REPORT-2 — báo cáo xuất Excel và trang in; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:28 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 --> `<key>.export` nhận `format` = `csv` (mặc định, như cũ) | `xlsx` | `html`. Kết quả mang thêm `format` + `encoding`: xlsx là `base64`, còn lại `utf8`.
+  - **Excel** — **`core/xlsx.ts`** tự viết, không thêm thư viện: zip deflate + OOXML một trang tính.
+    - Cột số ghi **ô số thật** từ chuỗi thập phân, không qua `Number` (R-MONEY-13). Số quá 15 chữ số có nghĩa thì ghi dạng chữ: Excel sẽ làm tròn số đó, ghi chữ để không mất đúng.
+    - Định dạng phân cách nghìn theo số chữ số lẻ của cột. Độ rộng cột theo nội dung. Tiêu đề in đậm và cố định; dòng tổng in đậm.
+    - Ô chữ là `inlineStr` nên không bao giờ thành công thức.
+    - Đã mở bằng **Excel thật** trên máy dev: ô số kiểu Double, `SUM` ra `1000000000000.29` đúng tuyệt đối, hiển thị `999,999,999,999.99`, chuỗi `=HYPERLINK(...)` vẫn là chữ.
+  - **PDF** = `format: html`: trang tự đủ khổ A4 (không script, không tài nguyên ngoài, mọi giá trị đã thoát), có tham số và mã lần chạy. Người dùng mở trang rồi in ra PDF từ trình duyệt. PDF dựng sẵn ở máy chủ cần nhúng phông tiếng Việt (thêm tệp phông hoặc thư viện) — **chờ chủ chọn**.
+  - App không được đặt tham số tên `groupBy` / `format` (bị chặn lúc khai).
+  - **Kiểm:** `xlsx.test.mjs` 3 / 3: đọc ngược zip bằng zlib, CRC từng phần, nội dung từng ô. `report.test.mjs` 6 / 6.
+    - Đột biến 5 / 5 bị bắt: bỏ trần 15 chữ số, không thoát XML, không thoát HTML (thêm ca thuần sau khi đột biến này lọt lần đầu), số thành chữ, ô chữ kiểu `str`.
+
 ### Thêm (S007-④ K2 — Đối soát trên màn Kết nối; lane I)
 - 2026-12-02 — <!-- [2026-12-02 11:50 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát --> Màn Liên kết ứng dụng nối `core.sync.reconcile.*` (#234) đúng mockup k1: ô số thứ năm **"Đối soát gần nhất"** (khớp x / y trục, nêu trục lệch + số dòng hoặc lỗi), **"⟳ Đối soát tất cả"** và **"Đối soát ngay"** theo dòng (chỉ bản cài có trục khai `registerDigestSource`). Sheet chạy lần lượt từng trục, hiện tiến độ + câu của lõi (lệch nêu cách sửa; lỗi theo chặng); lỗi một trục không chặn trục sau. App chưa gắn ⇒ nút khoá kèm lý do. App mẫu khai một nguồn đối soát thử. `ket-noi.selfcheck.js` mục 5 so ô số với máy chủ.
 
