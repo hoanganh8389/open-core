@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh, S007-V-3 phần 2; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 --> **`core/shared-views.ts`** (`SHARED_VIEWS_ACTIONS`). Không bảng mới: khoá lõi **`bizcity.list.shared_views`** ở `setting_values`, phạm vi `tenant` / `branch`. Mỗi lần sửa một phiên bản (ai, lúc nào, lý do); không đổi gì thì không thêm phiên bản; mỗi bộ lọc ghi người tạo + lúc tạo.
+  - `core.views.shared.list` (`GET /api/v1/views/shared/:screen`, đăng nhập): bộ lọc của đơn vị + của các chi nhánh trong phạm vi vai người xem, kèm `canWrite`.
+  - `core.views.shared.save` / `.delete` (`settings:write`, bằng chứng, không cho trợ lý): thêm / thay / xoá theo tên (không phân biệt hoa thường), ≤ 20 bộ lọc / màn. Chi nhánh phải có thật (cổng MASTERDATA) và trong phạm vi vai của người ghi. Khoá tư vấn chống hai người lưu cùng lúc làm mất bộ lọc của nhau.
+  - Kiểu giá trị mới **`saved-views`** trong `checkSettingValue` (chặt, không phải json tự do): ≤ 50 màn, ≤ 20 bộ lọc, tên 1–60, chuỗi lọc ≤ 2000, chỉ các trường `name` / `search` / `by` / `at`. Cùng khuôn với bộ lọc theo người của web-shell.
+  - **Kiểm:** `shared-views.test.mjs` 4 / 4 trên Postgres thật. Đột biến: bỏ kiểm phạm vi chi nhánh khi ghi ⇒ hỏng; bỏ lọc chi nhánh khi đọc ⇒ hỏng. Hồi quy cài đặt 17 / 17.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.

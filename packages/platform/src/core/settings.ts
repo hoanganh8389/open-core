@@ -216,10 +216,29 @@ function legacyPath(entry: SettingEntry): string[] | null {
  * Kiểm một giá trị theo `valueType`. Trả câu lỗi (tiếng Việt) hoặc null khi hợp lệ.
  * Khuôn: boolean · integer[min..max] · integer · string · string[] · enum(a|b) · enum[](a|b).
  */
+// [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — kiểm khuôn giá trị kiểu saved-views (chặt: không phải json tự do)
+function savedViewsProblem(v: unknown): string | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'phải là đối tượng { "<màn>": { views: [...] } }';
+  const screens = Object.entries(v as Record<string, unknown>);
+  if (screens.length > 50) return 'tối đa 50 màn';
+  for (const [k, s] of screens) {
+    if (!/^[a-z][a-z0-9-]*(\.[a-z0-9_-]+)+$/.test(k)) return `mã màn "${k.slice(0, 40)}" sai khuôn`;
+    const views = (s as { views?: unknown })?.views;
+    if (!Array.isArray(views) || views.length > 20) return `màn ${k}: views phải là mảng ≤ 20 bộ lọc`;
+    for (const w of views as Record<string, unknown>[]) {
+      if (!w || typeof w.name !== 'string' || !w.name.trim() || w.name.length > 60) return `màn ${k}: tên bộ lọc 1–60 ký tự`;
+      if (typeof w.search !== 'string' || w.search.length > 2000) return `màn ${k}: chuỗi lọc ≤ 2000 ký tự`;
+      for (const f of Object.keys(w)) if (!['name', 'search', 'by', 'at'].includes(f)) return `màn ${k}: trường lạ "${f}"`;
+    }
+  }
+  return null;
+}
 export function checkSettingValue(valueType: string, v: unknown): string | null {
   if (valueType === 'boolean') return typeof v === 'boolean' ? null : 'phải là true / false';
   if (valueType === 'string') return typeof v === 'string' && v.length <= 2000 ? null : 'phải là chuỗi (≤ 2000 ký tự)';
   if (valueType === 'string[]') return Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string') ? null : 'phải là mảng chuỗi';
+  // [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 — bộ lọc đã lưu theo màn (bizcity.list.shared_views): { "<màn>": { views: [{ name ≤ 60, search ≤ 2000, by?, at? }] } }, ≤ 50 màn × 20 bộ lọc
+  if (valueType === 'saved-views') return savedViewsProblem(v);
   const int = /^integer(?:\[(-?\d+)\.\.(-?\d+)\])?$/.exec(valueType);
   if (int) {
     if (typeof v !== 'number' || !Number.isInteger(v)) return 'phải là số nguyên';
