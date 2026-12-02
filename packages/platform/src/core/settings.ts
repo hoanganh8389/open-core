@@ -25,6 +25,8 @@ import { masterdataFor } from './masterdata-port.js';
 
 export interface SettingEntry {
   key: string;
+  // [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (3) — nhãn cho màn Cài đặt (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào bizcity_settings@1 1.3 (chỉ thêm)
+  label?: string;
   owner: string;
   scopes: string[];
   storage: string;

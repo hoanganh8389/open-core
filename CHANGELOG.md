@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
+  - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
+  - `core.settings.get` (`GET …/values/:key`): giá trị hiệu lực theo `branchId` / `userId` / `date` / `scopes`; không truyền `userId` = chính người gọi; xem của người khác cần `settings:write`.
+  - `core.settings.history` (`GET …/values/:key/history`): mọi phiên bản.
+  - `core.settings.set` (`PUT …/values/:key`): `settings:write` + quyền riêng của khoá, cần `Idempotency-Key`, có bằng chứng `setting`, `mcp: false`, `ai: 'deny'`.
+  - Mục sổ (`SettingEntry`) có thêm `label?` (tuỳ chọn; thiếu ⇒ màn hiện khoá). Đề xuất thêm vào chuẩn ở bizcity_settings@1 1.3.
+  - **Khoá lõi `bizcity.list.saved_views`** (`SAVED_VIEWS_KEY`, `core/user-meta.ts`): tuỳ chọn cá nhân kiểu json cho bộ lọc đã lưu (bản đồ theo mã màn, khuôn `saved-views-model.ts` của web-shell); mọi app có ngay, không phải tự khai.
+  - Chưa có: `GET /api/v1/settings/overview` (sức khoẻ cấu hình), `defineSetting` một tên, bộ lọc dùng chung theo đơn vị.
+  - **Kiểm:** `settings-actions.test.mjs` 6 / 6 trên Postgres thật. Đột biến: cho khoá không có `valueType` vào danh sách ⇒ 2 test hỏng; bỏ kiểm quyền xem của người khác ⇒ 1 test hỏng.
+
 ### Sửa (S006-C2-3 — bật / tắt phân hệ không còn giữ trạng thái cũ sau commit; lane I viết, lane R duyệt)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 --> Tắt / bật phân hệ cho đơn vị: một yêu cầu khác đọc chen giữa lúc ghi và lúc commit từng nạp lại trạng thái cũ vào đệm ⇒ phân hệ đã tắt vẫn chạy tới 30 giây. Nay `setModuleEnabled` nhận `ctx` và xoá đệm lại sau commit (như #202). Đệm phân hệ tắt (`core.modules.disabled`) và bật / tắt shadow quyền (`core.authz.shadow-enabled`) dời khỏi `new Map()` sang `defineCache` (giữ hạn 30 / 15 giây, hiện ở Bàn soi).
 

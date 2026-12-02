@@ -25,6 +25,10 @@ export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef
   if (bad.length) throw new Error(`registerUserMetaKeys ${app}: ${bad.join('; ')}`);
   for (const d of defs) keys.set(d.key, { ...d, app });
 }
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 (1) — khoá lõi cho bộ lọc đã lưu theo người: mọi app có ngay (web-shell ListScreen viewsKey="bizcity.list.saved_views";
+//   giá trị là bản đồ theo mã màn — saved-views-model.ts). App không phải tự khai.
+export const SAVED_VIEWS_KEY = 'bizcity.list.saved_views';
+keys.set(SAVED_VIEWS_KEY, { key: SAVED_VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json', app: 'bizcity' });
 export const userMetaKeyOf = (key: string): Registered | undefined => keys.get(key);
 export const listUserMetaKeys = (): Registered[] => [...keys.values()].sort((a, b) => a.key.localeCompare(b.key));
 
