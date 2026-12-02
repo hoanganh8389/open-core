@@ -33,7 +33,8 @@ const thuHoi = (truyenCtx) => defineAction({
 });
 const chay = (def, userId, oldSv) => runAction(def, { userId, oldSv }, { auth: nguoi(t, 1, 'settings:write'), requestId: `r-cc-${++n}`, idempotencyKey: `cache-sau-commit-${String(n).padStart(6, '0')}` });
 
-test('không truyền ctx: vé cũ vẫn "còn dùng được" sau khi đã thu hồi (đệm nạp chen trước commit) — đây là lỗi S006-C1-4', { skip }, async () => {
+// [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-128 — ca TÁI HIỆN lỗi cần có đệm: CACHE=off thì không có giá trị cũ để giữ ⇒ bỏ qua có lý do (SC-CACHE-P2: pnpm test phải xanh khi CACHE=off)
+test('không truyền ctx: vé cũ vẫn "còn dùng được" sau khi đã thu hồi (đệm nạp chen trước commit) — đây là lỗi S006-C1-4', { skip: skip || (process.env.CACHE === 'off' && 'CACHE=off: ca tái hiện lỗi cần đệm đang bật') }, async () => {
   const old = await sv(701);
   await chay(thuHoi(false), '701', old);
   assert.equal(await sv(701), old + 1, 'CSDL đã đổi');

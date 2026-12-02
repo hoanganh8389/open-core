@@ -48,3 +48,25 @@ test('qua HTTP: core.sync.peers.list thật ⇒ trạng thái đúng (đang nố
   assert.match(html, /data-peer="ui-ke-toan" data-status="ok"/); assert.match(html, /data-peer="ui-kho-hong" data-status="error"/);
   for (const bi of [SECRET, 'khoa-pos-ui-0001', 'vault://']) assert.ok(!JSON.stringify(list).includes(bi) && !html.includes(bi), `không lộ ${bi}`);
 });
+
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — Tạm dừng / Chạy lại / Thử kết nối QUA HTTP thật (#218, #229): đúng lời gọi màn gửi,
+//   kết quả đọc bằng chính hàm thuần của màn (peerStatus / peerRowActions / pingLine). Chạy sau ca trên (dùng chung bản cài đã khai).
+test('qua HTTP: tạm dừng (có lý do) ⇒ danh sách "Tạm dừng" + chỉ còn Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ ok=false chặng key', { skip: !coAction ? 'lõi chưa có core.sync.peers.list' : skipDb }, async () => {
+  const { createHttpCall } = await import('../dist/action-client.js');
+  const fetchVia = async (u, init = {}) => { const x = await built.app.inject({ method: init.method ?? 'GET', url: u, headers: init.headers, payload: init.body }); return { status: x.statusCode, ok: x.statusCode < 400, json: async () => x.json() }; };
+  const call = createHttpCall(built.routes, { fetch: fetchVia, headers: () => ({ 'x-api-key': built.key }) });
+  const one = async (i) => (await call('core.sync.peers.list', {})).peers.find((p) => p.instance === i);
+  await assert.rejects(call('core.sync.peers.pause', { peer: 'ui-ke-toan', reason: 'ab' }), (e) => e.code === 'VALIDATION_ERROR', 'lý do < 3 ký tự bị lõi chặn (màn chặn trước bằng pauseReasonError)');
+  const p = await call('core.sync.peers.pause', { peer: 'ui-ke-toan', reason: 'bảo trì máy' });
+  assert.equal(p.changed, true);
+  const dung = await one('ui-ke-toan');
+  assert.equal(M.peerStatus(dung).label, 'Tạm dừng'); assert.match(M.peerStatus(dung).detail, /bảo trì máy/);
+  assert.deepEqual(M.peerRowActions(dung), { test: false, pause: false, resume: true });
+  assert.equal((await call('core.sync.peers.resume', { peer: 'ui-ke-toan' })).changed, true);
+  assert.equal((await one('ui-ke-toan')).paused, null);
+  await assert.rejects(call('core.sync.peers.pause', { peer: 'ui-pos', reason: 'không gửi tới' }), (e) => e.code === 'NOT_FOUND', 'bản cài chỉ nhận ⇒ không tạm dừng được (màn cũng không hiện nút)');
+  const ping = await call('core.sync.peers.test', { peer: 'ui-kho-hong' });
+  assert.deepEqual([ping.ok, ping.stage], [false, 'key'], 'lỗi kết nối là KẾT QUẢ 200, không phải lỗi gọi');
+  assert.match(M.pingLine(ping).title, /khoá/);
+  assert.ok(!JSON.stringify(ping).includes('vault://'), 'không lộ đường kho bí mật');
+});

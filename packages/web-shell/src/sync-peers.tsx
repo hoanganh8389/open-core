@@ -7,15 +7,15 @@
 //   [2026-12-02 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — Lưu thông số: chủ chốt Q-K-3 = A ⇒ k3 chỉ đọc, KHÔNG có nút Lưu.
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
-import { Badge, Btn, Locked, State, type UiError } from './ui-kit.js';
+import { Badge, Btn, Locked, Sheet, State, type UiError } from './ui-kit.js';
 import { styleEl } from './style-el.js';
 import { shortAt } from './sync-mailbox-model.js';
-import { laneRows, peerAxes, peerKpis, peerStatus, peersError, type PeerInfo, type PeerList } from './sync-peers-model.js';
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — nút theo dòng + kết quả thử kết nối + lý do tạm dừng
+import { laneRows, pauseReasonError, peerAxes, peerKpis, peerRowActions, peerStatus, peersError, pingLine, type PeerInfo, type PeerList, type PingResult } from './sync-peers-model.js';
 
 export interface LinkedPeerLabel { instance: string; label: string }
 type AuthItems = { axis: string; ownerInstance: string | null }[];
 const nameOf = (labels: LinkedPeerLabel[], id: string) => labels.find((p) => p.instance === id)?.label ?? id;
-const WAIT = 'Lõi chưa có thao tác này (đang chờ chủ duyệt thiết kế).';
 
 export interface LinkedAppsProps {
   call: Call;
@@ -48,7 +48,8 @@ export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axi
 
   const head = <header className="bz-peer-head"><h3>Liên kết ứng dụng</h3>{self && <span className="bz-mono bz-peer-self">bản cài này: {self}</span>}
     <span className="bz-sp" /><Btn size="sm" onClick={load}>⟳ Nạp</Btn>
-    <Locked label="⟳ Đối soát tất cả" why="Đối soát dấu băm từng trục chưa có ở lõi." how="Chờ S004-W5-4." />
+    {/* [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — lõi đã có core.sync.reconcile.* (#234); nút đối soát nối ở bước sau */}
+    <Locked label="⟳ Đối soát tất cả" why="Đối soát từng trục chưa nối vào màn này." how="Sắp có ở bản kế tiếp." />
     {onOpenMailbox && <Btn size="sm" onClick={() => onOpenMailbox(null)}>📨 Mở hộp thư</Btn>}
     {onAdd && <Btn size="sm" tone="primary" onClick={onAdd}>＋ Thêm kết nối</Btn>}</header>;
   if (err) return <div className="bz-peers">{head}<State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={err} action={<Btn onClick={load}>Thử lại</Btn>} /></div>;
@@ -77,8 +78,8 @@ export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axi
           <td><small>gửi {p.sends.length} loại · nhận {p.receives.length} loại</small></td>
           <td><span className="bz-peer-acts">
             {onOpenMailbox && <Btn size="sm" onClick={() => onOpenMailbox(p.instance)}>Hộp thư</Btn>}
-            <Locked label="Thử kết nối" why={WAIT} how="Cần loại gói thử trong hợp đồng bizcity_sync@1." />
-            <Locked label={p.paused ? 'Chạy lại' : 'Tạm dừng'} why={WAIT} how="Cần chỗ lưu trạng thái tạm dừng." />
+            {/* [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — mở khoá theo #218 / #229 */}
+            <PeerActions call={call} peer={p} label={nameOf(labels, p.instance)} onChanged={load} />
             {onSettings && <Btn size="sm" aria-label={`Thông số ${nameOf(labels, p.instance)}`} onClick={() => onSettings(p.instance)}>⚙</Btn>}
           </span></td></tr>;
       })}</tbody></table></div>
@@ -86,12 +87,63 @@ export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axi
   </div>;
 }
 
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — nút Thử kết nối / Tạm dừng / Chạy lại (#218, #229): mỗi thao tác một Sheet (lỗi trong sheet,
+//   khoá khi đang chạy). Thử kết nối: kết quả ok = false là KẾT QUẢ (hiện chặng hỏng + cách sửa), không phải lỗi gọi. Xong tạm dừng / chạy lại ⇒ onChanged (màn đọc lại).
+type Sheet1 = { kind: 'test'; busy: boolean; res: PingResult | null; err: string | null } | { kind: 'pause' | 'resume'; busy: boolean; reason: string; err: string | null } | null;
+const callErr = (e: unknown, fallback: string) => { const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
+  return x.code === 'FORBIDDEN' ? 'Bạn chưa có quyền sync:manage — nhờ chủ đơn vị cấp quyền.' : `${x.message ?? fallback}${x.requestId ? ` (mã ${x.requestId})` : ''}`; };
+
+/** Nút thao tác của một kết nối (k1 theo dòng, k3 đầu trang). Bản cài chỉ nhận ⇒ không có nút. */
+export function PeerActions({ call, peer, label, onChanged }: { call: Call; peer: PeerInfo; label?: string; onChanged?: () => void }): ReactElement | null {
+  const [sh, setSh] = useState<Sheet1>(null);
+  const a = peerRowActions(peer);
+  const name = label ?? peer.instance;
+  const runTest = () => { setSh({ kind: 'test', busy: true, res: null, err: null });
+    call('core.sync.peers.test', { peer: peer.instance }).then((r: PingResult) => setSh({ kind: 'test', busy: false, res: r, err: null }),
+      (e: unknown) => setSh({ kind: 'test', busy: false, res: null, err: callErr(e, 'Không chạy được thử kết nối') })); };
+  const save = () => {
+    if (!sh || sh.kind === 'test') return;
+    const bad = sh.kind === 'pause' ? pauseReasonError(sh.reason) : null;
+    if (bad) { setSh({ ...sh, err: bad }); return; }
+    setSh({ ...sh, busy: true, err: null });
+    const input = { peer: peer.instance, ...(sh.reason.trim() ? { reason: sh.reason.trim() } : {}) };
+    call(sh.kind === 'pause' ? 'core.sync.peers.pause' : 'core.sync.peers.resume', input)
+      .then(() => { setSh(null); onChanged?.(); }, (e: unknown) => setSh({ ...sh, busy: false, err: callErr(e, sh.kind === 'pause' ? 'Không tạm dừng được' : 'Không chạy lại được') }));
+  };
+  if (!a.test && !a.pause && !a.resume) return null;
+  const line = sh?.kind === 'test' && sh.res ? pingLine(sh.res) : null;
+  return <>
+    {a.test && <Btn size="sm" onClick={runTest}>Thử kết nối</Btn>}
+    {a.pause && <Btn size="sm" onClick={() => setSh({ kind: 'pause', busy: false, reason: '', err: null })}>Tạm dừng</Btn>}
+    {a.resume && <Btn size="sm" tone="primary" onClick={() => setSh({ kind: 'resume', busy: false, reason: '', err: null })}>Chạy lại</Btn>}
+    <Sheet open={sh?.kind === 'test'} title={`Thử kết nối · ${name}`} busy={sh?.kind === 'test' && sh.busy} error={sh?.kind === 'test' ? sh.err : null} onClose={() => setSh(null)}
+      footer={<><Btn onClick={() => setSh(null)} disabled={sh?.kind === 'test' && sh.busy}>Đóng</Btn><Btn tone="primary" busy={sh?.kind === 'test' && sh.busy} onClick={runTest}>Thử lại</Btn></>}>
+      {sh?.kind === 'test' && sh.busy && <State kind="loading" title="Đang gửi gói thử có chữ ký và chờ biên nhận…" />}
+      {line && <div className="bz-peer-ping" data-ok={sh?.kind === 'test' && sh.res?.ok ? 'co' : 'khong'}><Badge {...(line.tone ? { tone: line.tone } : {})}>{line.title}</Badge>
+        <p>{line.detail}</p>{line.hint && <p className="bz-hint">Cách sửa: {line.hint}</p>}
+        <small className="bz-mono">mã gói thử {sh?.kind === 'test' ? sh.res?.eventId : ''}</small></div>}
+      <p className="bz-hint">Gói thử riêng: bên kia chỉ trả biên nhận, không xử lý nghiệp vụ, không vào hộp thư.</p>
+    </Sheet>
+    <Sheet open={sh?.kind === 'pause' || sh?.kind === 'resume'} title={sh?.kind === 'resume' ? `Chạy lại gửi tới ${name}` : `Tạm dừng gửi tới ${name}`} busy={!!sh && sh.kind !== 'test' && sh.busy}
+      error={sh && sh.kind !== 'test' ? sh.err : null} onClose={() => setSh(null)}
+      footer={<><Btn onClick={() => setSh(null)} disabled={!!sh && sh.kind !== 'test' && sh.busy}>Huỷ</Btn><Btn tone="primary" busy={!!sh && sh.kind !== 'test' && sh.busy} onClick={save}>{sh?.kind === 'resume' ? 'Chạy lại' : 'Tạm dừng gửi'}</Btn></>}>
+      {sh && sh.kind !== 'test' && <>
+        <p>{sh.kind === 'pause' ? 'Gói mới vẫn xếp hàng "Chờ gửi", không mất; vòng gửi bỏ qua bản cài này (không tốn lần thử, không mở ngắt mạch). Chạy lại thì gửi tiếp theo thứ tự.'
+          : `Gói đang chờ sẽ được gửi tiếp theo thứ tự.${peer.paused ? ` Đang tạm dừng bởi ${peer.paused.by}${peer.paused.reason ? ` — "${peer.paused.reason}"` : ''}.` : ''}`}</p>
+        <label className="bz-peer-reason">{sh.kind === 'pause' ? 'Lý do (bắt buộc, ghi vào nhật ký)' : 'Ghi chú (không bắt buộc)'}
+          <textarea rows={3} value={sh.reason} disabled={sh.busy} maxLength={500} onChange={(e) => setSh({ ...sh, reason: e.target.value, err: null })} /></label></>}
+    </Sheet>
+  </>;
+}
+
 /** k3 — Thông số kết nối, CHỈ ĐỌC (lõi chưa cho lưu từ màn: peer khai trong mã app). */
-export function PeerSettingsView({ peer, label, onBack, self }: { peer: PeerInfo; label?: string; onBack?: () => void; self?: string | null }): ReactElement {
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — k3 có "Thử kết nối" + Tạm dừng / Chạy lại như mockup (khi app truyền `call`)
+export function PeerSettingsView({ peer, label, onBack, self, call, onChanged }: { peer: PeerInfo; label?: string; onBack?: () => void; self?: string | null; call?: Call; onChanged?: () => void }): ReactElement {
   const s = peerStatus(peer);
   const lane = laneRows(peer.lane);
   return <div className="bz-peers" data-peer={peer.instance}>
     <header className="bz-peer-head"><h3>Thông số kết nối: {label ?? peer.instance}</h3><Badge tone={s.tone}>{s.label}</Badge><span className="bz-sp" />
+      {call && <PeerActions call={call} peer={peer} {...(label ? { label } : {})} {...(onChanged ? { onChanged } : {})} />}
       {onBack && <Btn size="sm" onClick={onBack}>← Liên kết ứng dụng</Btn>}</header>
     {/* [2026-12-02 08:14 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — chủ chốt Q-K-3 = A: k3 chỉ đọc tới 1.0 ⇒ bỏ nút Lưu (không phải "chờ"), nói sửa ở đâu */}
     <p className="bz-hint">Chỉ đọc — thông số khai trong mã hoặc biến môi trường của app; đổi ở đó rồi khởi động lại app.</p>
@@ -134,6 +186,9 @@ export const SYNC_PEERS_CSS = `
 .bz-peer-table td small{display:block;font-size:var(--fs-xs);color:var(--muted-foreground)}
 .bz-peer-chips{display:flex;flex-wrap:wrap;gap:var(--space-1)}.bz-peer-chips span{font-size:var(--fs-xs);padding:0 var(--space-2);border-radius:var(--radius-sm);background:var(--primary-soft)}
 .bz-peer-acts{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:start}.bz-peer-acts .bz-locked small{display:none}
+.bz-peer-ping{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm)}.bz-peer-ping p{margin:0}
+.bz-peer-ping[data-ok=khong]{border-color:var(--destructive);background:var(--destructive-soft)}
+.bz-peer-reason{display:grid;gap:var(--space-1);font-size:var(--fs-sm)}.bz-peer-reason textarea{font:inherit;padding:var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);resize:vertical}
 .bz-mono{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
 .bz-peer-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:var(--space-4);align-items:start}
 .bz-peer-set .bz-card{padding:var(--space-4)}.bz-peer-set h4{margin:0 0 var(--space-2)}.bz-peer-set h4 small{font-weight:400;color:var(--muted-foreground)}
