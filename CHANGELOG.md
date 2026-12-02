@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S003-2 — tuỳ chọn cá nhân ≈ wp_usermeta ở lõi)
+- 2026-12-01 — <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> **Migration 0017** `user_meta_values` (chỉ thêm bảng; tên KHÁC `user_meta` của open-cake 0103 có chủ ý — cùng lý do 0008: migration lõi chạy trước 0103 của Cake trên CSDL mới, lõi tạo `user_meta` thì Cake vỡ). Khoá ngoại tới `users`, RLS FORCE, giá trị ≤ 16 KB.
+  - `core/user-meta.ts`: `registerUserMetaKeys(app, defs)` (khuôn `UserMetaKeyDef` của authz manifest; khoá mang tiền tố app; enum có `values`), `checkUserMetaValue` (kiểm theo kiểu: string · text · int · bool · date · enum · string[] · json), `userMetaFor`.
+  - **`ctx.userMeta`** trong mọi action: `get` / `list(prefix)` / `set` / `delete` cho CHÍNH người gọi; khoá API / công khai ⇒ `UNAUTHORIZED`; khoá chưa đăng ký / sai kiểu ⇒ `VALIDATION_ERROR`.
+  - `core/user-meta-actions.ts`: `core.me.meta.list` (`GET /api/v1/me/meta`), `.set` (`PUT /api/v1/me/meta/:key`), `.delete` — quyền `documents:read` như bộ thông báo của tôi; không mở cho trợ lý; nhóm `USER_META_ACTIONS`.
+  - Kiểm: `user-meta.test.mjs` 4/4 (ctx.userMeta trong action của app, cô lập người / đơn vị, lỗi rõ, trợ lý bị chặn); `nen-tang` (danh sách migration + bảng) đạt. Cần cho open-ketoan đổi nguồn: không (kế toán nhận 0017 khi lên lõi, "chờ").
+
 ### Thêm (S007-I-5 k4 / k5 — Hộp thư kết nối)
 - 2026-12-01 — <!-- [2026-12-01 10:36 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k4 / k5 --> `@bizcity/web-shell/sync-mailbox`: `SyncMailboxScreen` (k4: thư mục + số, "Cần người xem", theo ứng dụng, hai cột Vận chuyển ≠ Nghiệp vụ, ô tìm) và `SyncPackageView` (k5: đầu thư, nội dung đã che chỉ đọc, hai biên nhận, dòng thời gian, các bản cùng mã; Thử lại / Mở lại từ cách ly qua sheet bắt buộc lý do; thiếu `sync:quarantine` ⇒ nút khoá nói vì sao) + `SyncMailboxStyles`; phần thuần `@bizcity/web-shell/sync-mailbox-model`. Nối `core.sync.mailbox.*` (S002-4e). Không có nút sửa nội dung gói. App gắn: `mountActions(app, SYNC_MAILBOX_ACTIONS)` rồi đặt màn ở mục Kết nối, giữ `folder` / `peer` / gói đang mở trên URL.
 
