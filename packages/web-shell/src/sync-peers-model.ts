@@ -2,6 +2,7 @@
 // [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 — Liên kết ứng dụng (mockup chủ duyệt 2026-11-30): phần THUẦN trên khuôn
 //   core.sync.peers.list mà lane T chốt 2026-12-02 (GET /api/v1/sync/peers, sync:manage, chỉ đọc; chưa vào main — màn dựng trên khuôn, nối thật khi có).
 //   "Đang nối" tính theo BIÊN NHẬN KHỚP cuối (ADR-0003), không phải "gọi được". Tạm dừng / Thử kết nối / Đối soát / Lưu thông số: chờ lõi (LANES 2026-12-02).
+//   [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — Tạm dừng / Chạy lại (#218) + Thử kết nối (#229) đã có ở lõi; Đối soát (#234) làm ở PR sau; Lưu thông số: bỏ (Q-K-3).
 import type { UiError } from './ui-kit.js';
 import type { Tone } from './sync-mailbox-model.js';
 
@@ -75,6 +76,38 @@ export function laneRows(lane: PeerLane | null | undefined): { key: string; labe
   const known = LANE.filter(([k]) => typeof lane[k] === 'number').map(([k, label, f]) => ({ key: k, label, value: f(lane[k] as number) }));
   const extra = Object.entries(lane).filter(([k, v]) => typeof v === 'number' && !LANE.some(([x]) => x === k)).map(([k, v]) => ({ key: k, label: k, value: String(v) }));
   return [...known, ...extra];
+}
+
+// [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — #218 / #229 đã vào main: nút theo dòng (mockup k1: "Thử kết nối · Tạm dừng" hoặc "Chạy lại"),
+//   kết quả thử kết nối (200 + ok / stage, KHÔNG phải lỗi HTTP) ⇒ câu theo chặng hỏng, lý do tạm dừng (lõi đòi ≥ 3 ký tự).
+/** Nút của một dòng: chỉ bản cài BẢN NÀY GỬI TỚI (lane khác null) mới thử / tạm dừng được; đang tạm dừng ⇒ chỉ "Chạy lại". */
+export function peerRowActions(p: PeerInfo): { test: boolean; pause: boolean; resume: boolean } {
+  const sends = p.lane !== null;
+  if (!sends) return { test: false, pause: false, resume: false };
+  return p.paused ? { test: false, pause: false, resume: true } : { test: true, pause: true, resume: false };
+}
+
+/** Lý do tạm dừng: lõi đòi 3…500 ký tự sau khi bỏ khoảng trắng. Trả câu lỗi hoặc null. */
+export function pauseReasonError(s: string): string | null {
+  const n = s.trim().length;
+  if (n < 3) return 'Ghi lý do tạm dừng (ít nhất 3 ký tự) — người khác đọc được trong nhật ký.';
+  if (n > 500) return 'Lý do dài quá 500 ký tự.';
+  return null;
+}
+
+export interface PingResult { peer: string; ok: boolean; stage: 'ok' | 'key' | 'network' | 'http' | 'receipt'; eventId: string; httpStatus: number | null; reason: string | null; message: string; latencyMs: number; receivedAt: string | null }
+const STAGE: Record<PingResult['stage'], { title: string; hint: string }> = {
+  ok: { title: 'Kết nối được', hint: '' },
+  key: { title: 'Không đọc được khoá kết nối', hint: 'Kiểm tra kho bí mật của bản cài này (khoá ghép cặp còn không, đã bị thu hồi chưa).' },
+  network: { title: 'Không tới được điểm nhận', hint: 'Kiểm tra địa chỉ điểm nhận, mạng, tường lửa của bên kia.' },
+  http: { title: 'Bên kia trả lỗi', hint: 'Xem nhật ký của bản cài bên kia với mã gói thử bên dưới.' },
+  receipt: { title: 'Biên nhận không khớp', hint: 'Bên kia trả lời nhưng biên nhận sai chữ ký / sai gói — kiểm tra khoá hai bên có cùng cặp không.' },
+};
+/** Kết quả "Thử kết nối" ⇒ câu cho người dùng. Lỗi kết nối là KẾT QUẢ (ok = false), không phải lỗi gọi. */
+export function pingLine(r: PingResult): { tone: Tone; title: string; detail: string; hint: string } {
+  const s = STAGE[r.stage];
+  const bits = [r.stage === 'http' && r.httpStatus ? `HTTP ${r.httpStatus}` : null, `${r.latencyMs} ms`, r.reason].filter(Boolean).join(' · ');
+  return { tone: r.ok ? 'success' : 'danger', title: r.stage === 'http' && r.httpStatus ? `${s.title} ${r.httpStatus}` : s.title, detail: `${r.message}${bits ? ` (${bits})` : ''}`, hint: r.ok ? '' : s.hint };
 }
 
 /** Lỗi đọc danh sách ⇒ câu + gợi ý. */

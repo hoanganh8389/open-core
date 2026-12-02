@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-④ K2 — Thử kết nối · Tạm dừng / Chạy lại trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Liên kết ứng dụng (k1) và Thông số kết nối (k3) mở khoá theo #218 / #229: **Thử kết nối** (gói thử riêng; kết quả hỏng hiện chặng — khoá / mạng / HTTP / biên nhận — kèm cách sửa và mã gói thử), **Tạm dừng** (lý do bắt buộc, lỗi trong sheet), **Chạy lại** (đang tạm dừng thì chỉ còn nút này, đúng mockup). Bản cài chỉ nhận không có nút. App mẫu truyền `call` cho k3. Test HTTP thật: tạm dừng ⇒ "Tạm dừng" + chỉ Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ `ok=false` chặng `key`.
+
 ### Thêm (KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh, S007-V-3 phần 2; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 --> **`core/shared-views.ts`** (`SHARED_VIEWS_ACTIONS`). Không bảng mới: khoá lõi **`bizcity.list.shared_views`** ở `setting_values`, phạm vi `tenant` / `branch`. Mỗi lần sửa một phiên bản (ai, lúc nào, lý do); không đổi gì thì không thêm phiên bản; mỗi bộ lọc ghi người tạo + lúc tạo.
   - `core.views.shared.list` (`GET /api/v1/views/shared/:screen`, đăng nhập): bộ lọc của đơn vị + của các chi nhánh trong phạm vi vai người xem, kèm `canWrite`.
