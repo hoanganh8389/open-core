@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
+  - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
+  - `t(locale, "ns:khoá", params)`: thiếu bản dịch ⇒ tiếng Việt; thiếu cả hai ⇒ khoá.
+  - `resolveLocale`: tham số ⇒ tuỳ chọn người `bizcity.ui.locale` (user meta, enum) ⇒ cài đặt đơn vị `bizcity.ui.locale` (setting_values, enum) ⇒ Accept-Language ⇒ `vi`.
+  - `formatDecimal` bằng thao tác chuỗi (không Number — R-MONEY; vi `1.234.567,5`, en `1,234,567.5`); `formatDate` (vi DD/MM/YYYY, en ISO).
+  - Bộ chuỗi `core` cho khung giao diện (nút cơ bản, bốn trạng thái).
+  - **`core.i18n.catalog`** (`GET /api/v1/i18n?locale=&ns=`): bộ chuỗi đã chọn ngôn ngữ, khoá chưa dịch lùi về tiếng Việt, kèm nguồn (`requested` / `user` / `tenant` / `default`).
+  - Chưa làm: chuyển chuỗi đang viết thẳng trong mã và thông báo lỗi sang khoá (làm dần theo màn); web-shell nạp `core.i18n.catalog` (lane I).
+  - **Kiểm:** `i18n.test.mjs` 5 / 5 (Postgres thật cho catalog). Đột biến: bỏ kiểm tham số bản dịch ⇒ hỏng; định dạng qua Number ⇒ hỏng.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
