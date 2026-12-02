@@ -63,7 +63,7 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 | Bước 4 kích hoạt + lỗi trong hộp | c5 | 3 | ◐ xác nhận gõ mã trục ⇒ `core.authority.activate { axis, eventPrefix, entityType, pairs }`, lỗi hiện trong hộp; chưa chạy thật (cần bước 3) |
 | Theo chủ mới (sheet trước → sau) | c6 | 3 | ☑ sheet trước → sau + cảnh báo + lý do ⇒ hộp xác nhận gõ mã trục ⇒ `core.authority.follow`; đề xuất từ `followSuggestion` (chỉ NOT_OWNER, chủ khác, epoch lớn hơn) |
 | Bốn trạng thái, nút khoá, câu cho từng lý do CONFLICT | c7 | — | ☑ `authority-model.ts` (`authorityError`) + test `authority-screen.test.mjs` |
-| Điện thoại | c8 | — | ◐ danh sách thành thẻ, nút đủ rộng · `that-c8-dien-thoai.png`; sheet Theo chủ mới chưa có |
+| Điện thoại | c8 | — | ☑ danh sách thành thẻ, nút đủ rộng · `that-c8-dien-thoai.png`; <!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> sheet đáy toàn bề ngang, nút chính trên, cao 44 px (`--control`), trước → sau xếp dọc · `that-c8-theo-chu-moi.png` (khung 500 px: Edge headless không mở hẹp hơn) |
 
 ## Checklist B — mã
 
@@ -78,6 +78,6 @@ Luật áp dụng: R-UX-5 (bốn trạng thái), R-UX-6 (lỗi có câu + cách 
 
 <!-- [2026-12-01 05:34 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — màn Chủ dữ liệu lát 1 (DataAuthorityScreen) -->
 - `node --test packages/web-shell/test/authority-screen.test.mjs`: 9/9 (loại dòng, nút theo quyền, lịch sử, câu lỗi CONFLICT, xác nhận bằng mã trục, bốn trạng thái, một trục lỗi không kéo trục khác, CSS chỉ token).
-- Ảnh render thật (React render máy chủ + Edge headless): `node packages/web-shell/test/chup/chup-chu-du-lieu.mjs` ⇒ `that-c1-chu-du-lieu.png`, `that-c2-dong-bang.png`, `that-c8-dien-thoai.png`.
+- Ảnh render thật (React render máy chủ + Edge headless): `node packages/web-shell/test/chup/chup-chu-du-lieu.mjs` ⇒ `that-c1-chu-du-lieu.png`, `that-c2-dong-bang.png`, `that-c8-dien-thoai.png`, `that-c8-theo-chu-moi.png` (<!-- [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 --> màn thật mở sẵn bằng `initialFollow`).
 - <!-- [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 1b — nối #164 --> `authority-http.test.mjs` 2/2: action-client ⇒ Fastify ⇒ authPlugin ⇒ mountActions(AUTHORITY_ACTIONS + SYNC_RECEIVER_ACTIONS) ⇒ Postgres, cùng lời gọi + hàm thuần màn dùng. `authority-screen.test.mjs` 12/12.
 - **Chưa có:** màn gắn vào một app thật (open-cake), self-check trình duyệt, khác mockup: nhãn "Chủ" dùng màu thành công thay đỏ thương hiệu.
