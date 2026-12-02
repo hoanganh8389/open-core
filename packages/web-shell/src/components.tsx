@@ -38,6 +38,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-2 — cột số / tiền lấy số lẻ (scale) từ trường form cùng tên ⇒ danh sách và chi tiết hiện như nhau (lõi không gửi scale ở list.columns)
+  const scaleOf: Record<string, number | undefined> = Object.fromEntries((meta.form?.fields ?? []).map((f) => [f.name, f.scale]));
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-3 — cột trạng thái chứng từ hiện nhãn của màn (detail.document.states)
+  const states = meta.detail?.document?.states;
   const key = listUrl(st);
   useEffect(() => {
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
@@ -104,7 +108,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
               {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
               {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name])}</td>)}
             </tr>;
           })}</tbody>
         </table>

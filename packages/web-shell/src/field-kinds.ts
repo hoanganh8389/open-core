@@ -94,6 +94,10 @@ const kinds = new Map<string, FieldKindDef>([
   // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mã bản ghi đích; nhãn do ô / màn đọc qua ref.get
   ['ref', { display: (v) => (v == null ? '' : String(v)), input: 'ref', check: (v, f) => (typeof v === 'string' && v.trim() ? null : `${f.label} chưa chọn — Cách sửa: chọn trong danh sách`) }],
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAPL-31 — ngày hiện dd/mm/yyyy (giá trị đi dây vẫn YYYY-MM-DD)
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1 — thời điểm (cột datetime của lõi: archived_at, giờ chứng từ): hiện giờ máy người xem HH:MM dd/mm/yyyy; chuỗi lạ giữ nguyên
+  ['datetime', { display: (v) => { if (v == null || v === '') return ''; const d = new Date(String(v)); if (Number.isNaN(d.getTime())) return String(v); const p = (x: number) => String(x).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; }, input: 'text' }],
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-3 — trạng thái chứng từ: mã; nhãn do màn lấy từ detail.document.states (ListScreen)
+  ['status', { display: (v) => (v == null ? '' : String(v)), input: 'text' }],
   ['date', { display: (v) => { const s = v == null ? '' : String(v); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? `${m[3]}/${m[2]}/${m[1]}` : s; }, input: 'date', check: (v, f) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? null : `${f.label} sai ngày — Cách sửa: nhập dạng YYYY-MM-DD`) }],
 ]);
 
