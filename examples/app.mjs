@@ -28,6 +28,8 @@ const { screensMetaAction, menuMetaAction } = await import(P('entity/screen.js')
 const { NhanVien } = await import('./nhan-vien/module.mjs');
 const { TaiSan } = await import('./so-tai-san/module.mjs');
 const { DonNghi, duyetDonNghi } = await import('./don-xin-nghi/module.mjs');
+// [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "app kế toán mẫu" mở rộng Tài sản (nạp SAU sổ tài sản: extendEntity cần thực thể đích)
+const { KT_ACTIONS } = await import('./ke-toan-mau/module.mjs');
 
 // [2026-12-02 06:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — bộ lọc đã lưu theo người: app khai MỘT khoá tuỳ chọn cá nhân kiểu json + gắn core.me.meta.*; trang truyền VIEWS_KEY cho web-shell
 const { registerUserMetaKeys } = await import(P('core/user-meta.js'));
@@ -35,7 +37,7 @@ const { USER_META_ACTIONS } = await import(P('core/user-meta-actions.js'));
 export const VIEWS_KEY = 'vidu.bo_loc';
 registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json' }]);
 
-export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS];
+export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS, ...KT_ACTIONS];
 
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
