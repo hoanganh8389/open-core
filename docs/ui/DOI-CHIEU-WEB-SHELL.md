@@ -49,7 +49,7 @@ Màn chứng từ của lõi (`core/document-search.ts`) và cột "Lưu trữ l
 | `form.extension` (trường app khai thêm bằng `extendEntity`) | `screenMeta` khi gọi kèm `app` | ☐ **không vẽ** ở form lẫn chi tiết | lưu qua action giá trị mở rộng của lõi |
 | `list.filters[].ops` | `list.filters` | ☑ "＋ Thêm lọc" → sheet "Tất cả bộ lọc" (V2-4, #227) <!-- [2026-12-02 06:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 --> | — |
 | `list.columns[].sort` | `list.columns` | ☑ bấm tiêu đề cột để sắp | — |
-| `nextCursor` | phản hồi `list` | ◐ "Tải thêm" chuyển sang trang sau (thay danh sách, không nối) | chốt hành vi: nối hay chuyển trang |
+| `nextCursor` | phản hồi `list` | ☑ "Tải thêm" nối trang sau vào danh sách đang xem, URL giữ nguyên (V2-6) <!-- [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 --> | — |
 | `pattern` của `code` | **không gửi** | — | lõi kiểm ở máy chủ; lỗi về đúng trường |
 
 ## 4. Việc còn lại (V-2), theo thứ tự đề xuất
@@ -61,7 +61,7 @@ Màn chứng từ của lõi (`core/document-search.ts`) và cột "Lưu trữ l
 | V2-3 | ☑ Cột `status` lấy nhãn từ `detail.document.states` (PR này) | I | không |
 | V2-4 | ☑ Ô thêm bộ lọc theo `list.filters[].ops` (#227; mockup f1 / f16 chủ đã duyệt 2026-11-28) | I | đã có |
 | V2-5 | Vẽ `form.extension` ở form và chi tiết | I | **có**: mockup e1…e4 [chủ đã duyệt 2026-12-02](TRUONG-MO-RONG.md) <!-- [2026-12-02 07:04 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 --> |
-| V2-6 | "Tải thêm": chốt nối hay chuyển trang | chủ chốt | — |
+| V2-6 | ☑ "Tải thêm" nối trang sau (chủ chốt 2026-12-02: "nối thêm dòng vào danh sách hiện tại để liền mạch") | I | — |
 | V2-7 | Nhãn cho `partner` / `branch` / `user` | lõi trả kèm (lane T) rồi I vẽ | — |
 
 V2-1…V2-3 là sửa hiển thị, không đổi bố cục: đã làm cùng PR với tài liệu này <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 -->. V2-4 làm theo mockup f1 / f16 đã duyệt. V2-5 cần mockup trước (luật giao diện trước).
