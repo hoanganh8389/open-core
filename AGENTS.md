@@ -6,6 +6,14 @@
 
 Đọc: [README](README.md) → [NC-003](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/research/NC-003-TACH-OPEN-CORE.md) (kế hoạch C0–C8) → [canon §2.2](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md) → [bản đồ chuẩn](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/README.md).
 
+<!-- [2026-12-03 12:00 AM Johnny Chu - Chu Hoàng Anh] TAM-NHIN — chủ chốt ngôn ngữ: open-silk chuẩn tiếng Anh (quốc tế), open-ketoan tiếng Việt (bản địa) -->
+## Ngôn ngữ (global vs local)
+
+- **Open Silk là lõi quốc tế: tiếng Anh trước.** `README.md` và mọi chữ công khai mới (mô tả repo, release note, tài liệu cho dev) viết bằng tiếng Anh; bản tiếng Việt ở `README.vi.md`, hai bản liên kết qua lại và phải đổi cùng nhau.
+- Tiêu đề README: `# Open Silk — Start with 90% done`, dòng dưới "One business document. One business application." / "Một tài liệu nghiệp vụ. Một ứng dụng doanh nghiệp."; câu 90% luôn kèm "design target, not a measured result" / "mục tiêu thiết kế, chưa phải kết quả đo".
+- **open-ketoan (xây trên Open Silk) giữ tiếng Việt, bản địa.** Không chuyển tài liệu open-ketoan sang tiếng Anh.
+- Tài liệu kỹ thuật cũ trong `docs/` còn tiếng Việt: giữ nguyên, thêm bản tiếng Anh dần; tên bảng, cột, biến vẫn tiếng Anh như cũ.
+
 ## Vị trí
 
 **open-platform** (`bizcity-platform`: chuẩn + bộ kiểm) quy định → **Open Silk** (repo `open-silk`, repo này) hiện thực và phải qua bộ kiểm đó → app = open-core + module → **open-setup** cấp instance. Repo này **không** chứa chuẩn (đổi chuẩn ⇒ PR ở open-platform trước) và **không** chứa nghiệp vụ.
