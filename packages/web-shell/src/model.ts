@@ -81,7 +81,7 @@ export function listInput(st: ListState): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(listUrl(st).slice(1)));
 }
 
-const OP_TEXT: Record<string, string> = { eq: '=', ne: '≠', gt: '>', gte: '≥', lt: '<', lte: '≤', in: 'là', nin: 'không là', prefix: 'bắt đầu', like: 'chứa', between: 'từ', null: 'trống' };
+export const OP_TEXT: Record<string, string> = { eq: '=', ne: '≠', gt: '>', gte: '≥', lt: '<', lte: '≤', in: 'là', nin: 'không là', prefix: 'bắt đầu', like: 'chứa', between: 'từ', null: 'trống' };
 /** Chip lọc hiện trên thanh lọc: "Chiết khấu % ≥ 10", bấm ✕ ⇒ `without`. */
 /** Nhãn của một mã enum; không có nhãn ⇒ chính mã. */
 export const labelOf = (v: unknown, labels?: Record<string, string>): string => (v == null ? '' : labels?.[String(v)] ?? String(v));
@@ -152,3 +152,38 @@ export function viewState(o: { loading?: boolean; error?: { code?: string } | nu
   if (o.loading || !o.rows) return 'loading';
   return o.rows.length ? 'ready' : 'empty';
 }
+
+// [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — "＋ Thêm lọc" / "Tất cả bộ lọc" (mockup f1, f16 chủ duyệt 2026-11-28): phần thuần.
+//   Mỗi bộ lọc lõi khai (list.filters: tên, kiểu, ops, giá trị enum) thành một dòng nháp { op, value }; áp ⇒ ListState mới (cursor về đầu).
+//   Khuôn giá trị theo lõi (core/list.ts): in / nin ⇒ "a,b" · between ⇒ "từ..đến" · null ⇒ "true" (trống) / "false" (có giá trị).
+export interface FilterDraftRow { name: string; label: string; type: string; ops: string[]; values?: string[]; valueLabels?: Record<string, string>; op: string; value: string }
+/** Phép so mặc định theo kiểu (chỉ chọn phép lõi cho phép). */
+export function defaultOp(type: string, ops: string[]): string {
+  const pref: Record<string, string[]> = { enum: ['in', 'eq'], status: ['in', 'eq'], bool: ['eq'], date: ['between', 'gte', 'eq'], datetime: ['between', 'gte'], number: ['gte', 'eq', 'between'], money: ['gte', 'eq', 'between'], qty: ['gte', 'eq'] };
+  return (pref[type] ?? ['like', 'prefix', 'eq']).find((o) => ops.includes(o)) ?? ops[0] ?? 'eq';
+}
+/** Nháp từ trạng thái URL: bộ lọc đang có giữ phép + giá trị; còn lại phép mặc định, giá trị rỗng. */
+export function filterDraft(meta: ScreenMeta, st: ListState): FilterDraftRow[] {
+  return (meta.list?.filters ?? []).map((f) => {
+    const mine = st.filters.filter((x) => x.field === f.name);
+    const lo = mine.find((x) => x.op === 'gte')?.value, hi = mine.find((x) => x.op === 'lte')?.value;
+    // gte / lte (URL tay hoặc khoảng một đầu) ⇒ nháp khoảng khi lõi cho between
+    const cur = f.ops.includes('between') && (lo || hi) ? { op: 'between', value: `${lo ?? ''}..${hi ?? ''}` } : mine[0];
+    return { name: f.name, label: f.label, type: f.type, ops: f.ops, ...(f.values ? { values: f.values } : {}), ...(f.valueLabels ? { valueLabels: f.valueLabels } : {}),
+      op: cur?.op ?? defaultOp(f.type, f.ops), value: cur?.value ?? '' };
+  });
+}
+/** Áp nháp: dòng có giá trị ⇒ một bộ lọc; dòng rỗng ⇒ bỏ. Khoảng một đầu ("a.." / "..b") ⇒ gte / lte (lõi đòi between đủ hai đầu). Giữ tìm + sắp, về trang đầu. */
+export function applyFilterDraft(st: ListState, rows: FilterDraftRow[]): ListState {
+  const out: ListFilter[] = [];
+  for (const r of rows) {
+    if (r.op !== 'between') { const v = r.value.trim(); if (v) out.push({ field: r.name, op: r.op, value: v }); continue; }
+    const [a = '', b = ''] = r.value.split('..').map((x) => x.trim());
+    if (a && b) out.push({ field: r.name, op: 'between', value: `${a}..${b}` });
+    else if (a && r.ops.includes('gte')) out.push({ field: r.name, op: 'gte', value: a });
+    else if (b && r.ops.includes('lte')) out.push({ field: r.name, op: 'lte', value: b });
+  }
+  return { ...st, filters: out, cursor: '' };
+}
+// [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — nhãn phép so trong sheet "Tất cả bộ lọc" (câu đọc được, không ký hiệu)
+export const OP_LABEL: Record<string, string> = { eq: 'bằng', ne: 'khác', gt: 'lớn hơn', gte: 'từ', lt: 'nhỏ hơn', lte: 'đến', in: 'là một trong', nin: 'không là', prefix: 'bắt đầu bằng', like: 'chứa', between: 'trong khoảng', null: 'trống / có giá trị' };

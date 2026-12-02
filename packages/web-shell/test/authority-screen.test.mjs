@@ -246,3 +246,52 @@ test('bên giao ở bước 3 ⇒ sheet có duyệt ánh xạ; bên nhận đã 
   assert.match(g3, /<li class="bz-cur">3\. Duyệt ánh xạ<\/li>/); assert.match(g3, /Tệp bản ghi của <code>kt-tiem-banh-a<\/code>/);
   assert.match(renderToStaticMarkup(h(ReceiverHandover, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rOffer('consent_sent'), call: async () => ({}), onChanged: noop, onClose: noop })), /Tải danh sách cho bên giao/);
 });
+
+// [2026-12-02 11:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c3 — lời mời đã tới bên kia chưa (delivery của core.authority.get / list, lane T #214)
+const dl = (state, extra = {}) => ({ kind: 'offered', eventId: 'ev-9', at: '2026-12-01T10:02:00Z', state, attempts: 0, lastError: null, nextAt: null, deliveredAt: null, ...extra });
+test('deliveryView: đã tới · đang gửi · thử lại (số lần, lỗi) · hỏng ⇒ Hộp thư · không đường ⇒ Kết nối; bên nhận gọi đúng tên thông điệp', () => {
+  assert.equal(m.deliveryView(null, 'giver', 'kt'), null);
+  assert.deepEqual([m.deliveryView(dl('delivered', { deliveredAt: '2026-12-01T10:02:05Z' }), 'giver', 'kt').tone, m.deliveryView(dl('delivered'), 'giver', 'kt').title], ['ok', 'Lời mời đã tới kt']);
+  assert.equal(m.deliveryView(dl('sending'), 'giver', 'kt').tone, 'mute');
+  const r = m.deliveryView(dl('retrying', { attempts: 3, lastError: 'ECONNREFUSED', nextAt: '2026-12-01T10:05:00Z' }), 'giver', 'kt');
+  assert.equal(r.tone, 'warn'); assert.match(r.detail, /đã thử 3 lần · lỗi: ECONNREFUSED · thử lại lúc/);
+  assert.deepEqual([m.deliveryView(dl('failed'), 'giver', 'kt').go, m.deliveryView(dl('no_route'), 'giver', 'kt').go], ['mailbox', 'connect']);
+  assert.match(m.deliveryView(dl('no_route'), 'giver', 'kt').detail, /chưa có kết nối gửi tới kt/);
+  assert.equal(m.deliveryView(dl('delivered', { kind: 'consent' }), 'receiver', 'cake').title, 'Lời đồng ý đã tới cake');
+  assert.equal(m.deliveryView(dl('failed', { kind: 'declined' }), 'receiver', 'cake').title, 'Lời từ chối không gửi được tới cake');
+});
+
+test('c3 vẽ: sheet bên giao có dòng giao + nút tới Kết nối / Hộp thư khi app truyền; bên nhận chưa trả lời ⇒ không dòng; danh sách gắn nhãn khi kẹt', () => {
+  const { GiverHandover: G, ReceiverHandover: R } = { GiverHandover, ReceiverHandover };
+  const go = (delivery, extra = {}) => renderToStaticMarkup(h(G, { def: { axis: 'item', label: 'Mặt hàng' }, offer: gOffer('open'), call: async () => ({}), onChanged: () => {}, onCancel: () => {}, onClose: () => {}, initialCode: '4729', delivery, ...extra }));
+  assert.match(go(dl('no_route'), { onOpenConnections: () => {} }), /data-delivery="no_route"[^]*?Lời mời sẽ không tới kt-tiem-banh-a[^]*?>Mở Kết nối<\/button>/);
+  assert.ok(!/Mở Kết nối/.test(go(dl('no_route'))), 'app không truyền đường ⇒ chỉ có câu');
+  assert.match(go(dl('failed'), { onOpenMailbox: () => {} }), />Mở trong Hộp thư<\/button>/);
+  assert.match(go(dl('delivered')), /data-delivery="delivered"/);
+  assert.ok(!/data-delivery/.test(go(null)));
+  const rv = (status) => renderToStaticMarkup(h(R, { def: { axis: 'item', label: 'Mặt hàng' }, offer: rOffer(status), call: async () => ({}), onChanged: () => {}, onClose: () => {}, delivery: dl('retrying', { kind: 'consent', attempts: 2 }) }));
+  assert.ok(!/data-delivery/.test(rv('offered')), 'chưa trả lời ⇒ chưa có gì để giao');
+  assert.match(rv('consent_sent'), /Lời đồng ý chưa tới cake-tiem-banh-a — đang thử lại/);
+  const init = { item: { data: { ...g('transferring', SELF, 3), offer: gOffer('open'), delivery: dl('no_route') } }, uom: { data: { ...g('transferring', SELF, 2), offer: gOffer('open'), delivery: dl('delivered') } } };
+  const html = renderToStaticMarkup(h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial: init }));
+  assert.match(row(html, 'item'), /lời mời chưa tới bên kia/); assert.ok(!/chưa tới bên kia/.test(row(html, 'uom')));
+});
+
+// [2026-12-02 10:48 AM Johnny Chu - Chu Hoàng Anh] S007-I-6 c8 — sheet Theo chủ mới trên điện thoại: mở sẵn được, trước → sau đủ, sheet đáy + nút 44 px ở màn hẹp
+test('c8: initialFollow mở sheet Theo chủ mới (trước → sau, cảnh báo, lý do, Theo …); trục không có đề xuất ⇒ không mở; CSS điện thoại = sheet đáy, nút --control', () => {
+  const init = { item: { data: g('local', SELF, 3) }, supplier: { data: g('replica', 'kiot-q1', 4) } };
+  const iq = { supplier: [q('kt-tiem-banh-a', 5)] };
+  const ve2 = (initialFollow) => renderToStaticMarkup(h(DataAuthorityScreen, { axes, peers, canWrite: true, call: async () => ({}), initial: init, initialQuarantine: iq, initialFollow }));
+  const html = ve2('supplier');
+  assert.match(html, /role="dialog"[^>]*aria-label="Theo chủ mới: Nhà cung cấp"/);
+  assert.match(html, /bz-auth-ba[^]*?kiot-q1[^]*?epoch 4[^]*?→[^]*?kt-tiem-banh-a[^]*?epoch 5/);
+  assert.match(html, /gói của <code>kiot-q1<\/code> cho Nhà cung cấp sẽ bị cách ly/);
+  assert.match(html, /<textarea maxLength="500"/); assert.match(html, />Theo kt-tiem-banh-a…<\/button>/);
+  assert.ok(!/role="dialog"/.test(ve2('item')), 'trục chủ, không cách ly ⇒ không mở');
+  assert.ok(!/role="dialog"/.test(ve2('khong-co')));
+  const phone = /@media \(max-width:640px\)\{([^]*?)\n\}/.exec(AUTHORITY_CSS)[1];
+  assert.match(phone, /\.bz-auth \.bz-overlay\{align-items:flex-end\}/);
+  assert.match(phone, /\.bz-overlay>\.bz-panel\{width:100%;[^}]*border-radius:var\(--radius-lg\) var\(--radius-lg\) 0 0/);
+  assert.match(phone, /footer\{flex-direction:column-reverse;[^}]*\}\.bz-auth \.bz-panel footer \.bz-btn\{height:var\(--control\)\}/);
+});
+test('c8: đoạn cảnh báo trong sheet là chữ liền (p.bz-auth-warn không flex)', () => { assert.match(AUTHORITY_CSS, /p\.bz-auth-warn\{display:block\}/); });
