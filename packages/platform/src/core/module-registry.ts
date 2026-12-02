@@ -20,8 +20,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { db, type Db } from '../db/client.js';
-import { siteScopedKey } from '../db/site.js';
 import { Errors } from './errors.js';
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — siteScopedKey không còn dùng: defineCache tự ghép site
+import { defineCache } from '../cache/cache.js';
 
 /** sha256 của thư mục: mỗi tệp `đường-dẫn-tương-đối \0 kích-thước \0 nội-dung`, sắp theo đường dẫn (dấu `/`). */
 // [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W1: bỏ node_modules (module SDK là gói npm riêng)
@@ -98,23 +99,29 @@ export async function recordLoad(decisions: LoadDecision[], missingInCode: strin
 }
 
 // ── Bật / tắt theo đơn vị ──────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — đệm phân hệ tắt dời sang defineCache (ADR-0007, R-STD-CACHE-1): lõi ghép site vào khoá
+//   (thay siteScopedKey tự ghép), giữ hạn 30 giây; hiện ở listCaches / Bàn soi; CACHE=off đọc thẳng tenant_modules.
 const TTL_MS = 30_000;
-const cache = new Map<string, { at: number; off: Set<string> }>();
+const cache = defineCache<Set<string>>({ name: 'core.modules.disabled', scope: 'site', ttlMs: TTL_MS, max: 10_000,
+  invalidatedBy: ['setModuleEnabled (bật / tắt phân hệ) — xoá ngay và xoá lại sau commit', 'hết hạn 30 giây'] });
 
 /** Module đang TẮT ở đơn vị (dòng enabled = false). Đọc trong `trx` khi có (giao sự kiện), không thì qua pool. */
 export async function disabledModules(tenantId: string, trx: Db = db): Promise<Set<string>> {
-  const key = siteScopedKey(tenantId);
-  const c = cache.get(key);
-  if (c && Date.now() - c.at < TTL_MS) return c.off;
-  const rows = await trx.selectFrom('tenant_modules').select('module_key').where('tenant_id', '=', tenantId).where('enabled', '=', false).execute();
-  const off = new Set(rows.map((r) => r.module_key));
-  cache.set(key, { at: Date.now(), off });
-  return off;
+  return cache.wrap(tenantId, {}, async () => {
+    const rows = await trx.selectFrom('tenant_modules').select('module_key').where('tenant_id', '=', tenantId).where('enabled', '=', false).execute();
+    return new Set(rows.map((r) => r.module_key));
+  });
 }
 
-export function forgetTenantModules(tenantId?: string): void {
-  if (tenantId) cache.delete(siteScopedKey(tenantId));
-  else cache.clear();
+/** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
+interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
+
+// [2026-12-02 08:48 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 — như S006-C1-4 (#202): xoá ngay VÀ xoá lại sau commit — yêu cầu khác đọc giữa lúc xoá và lúc commit
+//   (thấy dòng cũ, nạp lại vào đệm) không còn giữ trạng thái cũ tới hết hạn. Không truyền `after` ⇒ như cũ.
+export function forgetTenantModules(tenantId?: string, after?: AfterCommit): void {
+  const xoa = () => { if (tenantId) cache.forget(tenantId); else cache.forgetAll(); };
+  after?.afterCommit(xoa);
+  xoa();
 }
 
 /**

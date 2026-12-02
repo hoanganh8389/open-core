@@ -266,13 +266,13 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | C5 | Cô lập cache giữa instance: gộp vào phép thử 6 ở §2 bước 4 | I |
 | C6 | Adapter Redis (R-STD-CACHE-1 ◐): tài liệu đã chốt "không Redis ở C0–C3" | **chủ quyết** (Q-C-5) |
 
-<!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> **Cập nhật (PR này):** C1 ☑ §7 sửa theo mã hiện tại · C4 ☑ §8 đối chiếu OM13 — phát hiện mới cho C2: `module-lifecycle.ts` xoá đệm phân hệ tắt **trong** giao dịch, trước commit (cùng loại lỗi S006-C1-4) · C5 ☑ đã gộp ở phép thử 6 (`inspect-co-lap.test.mjs`). <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> C3 ☑ khai báo thư viện + tệp workflow dời sang `defineCache` (`global`), thêm `wrapSync` cho hàm nạp đồng bộ.
+<!-- [2026-12-02 08:23 PM Johnny Chu - Chu Hoàng Anh] S007-⑤ C1 / C4 --> **Cập nhật (PR này):** C1 ☑ §7 sửa theo mã hiện tại · C4 ☑ §8 đối chiếu OM13 — phát hiện mới cho C2: `module-lifecycle.ts` xoá đệm phân hệ tắt **trong** giao dịch, trước commit (cùng loại lỗi S006-C1-4) · C5 ☑ đã gộp ở phép thử 6 (`inspect-co-lap.test.mjs`). <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> C3 ☑ khai báo thư viện + tệp workflow dời sang `defineCache` (`global`), thêm `wrapSync` cho hàm nạp đồng bộ. <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2-3 --> C2 ◐ (PR này, **lane R duyệt**): phân hệ tắt + bật / tắt shadow dời sang `defineCache`; phân hệ tắt xoá lại sau commit.
 
 **Phương án:**
 1. Sửa §7 (C1) + đối chiếu OM13 (C4) trong cùng PR tài liệu.
 2. C2 (một PR, lane R duyệt).
 3. C3.
-4. Bộ kiểm "không ai dùng `new Map()` làm đệm ngoài `defineCache`" (R-STD-CACHE-1) trong `kiem-*`.
+4. Bộ kiểm "không ai dùng `new Map()` làm đệm ngoài `defineCache`" (R-STD-CACHE-1) trong `kiem-*`. <!-- [2026-12-02 09:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2 bước 4 --> ☑ `tools/kiem-dem.mjs` (+ `kiem-dem.test.mjs`): bắt Map cấp module có tên cache / memo hoặc giá trị mang `at: number`; trên `main` bắt đúng 4 chỗ, không bắt nhầm sổ đăng ký nào. Gắn vào `pnpm test` là việc lane R (`package.json`).
 
 ---
 
