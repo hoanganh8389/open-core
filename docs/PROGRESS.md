@@ -13,12 +13,27 @@
 |---|---|---|
 | Bản phát hành | 0.7.0 (2026-11-29), năm gói | GitHub Release `v0.7.0` |
 | Test trên Postgres thật | 192 / 192 đạt, 0 bỏ qua | `pnpm test` trên `main` + #69, 2026-11-29 |
-| Mức đáp ứng ERP-12 của lõi | 55 % | Scoreboard ERP (đo 2026-11-28 — **cũ**, xem §5) |
+| Mức đáp ứng ERP-12 của lõi <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO --> | **73 %** (55 % đo 2026-11-28) | Scoreboard ERP — cột open-core đo lại 2026-12-02 sau đợt khung #249–#255 |
 | Điểm DX của lõi (developer còn phải tự viết bao nhiêu) | 70 % | Scoreboard DX |
 | Module mẫu: dòng viết tay phần máy chủ | 177 ⇒ 78 | Scoreboard DX |
 | App đang chạy trên bản phát hành của lõi | 1 (open-cake @ 0.7.0) | `package.json` của app |
 | Ứng dụng nối nhau qua đường chung của lõi | 0 | PHASE-002 chưa xong |
 | CI trên GitHub | **không chạy** (tài khoản bị khoá thanh toán) — bằng chứng là kiểm tại máy | LANES §8 |
+
+### Đợt khung 2026-12-02 (lane T) <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TIEN-DO -->
+
+Đánh giá độ trưởng thành theo khối framework ⇒ chủ duyệt "làm hoàn thiện". Mọi khối có test trên Postgres thật + kiểm đột biến; bốn khối không cần bảng mới.
+
+| Khối | PR | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| Test trực tiếp sáu khối mỏng (hook, bí mật module, site pool, defineWebModule, registerModuleSettings, vòng sự kiện) | #249 | ☑ | `khoi-mong-test` 11/11 |
+| Việc nền + việc định kỳ (`defineJob`, `defineSchedule`, `core.jobs.*`) — trên outbox + đồng hồ | #250 | ☑ | `jobs` 6/6 |
+| Tìm đa thực thể (`core.search.query`) — trên danh sách bizcity_list@1 | #251 | ◐ thiếu Ctrl K (lane I) | `search` 3/3 |
+| Khung báo cáo (`defineReport`) — tổng BigInt, drill-down, CSV, vết | #252 | ◐ thiếu PDF / Excel, chạy nền, màn | `report` 5/5 |
+| Đường dẫn ký tải tệp (`core.files.link`) | #253 | ◐ thiếu tải lên, S3 / R2 | `file-links` 5/5 |
+| Bộ lọc dùng chung theo đơn vị / chi nhánh (`core.views.shared.*`) | #254 | ☑ | `shared-views` 4/4 |
+| Nền đa ngôn ngữ (`defineMessages`, `t`, `core.i18n.catalog`) | #255 | ◐ chuỗi cũ chưa chuyển | `i18n` 5/5 |
+| Màn Cài đặt (`core.settings.*` 5 đường chuẩn) · Kết nối (`core.sync.peers.*`, đối chiếu) | #217–#247 | ☑ phần lõi | `settings-actions` 8/8, `sync-peers*`, `sync-reconcile` |
 
 ## 2. Theo lớp
 
