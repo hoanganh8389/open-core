@@ -11,6 +11,16 @@
   - Chưa có: hẹn giờ một việc vào lúc cụ thể (`runAt`), nhịp dưới một giờ.
   - **Kiểm:** `jobs.test.mjs` 6 / 6 trên Postgres thật, đồng hồ thật của lõi: thứ Hai 08:00 / 09:00, thứ Ba 15/12 10:00 giờ VN, mỗi lịch chạy đúng lúc · đồng hồ lặp không chạy trùng · thử lại + giữ thứ tự · module tắt · giao dịch huỷ ⇒ không có việc · khoá trùng · sai khuôn · `list` / `run` / quyền / trợ lý. Đột biến: bỏ lọc thứ trong tuần ⇒ hỏng; bỏ khoá chống trùng ⇒ hỏng.
 
+### Thêm (KHUNG-TEST-1 — test trực tiếp cho sáu khối framework mỏng test; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:26 PM Johnny Chu - Chu Hoàng Anh] KHUNG-TEST-1 --> `khoi-mong-test.test.mjs` 11 / 11 trên Postgres thật. Đánh giá độ trưởng thành 2026-12-02 thấy sáu khối có mã chạy thật mà không có test API:
+  - **hook**: khai sai bị chặn · module tắt không bị hỏi · đọc bảng module bằng vai `mod_<khoá>_rw` (chưa có vai ⇒ `NOT_READY`, có vai ⇒ đúng vai rồi trả vai cũ);
+  - **bí mật module**: khai sai gộp lỗi · quyền `secrets:read:<module>` · chỉ khoá API đọc được giá trị (phiên giao diện bị chặn dù có quyền) · tên module khác bị chặn · mỗi lần đọc một dòng nhật ký không có giá trị;
+  - **site pool**: một site một pool · `SITE_NOT_FOUND` không rơi sang site khác · multi thiếu ngữ cảnh ⇒ `SITE_CONTEXT_MISSING` · `forEachSite` lỗi một site không chặn site sau, bỏ pool tạm `prov:`;
+  - **`defineWebModule`**: đường dẫn, khe, quyền, gộp lỗi, `webModuleParts`;
+  - **`registerModuleSettings`**: bảy luật kiểm, lỗi thì không ghi khoá nào;
+  - **`registerEventLoop`**: chạy theo nhịp, không chồng lượt, lỗi không dừng vòng, dừng thì chờ lượt đang chạy và gỡ logger.
+  - Đột biến: bỏ bỏ-qua-module-tắt ở hook · bỏ kiểm "chỉ khoá API" khi đọc bí mật · bỏ cờ chống chồng lượt ⇒ mỗi lần một test hỏng. Không đổi mã nguồn.
+
 ### Thêm (S007-V-3 — màn Cài đặt + bộ lọc đã lưu, phần lõi; lane T)
 - 2026-12-02 — <!-- [2026-12-02 08:52 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 màn Cài đặt --> **`core/settings-actions.ts`** (`SETTINGS_ACTIONS`, app gắn `mountActions`): đúng bốn đường của bizcity_settings@1 1.2 §2.4, chỉ là cửa HTTP của `getSetting` / `setSetting` / `settingHistory`.
   - `core.settings.values` (`GET /api/v1/settings/values`): mọi khoá có `valueType` (khoá bí mật / lưu riêng không bao giờ hiện), có nhãn, nhóm (miền của khoá), lớp, phạm vi, kiểu, mặc định, quyền ghi, căn cứ, nơi dùng, giá trị hiện hành ở phạm vi đơn vị + nguồn, `canWrite` theo quyền của người xem, `configVersion`.
