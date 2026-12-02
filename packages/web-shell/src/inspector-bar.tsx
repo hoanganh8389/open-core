@@ -371,14 +371,15 @@ function TabBody({ tab, d, links, caches, env, onlyDup, setOnlyDup }: { tab: Tab
         ) : <p className="bz-ins-note">Lượt này không đọc đệm (hoặc CACHE=off).</p>}
       </div>
       <div className="bz-ins-box">
-        <h4>Toàn tiến trình (core.inspect.caches)</h4>
+        {/* [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — lõi trả số của đơn vị người gọi; vùng dùng chung không có cỡ theo đơn vị */}
+        <h4>Của đơn vị này (core.inspect.caches)</h4>
         {!caches ? <span className="bz-skeleton" /> : caches.length ? (
           <table className="bz-ins-table">
             <thead><tr><th>Vùng tên</th><th>Phạm vi</th><th className="bz-num">Mục</th><th className="bz-num">Hạn</th><th className="bz-num">Trúng / trượt</th><th>Cái gì làm đệm cũ</th></tr></thead>
             <tbody>{caches.map((c, i) => (
               <tr key={i}>
                 <td data-l="Vùng tên" className="bz-mono">{String(c.name ?? '—')}</td><td data-l="Phạm vi">{String(c.scope ?? '—')}</td>
-                <td data-l="Mục" className="bz-num">{String(c.size ?? '—')}{c.max ? ` / ${c.max}` : ''}</td>
+                <td data-l="Mục" className="bz-num">{c.size === null ? <span title="Vùng dùng chung mọi đơn vị — cỡ chỉ xem ở chế độ Vận hành">dùng chung</span> : <>{String(c.size ?? '—')}{c.max ? ` / ${c.max}` : ''}</>}</td>
                 <td data-l="Hạn" className="bz-num">{typeof c.ttlMs === 'number' ? (c.ttlMs >= 60_000 ? `${Math.round(c.ttlMs / 60_000)} phút` : `${Math.round(c.ttlMs / 1000)} s`) : '—'}</td>
                 <td data-l="Trúng / trượt" className="bz-num">{String(c.hits ?? 0)} / {String(c.misses ?? 0)}</td>
                 <td data-l="Làm cũ" className="bz-mono">{Array.isArray(c.invalidatedBy) ? c.invalidatedBy.join(' · ') : '—'}</td>

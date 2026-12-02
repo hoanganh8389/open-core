@@ -1,6 +1,6 @@
 // [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-3 — PHÉP THỬ 6 (gom): cô lập trace + cache giữa đơn vị và giữa instance, một tệp test ÂM.
 //   Đơn vị A (devtools:read) không đọc được trace / liên kết / gói truy vết / lần đọc đệm của B; giá trị đệm phạm vi tenant không đi sang B;
-//   khoá đệm trên trace chỉ ở dạng băm; core.inspect.caches không có khoá / giá trị / mã đơn vị — NHƯNG số đếm là của CẢ TIẾN TRÌNH (ghi rõ, chờ chủ: Q-I-6);
+//   khoá đệm trên trace chỉ ở dạng băm; core.inspect.caches chỉ trả số đếm của đơn vị người gọi (Q-I-6, chủ chốt 2026-12-02), cả tiến trình qua cổng Vận hành;
 //   instance khác (tiến trình khác) không thấy đệm của tiến trình này (đệm trong bộ nhớ, không kho dùng chung — chủ chốt Q-C-5: không Redis cho 1.0).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ const { initTracing, disableTracing } = await import('../dist/core/tracing.js');
 initTracing();
 const ins = await import('../dist/inspect/collector.js');
 const A = await import('../dist/inspect/actions.js');
-const { defineCache } = await import('../dist/cache/cache.js');
+const { defineCache, listCaches } = await import('../dist/cache/cache.js');
 const { defineAction, runAction } = await import('../dist/core/actions.js');
 const { db } = await import('../dist/db/client.js');
 
@@ -69,14 +69,33 @@ test('đệm phạm vi tenant: cùng khoá, A và B mỗi bên một giá trị;
   for (const bi of ['khoa-hai', 'gia-tri-b', MOI, `"${tB}"`]) assert.ok(!raw.includes(bi), `trace của A không có ${bi}`);
 });
 
-test('core.inspect.caches: không khoá, không giá trị, không mã đơn vị — số đếm là của CẢ TIẾN TRÌNH (Q-I-6, chờ chủ)', { skip: skipDem }, async () => {
-  ins.clearInspector();
-  await goi(GHI_DOC, { ten: 'chi-b-doc' }, ghi(tB));
-  const r = (await goi(A.inspectCachesAction, {}, dev(tA))).data;
-  const raw = JSON.stringify(r);
-  for (const bi of ['khoa-chung', 'chi-b-doc', MOI, `"${tA}"`, `"${tB}"`]) assert.ok(!raw.includes(bi), `không có ${bi}`);
-  const c = r.caches.find((x) => x.name === 'thu.co-lap.ten');
-  assert.ok(c && c.size >= 2, 'HIỆN TRẠNG: cỡ đệm gồm mục của cả A và B — A thấy mức hoạt động của B (số đếm, không nội dung). Đổi hành vi theo Q-I-6 thì sửa ca này.');
+// [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 — chủ chốt: đếm đệm theo từng đơn vị; Bàn soi chỉ trả số của đơn vị người gọi, cả tiến trình qua cổng Vận hành
+test('core.inspect.caches: chỉ số đếm của đơn vị người gọi — B đọc đệm không làm đổi số của A; vùng dùng chung không lộ cỡ; không khoá / giá trị / mã đơn vị', { skip: skipDem }, async () => {
+  const cua = async (t) => (await goi(A.inspectCachesAction, {}, dev(t))).data;
+  const dong = (r) => r.caches.find((x) => x.name === 'thu.co-lap.ten');
+  await goi(GHI_DOC, { ten: 'a-ba', khoa: 'khoa-ba' }, ghi(tA));
+  const truoc = dong(await cua(tA));
+  for (let i = 0; i < 3; i++) await goi(GHI_DOC, { ten: `b-${i}`, khoa: `khoa-b-${i}` }, ghi(tB));
+  const rA = await cua(tA); const sau = dong(rA);
+  assert.equal(rA.view, 'tenant');
+  assert.deepEqual([sau.hits, sau.misses, sau.loads, sau.size], [truoc.hits, truoc.misses, truoc.loads, truoc.size], 'B đọc / nạp đệm không làm đổi số của A');
+  assert.equal(sau.tenantView, true);
+  const sB = dong(await cua(tB));
+  assert.ok(sB.misses >= 3 && sB.size >= 3, 'B thấy số của chính B');
+  const raw = JSON.stringify(rA);
+  for (const bi of ['khoa-ba', 'khoa-b-0', 'b-0', MOI, `"${tA}"`, `"${tB}"`]) assert.ok(!raw.includes(bi), `không có ${bi}`);
+  // vùng dùng chung (site): xem theo đơn vị ⇒ cỡ null (cỡ gồm mục của mọi đơn vị)
+  const CHUNG = defineCache({ invalidatedBy: ['phép thử 6'], name: 'thu.co-lap.chung-site', scope: 'site' });
+  CHUNG.set('k', 1);
+  assert.equal(listCaches({ tenantId: tA }).find((x) => x.name === 'thu.co-lap.chung-site').size, null);
+  assert.equal(listCaches().find((x) => x.name === 'thu.co-lap.chung-site').size, 1, 'cả tiến trình (vận hành) vẫn thấy cỡ thật');
+});
+
+test('core.inspect.caches view=process: qua cổng Vận hành — chưa bật DEVTOOLS_OPS / nhiều đơn vị ⇒ FORBIDDEN', { skip }, async () => {
+  assert.equal(await maLoi(goi(A.inspectCachesAction, { view: 'process' }, dev(tA))), 'FORBIDDEN');
+  const cu = env.DEVTOOLS_OPS; env.DEVTOOLS_OPS = 'true';
+  try { assert.equal(await maLoi(goi(A.inspectCachesAction, { view: 'process' }, { ...dev(tA), role: 'owner' })), 'FORBIDDEN', 'bản cài nhiều đơn vị ⇒ chưa mở'); }
+  finally { env.DEVTOOLS_OPS = cu; }
 });
 
 test('instance khác (tiến trình khác) không thấy đệm của tiến trình này: đệm trong bộ nhớ, không kho dùng chung', { skip: skipDem }, async () => {

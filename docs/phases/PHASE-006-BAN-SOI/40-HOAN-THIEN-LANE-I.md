@@ -119,7 +119,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | 1 Gắn app mẫu | ☑ #222 | `ban-soi-app-mau.test.mjs` 2 / 2; ảnh `that-i-app-mau.png`; sửa thanh lọt cột menu + bảng không đọc lại |
 | 2 Self-check | ☑ #222 | `docs/tools/ban-soi.selfcheck.js`: Edge thật 8 / 8 PASS · tắt ⇒ 8 SKIP · bỏ luật bề ngang ⇒ bước 7 FAIL |
 | 3 Bơm lỗi | ☑ #223 | `examples/ban-soi-thu` (chỉ khi `INSPECTOR=dev`) + `ban-soi-bom-loi.test.mjs` 6 / 6 + `docs/tools/ban-soi-bom-loi.selfcheck.js` (chế độ ghi, bật bằng `window.BZ_BOM_LOI = 'co'`): Edge thật 7 PASS + 1 SKIP (epoch cũ ⇒ chờ S006-I4-3) |
-| 4 Phép thử 6 + OM16 | ◐ PR này <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> | `packages/platform/test/inspect-co-lap.test.mjs` 4 / 4 (trace · liên kết · gói · đệm giữa đơn vị; tiến trình khác không thấy đệm); bảng OM16 ngay dưới. Một chỗ chưa cô lập: `core.inspect.caches` trả số đếm của cả tiến trình (Q-I-6) |
+| 4 Phép thử 6 + OM16 | ◐ PR này <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 --> | `packages/platform/test/inspect-co-lap.test.mjs` 4 / 4 (trace · liên kết · gói · đệm giữa đơn vị; tiến trình khác không thấy đệm); bảng OM16 ngay dưới. `core.inspect.caches` nay chỉ trả số của đơn vị người gọi; cả tiến trình qua cổng Vận hành (Q-I-6 chốt) <!-- [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 --> |
 
 **Đối chiếu khả năng chẩn đoán (OM16)** <!-- [2026-12-02 03:05 PM Johnny Chu - Chu Hoàng Anh] S007-I-1 / S007-I-3 -->
 
@@ -127,7 +127,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 |---|---|---|
 | Tổng quan lượt | ☑ thời gian, số câu, lỗi, từ chối, câu trùng / N+1, đệm | `inspect.test.mjs`, thanh trên app mẫu |
 | SQL | ☑ câu chuẩn hoá (không giá trị), dấu vân, nơi gọi, thời gian, cờ trùng / N+1 / chậm / hỏng | `inspect-sql`, `ban-soi-bom-loi`; **chưa có số dòng trả về** |
-| Đệm | ☑ trúng / trượt / lỗi, khoá băm, số đếm vùng tên | `inspect-cache`; số đếm theo cả tiến trình (Q-I-6) |
+| Đệm | ☑ trúng / trượt / lỗi, khoá băm, số đếm vùng tên | `inspect-cache`; số đếm theo đơn vị (Q-I-6 chốt) |
 | Action | ☑ hiệu lực, kết quả, gửi trùng new / replayed, bước | `inspect-actions`, `ban-soi-bom-loi` |
 | Quyền | ◐ đã qua / bị từ chối / chưa đăng nhập; **quyền cụ thể action đòi chưa có trên span** | chờ lane R (thuộc tính span ở `core/actions.ts`) |
 | Module / phiên bản | ☑ lõi, app, module, migration cuối | ô Môi trường |
@@ -275,7 +275,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | Q-L-1 | Cập nhật checklist PHASE-007 ở kho nội bộ (đang cũ từ 2026-11-29)? | có — lane I sửa dòng của lane I · ✅ **chốt** |
 | Q-L-2 | Dùng **một** app mẫu `examples/web` làm chỗ thử chung cho cả năm mảng? | có · ✅ **chốt** |
 | Q-C-5 | Adapter Redis cho cache có trong 1.0 không? | không — giữ trong tiến trình; ghi R-STD-CACHE-1 là "memory đủ cho 1.0" · ✅ **chốt** |
-| Q-I-6 '+st+' | `core.inspect.caches` trả số đếm đệm của **cả tiến trình** (mọi đơn vị): người dev đơn vị A thấy mức hoạt động của B (không khoá, không giá trị). Sửa thế nào? | **đề xuất:** đếm theo đơn vị trong `defineCache` (tệp của lane I) và chỉ trả số của đơn vị người gọi; số toàn tiến trình chỉ qua cổng Vận hành (như `core.inspect.sample`) · chờ chủ |
+| Q-I-6 '+st+' | `core.inspect.caches` trả số đếm đệm của **cả tiến trình** (mọi đơn vị): người dev đơn vị A thấy mức hoạt động của B (không khoá, không giá trị). Sửa thế nào? | **đề xuất:** đếm theo đơn vị trong `defineCache` (tệp của lane I) và chỉ trả số của đơn vị người gọi; số toàn tiến trình chỉ qua cổng Vận hành (như `core.inspect.sample`) · ✅ **chốt 2026-12-02: đếm theo từng đơn vị** — đã làm <!-- [2026-12-02 03:22 PM Johnny Chu - Chu Hoàng Anh] Q-I-6 --> |
 
 ## 8. Thứ tự PR dự kiến
 
