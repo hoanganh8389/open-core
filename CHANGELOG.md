@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-5 k1 / k3 — Liên kết ứng dụng)
+- 2026-12-02 — <!-- [2026-12-02 09:24 AM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 / k3 --> `@bizcity/web-shell/sync-peers`: `LinkedAppsScreen` (k1: năm ô số, bảng kết nối, trạng thái "Đang nối" chỉ khi biên nhận khớp mới nhất) và `PeerSettingsView` (k3, chỉ đọc) + `SyncPeersStyles`; phần thuần `sync-peers-model`. Gọi `core.sync.peers.list` (khuôn lane T chốt, **chưa có trong lõi** — lõi cũ báo "Bản lõi này chưa có danh sách liên kết") và `core.authority.list`. Tạm dừng / Thử kết nối / Đối soát / Lưu: nút khoá nói vì sao.
+
 ### Thêm (S003-2 — tuỳ chọn cá nhân ≈ wp_usermeta ở lõi)
 - 2026-12-01 — <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> **Migration 0017** `user_meta_values` (chỉ thêm bảng; tên KHÁC `user_meta` của open-cake 0103 có chủ ý — cùng lý do 0008: migration lõi chạy trước 0103 của Cake trên CSDL mới, lõi tạo `user_meta` thì Cake vỡ). Khoá ngoại tới `users`, RLS FORCE, giá trị ≤ 16 KB.
   - `core/user-meta.ts`: `registerUserMetaKeys(app, defs)` (khuôn `UserMetaKeyDef` của authz manifest; khoá mang tiền tố app; enum có `values`), `checkUserMetaValue` (kiểm theo kiểu: string · text · int · bool · date · enum · string[] · json), `userMetaFor`.
