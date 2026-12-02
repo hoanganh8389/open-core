@@ -59,7 +59,8 @@ function App({ call }) {
       err ? h(Loi, { e: err })
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
-        : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go })),
+        // [2026-12-02 06:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân app mẫu khai (examples/app.mjs VIEWS_KEY) cho "★ Bộ lọc của tôi"
+        : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go, viewsKey: 'vidu.bo_loc' })),
     h(Slot, { name: 'shell:footer:before', ctx: { call } }),
     h(OpenSilkFooter, { call }));
 }
