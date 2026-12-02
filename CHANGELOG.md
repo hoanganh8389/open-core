@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S006-C2 bước 4 — máy kiểm đệm Map tự viết; lane I)
+- 2026-12-02 — <!-- [2026-12-02 09:52 PM Johnny Chu - Chu Hoàng Anh] S006-C2 bước 4 --> `node tools/kiem-dem.mjs --check`: Map / WeakMap cấp module trong `packages/*/src` có tên cache / memo hoặc giá trị mang mốc `at: number` ⇒ phải dùng `defineCache` (R-STD-CACHE-1); miễn chỉ khi có chú thích `kiem-dem: miễn — <lý do>`. Sổ nợ `tools/kiem-dem.no.json` (4 mục, chỉ được giảm). Test `packages/platform/test/kiem-dem.test.mjs`.
+
 ### Thêm (S007-I-5 k1 — "Đối chiếu ngay" digest một trục; lane T)
 - 2026-12-02 — <!-- [2026-12-02 07:42 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 Đối chiếu ngay --> **`core/sync/reconcile.ts`** + **`core.sync.reconcile.run`** (`POST /api/v1/sync/reconcile/:peer/:axis`, `sync:manage`, gọi ra ngoài `external`, bằng chứng `sync-reconcile` `<peer>:<axis>`, không cho trợ lý / MCP) + **`core.sync.reconcile.list`** (`GET /api/v1/sync/reconcile`, đọc). Chủ chọn làm 2026-12-02 (R-SPINE-8: mỗi cặp app – chủ – trục có một phép đối chiếu `RC-SPINE-<trục>`, lệch ⇒ chỉ ra, không ghi đè).
   - App khai `registerDigestSource({ peer, axis, digest })` (lõi không biết địa chỉ / khoá API của chủ, cùng chỗ app kéo feed); `httpDigest(url, { headers, timeoutMs })` gọi sẵn `GET …/sync/:axis/digest` của chủ (bizcity_master_data@1 §3.1): không theo chuyển hướng, hết giờ, lỗi có lý do (`http:<mã>`, `network:*`, `shape`, `too_large`), không giữ thân phản hồi.
