@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (S007-V2-6 — "Tải thêm" nối trang sau; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 --> Chủ chốt: "Tải thêm" ở cuối danh sách **nối** trang sau vào các dòng đang xem (trước: chuyển trang, thay cả danh sách). URL giữ nguyên (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải ⇒ nút khoá "Đang tải thêm…"; lỗi ⇒ câu + cách sửa, giữ dòng đã có. Kiểm: `tai-them.test.mjs` 2 / 2 (qua HTTP: hai trang nối đủ 53 dòng, không trùng, giữ bộ lọc); Edge thật: 50 → 53 dòng, URL giữ, hết trang ⇒ nút ẩn.
+
 ### Thêm (S007-I-6 k2 — "Thử kết nối" giữa hai bản cài; lane T)
 - 2026-12-02 — <!-- [2026-12-02 06:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối --> **`core.sync.peers.test`** (`POST /api/v1/sync/peers/:peer/test`, `sync:manage`, ghi ra ngoài `external`, có bằng chứng `sync-peer`, không cho trợ lý / MCP). Chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận và không xử lý.
   - **Loại gói mới `bizcity.sync.ping.sent`** (`PING_EVENT_TYPE`, `sync-wire.ts`) + `PingReceipt` (`kind: 'ping'`). Bên nhận (`receiveDelivery`) kiểm như mọi gói tới bước đích (kích thước, chữ ký, phong bì, nguồn, đích + đơn vị) rồi trả 200 + biên nhận gói thử: **không ghi sổ nhận, không chạy handler, không phát gì**, không cần khai loại này trong `on` của nguồn.
