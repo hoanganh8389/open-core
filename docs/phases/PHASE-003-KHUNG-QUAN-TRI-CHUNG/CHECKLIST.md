@@ -7,7 +7,7 @@
 | Mã | Việc | Trạng thái |
 |---|---|---|
 | S003-1 | chuẩn `bizcity_list@1` (0.1 bản nháp → 0.2 schema + vector) | ◐ |
-| S003-2 | `user_meta` ở migration lõi + `ctx.userMeta` | ☐ |
+| S003-2 | `user_meta` ở migration lõi + `ctx.userMeta` <!-- [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 --> | ◐ PR mở (`feat/s003-2-user-meta`): bảng `user_meta_values` (0017, tên khác `user_meta` của Cake có chủ ý như 0008), `registerUserMetaKeys`, `ctx.userMeta`, `core.me.meta.*`; open-cake dời dữ liệu theo expand → backfill → chuyển ở repo Cake |
 | S003-3 | `registerScreens` / `registerMenu` + `/api/v1/man-hinh`, `/api/v1/menu` | ⛔ dời từ open-ketoan khi NT-HT-003 trả chỗ |
 | S003-4 | `defineListAction` + xuất CSV / XLSX + MCP chỉ đọc | ◐ lõi xong: `defineListAction` + xuất csv / json / ndjson, 57 / 57; còn xlsx, xuất nền, MCP đã sẵn sàng (đọc), ListScreen (S003-6) |
 | S003-5 | hook lõi mới (danh sách đóng) | ☐ |
