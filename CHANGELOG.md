@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-I-6 k2 — "Thử kết nối" giữa hai bản cài; lane T)
+- 2026-12-02 — <!-- [2026-12-02 06:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k2 thử kết nối --> **`core.sync.peers.test`** (`POST /api/v1/sync/peers/:peer/test`, `sync:manage`, ghi ra ngoài `external`, có bằng chứng `sync-peer`, không cho trợ lý / MCP). Chủ duyệt 2026-12-02: gói thử riêng, gửi thẳng, bên nhận trả biên nhận và không xử lý.
+  - **Loại gói mới `bizcity.sync.ping.sent`** (`PING_EVENT_TYPE`, `sync-wire.ts`) + `PingReceipt` (`kind: 'ping'`). Bên nhận (`receiveDelivery`) kiểm như mọi gói tới bước đích (kích thước, chữ ký, phong bì, nguồn, đích + đơn vị) rồi trả 200 + biên nhận gói thử: **không ghi sổ nhận, không chạy handler, không phát gì**, không cần khai loại này trong `on` của nguồn.
+  - **Bên gửi** `pingPeer()` (`peer-delivery.ts`): ký như gói thường, gửi thẳng (không hàng đợi, không đụng ngắt mạch), chờ tối đa `timeoutMs` của kênh; vẫn thử được khi kênh đang tạm dừng. Lỗi kết nối **không** phải lỗi action: trả `ok` + `stage` (`key` · `network` · `http` · `receipt` · `ok`) + `reason` + câu hướng dẫn + `latencyMs`. Bản cài bên kia còn cũ (chưa biết gói thử) ⇒ 403 `SYNC_PEER_NOT_ALLOWED` ⇒ câu "có thể chưa hỗ trợ gói thử (bản cũ)". Bản cài chưa khai gửi ⇒ `NOT_FOUND`.
+  - **Kiểm:** `sync-peers-ping.test.mjs` 5 / 5 trên Postgres thật qua điểm nhận THẬT: khớp ⇒ biên nhận gói thử, số dòng `event_inbox` / `event_outbox` / `event_deliveries` không đổi, ngắt mạch không đổi, một bằng chứng · khoá hai bên lệch (401 `SYNC_SIGNATURE_INVALID`) · đích sai (404 `SYNC_TARGET_UNKNOWN`) · bản cũ (403) · biên nhận giao thường thay vì biên nhận gói thử · máy tắt (`network:refused`, không mở ngắt mạch dù `breakerAfter` 1) · kho bí mật lỗi (không lộ chi tiết) · kênh tạm dừng vẫn thử được · thiếu quyền / trợ lý ⇒ `FORBIDDEN`. Đột biến: bỏ nhánh gói thử ở bên nhận ⇒ 2 test hỏng; bỏ kiểm `kind: 'ping'` ⇒ 1 test hỏng.
+
 ### Thay đổi (ADR-0001 sửa đổi 1 — MD-2: mã đi theo gộp; lane R)
 - 2026-12-02 — <!-- [2026-12-02 09:17 AM Johnny Chu - Chu Hoàng Anh] ADR-0001 SD-1 --> MD-2: mã được chuyển sang mặt hàng khác **chỉ khi** mặt hàng cũ gộp vào mặt hàng đó (trực tiếp hoặc theo chuỗi, có dấu vết bất biến); không cấp lại cho mặt hàng không quan hệ gộp kể cả sau khi khoảng cũ đóng hay mặt hàng cũ đã xoá — tạo lại mặt hàng đã xoá cùng mã ⇒ gắn lại định danh cũ. Chủ chốt 2026-12-02 (open-ketoan #833). `do-bat-bien.mjs` M-2.tai so theo gốc chuỗi gộp (dữ liệu test open-ketoan: 4 → 2; 2 còn lại là việc của open-ketoan).
 
