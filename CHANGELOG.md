@@ -7,6 +7,20 @@
   - `emitEvent` nhận `notBefore` / `delayMs` ⇒ `next_at` của việc giao tính theo **đồng hồ CSDL** (cùng cách HOTFIX-CLOCK). Dispatcher không đổi (vốn chỉ nhận việc `next_at <= now()`). Việc hẹn mang subject riêng ⇒ không chặn việc khác cùng loại.
   - **Kiểm:** `jobs-run-at.test.mjs` 4 / 4 trên Postgres thật (chưa tới giờ ⇒ không chạy · việc thường không bị chặn · tới giờ chạy một lần · runAt quá khứ chạy ngay · huỷ · kiểm lúc xếp · giao dịch huỷ). Đột biến: bỏ ghi next_at ⇒ hỏng; huỷ không kiểm đã chạy ⇒ hỏng. Hồi quy sự kiện / outbox / thông báo / sổ nhận 33 / 33.
 
+### Thêm (KHUNG-I18N-1 — nền đa ngôn ngữ ở lõi; lane T)
+- 2026-12-02 — <!-- [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-1 --> **`core/i18n.ts`** (`I18N_ACTIONS`). Tiếng Việt là ngôn ngữ nguồn (bắt buộc), `en` là bản dịch tuỳ chọn (`LOCALES`).
+  - `defineMessages(ns, { vi, en? })` kiểm lúc khai: khoá đúng khuôn; bản dịch chỉ có khoá của bản tiếng Việt và dùng đúng bộ tham số `{tên}`.
+  - `t(locale, "ns:khoá", params)`: thiếu bản dịch ⇒ tiếng Việt; thiếu cả hai ⇒ khoá.
+  - `resolveLocale`: tham số ⇒ tuỳ chọn người `bizcity.ui.locale` (user meta, enum) ⇒ cài đặt đơn vị `bizcity.ui.locale` (setting_values, enum) ⇒ Accept-Language ⇒ `vi`.
+  - `formatDecimal` bằng thao tác chuỗi (không Number — R-MONEY; vi `1.234.567,5`, en `1,234,567.5`); `formatDate` (vi DD/MM/YYYY, en ISO).
+  - Bộ chuỗi `core` cho khung giao diện (nút cơ bản, bốn trạng thái).
+  - **`core.i18n.catalog`** (`GET /api/v1/i18n?locale=&ns=`): bộ chuỗi đã chọn ngôn ngữ, khoá chưa dịch lùi về tiếng Việt, kèm nguồn (`requested` / `user` / `tenant` / `default`).
+  - Chưa làm: chuyển chuỗi đang viết thẳng trong mã và thông báo lỗi sang khoá (làm dần theo màn); web-shell nạp `core.i18n.catalog` (lane I).
+  - **Kiểm:** `i18n.test.mjs` 5 / 5 (Postgres thật cho catalog). Đột biến: bỏ kiểm tham số bản dịch ⇒ hỏng; định dạng qua Number ⇒ hỏng.
+
+### Thêm (S007-④ K2 — Thử kết nối · Tạm dừng / Chạy lại trên màn Kết nối; lane I)
+- 2026-12-02 — <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Liên kết ứng dụng (k1) và Thông số kết nối (k3) mở khoá theo #218 / #229: **Thử kết nối** (gói thử riêng; kết quả hỏng hiện chặng — khoá / mạng / HTTP / biên nhận — kèm cách sửa và mã gói thử), **Tạm dừng** (lý do bắt buộc, lỗi trong sheet), **Chạy lại** (đang tạm dừng thì chỉ còn nút này, đúng mockup). Bản cài chỉ nhận không có nút. App mẫu truyền `call` cho k3. Test HTTP thật: tạm dừng ⇒ "Tạm dừng" + chỉ Chạy lại; chạy lại ⇒ hết; thử kết nối kho khoá hỏng ⇒ `ok=false` chặng `key`.
+
 ### Thêm (KHUNG-VIEWS-1 — bộ lọc dùng chung theo đơn vị / chi nhánh, S007-V-3 phần 2; lane T)
 - 2026-12-02 — <!-- [2026-12-02 10:52 PM Johnny Chu - Chu Hoàng Anh] KHUNG-VIEWS-1 --> **`core/shared-views.ts`** (`SHARED_VIEWS_ACTIONS`). Không bảng mới: khoá lõi **`bizcity.list.shared_views`** ở `setting_values`, phạm vi `tenant` / `branch`. Mỗi lần sửa một phiên bản (ai, lúc nào, lý do); không đổi gì thì không thêm phiên bản; mỗi bộ lọc ghi người tạo + lúc tạo.
   - `core.views.shared.list` (`GET /api/v1/views/shared/:screen`, đăng nhập): bộ lọc của đơn vị + của các chi nhánh trong phạm vi vai người xem, kèm `canWrite`.

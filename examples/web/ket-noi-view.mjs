@@ -26,11 +26,13 @@ const hopThu = (p) => { const s = new URLSearchParams(Object.entries(p).filter((
 
 function CaiDat({ call, peer }) {
   const [res, setRes] = useState(null);
-  useEffect(() => { call('core.sync.peers.list', {}).then((r) => setRes({ p: r.peers.find((x) => x.instance === peer) ?? null }), (e) => setRes({ e })); }, [peer]);
+  // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — k3 có Thử kết nối / Tạm dừng / Chạy lại: truyền call, đọc lại sau khi đổi
+  const [tick, setTick] = useState(0);
+  useEffect(() => { call('core.sync.peers.list', {}).then((r) => setRes({ p: r.peers.find((x) => x.instance === peer) ?? null }), (e) => setRes({ e })); }, [peer, tick]);
   if (!res) return h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang đọc thông số kết nối…');
   if (res.e) return h('div', { className: 'bz-state bz-error', role: 'alert' }, `${res.e.message} — Cách sửa: tải lại trang; vẫn lỗi thì xem nhật ký máy chủ.`);
   if (!res.p) return h('div', { className: 'bz-state bz-empty', role: 'status' }, `Không có bản cài "${peer}" trong danh sách liên kết.`, ' ', h('a', { href: '#/ket-noi' }, 'Về Liên kết ứng dụng'));
-  return h(PeerSettingsView, { peer: res.p, label: KET_NOI.peers.find((x) => x.instance === peer)?.label, self: KET_NOI.self, onBack: () => nav('#/ket-noi') });
+  return h(PeerSettingsView, { peer: res.p, label: KET_NOI.peers.find((x) => x.instance === peer)?.label, self: KET_NOI.self, onBack: () => nav('#/ket-noi'), call, onChanged: () => setTick((t) => t + 1) });
 }
 
 /** parts = phần đường dẫn sau "#/" (đã giải mã), search = chuỗi sau "?". */
