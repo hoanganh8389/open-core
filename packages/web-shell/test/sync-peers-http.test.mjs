@@ -1,0 +1,50 @@
+// [2026-12-02 01:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-5 k1 — qua HTTP với core.sync.peers.list THẬT (#217): action-client ⇒ Fastify ⇒ authPlugin ⇒ Postgres,
+//   máy chủ cục bộ đóng vai đích (một đích nhận, một đích hỏng). Bỏ qua khi lõi chưa có action (trước khi #217 vào main) — không giả lõi.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { csdlMoi, skip as skipDb } from '../../platform/test/_csdl.mjs';
+
+process.env.BIZCITY_INSTANCE = 'oc-ui-peers';
+const url = await csdlMoi('oc_t_lien_ket_ui'); // trước mọi mã dist (mã đọc DATABASE_URL lúc nạp)
+const M = await import('../dist/sync-peers-model.js');
+const V = await import('../dist/sync-peers.js');
+const r = (el) => renderToStaticMarkup(el);
+const MB = await import('../../platform/dist/core/sync-mailbox.js');
+const coAction = !!MB.syncPeersListAction;
+const built = url && coAction ? await (async () => { const { buildViDuApp } = await import('../../../examples/app.mjs'); return buildViDuApp({ extraActions: [...MB.SYNC_MAILBOX_ACTIONS] }); })() : null;
+let srv;
+after(async () => { await built?.app.close(); await built?.db.destroy(); if (srv) await new Promise((ok) => srv.close(ok)); });
+
+test('qua HTTP: core.sync.peers.list thật ⇒ trạng thái đúng (đang nối / lỗi kho khoá / chỉ nhận); màn vẽ được; không lộ bí mật', { skip: !coAction ? 'lõi chưa có core.sync.peers.list (#217)' : skipDb }, async () => {
+  const W = await import('../../platform/dist/core/sync-wire.js');
+  const P2 = await import('../../platform/dist/core/peer-delivery.js');
+  const S = await import('../../platform/dist/core/sync-inbound.js');
+  const { emitEvent } = await import('../../platform/dist/core/events.js');
+  srv = http.createServer((req, res) => { let raw = ''; req.on('data', (d) => { raw += d; }); req.on('end', () => { const env = JSON.parse(raw);
+    res.writeHead(202, { 'content-type': 'application/json' }); res.end(JSON.stringify({ contract: 'bizcity_sync@1', kind: 'delivery', eventId: env.event.id, source: env.event.source.instance, target: env.target, bodyHash: W.bodyHash(env.event), receivedAt: new Date().toISOString(), inbox: 'received' })); }); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const SECRET = 'bi-mat-ui-khong-duoc-lo-0001';
+  P2.registerPeer({ instance: 'ui-ke-toan', url: `${base}/kt`, on: ['ui.lk.da-tao'], lane: { baseDelayMs: 10, maxDelayMs: 20 }, key: async () => ({ keyId: 'g1', secret: SECRET }) });
+  P2.registerPeer({ instance: 'ui-kho-hong', url: `${base}/kh`, on: ['ui.kh.da-tao'], key: async () => { throw new Error('vault://bi-mat'); } });
+  S.registerPeerSource({ instance: 'ui-pos', on: ['ui.pos.da-tao'], keys: async () => ({ active: { kp: 'khoa-pos-ui-0001' } }) });
+  await built.db.transaction().execute((trx) => emitEvent(trx, { tenantId: built.tenantId, type: 'ui.lk.da-tao', subject: 'ui.doc:1', source: 'ui', data: {}, actor: { kind: 'system', id: 'ui' } }));
+  for (let n = 0; n < 3; n++) await P2.dispatchPeersOnce();
+
+  const { createHttpCall } = await import('../dist/action-client.js');
+  const fetchVia = async (u, init = {}) => { const x = await built.app.inject({ method: init.method ?? 'GET', url: u, headers: init.headers, payload: init.body }); return { status: x.statusCode, ok: x.statusCode < 400, json: async () => x.json() }; };
+  const call = createHttpCall(built.routes, { fetch: fetchVia, headers: () => ({ 'x-api-key': built.key }) });
+  const list = await call('core.sync.peers.list', {});
+  const one = (i) => list.peers.find((p) => p.instance === i);
+  assert.equal(M.peerStatus(one('ui-ke-toan')).label, 'Đang nối', 'gói đã có biên nhận khớp');
+  assert.equal(M.peerStatus(one('ui-kho-hong')).detail, 'Không đọc được khoá kết nối ở kho bí mật');
+  assert.equal(M.peerStatus(one('ui-pos')).label, 'Chỉ nhận');
+  assert.deepEqual(M.laneRows(one('ui-pos').lane), []);
+  assert.ok(M.laneRows(one('ui-ke-toan').lane).some((x) => x.key === 'maxAttempts'));
+  const html = r(h(V.LinkedAppsScreen, { call, initial: list, initialAuthority: [] }));
+  assert.match(html, /data-peer="ui-ke-toan" data-status="ok"/); assert.match(html, /data-peer="ui-kho-hong" data-status="error"/);
+  for (const bi of [SECRET, 'khoa-pos-ui-0001', 'vault://']) assert.ok(!JSON.stringify(list).includes(bi) && !html.includes(bi), `không lộ ${bi}`);
+});

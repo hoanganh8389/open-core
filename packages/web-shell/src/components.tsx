@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
-import { bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
+import { applyFilterDraft, filterDraft, OP_LABEL, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
 
 export type Call = (actionId: string, input: Record<string, unknown>) => Promise<any>;
 type Err = { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[]; remedy?: { hint?: string } } } | null;
@@ -37,6 +37,11 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   // [2026-11-30 08:33 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-27 / L-28 — khoá nút hàng loạt khi đang chạy; câu báo kết quả từng dòng
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-2 — cột số / tiền lấy số lẻ (scale) từ trường form cùng tên ⇒ danh sách và chi tiết hiện như nhau (lõi không gửi scale ở list.columns)
+  const scaleOf: Record<string, number | undefined> = Object.fromEntries((meta.form?.fields ?? []).map((f) => [f.name, f.scale]));
+  // [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-3 — cột trạng thái chứng từ hiện nhãn của màn (detail.document.states)
+  const states = meta.detail?.document?.states;
   const key = listUrl(st);
   useEffect(() => {
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
@@ -66,7 +71,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         {filterChips(meta, st).map((c) => (
           <span key={`${c.field}.${c.op}`} className="bz-chip">{c.text}<button type="button" aria-label={`Bỏ lọc ${c.text}`} onClick={() => onSearch(listUrl(c.without))}>✕</button></span>
         ))}
+        {/* [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — "＋ Thêm lọc" (mockup f1) mở sheet Tất cả bộ lọc */}
+        {meta.list.filters.length > 0 && <button type="button" className="bz-chip bz-chip-add" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>＋ Thêm lọc</button>}
       </div>
+      {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
         <div className="bz-bulk">{picked.length} đã chọn · {meta.bulk.map((b) => (
           <button key={b.id} type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => {
@@ -100,7 +108,7 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
               {meta.bulk.length > 0 && <td><input type="checkbox" aria-label={`Chọn ${id}`} checked={picked.includes(id)} onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id))} /></td>}
               {/* [2026-11-30 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — data-l: trên điện thoại bảng thành thẻ, mỗi giá trị kèm nhãn cột */}
-              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : show(r[c.name], c.type)}</td>)}
+              {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name])}</td>)}
             </tr>;
           })}</tbody>
         </table>
@@ -270,6 +278,7 @@ export function EditForm({ meta, call, id, initial, onClose, onDone }: { meta: S
 }
 
 /** Tuyến của một màn — app giữ trên URL (R-ROUTE): view + id + chuỗi lọc danh sách. */
+// [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — `search`: chuỗi query KHÔNG kèm "?" đầu (vd "q=x&f.loai.in=xe"); app tự đặt "?" khi dựng URL
 export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; search?: string }
 export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
@@ -281,7 +290,8 @@ export function ScreenRenderer({ meta, call, route, onRoute }: { meta: ScreenMet
   }
   if (route.view === 'detail' && meta.detail?.document && route.id) return <DocumentDetail meta={meta} call={call} docRef={route.id} />;
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;
-  return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s })}
+  // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — ScreenRoute.search KHÔNG có "?" đầu (listUrl trả "?…"); trước đây app ghép thêm "?" ⇒ "??…" ⇒ mọi tìm / lọc / sắp bị rơi khi đọc lại URL
+  return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
     onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} />;
 }
 
@@ -465,5 +475,46 @@ export function NotificationBell({ call, initial, open: open0 = false, onOpen }:
         </section>
       )}
     </div>
+  );
+}
+
+// [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — sheet "Tất cả bộ lọc" (mockup f16, chủ duyệt 2026-11-28): một dòng mỗi bộ lọc lõi khai,
+//   ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ / đến · có / không · số · chữ), phép so chỉ trong ops lõi cho; "Áp dụng" ghi lên URL (thay lịch sử như đổi lọc).
+export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; st: ListState; onApply: (next: ListState) => void; onClose: () => void }): ReactElement {
+  const [rows, setRows] = useState<FilterDraftRow[]>(() => filterDraft(meta, st));
+  const set = (i: number, patch: Partial<FilterDraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const valueInput = (r: FilterDraftRow, i: number): ReactElement => {
+    const id = `bz-flt-${r.name}`;
+    if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" /><option value="true">trống</option><option value="false">có giá trị</option></select>;
+    if (r.values && (r.op === 'in' || r.op === 'nin')) {
+      const on = new Set(r.value ? r.value.split(',') : []);
+      return <span className="bz-flt-checks" role="group" aria-labelledby={`${id}-l`}>{r.values.map((v) => (
+        <label key={v}><input type="checkbox" checked={on.has(v)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(v); else n.delete(v); set(i, { value: r.values!.filter((x) => n.has(x)).join(',') }); }} />{labelOf(v, r.valueLabels)}</label>
+      ))}</span>;
+    }
+    if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" />{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
+    if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" /><option value="true">Có</option><option value="false">Không</option></select>;
+    const typ = r.type === 'date' ? 'date' : 'text';
+    if (r.op === 'between') {
+      const [a = '', b = ''] = r.value.split('..');
+      return <span className="bz-flt-range"><input id={id} type={typ} aria-label={`${r.label} từ`} value={a} onChange={(e) => set(i, { value: `${e.target.value}..${b}` })} /><span>–</span>
+        <input type={typ} aria-label={`${r.label} đến`} value={b} onChange={(e) => set(i, { value: `${a}..${e.target.value}` })} /></span>;
+    }
+    return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
+  };
+  return (
+    <aside className="bz-sheet bz-flt" role="dialog" aria-label="Tất cả bộ lọc" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <header><h2>Tất cả bộ lọc</h2><span className="bz-hint">Esc để đóng</span></header>
+      <div className="bz-fields">{rows.map((r, i) => (
+        <div key={r.name} className="bz-field">
+          <label id={`bz-flt-${r.name}-l`} htmlFor={`bz-flt-${r.name}`}>{r.label}</label>
+          <span className="bz-flt-row">
+            {r.ops.length > 1 && <select aria-label={`Phép so của ${r.label}`} value={r.op} onChange={(e) => set(i, { op: e.target.value, value: '' })}>{r.ops.map((o) => <option key={o} value={o}>{OP_LABEL[o] ?? o}</option>)}</select>}
+            {valueInput(r, i)}
+          </span>
+        </div>
+      ))}</div>
+      <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>Bỏ hết lọc</button><button type="button" onClick={onClose}>Huỷ</button><button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>Áp dụng</button></footer>
+    </aside>
   );
 }
