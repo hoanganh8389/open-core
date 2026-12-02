@@ -201,8 +201,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | D6 | Trang Liên kết ứng dụng d5 / d6 (sợi chỉ, ma trận trục × app, đối chiếu) | chờ nguồn dữ liệu lõi (lane T, §5 của tài liệu khung) |
 
 **Phương án:**
-1. App mẫu gắn `DashboardScreen` với thẻ thật của sổ tài sản / đơn xin nghỉ.
-2. `docs/tools/dashboard.selfcheck.js`.
+1. ☑ <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu gắn `DashboardScreen` với thẻ thật của sổ tài sản / đơn xin nghỉ (D1). Sửa kèm: `DashboardCardView` nay giữ `meta` của phong bì danh sách (trước bỏ mất ⇒ thẻ số không đếm được bằng `count=exact`).
+2. ☑ `docs/tools/dashboard.selfcheck.js` (D2): Edge thật 5 PASS + 1 SKIP.
 3. PR bizcity-platform: mục kiểm R-UX-13 + ghi chủ duyệt R-UX-14 / 15.
 4. D5 khi lane R đổi nguồn xong. D6 khi lõi có nguồn.
 

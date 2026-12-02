@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-③ — màn Tổng quan chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu có màn **Tổng quan** (`#/tong-quan`, trang mặc định): ba thẻ số (tài sản đang dùng, đơn nghỉ chờ duyệt, nhân viên) đếm bằng `count=exact` của action danh sách + danh sách đơn chờ có link tới chi tiết; thẻ khai ở `examples/tong-quan.mjs` (tệp thuần, trang và test dùng chung). `DashboardCardView` nay giữ `meta` của phong bì (`KpiCard.value(d, meta)`, thêm tham số, không đổi tham số cũ) — trước đây bỏ mất `meta` nên thẻ số từ action danh sách không đếm được. Self-check `docs/tools/dashboard.selfcheck.js` (chỉ đọc). Kiểm: `dashboard-app-mau.test.mjs` 2 / 2 (qua HTTP); Edge thật 5 PASS + 1 SKIP; trang khác ⇒ bước "Có màn Tổng quan" SKIP.
+
 ### Thêm (S007-V2-4 — "＋ Thêm lọc" / sheet "Tất cả bộ lọc"; lane I)
 - 2026-12-02 — <!-- [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 · L-115 --> Danh sách có nút "＋ Thêm lọc" (mockup f1) mở sheet "Tất cả bộ lọc" (f16): một dòng mỗi bộ lọc lõi khai; phép so chỉ trong `ops` lõi cho; ô nhập theo kiểu (enum: ô tích theo nhãn · ngày: từ – đến · có / không · số · chữ · trống / có giá trị). Phần thuần `defaultOp`, `filterDraft`, `applyFilterDraft` (khoảng một đầu ⇒ `gte` / `lte` vì lõi đòi `between` đủ hai đầu), `OP_LABEL`. Kiểm: `them-loc.test.mjs` 4 / 4 (gồm qua HTTP: lõi nhận đúng chuỗi lọc sheet sinh ra); Edge thật trên app mẫu: lọc 15 → 10 dòng, URL `?f.loai.in=may-tinh`, chip "Loại là Máy tính", F5 giữ nguyên.
 
