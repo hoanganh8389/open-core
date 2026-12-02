@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S006-C2-4 — dời đệm khai báo thư viện + tệp workflow sang defineCache; lane I)
+- 2026-12-02 — <!-- [2026-12-02 08:27 PM Johnny Chu - Chu Hoàng Anh] S006-C2-4 --> `defineCache` có `wrapSync` (hàm nạp đồng bộ: cùng phạm vi, hạn, số đếm, `CACHE=off`, lỗi nạp không vào đệm). Khai báo thư viện của module (`core.libraries.module-decls`) và tệp workflow (`core.workflow.files`) dời khỏi `new Map()`: phạm vi `global`, hạn 5 phút (sửa tệp có hiệu lực không cần khởi động lại), hiện ở `listCaches` / Bàn soi. Test `cache-dong-bo.test.mjs`.
+
 ### Thêm (S007-④ — Kết nối + Chủ dữ liệu chạy thật trên app mẫu; lane I)
 - 2026-12-02 — <!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> App mẫu (`VI_DU_DEV=1`) có menu **Kết nối** (k1 Liên kết ứng dụng · k3 Thông số · k4 Hộp thư · k5 mở gói) và **Chủ dữ liệu**, vị trí nằm trên URL (R-ROUTE: đổi thư mục / ứng dụng ⇒ thêm lịch sử, đổi lọc ⇒ thay). Dữ liệu THỬ: trục "Tài sản" (`defineAxis`), bản cài "Kế toán mẫu" (gửi tới địa chỉ cục bộ không ai nghe ⇒ thấy đúng trạng thái thử lại) và "Bán hàng mẫu" (chỉ nhận); khoá ghép cặp sinh ngẫu nhiên mỗi lần chạy. Self-check `docs/tools/ket-noi.selfcheck.js`, `docs/tools/chu-du-lieu.selfcheck.js`.
 
