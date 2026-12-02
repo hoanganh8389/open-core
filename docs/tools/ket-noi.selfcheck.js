@@ -36,6 +36,15 @@
     const khoa = [...document.querySelectorAll('.bz-peers .bz-locked')];
     const thieuLyDo = khoa.filter((x) => !x.querySelector('small')?.textContent.trim());
     add('4. Nút chưa có lõi khoá kèm lý do', khoa.length === 0 ? 'SKIP' : thieuLyDo.length ? 'FAIL' : 'PASS', '.bz-locked', `${khoa.length} nút khoá · ${thieuLyDo.length} thiếu lý do`);
+    // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — ô số "Đối soát gần nhất" khớp core.sync.reconcile.list (đếm trục đã chạy / khớp)
+    const rc = await get('/api/v1/sync/reconcile');
+    const o = document.querySelector('[data-kpi="doi-soat"] b')?.textContent.trim();
+    if (!rc.ok) add('5. Ô "Đối soát gần nhất" khớp máy chủ', rc.status === 403 || rc.status === 404 ? 'SKIP' : 'FAIL', '/api/v1/sync/reconcile', rc.status === 404 ? 'app chưa gắn core.sync.reconcile.*' : `HTTP ${rc.status}`);
+    else {
+      const items = rc.data.items ?? []; const ran = items.filter((i) => i.last); const match = ran.filter((i) => i.last.status === 'match').length;
+      const want = items.length === 0 ? null : ran.length ? `khớp ${match} / ${ran.length}` : 'chưa';
+      add('5. Ô "Đối soát gần nhất" khớp máy chủ', want === null ? (o ? 'FAIL' : 'SKIP') : o === want ? 'PASS' : 'FAIL', '/api/v1/sync/reconcile', want === null ? 'không có trục khai nguồn đối soát' : `máy chủ "${want}" · trang "${o ?? '— không có ô'}"`);
+    }
   } else if (view === 'k3') {
     await doneLoading('.bz-peer-set');
     const set = document.querySelector('.bz-peer-set');

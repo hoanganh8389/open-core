@@ -13,7 +13,7 @@
 
 | # | Thứ dùng chung | open-core | open-cake | open-ketoan | Còn thiếu chính |
 |---|---|---|---|---|---|
-| P1 | Người dùng · danh tính (sub = wp:<id>, SSO, external_sub) | **2** | **3** | **3** | test SSO ở lõi; open-cake ghép theo external_sub |
+| P1 | Người dùng · danh tính (sub = wp:<id>, SSO, external_sub) | **2** | **3** | **3** | SSO (wp-sso) vẫn ở app, chưa lên lõi; vé phiên của lõi đã có test (session-tokens, 2026-12-02); open-cake ghép theo external_sub |
 | P2 | Vai · quyền · phạm vi · màn × thao tác | **3** | **3** | **3** | màn × thao tác lên lõi (S003-3, chờ NT-HT-003) |
 | P3 | Cài đặt + thang phạm vi | **3** | **1** | **3** | defineSetting một tên; app dùng bản lõi (mức 4) |
 | P4 | user_meta + lớp mềm (entity_meta, record_types, records) | **3** | **3** | **2** | app dùng bản lõi (mức 4) |

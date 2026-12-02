@@ -17,6 +17,9 @@ import { DashboardStyles } from '@bizcity/web-shell/dashboard-css.js';
 import { CARDS, TONG_QUAN } from '/tong-quan.mjs';
 // [2026-12-02 08:08 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — Kết nối + Chủ dữ liệu (chỉ khi máy chủ gắn core.sync.peers.list); đường dẫn riêng, xem ket-noi-view.mjs
 import { KetNoiView, KN_SCREENS } from '/ket-noi-view.mjs';
+// [2026-12-03 12:00 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — màn Cài đặt chung (mockup f9); bậc đang xem nằm trên URL: #/cai-dat?bac=tenant|user (đổi bậc ⇒ thay lịch sử)
+import { SettingsScreen, SettingsStyles } from '@bizcity/web-shell/settings-screen.js';
+import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
 
 const key = document.querySelector('meta[name="vi-du-key"]').content;
 
@@ -42,7 +45,7 @@ function rawHash() {
   return { parts: (at < 0 ? raw : raw.slice(0, at)).split('/').filter(Boolean).map(decodeURIComponent), search: at < 0 ? '' : raw.slice(at + 1).replace(/^\?+/, '') };
 }
 
-function App({ call, ketNoi }) {
+function App({ call, ketNoi, caiDat }) {
   const [menu, setMenu] = useState(null);
   const [err, setErr] = useState(null);
   const [loc, setLoc] = useState(parseHash());
@@ -51,7 +54,7 @@ function App({ call, ketNoi }) {
   useEffect(() => { call('core.meta.menu', {}).then((m) => setMenu(m.groups), setErr); }, []);
   const screen = loc.screen || TONG_QUAN;
   useEffect(() => {
-    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screens[screen] !== undefined) return;
+    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screen === 'cai-dat' || screens[screen] !== undefined) return;
     call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
   }, [screen]);
   const meta = screen ? screens[screen] : undefined;
@@ -70,10 +73,14 @@ function App({ call, ketNoi }) {
       ketNoi && h('div', { key: 'ket-noi' },
         h('a', { href: '#/ket-noi', className: screen === 'ket-noi' && rawHash().parts[1] !== 'hop-thu' ? 'vd-on' : undefined }, 'Kết nối'),
         h('a', { href: '#/ket-noi/hop-thu', className: screen === 'ket-noi' && rawHash().parts[1] === 'hop-thu' ? 'vd-on' : undefined }, 'Hộp thư kết nối'),
-        h('a', { href: '#/chu-du-lieu', className: screen === 'chu-du-lieu' ? 'vd-on' : undefined }, 'Chủ dữ liệu'))),
+        h('a', { href: '#/chu-du-lieu', className: screen === 'chu-du-lieu' ? 'vd-on' : undefined }, 'Chủ dữ liệu')),
+      caiDat && h('div', { key: 'cai-dat' }, h('a', { href: '#/cai-dat', className: screen === 'cai-dat' ? 'vd-on' : undefined }, 'Cài đặt'))),
     h('main', { className: 'vd-main' },
       err ? h(Loi, { e: err })
         : screen === TONG_QUAN ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
+        : screen === 'cai-dat' ? (caiDat ? h('div', null, h(UiKitStyles), h(SettingsStyles), h(SettingsScreen, { call, view: new URLSearchParams(rawHash().search).get('bac') === 'user' ? 'user' : 'tenant',
+            onView: (v) => { history.replaceState(null, '', v === 'tenant' ? '#/cai-dat' : `#/cai-dat?bac=${v}`); setLoc(parseHash()); } }))
+          : h('div', { className: 'bz-state bz-empty', role: 'status' }, 'Máy chủ chưa gắn Cài đặt — chạy với VI_DU_DEV=1.'))
         : KN_SCREENS.includes(screen) ? (ketNoi ? h(KetNoiView, { call, ...rawHash() }) : h('div', { className: 'bz-state bz-empty', role: 'status' }, 'Máy chủ chưa gắn Kết nối — chạy với VI_DU_DEV=1.'))
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
@@ -86,4 +93,4 @@ function App({ call, ketNoi }) {
 const routes = await fetch('/vi-du/tuyen').then((r) => r.json());
 const call = createHttpCall(routes, { headers: () => ({ 'x-api-key': key }) });
 if (routes['core.inspect.traces']) registerInspectorBar();
-createRoot(document.getElementById('app')).render(h(App, { call, ketNoi: !!routes['core.sync.peers.list'] }));
+createRoot(document.getElementById('app')).render(h(App, { call, ketNoi: !!routes['core.sync.peers.list'], caiDat: !!routes['core.settings.values'] }));
