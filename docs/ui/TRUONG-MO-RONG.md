@@ -2,7 +2,8 @@
 
 <!-- [2026-12-02 07:04 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — tài liệu giao diện trước: mockup e1…e4 chờ chủ duyệt; chưa có mã -->
 
-**Mockup (CHỜ CHỦ DUYỆT):** [`mockup-src/truong-mo-rong.html`](mockup-src/truong-mo-rong.html). Mở `#e1` … `#e4` để xem từng khung.
+<!-- [2026-12-02 07:31 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — chủ duyệt mockup e1…e4 + Q-E-1 / Q-E-2 theo đề xuất -->
+**Mockup (chủ DUYỆT 2026-12-02 07:31 PM):** [`mockup-src/truong-mo-rong.html`](mockup-src/truong-mo-rong.html). Mở `#e1` … `#e4` để xem từng khung.
 Ảnh: [e1 form](mockup-shots/e1-truong-mo-rong-form.png) · [e2 chi tiết](mockup-shots/e2-truong-mo-rong-chi-tiet.png) · [e3 bốn trạng thái](mockup-shots/e3-truong-mo-rong-bon-trang-thai.png) · [e4 điện thoại](mockup-shots/e4-truong-mo-rong-dien-thoai.png). Chụp lại: `node packages/web-shell/test/chup/chup-truong-mo-rong.mjs`.
 
 **Người đọc:** chủ (duyệt mockup, trả lời Q-E-1 / Q-E-2) và lane I (làm sau khi duyệt).
@@ -28,12 +29,12 @@ Hai điểm khác trường thường, mockup phải thể hiện:
 
 ## 3. Câu chờ chủ
 
-| Mã | Câu | Đề xuất |
+| Mã | Câu | Đề xuất ⇒ chủ chốt 2026-12-02 |
 |---|---|---|
-| Q-E-1 | Sheet sửa bản ghi lưu luôn "Thông tin thêm" bằng **một nút Lưu** (e1), hay nhóm này có nút Lưu riêng? | một nút: người dùng không phải nhớ bấm hai lần; lỗi bước 2 báo rõ phần nào đã lưu |
-| Q-E-2 | Hiện bậc nguồn của giá trị ngay trên chi tiết (e2), hay chỉ khi rê chuột? | hiện luôn: người xem biết vì sao chi nhánh này khác chi nhánh kia |
+| Q-E-1 | Sheet sửa bản ghi lưu luôn "Thông tin thêm" bằng **một nút Lưu** (e1), hay nhóm này có nút Lưu riêng? | một nút: người dùng không phải nhớ bấm hai lần; lỗi bước 2 báo rõ phần nào đã lưu · ✅ **chốt** |
+| Q-E-2 | Hiện bậc nguồn của giá trị ngay trên chi tiết (e2), hay chỉ khi rê chuột? | hiện luôn: người xem biết vì sao chi nhánh này khác chi nhánh kia · ✅ **chốt** |
 
-## Checklist A — giao diện theo mockup (làm sau khi chủ duyệt)
+## Checklist A — giao diện theo mockup (chủ đã duyệt — được làm)
 
 | Mục | Khung | Lớp cài đặt | Trạng thái |
 |---|---|---|---|
