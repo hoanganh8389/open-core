@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-③ — màn Tổng quan chạy thật trên app mẫu; lane I)
+- 2026-12-02 — <!-- [2026-12-02 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-③ --> App mẫu có màn **Tổng quan** (`#/tong-quan`, trang mặc định): ba thẻ số (tài sản đang dùng, đơn nghỉ chờ duyệt, nhân viên) đếm bằng `count=exact` của action danh sách + danh sách đơn chờ có link tới chi tiết; thẻ khai ở `examples/tong-quan.mjs` (tệp thuần, trang và test dùng chung). `DashboardCardView` nay giữ `meta` của phong bì (`KpiCard.value(d, meta)`, thêm tham số, không đổi tham số cũ) — trước đây bỏ mất `meta` nên thẻ số từ action danh sách không đếm được. Self-check `docs/tools/dashboard.selfcheck.js` (chỉ đọc). Kiểm: `dashboard-app-mau.test.mjs` 2 / 2 (qua HTTP); Edge thật 5 PASS + 1 SKIP; trang khác ⇒ bước "Có màn Tổng quan" SKIP.
+
 ### Thêm (S007-V-3 — "★ Bộ lọc của tôi" / "💾 Lưu bộ lọc" theo người; lane I)
 - 2026-12-02 — <!-- [2026-12-02 06:47 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 --> `SavedViews` bên phải hàng chip của danh sách (mockup f1, f16): chọn bộ lọc đã lưu, lưu bộ lọc đang xem có tên, xoá. Lưu theo **người** qua `core.me.meta.*` (S003-2), một khoá JSON do app khai, truyền cho web-shell bằng `viewsKey` (`ListScreen`, `ScreenRenderer`); lõi chưa gắn `core.me.meta` ⇒ không hiện. Phần thuần `saved-views-model.ts` (tên ≤ 60, ≤ 20 bộ lọc mỗi màn, cùng tên ⇒ thay, so bộ lọc bỏ thứ tự + con trỏ trang). App mẫu: khai `vidu.bo_loc`, gắn `USER_META_ACTIONS`, và **tạo người dùng thử có thật** trong `users` (trước đây khoá dùng thử xưng `user:1` không có bản ghi ⇒ tuỳ chọn cá nhân lỗi `DB_REFERENCE_MISSING`). Kiểm: `bo-loc-cua-toi.test.mjs` 3 / 3 (gồm qua HTTP); Edge thật: lưu "Xe cộ" → bỏ lọc → chọn lại ⇒ URL `?f.loai.in=xe`; hồ sơ trình duyệt mới vẫn thấy (lưu ở máy chủ). Bộ lọc theo tổ chức / đơn vị: chờ lõi.
 
