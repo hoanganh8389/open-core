@@ -33,7 +33,8 @@ export const syncReconcileRunAction = defineAction({
   async handler(ctx, { peer, axis }) {
     const tx = ctx.data.tx as Db;
     const t = await tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id as never).executeTakeFirst();
-    if (!t) throw Errors.notFound('Không có đơn vị');
+    // [2026-12-02 08:45 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-NOT-FOUND — notFound tự thêm "Không tìm thấy"
+    if (!t) throw Errors.notFound('đơn vị');
     const r = await reconcileAxis(tx, { tenantId: ctx.tenant.id, tenantCode: String(t.code), peer, axis });
     if (!r) throw Errors.notFound(`nguồn digest cho ${peer} / trục ${axis} (app chưa khai registerDigestSource)`);
     ctx.evidence.note('reconcile', lastOf(r));

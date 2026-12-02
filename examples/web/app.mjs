@@ -15,6 +15,8 @@ import { InspectorStyles } from '@bizcity/web-shell/inspector-css.js';
 import { DashboardScreen } from '@bizcity/web-shell/dashboard.js';
 import { DashboardStyles } from '@bizcity/web-shell/dashboard-css.js';
 import { CARDS, TONG_QUAN } from '/tong-quan.mjs';
+// [2026-12-02 08:08 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 — Kết nối + Chủ dữ liệu (chỉ khi máy chủ gắn core.sync.peers.list); đường dẫn riêng, xem ket-noi-view.mjs
+import { KetNoiView, KN_SCREENS } from '/ket-noi-view.mjs';
 
 const key = document.querySelector('meta[name="vi-du-key"]').content;
 
@@ -34,7 +36,13 @@ function Loi({ e }) {
   return h('div', { className: 'bz-state bz-error', role: 'alert' }, `${e.message}${e.code ? ` (${e.code})` : ''}`);
 }
 
-function App({ call }) {
+/** #/ket-noi/hop-thu?folder=sent ⇒ { parts: ['ket-noi','hop-thu'], search: 'folder=sent' } — màn Kết nối dùng phần đường dẫn riêng, không qua list/form/detail */
+function rawHash() {
+  const raw = location.hash.replace(/^#\/?/, ''); const at = raw.indexOf('?');
+  return { parts: (at < 0 ? raw : raw.slice(0, at)).split('/').filter(Boolean).map(decodeURIComponent), search: at < 0 ? '' : raw.slice(at + 1).replace(/^\?+/, '') };
+}
+
+function App({ call, ketNoi }) {
   const [menu, setMenu] = useState(null);
   const [err, setErr] = useState(null);
   const [loc, setLoc] = useState(parseHash());
@@ -43,7 +51,7 @@ function App({ call }) {
   useEffect(() => { call('core.meta.menu', {}).then((m) => setMenu(m.groups), setErr); }, []);
   const screen = loc.screen || TONG_QUAN;
   useEffect(() => {
-    if (!screen || screen === TONG_QUAN || screens[screen] !== undefined) return;
+    if (!screen || screen === TONG_QUAN || KN_SCREENS.includes(screen) || screens[screen] !== undefined) return;
     call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
   }, [screen]);
   const meta = screen ? screens[screen] : undefined;
@@ -58,10 +66,15 @@ function App({ call }) {
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${TONG_QUAN}`, className: screen === TONG_QUAN ? 'vd-on' : undefined }, 'Tổng quan'),
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
-        : menu.map((g) => h('div', { key: g.group }, g.items.map((it) => h('a', { key: it.screen, href: hashOf(it.screen, { view: 'list' }), className: it.screen === screen ? 'vd-on' : undefined }, it.label))))),
+        : menu.map((g) => h('div', { key: g.group }, g.items.map((it) => h('a', { key: it.screen, href: hashOf(it.screen, { view: 'list' }), className: it.screen === screen ? 'vd-on' : undefined }, it.label)))),
+      ketNoi && h('div', { key: 'ket-noi' },
+        h('a', { href: '#/ket-noi', className: screen === 'ket-noi' && rawHash().parts[1] !== 'hop-thu' ? 'vd-on' : undefined }, 'Kết nối'),
+        h('a', { href: '#/ket-noi/hop-thu', className: screen === 'ket-noi' && rawHash().parts[1] === 'hop-thu' ? 'vd-on' : undefined }, 'Hộp thư kết nối'),
+        h('a', { href: '#/chu-du-lieu', className: screen === 'chu-du-lieu' ? 'vd-on' : undefined }, 'Chủ dữ liệu'))),
     h('main', { className: 'vd-main' },
       err ? h(Loi, { e: err })
         : screen === TONG_QUAN ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
+        : KN_SCREENS.includes(screen) ? (ketNoi ? h(KetNoiView, { call, ...rawHash() }) : h('div', { className: 'bz-state bz-empty', role: 'status' }, 'Máy chủ chưa gắn Kết nối — chạy với VI_DU_DEV=1.'))
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
         // [2026-12-02 06:44 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân app mẫu khai (examples/app.mjs VIEWS_KEY) cho "★ Bộ lọc của tôi"
@@ -73,4 +86,4 @@ function App({ call }) {
 const routes = await fetch('/vi-du/tuyen').then((r) => r.json());
 const call = createHttpCall(routes, { headers: () => ({ 'x-api-key': key }) });
 if (routes['core.inspect.traces']) registerInspectorBar();
-createRoot(document.getElementById('app')).render(h(App, { call }));
+createRoot(document.getElementById('app')).render(h(App, { call, ketNoi: !!routes['core.sync.peers.list'] }));
