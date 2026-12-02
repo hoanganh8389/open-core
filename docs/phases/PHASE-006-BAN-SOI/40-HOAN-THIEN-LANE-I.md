@@ -235,6 +235,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | K5 | Kết nối + Chủ dữ liệu chưa gắn vào app nào. Vị trí (thư mục, gói, trục) chưa nối URL thật (R-ROUTE) | — |
 | K6 | Self-check chỉ đọc cho cả hai màn | — |
 
+<!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> **Cập nhật (PR này):** K1 ☑ (#214, #217 đã vào `main`: hai test HTTP chạy thật, web-shell 143 đạt · 0 bỏ qua) · K2 ◐ (Q-K-3: bỏ nút Lưu ở k3; Tạm dừng / Thử kết nối còn khoá kèm lý do tới khi #218 / #229 vào `main`) · K5 ☑ app mẫu gắn k1 / k3 / k4 / k5 + Chủ dữ liệu trên URL (`examples/web/ket-noi-view.mjs`) · K6 ☑ `docs/tools/ket-noi.selfcheck.js` + `chu-du-lieu.selfcheck.js`. Còn K3 (lõi), K4 (E2E lane T).
+
 **Phương án:**
 1. Khi #214 / #217 vào `main`: chạy lại web-shell, hai test HTTP phải **PASS** (hết SKIP). Ghi vào hai tài liệu UI.
 2. App mẫu gắn k1 → k3 → k4 / k5 và Chủ dữ liệu, mỗi màn một đường dẫn (`?plugin=…&r=…`). Mở khoá các nút theo quyết định Q-K-1…3.
