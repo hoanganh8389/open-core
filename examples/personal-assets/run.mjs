@@ -23,7 +23,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 //   no shell-specific `VAR=x cmd` syntax. A variable already set in the environment wins. PA_NO_ENV_FILE=1 (tests) ignores the file.
 const ENV_FILE = path.join(here, '.env');
 if (existsSync(ENV_FILE) && process.env.PA_NO_ENV_FILE !== '1') {
-  const keep = { ...process.env };
+  // an EMPTY variable (exported but blank) does not count as set — it must not silently hide the value in .env (found in the clean-clone run)
+  const keep = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
   process.loadEnvFile(ENV_FILE);
   Object.assign(process.env, keep);
   process.env.PA_ENV_FILE = 'examples/personal-assets/.env';
