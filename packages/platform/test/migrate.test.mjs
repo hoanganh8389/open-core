@@ -196,3 +196,61 @@ test('CSDL open-ketoan MỚI: 0012 lõi ("chạy") áp sau migration app tạo e
     assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'event_deliveries' AND column_name IN ('locked_until', 'lease_token', 'receipt')")).rows[0].n, 3);
   } finally { await c.end(); }
 });
+
+// [2026-12-03 09:07 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine, TE-AT-23) — dấu vân migration: sửa tệp đã áp ⇒ dừng trước khi áp gì;
+//   CRLF / LF không tính là sửa (L-46); app chấp nhận có lý do qua hook; dòng cũ chưa có dấu vân ⇒ ghi lần đầu; phép kiểm MIGRATION_CHECKSUM (chỉ đọc) thấy đúng tệp.
+test('dấu vân: cùng nội dung khác kiểu xuống dòng ⇒ bằng nhau; khác nội dung ⇒ khác', async () => {
+  const { migrationChecksum } = await import('../dist/db/migrate.js');
+  assert.equal(migrationChecksum('CREATE TABLE a (id int);\nSELECT 1;\n'), migrationChecksum('CREATE TABLE a (id int);\r\nSELECT 1;\r\n'));
+  assert.notEqual(migrationChecksum('CREATE TABLE a (id int);'), migrationChecksum('CREATE TABLE a (id bigint);'));
+  assert.match(migrationChecksum(''), /^[0-9a-f]{64}$/);
+});
+
+test('TE-AT-23: tệp đã áp bị sửa ⇒ dừng TRƯỚC khi áp tệp mới, nêu tên tệp; chấp nhận có lý do; dòng cũ ghi lần đầu; MIGRATION_CHECKSUM thấy đúng tệp', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+  const { migrationChecksum, checkMigrationChecksums, registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    const d = dir({ '0001_a.sql': 'CREATE TABLE ck_a (id int);\n', '0002_b.sql': 'CREATE TABLE ck_b (id int);\n' });
+    const src = [{ name: 'app', dir: d }];
+    assert.deepEqual(await runMigrations(() => {}, { connectionString: url, sources: src }), ['0001_a.sql', '0002_b.sql']);
+    const ghi = (await c.query('SELECT name, checksum FROM schema_migrations ORDER BY name')).rows;
+    assert.deepEqual(ghi.map((r) => r.checksum), [migrationChecksum('CREATE TABLE ck_a (id int);\n'), migrationChecksum('CREATE TABLE ck_b (id int);\n')], 'áp ⇒ ghi dấu vân');
+
+    // chỉ đổi kiểu xuống dòng ⇒ không phải sửa
+    writeFileSync(path.join(d, '0002_b.sql'), 'CREATE TABLE ck_b (id int);\r\n');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, []);
+
+    // sửa thật một tệp đã áp + thêm tệp mới ⇒ dừng, tệp mới KHÔNG được áp
+    writeFileSync(path.join(d, '0001_a.sql'), 'CREATE TABLE ck_a (id bigint);\n');
+    writeFileSync(path.join(d, '0003_c.sql'), 'CREATE TABLE ck_c (id int);\n');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, [{ file: '0001_a.sql', source: 'app' }]);
+    await assert.rejects(runMigrations(() => {}, { connectionString: url, sources: src }),
+      (e) => e.code === 'MIGRATION_CHECKSUM_MISMATCH' && e.files.join() === '0001_a.sql' && /0001_a\.sql/.test(e.message));
+    assert.equal((await c.query("SELECT to_regclass('ck_c') IS NULL AS chua")).rows[0].chua, true, 'không áp tệp nào khi dấu vân lệch');
+
+    // phép kiểm của sổ chẩn đoán (chỉ đọc) thấy đúng tệp — qua cấu hình migration mặc định của app
+    registerMigrationDefaults({ sources: src });
+    try {
+      const { runDiagnostics } = await import('../dist/system/diagnostics.js');
+      const kq = (await runDiagnostics({ tenantId: '1' }, { layer: 'L1', codes: ['MIGRATION_CHECKSUM'] })).checks[0];
+      assert.deepEqual([kq.code, kq.level, kq.count, kq.sample], ['MIGRATION_CHECKSUM', 'error', 1, ['0001_a.sql']]);
+      assert.equal(kq.remedy.verify.code, 'MIGRATION_CHECKSUM');
+    } finally { resetMigrationDefaults(); }
+
+    // app chấp nhận CÓ CHỦ Ý (có lý do) ⇒ ghi dấu vân mới, áp tiếp
+    const logs = [];
+    assert.deepEqual(await runMigrations((m) => logs.push(m), { connectionString: url, sources: src, hooks: { acceptChecksumChange: (f) => (f === '0001_a.sql' ? 'chỉ đổi kiểu cột trong tệp thử' : null) } }), ['0003_c.sql']);
+    assert.ok(logs.some((m) => /0001_a\.sql \(app\) đổi nội dung sau khi áp — chấp nhận: chỉ đổi kiểu cột/.test(m)));
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).mismatched, []);
+
+    // bản cài trước TE-1: dòng chưa có dấu vân ⇒ không chặn, ghi lần đầu
+    await c.query('UPDATE schema_migrations SET checksum = NULL');
+    assert.deepEqual((await checkMigrationChecksums(c, { sources: src })).unrecorded, ['0001_a.sql', '0002_b.sql', '0003_c.sql']);
+    const l2 = [];
+    assert.deepEqual(await runMigrations((m) => l2.push(m), { connectionString: url, sources: src }), []);
+    assert.ok(l2.some((m) => /Ghi dấu vân lần đầu cho 3 migration/.test(m)));
+    const sau = await checkMigrationChecksums(c, { sources: src });
+    assert.deepEqual([sau.checked, sau.unrecorded.length, sau.mismatched.length], [3, 0, 0]);
+  } finally { await c.end(); }
+});

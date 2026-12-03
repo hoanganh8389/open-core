@@ -25,7 +25,7 @@ import type { Remedy } from '@bizcity/contracts';
 import type { Kysely, RawBuilder, Transaction } from 'kysely';
 import { db, pool } from '../db/client.js';
 import type { Database } from '../db/types.js';
-import { pendingMigrations } from '../db/migrate.js';
+import { checkMigrationChecksums, pendingMigrations } from '../db/migrate.js'; // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 — MIGRATION_CHECKSUM
 import { STOP_THE_LINE_STEP } from '@bizcity/contracts';
 // [2026-11-09 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-1 (S032-27): tự chẩn đoán L3 lúc 01:00 mỗi đêm, khuôn subscriber như core.conformance-nightly
 import { defineSubscriber } from '../core/events.js';
@@ -353,6 +353,17 @@ export const PLATFORM_DIAGNOSTICS: DiagCheck[] = [
     async run() {
       const pending = await pendingMigrations(pool); // [2026-11-24 06:03 PM Johnny Chu - Chu Hoàng Anh] P2b-1 — truyền kết nối (trình chạy không tự mượn pool)
       return { examined: 1, count: pending.length, sample: pending };
+    },
+  },
+  // [2026-12-03 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine DB-11, TE-AT-23) — tệp migration ĐÃ ÁP bị sửa nội dung: chỉ đọc, so dấu vân sha256 đã ghi
+  {
+    code: 'MIGRATION_CHECKSUM', closeRef: 'none', layer: 'L1', level: 'error', scoped: false,
+    remedy: { steps: [{ text: 'Nhóm làm mã trả tệp migration đã áp về nội dung cũ (xem git log của tệp); đổi lược đồ thì viết tệp migration MỚI', role: 'core_team' }, { text: 'Sửa có chủ ý (chỉ chú thích): app khai hook acceptChecksumChange kèm lý do, qua review', role: 'core_team' }, { text: 'Không chạy db-migrate tới khi xong — trình chạy sẽ dừng', role: 'operator' }], owner: 'operator', verify: { code: 'MIGRATION_CHECKSUM' } },
+    title: 'Tệp migration đã áp không bị sửa nội dung',
+    fix: 'Lược đồ thật không còn khớp mã nguồn: bản cài mới và bản nâng cấp sẽ khác nhau. Trả tệp về như cũ, đổi lược đồ bằng tệp migration mới.',
+    async run() {
+      const r = await checkMigrationChecksums(pool);
+      return { examined: r.checked, count: r.mismatched.length, sample: r.mismatched.map((m) => m.file) };
     },
   },
   {

@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
+  - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
+  - **Engineering Memory:** `tools/kiem-loi-da-gap.mjs --json` (bản ghi tri thức sinh từ sổ, mã có tiền tố phạm vi `core.L-119`, vòng đời CANDIDATE → TRIAGED → REVIEWED → VERIFIED suy từ bằng chứng) và `--tim "<câu>"` (tìm tất định theo mã / gốc / tên test / từ khoá không dấu; chỉ VERIFIED là gợi ý dùng được). `kiem-loi-da-gap.test.mjs` 7 / 7 (TE-AT-29, TE-AT-30).
+  - **Kiểm kê TE-0:** `docs/trust/TE-0-KIEM-KE.md` — bảng năng lực có đường dẫn / test / trạng thái và 7 phát hiện cần giao (TE0-1…7). Ghi **L-139** (phép kiểm không chạy được bị ghi như lỗi dữ liệu — mở, đợt 2).
+
 ### Thêm (S005-F8-3 phần nhập — nhập từ tệp Excel / CSV, ghép cột, xem trước, tệp mẫu; lane T)
 - 2026-12-03 — <!-- [2026-12-03 09:00 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> `<entity>.import` của `defineEntity` nhận thêm **`file`** (`{ format: csv | xlsx, content }`, xlsx dạng base64) ngoài `rows` cũ. Nhận cũng một trong hai.
   - Thêm **`mapping`** (trường ⇒ tiêu đề trong tệp; `""` = bỏ trường). Không ghép thì tự khớp theo nhãn / tên / bí danh như cũ.
