@@ -166,7 +166,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | G1 | **Đối chiếu** form / kiểu trường / bảng với API web-shell đã phát hành và với `core.meta.screens`: kiểu trường nào lõi khai mà web-shell chưa vẽ, nhãn giá trị, quyền theo trường | V-1 ☐ | — |
 | G2 | Phần còn lại của V-2: danh sách việc chưa được kê. Phải rút từ G1 và từ hai app mẫu | V-2 ◐ | — |
 | G3 | **View đã lưu** (bộ lọc + cột + sắp có tên) theo **người**. Có thể dựng ngay trên `core.me.meta.*` (S003-2, #207 đã merge), không cần lõi mới. | V-3 ☐ | — |
-| G4 | View đã lưu theo **tổ chức / đơn vị** (dùng chung) | V-3 ☐ | cần action lõi (lane T) |
+| G4 | View đã lưu theo **tổ chức / đơn vị** (dùng chung) | V-3 ◐ | lõi có `core.views.shared.*` (#247) · <!-- [2026-12-03 06:48 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> mockup v1…v4 chủ duyệt 2026-12-03: [`docs/ui/BO-LOC-DUNG-CHUNG.md`](../../ui/BO-LOC-DUNG-CHUNG.md) |
 | G5 | **Màn Cài đặt vẽ từ registry**: kho cài đặt `settings.ts` có, nhưng chưa có action công khai để liệt kê khoá + kiểu + giá trị | V-3 ◐ | <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> ◐ PR này: màn "Cài đặt chung" chỉ đọc đúng f9 trên `core.settings.values` / `.get` (#241, #247); sửa / lịch sử chờ mockup |
 | G6 | Mockup cho G3–G5 (luật "giao diện trước": chưa có mockup chủ duyệt thì chưa viết mã) | — | chủ duyệt · <!-- [2026-12-03 12:10 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> ◐ mockup sửa / lịch sử cài đặt: [`docs/ui/CAI-DAT.md`](../../ui/CAI-DAT.md) (s1…s4, chủ duyệt 2026-12-03) <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> ☑ sửa + lịch sử đã làm (PR này) |
 

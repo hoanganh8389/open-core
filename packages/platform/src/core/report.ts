@@ -7,9 +7,10 @@
  *
  *   defineReport({ key, label, permission, params, source, dimensions, measures, labels?, drill? })
  *     ⇒ { run, export, def }:  `<key>.run`    GET  /api/v1/reports/<key>          (permission)   { runId, columns, rows, totals, … }
- *                               `<key>.export` GET  /api/v1/reports/<key>/export   (permission)   CSV cùng tham số + bằng chứng
+ *                               `<key>.export` GET  /api/v1/reports/<key>/export   (permission)   ?format=csv | xlsx | html, cùng tham số + bằng chứng
  *   core.reports.list  GET /api/v1/reports    (đăng nhập) báo cáo người xem có quyền chạy.
- * Chưa có ở v1: PDF / Excel theo mẫu in, chạy nền + chuông, đệm kết quả (invalidateOn), biểu đồ (màn ở web-shell).
+ * [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — xlsx: ô số thật (> 15 chữ số có nghĩa ⇒ chữ, không làm tròn); html: trang in A4, PDF = in từ trình duyệt.
+ * Chưa có: PDF dựng sẵn ở máy chủ (cần nhúng phông tiếng Việt — chờ chủ chọn), mẫu in riêng từng báo cáo, chạy nền + chuông, đệm kết quả, biểu đồ.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ import type { Permission } from './auth.js';
 import { writeAudit } from './audit.js';
 import type { Db } from '../db/client.js';
 import { Errors } from './errors.js';
+import { xlsxWorkbook } from './xlsx.js';
 
 export type Measure = 'sum' | 'count' | 'min' | 'max';
 /** Số đo: viết ngắn `'sum'` (gộp chính cột cùng tên) hoặc `{ op, of }` (gộp cột `of` — vd tổng và lớn nhất của cùng một cột). */
@@ -106,8 +108,32 @@ const csvCell = (v: unknown): string => {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
+// [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — dạng xuất + trang in
+export const REPORT_EXPORT_FORMATS = ['csv', 'xlsx', 'html'] as const;
+export type ReportExportFormat = (typeof REPORT_EXPORT_FORMATS)[number];
+const esc = (v: unknown) => (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Trang HTML tự đủ để in khổ A4 (trình duyệt: In ⇒ Lưu dạng PDF). Không script, không tài nguyên ngoài; mọi giá trị đã thoát. */
+export function reportPrintHtml(a: { title: string; columns: readonly { field: string; label: string; kind: 'dimension' | 'measure' }[]; rows: readonly ReportRow[]; totals: readonly unknown[];
+  params: Record<string, unknown>; groupBy: readonly string[]; runId: string; at: string }): string {
+  const num = (c: { kind: string }) => (c.kind === 'measure' ? ' class="so"' : '');
+  const params = Object.entries(a.params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${esc(k)} = ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}`).join(' · ');
+  return `<!doctype html>\n<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(a.title)}</title>
+<style>@page{size:A4;margin:12mm}body{font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:11pt;color:#111;margin:0}h1{font-size:15pt;margin:0 0 4px}
+.meta{color:#555;font-size:9pt;margin-bottom:10px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;vertical-align:top}
+th{background:#f2f2f2;text-align:left}td.so,th.so{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tfoot td{font-weight:600;background:#fafafa}
+thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>
+<h1>${esc(a.title)}</h1>
+<div class="meta">Nhóm theo: ${esc(a.groupBy.join(', ') || '(không)')}${params ? ` · Tham số: ${params}` : ''} · Lập lúc ${esc(a.at)} · Mã lần chạy ${esc(a.runId)}</div>
+<table><thead><tr>${a.columns.map((c) => `<th${num(c)}>${esc(c.label)}</th>`).join('')}</tr></thead>
+<tbody>${a.rows.map((r) => `<tr>${a.columns.map((c) => `<td${num(c)}>${esc(r[c.field])}</td>`).join('')}</tr>`).join('\n')}</tbody>
+<tfoot><tr>${a.columns.map((c, i) => `<td${num(c)}>${esc(a.totals[i])}</td>`).join('')}</tr></tfoot></table>
+</body></html>\n`;
+}
+
 export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: AnyActionDef; export: AnyActionDef; def: ReportDef<P> } {
   const bad: string[] = [];
+  // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — groupBy / format là tham số của lõi
+  for (const k of ['groupBy', 'format']) if (k in (def.params.shape ?? {})) bad.push(`tham số "${k}" do lõi dùng (nhóm theo / dạng xuất) — đặt tên khác`);
   if (!KEY_RE.test(def.key)) bad.push(`key "${def.key}" phải dạng <module>.<tên> (chữ thường, số, -; không gạch dưới)`);
   if (!def.label?.trim()) bad.push('thiếu label');
   const cols = [...def.dimensions, ...Object.keys(def.measures)];
@@ -160,19 +186,32 @@ export function defineReport<P extends z.ZodObject>(def: ReportDef<P>): { run: A
         columns: columns().filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field)), rows, totals: r.agg.totals, sourceRows: r.sourceRows };
     },
   });
+  // [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — xuất ba dạng: csv (mặc định, như cũ) · xlsx (ô số thật, base64) · html (trang in A4 ⇒ trình duyệt "Lưu PDF")
   const exp = defineAction({
     id: `${def.key}.export`, title: `Xuất báo cáo: ${def.label}`, permission: def.permission, effect: 'write', idempotency: 'natural', sideEffects: ['analysis'],
-    input: Input as unknown as z.ZodObject,
-    output: z.object({ filename: z.string(), contentType: z.string(), content: z.string(), runId: z.string(), rowCount: z.number() }),
+    input: Input.extend({ format: z.enum(REPORT_EXPORT_FORMATS).default('csv') }) as unknown as z.ZodObject,
+    output: z.object({ format: z.enum(REPORT_EXPORT_FORMATS), filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.enum(['utf8', 'base64']), runId: z.string(), rowCount: z.number() }),
     expose: { http: { method: 'GET', path: `${path}/export` }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'report', objectId: () => def.key },
     async handler(ctx, input) {
-      const r = await compute(ctx, input as Record<string, unknown>);
+      const { format, ...rest } = input as { format: ReportExportFormat } & Record<string, unknown>;
+      const r = await compute(ctx, rest);
       const cs = columns().filter((c) => c.kind === 'measure' || r.groupBy.includes(c.field));
-      const lines = [cs.map((c) => csvCell(c.label)).join(','), ...r.agg.rows.map((row) => cs.map((c) => csvCell(row[c.field])).join(',')),
-        cs.map((c, i) => csvCell(i === 0 && c.kind === 'dimension' ? 'Tổng' : c.kind === 'measure' ? r.agg.totals[c.field] : '')).join(',')];
-      ctx.evidence.note('runId', r.runId); ctx.evidence.note('queryHash', r.queryHash); ctx.evidence.note('rows', r.agg.rows.length);
-      return { filename: `${def.key}-${r.runId.slice(0, 8)}.csv`, contentType: 'text/csv; charset=utf-8', content: '﻿' + lines.join('\r\n') + '\r\n', runId: r.runId, rowCount: r.agg.rows.length };
+      const totalRow = cs.map((c, i) => (i === 0 && c.kind === 'dimension' ? 'Tổng' : c.kind === 'measure' ? r.agg.totals[c.field] : ''));
+      ctx.evidence.note('runId', r.runId); ctx.evidence.note('queryHash', r.queryHash); ctx.evidence.note('rows', r.agg.rows.length); ctx.evidence.note('format', format);
+      const stem = `${def.key}-${r.runId.slice(0, 8)}`;
+      const base = { format, runId: r.runId, rowCount: r.agg.rows.length };
+      if (format === 'xlsx') {
+        const book = xlsxWorkbook({ sheet: def.label, columns: cs.map((c) => ({ label: c.label, kind: c.kind === 'measure' ? 'number' : 'text' })),
+          rows: r.agg.rows.map((row) => cs.map((c) => row[c.field])), footer: totalRow });
+        return { ...base, filename: `${stem}.xlsx`, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', content: book.toString('base64'), encoding: 'base64' as const };
+      }
+      if (format === 'html') {
+        return { ...base, filename: `${stem}.html`, contentType: 'text/html; charset=utf-8', encoding: 'utf8' as const,
+          content: reportPrintHtml({ title: def.label, columns: cs, rows: r.agg.rows, totals: totalRow, params: r.params as Record<string, unknown>, groupBy: r.groupBy, runId: r.runId, at: new Date().toISOString() }) };
+      }
+      const lines = [cs.map((c) => csvCell(c.label)).join(','), ...r.agg.rows.map((row) => cs.map((c) => csvCell(row[c.field])).join(',')), totalRow.map(csvCell).join(',')];
+      return { ...base, filename: `${stem}.csv`, contentType: 'text/csv; charset=utf-8', content: '﻿' + lines.join('\r\n') + '\r\n', encoding: 'utf8' as const };
     },
   });
   return { run, export: exp, def };

@@ -5,6 +5,31 @@
 ### Thêm (S007-V-3 G6 — sửa cài đặt + lịch sử phiên bản; lane I)
 - 2026-12-03 — <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Màn "Cài đặt chung" có **"Sửa…"** (theo `canWrite`; thiếu quyền ⇒ khoá kèm quyền cần) và **"Lịch sử"** theo mockup s1…s4 (chủ duyệt 2026-12-03). Sheet sửa: ô theo kiểu của khoá, Áp cho (đơn vị), Hiệu lực từ (ngày tương lai ⇒ "sắp hiệu lực"), Lý do (bắt buộc lớp A / B), Căn cứ pháp lý (lớp A), Ảnh hưởng (`usedBy`); lớp A ⇒ hộp xác nhận nói hậu quả + gõ lại mã khoá; lỗi lõi (kỳ đã khoá…) hiện trong sheet. Sheet lịch sử đánh dấu "đang áp" / "sắp hiệu lực", bốn trạng thái. App mẫu khai một khoá lớp A thử.
 
+### Thêm (KHUNG-REPORT-2 — báo cáo xuất Excel và trang in; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:28 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 --> `<key>.export` nhận `format` = `csv` (mặc định, như cũ) | `xlsx` | `html`. Kết quả mang thêm `format` + `encoding`: xlsx là `base64`, còn lại `utf8`.
+  - **Excel** — **`core/xlsx.ts`** tự viết, không thêm thư viện: zip deflate + OOXML một trang tính.
+    - Cột số ghi **ô số thật** từ chuỗi thập phân, không qua `Number` (R-MONEY-13). Số quá 15 chữ số có nghĩa thì ghi dạng chữ: Excel sẽ làm tròn số đó, ghi chữ để không mất đúng.
+    - Định dạng phân cách nghìn theo số chữ số lẻ của cột. Độ rộng cột theo nội dung. Tiêu đề in đậm và cố định; dòng tổng in đậm.
+    - Ô chữ là `inlineStr` nên không bao giờ thành công thức.
+    - Đã mở bằng **Excel thật** trên máy dev: ô số kiểu Double, `SUM` ra `1000000000000.29` đúng tuyệt đối, hiển thị `999,999,999,999.99`, chuỗi `=HYPERLINK(...)` vẫn là chữ.
+  - **PDF** = `format: html`: trang tự đủ khổ A4 (không script, không tài nguyên ngoài, mọi giá trị đã thoát), có tham số và mã lần chạy. Người dùng mở trang rồi in ra PDF từ trình duyệt. PDF dựng sẵn ở máy chủ cần nhúng phông tiếng Việt (thêm tệp phông hoặc thư viện) — **chờ chủ chọn**.
+  - App không được đặt tham số tên `groupBy` / `format` (bị chặn lúc khai).
+  - **Kiểm:** `xlsx.test.mjs` 3 / 3: đọc ngược zip bằng zlib, CRC từng phần, nội dung từng ô. `report.test.mjs` 6 / 6.
+    - Đột biến 5 / 5 bị bắt: bỏ trần 15 chữ số, không thoát XML, không thoát HTML (thêm ca thuần sau khi đột biến này lọt lần đầu), số thành chữ, ô chữ kiểu `str`.
+
+### Thêm (SYNC-PULL — S002-4 phía chủ: kéo digest / feed giữa các bản cài; lane T)
+- 2026-12-03 — <!-- [2026-12-03 12:18 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL --> **`core/sync/pull.ts`** theo `bizcity_sync@1` 0.2.0-draft §5b (bizcity-platform #56, chờ duyệt) và ADR-0003 §2.6.
+  - **Phía chủ:** `servePull` / `mountSyncPull(app)` mở `GET /api/v1/sync/:axis/digest?tenant=` và `GET /api/v1/sync/:axis?tenant=&since=&limit=`. Xác thực bằng chữ ký cặp bản cài trên `GET <đường dẫn + query>`. Nguồn phải được khai đọc trục: `registerPeerSource({ reads })`, nếu chưa ⇒ 403 `SYNC_PEER_NOT_ALLOWED`. Chỉ chủ hiện hành phục vụ, bản chiếu trả 409 `SYNC_NOT_OWNER` kèm chủ nó biết. Trả lời kèm `meta.owner`.
+  - **Feed theo nhật ký thay đổi, không theo mốc thời gian** (migration **0018** `sync_changelog` + hàm trigger `bizcity_sync_log()`): app gắn trigger vào bảng trục bằng `changelogTriggerDdl()` trong migration của chính app.
+    - Feed chụp toàn trục trước, sau đó chạy theo id nhật ký. Chỉ phát phần đã chốt (`xid < xmin` của snapshot), nên giao dịch dài commit muộn không bị sót.
+    - Dòng bị xoá hẳn ⇒ bia mộ. Con trỏ vượt nhật ký (CSDL khác hoặc đã khôi phục) ⇒ 409 `SYNC_CURSOR_EXPIRED`.
+    - Dựng nhanh bằng `tableAxisServe({ axis, table, columns, deleted })` gắn vào `defineAxis({ serve })`.
+  - **Phía bản chiếu:** `pullAxis` kéo tới hết, mỗi trang một giao dịch `syncReceiver.applyPage`. Chủ từ chối hoặc mạng hỏng ⇒ trả `stage` + lý do + câu hướng dẫn, không ném, con trỏ đứng yên. `peerDigestSource(peer, axis)` cắm digest có ký vào "Đối chiếu ngay". Cả hai dùng khoá ghép cặp của kênh gửi (`registerPeer`).
+  - **Kiểm:** `sync-pull.test.mjs` 8 / 8 trên Postgres thật.
+    - Các ca đã chạy: chụp + theo nhật ký nhiều trang; sửa / ngừng / xoá hẳn; giao dịch đang chạy giữ feed lại rồi không mất dòng; từ chối đúng lý do (chữ ký, query sửa sau khi ký, quyền đọc, trục / đơn vị, không phải chủ, con trỏ); đối chiếu ra khớp.
+    - Đột biến 8 / 8 bị bắt: bỏ cổng chủ, bỏ tiền tố đã chốt, bỏ trần đã chốt, ký không gồm query, bỏ quyền đọc, bỏ kiểm con trỏ vượt, xoá hẳn không thành bia mộ, chụp xong dừng luôn.
+  - **Chưa có:** dọn nhật ký theo hạn giữ, đối chiếu theo vùng, action / màn "kéo ngay".
+
 ### Thêm (S007-V-3 G5 — màn "Cài đặt chung" vẽ từ sổ cài đặt; lane I)
 - 2026-12-03 — <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> `SettingsScreen` (`@bizcity/web-shell/settings-screen`, mockup f9): "Đang xem ở bậc" Đơn vị · Chi nhánh (khoá kèm lý do: chưa có danh sách chi nhánh) · Cá nhân; nhóm theo miền khoá; mỗi khoá có nhãn, dòng "khoá · lớp · bậc ghi đè · căn cứ", giá trị theo kiểu (bật / tắt, số, liệt kê, bộ lọc dùng chung…) và nguồn ("đặt ở đơn vị · phiên bản N từ ngày", "kế thừa từ đơn vị", "mặc định"). Chỉ đọc đúng như f9 — sửa / lịch sử chờ mockup. App mẫu gắn `SETTINGS_ACTIONS`, menu "Cài đặt", bậc trên URL (`#/cai-dat?bac=user`). Self-check `docs/tools/cai-dat.selfcheck.js`.
 
