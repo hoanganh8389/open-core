@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S005-F8-3 giao diện — mockup màn "Nhập từ tệp", chờ chủ duyệt; lane T)
+- 2026-12-03 — <!-- [2026-12-03 10:41 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — mockup chờ chủ duyệt --> `docs/ui/NHAP-TU-TEP.md` + `docs/ui/mockup-src/nhap-tu-tep.html` (n1…n6) + 6 ảnh: bốn bước chọn tệp · ghép cột · xem trước + chạy thử · ghi, bốn trạng thái, điện thoại; theo đúng trường của `<entity>.import` / `import-template` (#278). Câu chờ chủ Q-N-1…4 (nhớ cách ghép theo người, không ghi một phần, trên 5 000 dòng, chỉ thêm mới). Chỉ tài liệu, không đổi mã.
+  - <!-- [2026-12-03 10:46 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4 --> Chủ trả lời Q-N-1…4 (2026-12-03): Q-N-1, 2, 4 theo đề xuất; Q-N-3 **"Làm việc nền ngay"** — tệp trên 5 000 dòng chạy thử + ghi ở nền, báo chuông. Thêm khung **n7 "Nhập nền"** (ảnh thứ 7), sửa câu giới hạn ở n1 / n5 / n6, Checklist B thêm phần lõi cho nhập nền (lane T). Câu mới chờ chủ: Q-N-5 trần nhập nền (đề xuất 200 000 dòng · 50 MB, giữ kết quả 7 ngày).
+
 ### Thêm (SYNC-PULL-3 — chỉ mục nhật ký thay đổi; lane T)
 - 2026-12-03 — <!-- [2026-12-03 10:36 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-3 --> Migration **0019**: chỉ mục `sync_changelog (tenant_id, axis, txid, id)` cho feed theo vị trí giao dịch; bỏ chỉ mục `(tenant_id, axis, id)` của 0018 (không còn câu nào dùng).
   - **Kiểm:** `sync-pull.test.mjs` 13 / 13 + `nen-tang`.
