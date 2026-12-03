@@ -21,6 +21,13 @@
   - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
 - **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
 
+### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
+  - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
+  - Kết quả xuất thêm `encoding` (`base64` cho xlsx, `utf8` cho các dạng khác).
+  - **Kiểm:** `list-action` + `screen` + list* + entity* 42 / 42. Đột biến cột số thành chữ bị bắt.
+  - **Còn của S005-F8-3:** phần nhập (ghép cột → xem trước → dry-run → ghi theo lô).
+
 ### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
 - 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
 
