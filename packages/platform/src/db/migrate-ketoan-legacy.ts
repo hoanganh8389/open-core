@@ -83,6 +83,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0019_platform_chi_muc_nhat_ky.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0018',
   '0018_platform_nhat_ky_thay_doi.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa phục vụ feed bizcity_sync@1 qua lõi (ADR-0003 §2.6)',
   '0016_platform_loi_moi_chuyen_chu.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0007 (kế toán chưa dùng data_authority)',
+  // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — import_jobs: kế toán chưa dùng nhập từ tệp của lõi (defineEntity); nhận khi lên lõi qua R-FLOW
+  '0020_platform_viec_nhap.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng nhập từ tệp / nhập nền của lõi (S005-F8-3)',
 };
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
