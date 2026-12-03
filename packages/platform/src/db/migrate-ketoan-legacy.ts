@@ -78,6 +78,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-01 06:30 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2.2 — cột lời đề nghị chuyển chủ trên data_authority: đi cùng 0007, chờ R-FLOW
   // [2026-12-01 10:55 PM Johnny Chu - Chu Hoàng Anh] S003-2 — tuỳ chọn cá nhân: kế toán chưa dùng; nhận khi lên lõi qua R-FLOW
   '0017_platform_tuy_chon_ca_nhan.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng tuỳ chọn cá nhân của lõi',
+  // [2026-12-03 12:14 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — nhật ký thay đổi phía chủ: kế toán chưa phục vụ feed qua lõi; nhận khi lên lõi qua R-FLOW
+  '0018_platform_nhat_ky_thay_doi.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa phục vụ feed bizcity_sync@1 qua lõi (ADR-0003 §2.6)',
   '0016_platform_loi_moi_chuyen_chu.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0007 (kế toán chưa dùng data_authority)',
 };
 
