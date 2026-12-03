@@ -71,6 +71,24 @@ test('qua HTTP: danh sách ⇒ đọc trục (+ gói chờ gửi) ⇒ đóng bă
   assert.equal(m.rowKind(await k('core.authority.get', { axis: 'item' })), 'own');
 });
 
+// [2026-12-03 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP KG (L-62) — VẼ màn Chủ dữ liệu từ đúng dữ liệu máy chủ trả (kiem-man KG-1: mỗi màn có test HTTP)
+test('qua HTTP ⇒ VẼ DataAuthorityScreen: mỗi trục máy chủ biết một dòng, loại dòng = rowKind của đúng bản ghi .get', { skip }, async () => {
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { DataAuthorityScreen } = await import('../dist/authority-screen.js');
+  const k = call();
+  const list = await k('core.authority.list', {});
+  assert.ok(list.items.length >= 2, 'ca trước đã khai item + supplier');
+  const initial = {}; for (const it of list.items) initial[it.axis] = { data: await k('core.authority.get', { axis: it.axis }) };
+  const html = renderToStaticMarkup(h(DataAuthorityScreen, { axes: [{ axis: 'item', label: 'Mặt hàng' }], peers: [], canWrite: true, call: k, initial, initialListed: list.items }));
+  for (const it of list.items) {
+    const tr = new RegExp(`<tr[^>]*data-axis="${it.axis}"[^>]*>`).exec(html);
+    assert.ok(tr, `có dòng ${it.axis}`);
+    assert.match(tr[0], new RegExp(`data-kind="${m.rowKind(initial[it.axis].data)}"`), `loại dòng ${it.axis}`);
+  }
+  assert.match(html, /Mặt hàng/);
+});
+
 test('qua HTTP: bản chiếu bị cách ly ⇒ followSuggestion từ core.sync.quarantine ⇒ core.authority.follow; epoch không vượt ⇒ câu EPOCH_NOT_AHEAD', { skip }, async () => {
   const t = built.tenantId;
   const q = (id, owner, epoch) => c.query(`INSERT INTO sync_quarantine (tenant_id, peer_instance, axis, remote_id, version, reason, page_owner, row_data)
