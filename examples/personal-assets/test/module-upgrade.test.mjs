@@ -21,7 +21,7 @@ process.env.PA_MODULES_LOCK = path.join(tmp, 'modules.lock.json');
 const url = await csdlMoi('oc_t_pa_module_up');
 const run = (...args) => spawnSync(process.execPath, [RUN, ...args], { env: process.env, encoding: 'utf8', timeout: 60000 });
 
-test('module upgrade 1.0.0 → 1.1.0 keeps data; additive migration applied once; history records it', { skip }, async () => {
+test('module upgrade 1.0.1 → 1.1.0 keeps data; additive migration applied once; history records it', { skip }, async () => {
   assert.equal(run('modules', 'install', 'insurance', '--by', 'test v1').status, 0);
   // first run (separate process): app starts with v1, two policies are written through the module's own actions
   const first = path.join(tmp, 'first-run.mjs');
@@ -46,16 +46,16 @@ test('module upgrade 1.0.0 → 1.1.0 keeps data; additive migration applied once
   writeFileSync(path.join(drop, 'insurance', 'migrations', '0002_policies_contact.sql'),
     "ALTER TABLE policies ADD COLUMN IF NOT EXISTS contact_phone text NOT NULL DEFAULT '';\n");
   const d = run('modules', 'discover');
-  assert.equal(d.status, 0, d.stdout); assert.match(d.stdout, /→ upgrade from 1\.0\.0/);
+  assert.equal(d.status, 0, d.stdout); assert.match(d.stdout, /→ upgrade from 1\.0\.1/);
   assert.equal(run('modules', 'install', 'insurance', '--by', 'test v1.1').status, 0);
   const lock = JSON.parse(readFileSync(process.env.PA_MODULES_LOCK, 'utf8')).modules[0];
-  assert.deepEqual([lock.version, lock.previous.version], ['1.1.0', '1.0.0']);
+  assert.deepEqual([lock.version, lock.previous.version], ['1.1.0', '1.0.1']);
 
   // restart (this process): core upgrades
   const A = await import('../app.mjs');
   const b = await A.buildPersonalAssetsApp({ seed: false });
   try {
-    assert.deepEqual(b.modules.installReport.upgraded, [{ key: 'insurance', from: '1.0.0', to: '1.1.0' }]);
+    assert.deepEqual(b.modules.installReport.upgraded, [{ key: 'insurance', from: '1.0.1', to: '1.1.0' }]);
     assert.deepEqual(await q('SELECT id, tenant_id, provider, policy_no, premium::text, created_by, created_at::text FROM mod_insurance.policies ORDER BY id'), before, 'every row identical');
     assert.deepEqual((await q("SELECT DISTINCT contact_phone FROM mod_insurance.policies")).map((r) => r.contact_phone), [''], 'new column added with its default');
     assert.deepEqual((await q("SELECT name FROM schema_migrations WHERE module = 'insurance' ORDER BY name")).map((r) => r.name), ['insurance/0001_policies.sql', 'insurance/0002_policies_contact.sql']);

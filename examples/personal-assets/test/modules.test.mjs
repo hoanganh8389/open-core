@@ -44,7 +44,7 @@ test('DX-AT-11 discovery reads files only and refuses bad folders with a reason'
   assert.match(errs(mk('badkey', m({ key: 'Bad Key' }))), /key "Bad Key" sai khuôn/);
   assert.match(errs(mk('idkey', m({ id: 'personal.other' }))), /phải kết thúc bằng "\.insurance"/);
   assert.match(errs(mk('collide', m({})), { installed: [{ id: 'someone.insurance', key: 'insurance', version: '1.0.0' }] }), /đã thuộc module khác/);
-  assert.match(errs(mk('downgrade', m({})), { installed: [{ id: good.id, key: 'insurance', version: '2.0.0' }] }), /hạ cấp 2\.0\.0 → 1\.0\.0/);
+  assert.match(errs(mk('downgrade', m({})), { installed: [{ id: good.id, key: 'insurance', version: '2.0.0' }] }), /hạ cấp 2\.0\.0 → 1\.0\.1/);
   assert.match(errs(mk('act', m({})), { takenActions: ['insurance.policy.list'] }), /trùng action đã có/);
   assert.match(errs(mk('prefix', m({ actions: ['personal.asset.list'] }))), /phải dạng "insurance\.<…>"/);
   assert.match(errs(mk('dep', m({ requires: { capabilities: [], modules: { 'personal.loans': '^1.0.0' } } }))), /cần module personal\.loans/);
@@ -70,7 +70,7 @@ test('DX-AT-11 discovery reads files only and refuses bad folders with a reason'
 
 test('DX-AT-10a discover / dry-run / install write nothing until a person installs', () => {
   const d = run('modules', 'discover');
-  assert.equal(d.status, 0, d.stderr + d.stdout); assert.match(d.stdout, /personal\.insurance@1\.0\.0\s+→ install/);
+  assert.equal(d.status, 0, d.stderr + d.stdout); assert.match(d.stdout, /personal\.insurance@1\.0\.1\s+→ install/);
   const dry = run('modules', 'install', 'insurance', '--dry-run');
   assert.equal(dry.status, 0, dry.stderr); assert.match(dry.stdout, /migrations 0001_policies\.sql/); assert.equal(existsSync(lockFile), false, 'dry run writes nothing');
   const noBy = run('modules', 'install', 'insurance');
@@ -78,7 +78,7 @@ test('DX-AT-10a discover / dry-run / install write nothing until a person instal
   const ok = run('modules', 'install', 'insurance', '--by', 'test reviewer');
   assert.equal(ok.status, 0, ok.stderr);
   const lock = JSON.parse(readFileSync(lockFile, 'utf8'));
-  assert.deepEqual(lock.modules.map((x) => [x.key, x.id, x.version, x.installedBy, /^sha256:[0-9a-f]{64}$/.test(x.hash)]), [['insurance', 'personal.insurance', '1.0.0', 'test reviewer', true]]);
+  assert.deepEqual(lock.modules.map((x) => [x.key, x.id, x.version, x.installedBy, /^sha256:[0-9a-f]{64}$/.test(x.hash)]), [['insurance', 'personal.insurance', '1.0.1', 'test reviewer', true]]);
   assert.match(run('modules', 'install', 'insurance', '--by', 'x').stdout, /already installed with this exact code/);
 });
 

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
-// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-137 — the page loads EVERY web-shell file it imports: the fixed whitelist must serve every file in
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-141 — the page loads EVERY web-shell file it imports: the fixed whitelist must serve every file in
 //   packages/web-shell/dist (i18n-core.js was 404 ⇒ blank page), and must still refuse anything that is not a plain file name. No database.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
