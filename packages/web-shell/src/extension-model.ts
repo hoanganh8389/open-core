@@ -3,6 +3,8 @@
 //   Lõi: screenMeta(…, app) ⇒ form.extension { app, fields }; đọc / ghi qua `<app>.<thực-thể>-ext.get` / `.set` (entity.ts extensionActions);
 //   .get trả { <trường>: { value, source } } (source: tenant | org | branch | extension | null), trường sensitive đã che; .set nhận { id, values, scope }.
 import type { FieldMeta, ScreenMeta } from './model.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — nhãn nguồn + câu lỗi bước 2 qua khoá `shell` (tham số `t` tuỳ chọn, mặc định tiếng Việt)
+import { shellT, type ShellT } from './i18n-core.js';
 
 export interface ExtInfo { app: string; fields: FieldMeta[]; get: string; set: string }
 export type ExtValues = Record<string, { value: unknown; source: string | null }>;
@@ -20,12 +22,12 @@ export function extInfo(meta: ScreenMeta): ExtInfo | null {
 export const isMasked = (v: unknown): boolean => typeof v === 'string' && v.includes('•');
 
 /** Nhãn nguồn theo bậc (Q-E-2: hiện ngay trên chi tiết). Lưu theo bản ghi / chưa có ⇒ không nhãn. */
-export function sourceLabel(source: string | null | undefined, masked = false): string | null {
-  if (masked) return 'đã che';
+export function sourceLabel(source: string | null | undefined, masked = false, t: ShellT = shellT): string | null {
+  if (masked) return t('ext.source_masked');
   switch (source) {
-    case 'tenant': return 'mặc định đơn vị';
-    case 'org': return 'theo tổ chức';
-    case 'branch': return 'theo chi nhánh';
+    case 'tenant': return t('ext.source_tenant');
+    case 'org': return t('ext.source_org');
+    case 'branch': return t('ext.source_branch');
     default: return null;
   }
 }
@@ -52,8 +54,8 @@ export function extChanged(initial: Record<string, unknown>, now: Record<string,
 export const extEmpty = (v: ExtValues | undefined): boolean => !v || Object.values(v).every((x) => x.value === null || x.value === undefined || x.value === '');
 
 /** Lỗi bước 2 (bản ghi đã lưu, phần mở rộng chưa) — câu nói rõ phần nào đã lưu + cách sửa (e1). */
-export function extSaveError(label: string, e: { code?: string; message?: string; details?: { remedy?: { hint?: string } } } | null | undefined): string {
-  const why = e?.message ?? 'không lưu được';
-  const hint = e?.details?.remedy?.hint ?? (e?.code === 'FORBIDDEN' ? 'nhờ quản trị cấp quyền sửa phần này' : 'sửa ô đỏ (nếu có) rồi bấm Lưu lại');
-  return `Đã lưu ${label}, chưa lưu "Thông tin thêm". ${why} — Cách sửa: ${hint}.`;
+export function extSaveError(label: string, e: { code?: string; message?: string; details?: { remedy?: { hint?: string } } } | null | undefined, t: ShellT = shellT): string {
+  const why = e?.message ?? t('ext.save_why_default');
+  const hint = e?.details?.remedy?.hint ?? (e?.code === 'FORBIDDEN' ? t('ext.save_hint_forbidden') : t('ext.save_hint_default'));
+  return t('ext.save_step2', { label, why, hint });
 }
