@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
+  - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).
+  - Dọn sổ: mã trùng L-99 (dòng zod) đổi thành **L-131**; trạng thái "chờ merge #197 / #198 / #200 / #201" (đã merge) ⇒ đã sửa; "một phần", "tìm ra một gốc", "đã có công cụ" ⇒ bộ từ chuẩn; nối lặp L-60→L-95, L-63→L-93; thêm **L-132** (`\b` của JS không nhận chữ có dấu).
+
 ### Thêm (KHUNG-I18N-2 — chuỗi giao diện của khung web-shell sang i18n; lane T)
 - 2026-12-03 — <!-- [2026-12-03 12:24 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 --> **`@bizcity/web-shell`**: chữ người dùng thấy trên thành phần chung đi qua khoá; tiếng Việt là nguồn, `en` là bản dịch. Không provider ⇒ tiếng Việt y như trước.
   - **`shell-messages.ts`**: `SHELL_MESSAGES` vùng tên `shell`, **190 khoá** `vi` + đủ 190 khoá `en` (cùng bộ khoá, cùng bộ tham số `{tên}`).
