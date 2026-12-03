@@ -70,7 +70,10 @@ Tests on real PostgreSQL (role `oc_app`):
 
 The symlink case of DX-AT-11 did not run on this machine (Windows without developer mode); the test logs that instead of passing it.
 
-Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-139 … L-142. Since the i18n merge, the sample-app page on `main` loads **blank**: the web-shell whitelist rejects `i18n-core.js`. That is fixed here too.
+Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-141 … L-145. Since the i18n merge, the sample-app page on `main` loads **blank**: the web-shell whitelist rejects `i18n-core.js`. That is fixed here too.
+
+<!-- [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — L-143 -->
+After the next merge of `main`, the core generates one more entity action (`import-template`), so the sample module stopped loading (L-143). The app skipped the module with the reason and kept running. The sample is now **1.0.1**, but the committed `modules.lock.json` still records 1.0.0. `modules discover` shows "upgrade from 1.0.0", and the module stays skipped until a person reviews and runs `modules install insurance --by "<name>"`.
 
 Follow-ups, not done:
 
