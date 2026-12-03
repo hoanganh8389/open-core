@@ -1,0 +1,16 @@
+{
+  "modules": [
+    {
+      "key": "insurance",
+      "id": "personal.insurance",
+      "version": "1.0.0",
+      "dir": "insurance",
+      "hash": "sha256:a9485e573dc7eb175b5c1f39498b3c8dc57a6773acb3490fdc06d2fddd4a115d",
+      "installedBy": "Johnny Chu - Chu Hoàng Anh",
+      "installedAt": "2026-12-03T14:04:27.642Z",
+      "migrations": [
+        "0001_policies.sql"
+      ]
+    }
+  ]
+}

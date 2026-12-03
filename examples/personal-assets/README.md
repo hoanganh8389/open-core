@@ -63,6 +63,45 @@ Request 2 was *"Thêm ngày hết hạn bảo hành và bộ lọc tài sản s�
 
 The mockup changed, so `dev` refused to start until the change was approved again. After approval, the restart applied `9102`, and the existing assets, the totals and the earlier tests all stayed the same.
 
+<!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — drop-in modules section -->
+## Drop-in modules (P1)
+
+A module is a folder in `modules/<key>/` with three things:
+
+- `bizcity.module.json`, the manifest (`bizcity_module@1`);
+- `module.mjs`, which exports `default (sdk) => defineModule({ … })` and imports nothing from the core, so the folder works wherever it is dropped;
+- `migrations/NNNN_*.sql`, its tables in its own schema `mod_<key>`.
+
+The sample is [modules/insurance](modules/insurance/) ("Bảo hiểm tài sản").
+
+```bash
+node examples/personal-assets/run.mjs modules discover                       # read-only: manifest + files, never imports module code
+node examples/personal-assets/run.mjs modules install insurance --dry-run    # plan: install / upgrade, migrations, actions, code hash
+node examples/personal-assets/run.mjs modules install insurance --by "<name>"  # writes one entry in modules.lock.json
+node examples/personal-assets/run.mjs dev                                    # restart: hash re-checked, module installed, routes + screens appear
+node examples/personal-assets/run.mjs modules disable insurance --note "<reason>"   # on the running app; enable works the same way
+```
+
+**What each step guarantees:**
+
+| Step | Guarantee |
+|---|---|
+| `discover` | Rejects these without running any code: a bad or missing manifest, a key or id that doesn't match the format, a key already owned by another module, a downgrade, an action or permission colliding with the app, a missing or out-of-range dependency, a dependency cycle, a folder outside `modules/`, symlinks, a bundled `node_modules`, an install script (`preinstall`, `install`, `postinstall`, `prepare`), a missing `module.mjs`, a badly named migration. Destructive SQL (DROP, TRUNCATE, DELETE without WHERE, column type change) is flagged for review. |
+| `install` | Needs `--by`. It only writes the lock entry: who, when, version and the hash of the code that was reviewed. |
+| Start | Loads only locked modules, and only if the code hash still matches. Changed code is skipped with the reason and the app keeps running. The core's `installModules` applies migrations into `mod_<key>` as `mod_<key>_owner`, and refuses a table without tenant_id + RLS + FORCE + a policy. Records go into `module_registry` with history; a second start installs nothing again. |
+| Running | The module's SQL runs as `mod_<key>_rw`; the app role cannot touch its tables directly. Workspaces stay isolated by RLS. |
+| Disable / enable | Per workspace. While disabled, REST, MCP and in-process calls get `MODULE_DISABLED`, and the menu and screens hide the module. The data stays. |
+| Upgrade | A higher version with an additive migration upgrades in place and keeps every row. A downgrade is refused. |
+
+Core compatibility (`requires.core`) is checked when `defineModule` loads the code after install. The standard has no core range in the manifest, so discovery cannot see it. Capabilities are not checked: open-silk has no capability table yet.
+
+Core changes this needed, all in the PR:
+
+- disabling a module gates it in `runAction` and in `core.meta.*`;
+- `defineEntity({ storage: { table, module } })` runs SQL as the module role;
+- the module role is granted to `SITE_APP_PARENT_ROLE` and `DB_SET_ROLE` instead of a hard-coded `ketoan_app`;
+- `inspectModuleDir` in `@bizcity/module-sdk`.
+
 ## Tests
 
 ```bash
@@ -81,6 +120,11 @@ The suite is also part of `pnpm test`.
 | DX-AT-05 | Another workspace sees no rows and gets a total of 0. Direct ids from it return 404. A read-only user gets 403 on writes and their screen metadata has no write buttons. Requests with no key or a wrong key get 401. |
 | DX-AT-07 | Revision-1 data survives the revision-2 migration value for value; the new field starts empty; the filter works; the old rules hold. |
 | browser | In a real browser: dashboard → list → search → form refuses a decimal price → form saves → detail → reload keeps the record. |
+| DX-AT-10 | Module drop-in: discover, then dry-run (writes nothing), then install (needs `--by`), then restart. After that the module has screens and menu, CRUD and exact totals on `mod_insurance`, and workspace isolation; the app role has no direct access. |
+| DX-AT-11 | 20 bad-folder cases are refused or flagged with a reason; discovery never imports `module.mjs`. Symlinks are tested only where the OS allows creating them. |
+| DX-AT-12 | Disable gives `MODULE_DISABLED` on REST, MCP and in-process calls, and hides the menu and screens; the rest of the app works and other workspaces are unaffected. Enable brings back the same data. |
+| DX-AT-13 | A second start installs nothing (one migration row, one history entry). Code changed after install is not loaded. |
+| upgrade | Version 1.0.0 with data, then 1.1.0 with an additive migration: rows identical, history reads `install → upgrade`. |
 
 The DX-AT ids come from the DX/AX Foundation spec, where they are *proposed*, not canon.
 
@@ -92,5 +136,7 @@ The DX-AT ids come from the DX/AX Foundation spec, where they are *proposed*, no
 | P0-C feedback loop | migrations by source (`runMigrations`), additive SQL | done for one change |
 | Totals in the core | `core/list.ts` already had `sums=1`; `defineEntity` now passes `field.money(…, { sum: true })` | core change, with tests |
 | Generic `create / preview / dev / doctor` commands | `@bizcity/cli`, S005-ML-3 (lane R, not started) | **not done**: `run.mjs` is this sample's runner and should be absorbed by the CLI |
-| Template / module drop-in (P1) | `bizcity_module@1`, `module-lifecycle.ts` (S005-ML-2) | **not started** |
+| Module drop-in (P1) | `bizcity_module@1`, `module-lifecycle.ts` (S005-ML-2), `module-db.ts` (ADR-0011 D4) | done for local folders, proof §5.4 items 2–5 |
+| Template drop-in (P1) | none yet | **not started** |
+| Same module framework on a second app (§5.4 item 6) | — | **not done** |
 | Deploy, backup, upgrade rehearsal (P3) | `tools/dien-tap/`, open-setup | **not covered** |

@@ -42,6 +42,43 @@ One run on one machine is not a benchmark. A tokens / model cost comparison (bui
 
 `pnpm test` (full repo gate): see the PR description for the run on the final commit.
 
+<!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — evidence of the module drop-in -->
+## P1: module drop-in, same day
+
+The owner decided three things on 2026-12-03:
+
+- keep the module gate in `runAction`;
+- fix the core so module entities run on `mod_<key>` under the module role;
+- check core compatibility at load.
+
+| Step | Result |
+|---|---|
+| `modules discover` / `install --dry-run` (no database) | sample `insurance` valid; plan: install 1.0.0, migration `0001_policies.sql`, 9 actions |
+| `modules install insurance --by "Johnny Chu - Chu Hoàng Anh"` (approved in chat) | one entry in `modules.lock.json` with the code hash |
+| Restart of the dev app (existing database, 9 assets) | 2.9–6.4 s; readiness `modules: { insurance: "loaded" }`; "Bảo hiểm" in the menu; a policy created; list served from `mod_insurance.policies` |
+| `modules disable insurance` on the running app | REST returns `MODULE_DISABLED`; the menu shows only "Tài sản"; `modules enable` brings back the same record |
+| Browser check on the module-enabled app (7 steps) | pass, 1.7 s |
+
+Tests on real PostgreSQL (role `oc_app`):
+
+| File | Result |
+|---|---|
+| `modules.test.mjs` | 5 / 5 |
+| `module-upgrade.test.mjs` | 1 / 1 |
+| `platform/test/module-gate.test.mjs` | 2 / 2 |
+| `web.test.mjs` | 1 / 1 |
+
+The symlink case of DX-AT-11 did not run on this machine (Windows without developer mode); the test logs that instead of passing it.
+
+Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-133 … L-136. Since the i18n merge, the sample-app page on `main` loads **blank**: the web-shell whitelist rejects `i18n-core.js`. That is fixed here too.
+
+Follow-ups, not done:
+
+- A disabled module's screen says "Bạn chưa có quyền xem màn này" ("you don't have permission"). The page cannot tell *disabled* from *forbidden*, because the core metadata returns nothing in both cases.
+- Module entities can't have `field.ref` yet.
+- No template drop-in.
+- No second app using the module framework (§5.4 item 6).
+
 ## Not done in this slice
 
 - No generic CLI. `run.mjs` is this sample's runner; `@bizcity/cli` (S005-ML-3) should absorb it.

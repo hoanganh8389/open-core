@@ -234,6 +234,12 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-03 08:38 PM · lane I · DX-P1 module drop-in — sửa tệp của lane R / T <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-03: giữ cổng runAction, sửa lõi cho bảng module -->
+- **Lane R cần biết:** `core/actions.ts` gọi `assertModuleEnabled` sau kiểm quyền (chỉ module đã `registerModules`; dùng đệm `core.modules.disabled`); `module-lifecycle.ts` `registerModules` gọi `gateModule`, `resetModules` xoá cả danh sách gác; `db/module-db.ts` cấp `mod_<khoá>_rw` cho `SITE_APP_PARENT_ROLE` + `DB_SET_ROLE` thay chuỗi `ketoan_app`; `module-sdk` thêm `inspectModuleDir` (chỉ thêm xuất). `@bizcity/cli` (S005-ML-3) nên dùng lại `inspectModuleDir` + sổ cài kiểu `modules.lock.json` của app mẫu.
+- **Lane T cần biết:** `entity.ts` có `storage.module` + `tableOf` / `onTable` (mọi chỗ đọc / ghi bảng thực thể đi qua đây); `list.ts` có `ListDef.runAs`; `screen.ts` lọc màn / menu của module đã tắt. Thực thể của module chưa nhận `field.ref` (nhãn ref đọc bảng app khác).
+- **Câu hỏi mở cho chuẩn (bizcity-platform):** `bizcity_module@1` không có khoảng bản lõi trong manifest ⇒ bước khám không kiểm được tương thích lõi trước khi nạp mã; open-silk chưa có bảng năng lực để kiểm `requires.capabilities`.
+
+
 ### 2026-12-02 07:12 PM · lane T · màn Kết nối (k1 · k3) + Chủ dữ liệu (c3) — phần lõi <!-- [2026-12-02 07:12 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 · k2 · c3 — lane T bàn giao màn Kết nối + Chủ dữ liệu -->
 - PR: #214 (`delivery` ở `core.authority.get` / `list`, đã merge) · #217 (`core.sync.peers.list`) · #218 (`core.sync.peers.pause` / `resume`) · #229 (`core.sync.peers.test`) · bizcity-platform #54 (`bizcity_sync@1` 0.1.1-draft, gói thử, đã merge). #217 → #218 → #229 merge theo thứ tự, mỗi PR một lượt `pnpm test` đầy đủ.
 - Tệp chung đã chạm: CHANGELOG (khối riêng của #229), `docs/ui/KHUNG-DASHBOARD-CHAN-TRANG.md` (một ô: tên action Thử kết nối), `docs/ui/CHU-DU-LIEU.md` §4 (dòng c3).

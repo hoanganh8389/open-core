@@ -35,6 +35,9 @@ const { aboutMetaAction } = await import(P('core/about.js'));
 const { screensMetaAction, menuMetaAction } = await import(P('entity/screen.js'));
 const { Asset } = await import('./module.mjs');
 const { mountWeb } = await import('./serve.mjs');
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — drop-in modules: only those in modules.lock.json, hash re-checked before import (modules.mjs); core lifecycle installs / gates them
+const { registerModules, installModules, MODULE_ACTIONS, moduleHealth } = await import(P('core/module-lifecycle.js'));
+const { loadLockedModules } = await import('./modules.mjs');
 
 export const MIGRATIONS_DIR = path.join(here, 'migrations');
 export const APP_ROLE = process.env.DB_SET_ROLE ?? 'pa_app';
@@ -89,8 +92,15 @@ export async function readiness() {
   return { ok: Object.values(checks).every((v) => v === 'pass'), checks };
 }
 
-export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tenantCode = 'demo', web = false, extraWorkspaces = [] } = {}) {
+export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tenantCode = 'demo', web = false, extraWorkspaces = [], modules = true } = {}) {
   await migrate(log);
+  // DX-P1: locked modules ⇒ core installModules (dependency order, migrations into mod_<key> as mod_<key>_owner, module_registry + hash); a failing module is reported, not fatal
+  const mods = modules ? await loadLockedModules({ log }) : { loaded: [], skipped: [] };
+  registerModules(mods.loaded);
+  const installed = await installModules(mods.loaded, { by: 'personal-assets dev', log, connectionString: process.env.DATABASE_URL });
+  for (const e of installed.errors) { const k = e.split(':')[0]; mods.skipped.push({ key: k, reason: e }); log(`module ${k}: NOT INSTALLED — ${e}`); }
+  const okMods = mods.loaded.filter((m) => !installed.errors.some((e) => e.startsWith(`${m.manifest.key}:`)));
+  const actions = [...ACTIONS, ...MODULE_ACTIONS, ...okMods.flatMap((m) => m.actions)];
   const tenantId = await workspace(tenantCode, 'Workspace demo');
   const ownerId = await user(tenantId, `owner@${tenantCode}.invalid`, 'Chủ workspace (dev)', 'owner');
   const auth = ownerAuth(tenantId, ownerId);
@@ -110,11 +120,13 @@ export async function buildPersonalAssetsApp({ log = () => {}, seed = true, tena
   registerRequestContext(app);
   registerErrorHandler(app);
   await app.register(authPlugin);
-  mountActions(app, ACTIONS);
-  const routes = Object.fromEntries(ACTIONS.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
+  mountActions(app, actions);
+  const routes = Object.fromEntries(actions.filter((a) => a.expose?.http).map((a) => [a.id, { method: a.expose.http.method, path: a.expose.http.path, write: a.effect === 'write' }]));
   app.get('/pa/routes', async () => routes);
-  // public like the core's L1 readiness (system/diagnostics.ts): pass / fail per check only, no data
-  app.get('/api/v1/system/health/ready', { config: { public: true } }, async (_req, reply) => { const r = await readiness(); return reply.code(r.ok ? 200 : 503).send(r); });
+  // public like the core's L1 readiness (system/diagnostics.ts): pass / fail per check only, no data. Modules: listed, a skipped module does not make the app "not ready".
+  const moduleState = async () => ({ ...Object.fromEntries(okMods.map((m) => [m.manifest.key, 'loaded'])), ...Object.fromEntries(mods.skipped.map((s) => [s.key, `skipped: ${s.reason}`])),
+    ...Object.fromEntries(Object.entries(await moduleHealth(okMods)).filter(([, h]) => !h.ok).map(([k, h]) => [k, `unhealthy: ${h.detail ?? ''}`])) });
+  app.get('/api/v1/system/health/ready', { config: { public: true } }, async (_req, reply) => { const r = await readiness(); return reply.code(r.ok ? 200 : 503).send({ ...r, modules: await moduleState() }); });
   if (web) mountWeb(app, { mode: 'app', key });
-  return { app, routes, key, issueKey, tenantId, ownerId, seeded, others, db };
+  return { app, routes, key, issueKey, tenantId, ownerId, seeded, others, db, modules: { loaded: okMods.map((m) => m.manifest.key), skipped: mods.skipped, installReport: installed } };
 }
