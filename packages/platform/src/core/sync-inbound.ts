@@ -32,6 +32,8 @@ export interface PeerSourceDef {
   keys(): Promise<{ active: Record<string, string>; revoked?: string[] }>;
   /** Slug đơn vị đích được phép nhận từ bản cài này; bỏ trống = mọi đơn vị có thật ở đây. */
   tenants?: string[];
+  // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — kéo từ chủ (BIZCITY-SYNC §5b): trục bản cài này được đọc digest / feed ở đây; bỏ trống = không đọc trục nào
+  reads?: string[];
 }
 
 const INSTANCE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
@@ -45,6 +47,8 @@ const sources = new Map<string, PeerSourceDef>();
 export function registerPeerSource(def: PeerSourceDef): void {
   if (!INSTANCE_RE.test(def.instance)) throw new Error(`Nguồn "${def.instance}": instance phải dạng [a-z0-9-]`);
   for (const t of def.on) if (!TYPE_RE.test(t)) throw new Error(`Nguồn ${def.instance}: loại sự kiện "${t}" sai khuôn`);
+  // [2026-12-03 12:07 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — trục được đọc phải đúng khuôn mã trục
+  for (const ax of def.reads ?? []) if (!/^[a-z][a-z0-9_]{0,39}$/.test(ax)) throw new Error(`Nguồn ${def.instance}: trục đọc "${ax}" sai khuôn`);
   if (sources.has(def.instance)) throw new Error(`Nguồn ${def.instance} khai hai lần`);
   sources.set(def.instance, def);
 }
