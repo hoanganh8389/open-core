@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-131).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
 ### Thêm (S007-V-3 G4 — Bộ lọc dùng chung theo đơn vị trong menu ★ Bộ lọc; lane I)
 - 2026-12-03 — <!-- [2026-12-03 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> `SavedViews` (web-shell) có thêm phần **"Dùng chung · đơn vị"** trên `core.views.shared.*` của lõi (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): khung lưu chọn "Ai thấy" (mặc định "Chỉ mình tôi"), trùng tên ⇒ báo trước sẽ thay, ✕ chỉ khi có `settings:write` và hỏi lại trước khi xoá, bộ lọc chi nhánh hiện để dùng nhưng khoá sửa kèm lý do, bốn trạng thái (lỗi không chặn "Của tôi"), điện thoại thành sheet đáy. App chưa gắn `core.views.shared.*` ⇒ menu như cũ. App mẫu gắn `SHARED_VIEWS_ACTIONS`. Kiểm: `bo-loc-dung-chung.test.mjs` 3 / 3 (HTTP thật), web-shell 157 / 157, self-check `docs/tools/bo-loc-dung-chung.selfcheck.js` 5 / 5 (máy tính + điện thoại).
 
