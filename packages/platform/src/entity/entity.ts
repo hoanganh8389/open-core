@@ -18,6 +18,8 @@ import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { registerSearchSource } from '../core/search.js';
+import { readSheet, SheetReadError, SHEET_MAX_BYTES, SHEET_MAX_ROWS } from '../core/sheet-read.js';
+import { xlsxWorkbook } from '../core/xlsx.js';
 import { notifyMentions } from './mentions.js';
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
@@ -99,7 +101,7 @@ export const REPLICA_SYSTEM_COLUMNS = ['peer_instance', 'remote_id', 'version', 
 export interface EntityDef extends EntityInput {
   schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
   listDef: ListDef;
-  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import', AnyActionDef>>;
+  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import' | 'importTemplate', AnyActionDef>>;
 }
 
 const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
@@ -399,25 +401,56 @@ export function defineEntity(input: EntityInput): EntityDef {
     }
     // TP-06: nhập = cùng kiểm của "thêm" cho từng dòng; chạy thử mặc định; lỗi theo dòng + trường; có lỗi ⇒ không ghi dòng nào
     const ImportErr = z.object({ row: z.number(), field: z.string(), message: z.string() });
+    // [2026-12-03 08:51 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — nhận tệp CSV / XLSX (core/sheet-read.ts) ngoài mảng chuỗi; ghép cột tay (mapping: trường ⇒ tiêu đề trong tệp,
+    //   "" = bỏ trường); trả cách đã ghép + tiêu đề không dùng + 20 dòng đầu đã đọc (xem trước) để màn hiện trước khi ghi. Lỗi đọc tệp ⇒ VALIDATION có lý do.
+    const ImportCol = z.object({ field: z.string(), label: z.string(), header: z.string().nullable(), source: z.enum(['mapping', 'auto', 'none']), required: z.boolean() });
     actions.import = defineAction({
       id: `${input.key}.import`, title: `Nhập ${input.label.toLowerCase()}`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-      input: z.object({ rows: z.array(z.array(z.string())).min(2).max(5001), dryRun: z.boolean().default(true) }),
-      output: z.object({ ok: z.number(), errors: z.array(ImportErr), written: z.boolean() }), expose: { http: { method: 'POST', path: `${path}/import` } },
-      async handler(ctx, { rows, dryRun }) {
-        const header = rows[0]!.map((h) => h.trim().toLowerCase());
+      input: z.object({
+        rows: z.array(z.array(z.string())).min(2).max(SHEET_MAX_ROWS).optional(),
+        file: z.object({ format: z.enum(['csv', 'xlsx']), content: z.string().min(1).max(Math.ceil(SHEET_MAX_BYTES * 4 / 3) + 4) }).optional(),
+        mapping: z.record(z.string(), z.string().max(200)).optional(),
+        dryRun: z.boolean().default(true),
+      }),
+      output: z.object({ ok: z.number(), errors: z.array(ImportErr), written: z.boolean(), columns: z.array(ImportCol), unmatched: z.array(z.string()), preview: z.array(z.record(z.string(), z.unknown())) }),
+      expose: { http: { method: 'POST', path: `${path}/import` } },
+      async handler(ctx, { rows: given, file, mapping, dryRun }) {
+        // [2026-12-03 09:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — kiểm "rows HOẶC file" trong handler: .refine() trên input làm actions.ts (.omit khi gắn HTTP) ném lỗi ⇒ mọi app gắn thực thể qua HTTP hỏng
+        if ((given === undefined) === (file === undefined)) throw Errors.validation('Gửi rows HOẶC file (một trong hai)', { field: 'file' });
+        let rows: string[][];
+        try { rows = given ?? readSheet(file!); }
+        catch (e) { if (e instanceof SheetReadError) throw Errors.validation(e.message, { field: 'file', reason: e.reason }); throw e; }
+        if (rows.length < 2) throw Errors.validation('Tệp không có dòng dữ liệu nào dưới dòng tiêu đề', { field: 'file' });
+        // [2026-12-03 08:54 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — bỏ dấu "*" (cột bắt buộc trong tệp mẫu) khi ghép, để tệp mẫu điền xong nhập lại ngay được
+        const header = rows[0]!.map((h) => h.trim().replace(/\s*\*$/, '').toLowerCase());
         const col: Record<string, number> = {};
+        const how: Record<string, 'mapping' | 'auto'> = {};
+        for (const n of Object.keys(mapping ?? {})) if (!names.includes(n)) throw Errors.validation(`Ghép cột: "${n}" không phải trường của ${input.label.toLowerCase()}`, { field: 'mapping' });
         for (const n of names) {
+          const want = mapping?.[n];
+          if (want !== undefined) {
+            if (want.trim() === '') continue;
+            const i = header.indexOf(want.trim().toLowerCase());
+            if (i < 0) throw Errors.validation(`Ghép cột: tệp không có cột "${want}" (cho ${F[n]!.label})`, { field: 'mapping' });
+            col[n] = i; how[n] = 'mapping';
+            continue;
+          }
           const i = header.findIndex((h) => [F[n]!.label, n, ...(F[n]!.aliases ?? [])].some((a) => a.toLowerCase() === h));
-          if (i >= 0) col[n] = i;
+          if (i >= 0) { col[n] = i; how[n] = 'auto'; }
         }
+        const used = new Set(Object.values(col));
+        const columns = names.map((n) => ({ field: n, label: F[n]!.label, header: col[n] !== undefined ? rows[0]![col[n]!]!.trim() : null, source: how[n] ?? 'none' as const, required: !F[n]!.optional && F[n]!.default === undefined }));
+        const unmatched = rows[0]!.map((h) => h.trim()).filter((h, i) => h !== '' && !used.has(i));
         for (const n of sensitiveNames) if (col[n] !== undefined && !ctx.can(seeing(n)!)) throw Errors.forbidden(`Chưa có quyền nhập cột ${F[n]!.label.toLowerCase()} (trường nhạy cảm)`);
         const missing = names.filter((n) => col[n] === undefined && !F[n]!.optional && F[n]!.default === undefined);
-        if (missing.length) throw Errors.validation(`Tệp thiếu cột: ${missing.map((n) => F[n]!.label).join(', ')}`);
+        if (missing.length) throw Errors.validation(`Tệp thiếu cột: ${missing.map((n) => F[n]!.label).join(', ')} — đổi tiêu đề cột trong tệp hoặc ghép cột tay`, { field: 'mapping', missing });
         const errors: z.infer<typeof ImportErr>[] = [];
         const good: Record<string, unknown>[] = [];
         const seen: Record<string, Set<unknown>> = {};
         for (let r = 1; r < rows.length; r++) {
           const raw = Object.fromEntries(Object.entries(col).map(([n, i]) => [n, rows[r]![i] ?? '']));
+          // [2026-12-03 08:52 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — dòng trống giữa tệp (Excel hay có) bỏ qua, không báo lỗi
+          if (Object.values(raw).every((v) => String(v).trim() === '')) continue;
           const p = createFromText.safeParse(raw);
           if (!p.success) { for (const e of p.error.issues) errors.push({ row: r + 1, field: String(e.path[0] ?? ''), message: e.message }); continue; }
           const dup = names.find((n) => F[n]!.unique && (seen[n] ??= new Set()).has(p.data[n]));
@@ -432,13 +465,26 @@ export function defineEntity(input: EntityInput): EntityDef {
             errors.push({ row: r + 1, field: String((e as { details?: { field?: string } }).details?.field ?? ''), message: (e as Error).message });
           }
         }
-        if (dryRun || errors.length) return { ok: good.length, errors, written: false };
+        const preview = JSON.parse(JSON.stringify(good.slice(0, 20))) as Record<string, unknown>[];
+        if (dryRun || errors.length) return { ok: good.length, errors, written: false, columns, unmatched, preview };
         for (const v of good) {
           const row = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
           await logActivity(ctx.data.tx, ctx.tenant.id, input.key, String(row.id), 'create', ctx.actor.id, { data: { source: 'import' } });
         }
         await ctx.events.emit(`${input.key}.imported`, { count: good.length }, { subject: `${input.key}:*` });
-        return { ok: good.length, errors, written: true };
+        return { ok: good.length, errors, written: true, columns, unmatched, preview };
+      },
+    });
+    // [2026-12-03 08:52 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — tệp mẫu .xlsx: dòng tiêu đề = nhãn các trường người gọi được nhập (trường nhạy cảm chỉ khi có quyền xem)
+    actions.importTemplate = defineAction({
+      id: `${input.key}.import-template`, title: `Tệp mẫu nhập ${input.label.toLowerCase()}`, permission: write, effect: 'read', idempotency: 'natural',
+      input: z.object({}),
+      output: z.object({ filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.literal('base64'), columns: z.array(z.object({ field: z.string(), label: z.string(), required: z.boolean() })) }),
+      expose: { http: { method: 'GET', path: `${path}/import-template` }, mcp: false, ai: 'deny' },
+      async handler(ctx) {
+        const cols = names.filter((n) => !seeing(n) || ctx.can(seeing(n)!)).map((n) => ({ field: n, label: F[n]!.label, required: !F[n]!.optional && F[n]!.default === undefined }));
+        const book = xlsxWorkbook({ sheet: input.label, columns: cols.map((c) => ({ label: c.required ? `${c.label} *` : c.label, kind: 'text' as const })), rows: [] });
+        return { filename: `${input.key.split('.').join('-')}-mau-nhap.xlsx`, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', content: book.toString('base64'), encoding: 'base64' as const, columns: cols };
       },
     });
   }
