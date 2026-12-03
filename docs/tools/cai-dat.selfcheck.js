@@ -36,6 +36,13 @@
         add('6. Nguồn giá trị khớp máy chủ (bậc đơn vị)', lech.length ? 'FAIL' : 'PASS', '[data-src]', lech.length ? `lệch: ${lech.map((i) => i.key).slice(0, 3).join(', ')}` : d.items.map((i) => typeof i.source === 'string' ? i.source : i.source.scope).join(' · '));
       } else add('6. Nguồn giá trị khớp máy chủ (bậc đơn vị)', 'SKIP', '[data-src]', 'đang xem bậc cá nhân — mở #/cai-dat để so bậc đơn vị');
     }
+    // [2026-12-03 12:25 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — nút "Sửa…" mở đúng theo canWrite của máy chủ (thiếu quyền ⇒ khoá kèm quyền cần); có "Lịch sử"
+    if (r.ok) {
+      const sai = d.items.filter((i) => { const b = [...(root.querySelector(`[data-key="${CSS.escape(i.key)}"]`)?.querySelectorAll('button') ?? [])].find((x) => x.textContent.trim() === 'Sửa…');
+        return !b || (i.canWrite ? b.disabled : !(b.disabled && b.title)); });
+      const lichSu = d.items.filter((i) => [...(root.querySelector(`[data-key="${CSS.escape(i.key)}"]`)?.querySelectorAll('button') ?? [])].some((x) => x.textContent.trim() === 'Lịch sử')).length;
+      add('7. "Sửa…" theo quyền ghi + có "Lịch sử"', sai.length || lichSu !== d.items.length ? 'FAIL' : 'PASS', 'button Sửa… / Lịch sử', sai.length ? `lệch quyền: ${sai.map((i) => i.key).slice(0, 3).join(', ')}` : `${d.items.filter((i) => i.canWrite).length} / ${d.items.length} khoá ghi được · ${lichSu} nút lịch sử`);
+    }
     add('9. Không tràn ngang', root.scrollWidth <= root.clientWidth + 1 ? 'PASS' : 'FAIL', '.bz-set', `${tier} · ${innerWidth}px`);
   }
 

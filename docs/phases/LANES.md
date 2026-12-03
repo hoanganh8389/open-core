@@ -760,6 +760,7 @@ Lane I **không giữ số migration** (không có bảng). Số ADR đã giữ:
 | 2026-12-02 | I → T | <!-- [2026-12-02 10:14 PM Johnny Chu - Chu Hoàng Anh] kiểm toàn diện 2026-12-02 --> **L-125:** thêm / sửa qua `defineEntity` không phát sự kiện nghiệp vụ ⇒ bản cài liên kết không nhận gì trừ khi app tự `emitEvent`. Xin quyết: thực thể có phát sự kiện mặc định không, và ghi vào tài liệu `defineEntity` / Kết nối. | mở |
 | 2026-12-02 | I → T | <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> Màn Kết nối hiện "Tạm dừng bởi **user:1**": `core.sync.peers.list` trả `paused.by` là mã người làm (actor id), mockup ghi tên ("bởi Lan"). Xin trả thêm tên hiển thị (`paused.byName`) — màn sẽ dùng khi có, chưa có thì giữ mã. | mở |
 | 2026-12-03 | I → T | <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> Màn Cài đặt chung (G5): (1) khoá lõi `bizcity.sync.peers_paused` khai bằng `registerCoreSetting` **không có `label`** ⇒ màn hiện chính khoá — xin thêm nhãn (vd "Bản cài đang tạm dừng gửi"). (2) Bậc **Chi nhánh** cần danh sách chi nhánh người xem được chọn (cùng nguồn với "Áp cho" của V2-5). (3) f9 vẽ bậc "Bản cài" / "Chuỗi (site)" — sổ cài đặt của lõi chưa có hai bậc này; màn không hiện. | mở |
+| 2026-12-03 | I → T | <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Lịch sử cài đặt (`core.settings.history`) trả `by` là mã người làm ("user:1") — cùng chỗ hổng với `paused.by` của Kết nối. Xin trả kèm tên hiển thị (`byName`) ở cả hai; màn dùng khi có. | mở |
 
 ### 9.5 Nhật ký bàn giao của lane I
 

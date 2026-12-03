@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 G6 — sửa cài đặt + lịch sử phiên bản; lane I)
+- 2026-12-03 — <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Màn "Cài đặt chung" có **"Sửa…"** (theo `canWrite`; thiếu quyền ⇒ khoá kèm quyền cần) và **"Lịch sử"** theo mockup s1…s4 (chủ duyệt 2026-12-03). Sheet sửa: ô theo kiểu của khoá, Áp cho (đơn vị), Hiệu lực từ (ngày tương lai ⇒ "sắp hiệu lực"), Lý do (bắt buộc lớp A / B), Căn cứ pháp lý (lớp A), Ảnh hưởng (`usedBy`); lớp A ⇒ hộp xác nhận nói hậu quả + gõ lại mã khoá; lỗi lõi (kỳ đã khoá…) hiện trong sheet. Sheet lịch sử đánh dấu "đang áp" / "sắp hiệu lực", bốn trạng thái. App mẫu khai một khoá lớp A thử.
+
 ### Thêm (KHUNG-REPORT-2 — báo cáo xuất Excel và trang in; lane T)
 - 2026-12-03 — <!-- [2026-12-03 12:28 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 --> `<key>.export` nhận `format` = `csv` (mặc định, như cũ) | `xlsx` | `html`. Kết quả mang thêm `format` + `encoding`: xlsx là `base64`, còn lại `utf8`.
   - **Excel** — **`core/xlsx.ts`** tự viết, không thêm thư viện: zip deflate + OOXML một trang tính.
