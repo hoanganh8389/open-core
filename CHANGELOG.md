@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (SYNC-PULL-3 — chỉ mục nhật ký thay đổi; lane T)
+- 2026-12-03 — <!-- [2026-12-03 10:36 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-3 --> Migration **0019**: chỉ mục `sync_changelog (tenant_id, axis, txid, id)` cho feed theo vị trí giao dịch; bỏ chỉ mục `(tenant_id, axis, id)` của 0018 (không còn câu nào dùng).
+  - **Kiểm:** `sync-pull.test.mjs` 13 / 13 + `nen-tang`.
+  - Khi tắt quét tuần tự, `EXPLAIN` của ba câu (đọc tiếp feed, vị trí đã chốt cao nhất, kiểm con trỏ) đều dùng `sync_changelog_pos_idx`, và câu feed không phải sắp lại.
+
 ### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
 - 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
   - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
