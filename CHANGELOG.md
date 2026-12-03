@@ -2,6 +2,18 @@
 
 ## [Chưa phát hành]
 
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
 ### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
 - 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
   - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
