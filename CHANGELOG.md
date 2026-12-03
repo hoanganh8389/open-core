@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 2 — vòng SelfCheck → kế hoạch → sửa F1 → kiểm lại độc lập; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 2 --> **Sổ recipe sửa** (`inspect/repair.ts`, EXPERIMENTAL tới khi có ADR): mức rủi ro F0…F4 (F4 không khai được; F1 chỉ đổi dữ liệu sinh ra; F2 / F3 chỉ lập kế hoạch), kế hoạch cố định có băm + hạn 15 phút, lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU), áp một lần không thử lại, **kiểm lại độc lập** bằng chính phép kiểm ⇒ VERIFIED / FAILED, áp chồng cùng lúc ⇒ BLOCKED. Recipe đầu `core.modules.refresh-disabled-cache` (F1) cho phép kiểm mới **`MODULES_CACHE_FRESH`** (đệm phân hệ tắt lệch `tenant_modules`, lớp lỗi L-11 / L-119). `inspect-repair.test.mjs` 4 / 4 trên Postgres thật.
+  - **Kết quả kiểm có trạng thái chung** (`system/diagnostics.ts`, chỉ thêm): `ran`, `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason`, `notRun` — phép kiểm không chạy được không còn đọc như lỗi dữ liệu (**L-139** đã sửa); `level` giữ nguyên để cổng khoá sổ không đổi.
+  - **Ghi đè phép kiểm không còn im lặng:** phép kiểm KHÁC cùng mã ⇒ ghi lại + cảnh báo, khai `replaces` để nêu lý do; phép kiểm `DIAGNOSTIC_OVERRIDES` (**L-141**).
+
 ### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
 - 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
   - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.

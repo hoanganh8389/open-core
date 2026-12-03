@@ -113,6 +113,12 @@ export async function disabledModules(tenantId: string, trx: Db = db): Promise<S
   });
 }
 
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine F1) — CHỈ ĐỌC đệm (không nạp, không đếm) cho phép kiểm MODULES_CACHE_FRESH; undefined = chưa có mục
+/** Bản đang nằm trong đệm của đơn vị (không nạp CSDL). undefined ⇒ đệm chưa có mục (lần đọc sau sẽ nạp mới). */
+export function peekDisabledModules(tenantId: string): Set<string> | undefined {
+  return cache.peek(tenantId);
+}
+
 /** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
 interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
 
