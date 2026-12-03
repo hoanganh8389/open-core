@@ -9,3 +9,6 @@ export * from './field-kinds.js';
 export * from './action-client.js';
 // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — CSS dùng chung cho các màn
 export * from './screen-css.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — i18n của khung: bộ chuỗi `shell` (vi nguồn, en dịch), makeT, I18nProvider, useT
+export * from './shell-messages.js';
+export * from './i18n.js';

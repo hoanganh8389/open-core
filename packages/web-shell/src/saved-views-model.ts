@@ -4,6 +4,8 @@
 //   { "<khoá màn>": { "views": [{ "name", "search" }] } }. `search` là chuỗi query chuẩn của danh sách (listUrl, không "?", không con trỏ trang).
 //   Đọc - sửa - ghi cả khoá: hai thẻ cùng lưu thì lần ghi sau thắng (chấp nhận cho tuỳ chọn cá nhân). Bộ lọc theo đơn vị: phần "dùng chung" cuối tệp (G4).
 import { listUrl, parseListUrl, type ScreenMeta } from './model.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu lỗi tên / trần bộ lọc qua khoá `shell` (tham số `t` tuỳ chọn, mặc định tiếng Việt)
+import { shellT, type ShellT } from './i18n-core.js';
 
 export interface SavedView { name: string; search: string }
 export type SavedViewsValue = Record<string, { views: SavedView[] }>;
@@ -25,21 +27,21 @@ export function normSearch(search: string, meta: ScreenMeta): string {
 }
 
 /** Lỗi tên (rỗng, quá dài) hoặc null. */
-export function viewNameError(name: string): string | null {
+export function viewNameError(name: string, t: ShellT = shellT): string | null {
   const n = name.trim();
-  if (!n) return 'Tên bộ lọc chưa có — Cách sửa: đặt một tên ngắn, vd "Đơn tháng này"';
-  if (n.length > SAVED_VIEW_NAME_MAX) return `Tên bộ lọc dài quá ${SAVED_VIEW_NAME_MAX} ký tự — Cách sửa: rút gọn`;
+  if (!n) return t('views.name_missing');
+  if (n.length > SAVED_VIEW_NAME_MAX) return t('views.name_too_long', { max: SAVED_VIEW_NAME_MAX });
   return null;
 }
 
 /** Thêm / thay (cùng tên ⇒ thay, không phân biệt hoa thường) bộ lọc đang xem; quá trần ⇒ lỗi, không bỏ âm thầm bộ lọc cũ. */
-export function withView(value: unknown, screen: string, name: string, search: string): { value: SavedViewsValue } | { error: string } {
-  const bad = viewNameError(name); if (bad) return { error: bad };
+export function withView(value: unknown, screen: string, name: string, search: string, t: ShellT = shellT): { value: SavedViewsValue } | { error: string } {
+  const bad = viewNameError(name, t); if (bad) return { error: bad };
   const n = name.trim();
   const base: SavedViewsValue = value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as SavedViewsValue) } : {};
   const cur = savedViewsOf(base, screen);
   const same = cur.findIndex((x) => x.name.toLowerCase() === n.toLowerCase());
-  if (same < 0 && cur.length >= SAVED_VIEW_MAX) return { error: `Đã có ${SAVED_VIEW_MAX} bộ lọc ở màn này — Cách sửa: xoá bớt một bộ lọc cũ rồi lưu` };
+  if (same < 0 && cur.length >= SAVED_VIEW_MAX) return { error: t('views.too_many', { max: SAVED_VIEW_MAX }) };
   const views = same < 0 ? [...cur, { name: n, search }] : cur.map((x, i) => (i === same ? { name: n, search } : x));
   return { value: { ...base, [screen]: { views } } };
 }
