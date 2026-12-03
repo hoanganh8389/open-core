@@ -1,0 +1,52 @@
+<!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-0 (Trust Engine) — kiểm kê hiện trạng trước khi viết mã (đặc tả Trust Engine §0, §3; DX/AX P0-A). Chủ chốt 2026-12-03: lane I làm TE-1 xuyên suốt, báo ở LANES §9.4. -->
+# Trust Engine — TE-0: kiểm kê hiện trạng (2026-12-03)
+
+**Người đọc:** chủ và ba lane (R, T, I) — trước khi giao từng gói việc Trust Engine.
+
+Nguồn yêu cầu: đặc tả *OpenSilk Trust Engine* (Trust Foundation · Compatibility · DB Doctor · Safe Migration · SelfCheck · SelfFix · Engineering Memory) và đặc tả đồng hành *DX/AX Foundation*, cả hai ngày 2026-12-03, do chủ cung cấp (chưa commit vào repo). Mọi tên API, CLI, ngưỡng trong hai đặc tả là **đề xuất**; bảng này ghi cái **đang có thật**.
+
+**Mốc đo:** `main` @ `60c6886`. Bản phát hành mới nhất `v0.7.8` (2026-12-02) nằm trên nhánh bảo trì: `git describe origin/main` = `v0.7.4-335-…` ⇒ "đã phát hành" và "có trên main" là hai trục khác nhau. `package.json` trên main ghi `0.7.4`. CI GitHub **không chạy** (PROGRESS: tài khoản bị khoá thanh toán) ⇒ mọi kiểm ở đây là **kiểm cục bộ**, không phải kiểm độc lập (TE-AT-39).
+
+Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `PLANNED` (chỉ có trong tài liệu) · `ABSENT`.
+
+## 1. Bảng năng lực
+
+| Khối Trust Engine | Đang có (đường dẫn) | Trạng thái | Test | Thiếu so với đặc tả | Lane |
+|---|---|---|---|---|---|
+| **SelfCheck Registry** | `system/diagnostics.ts`: `registerDiagnostics`, `runDiagnostics` (mỗi kiểm một giao dịch READ ONLY), tầng L1 / L3 / L5, `remedy` có cấu trúc (`bizcity_remedy@1`), lưu JSONL `chan-doan`, chạy đêm | RELEASED · PARTIAL | **không có** test cho `runDiagnostics` / `PLATFORM_DIAGNOSTICS` (trước TE-1) | (a) `registerDiagnostics` **thay im lặng** khi trùng mã; (b) lỗi *chạy* phép kiểm bị ghi thành `error` như lỗi dữ liệu (§5.3 đòi tách); (c) không có owner / version / budget / mutability trên phép kiểm; (d) trạng thái chỉ `pass / empty / info / warn / error` — chưa có SKIPPED / UNKNOWN / BLOCKED / N/A; (e) route `/api/v1/system/health*`, `/system/diagnostics` chỉ có trong chú thích | R/T (tệp chung) |
+| Phép kiểm repo (gate) | `tools/kiem-khung · kiem-tien · kiem-lien-ket · kiem-bao-mat · kiem-ranh-gioi · kiem-mo-hinh` trong `pnpm test`; `kiem-css · kiem-man · kiem-loi-da-gap` qua tệp test; `kiem-dem` chỉ test trên repo giả | RELEASED / MAIN_ONLY | có | mỗi công cụ một khuôn kết quả riêng — chưa có phong bì kết quả chung (§5.3) | R (tools) · I |
+| **DB Doctor** | `tools/kiem-luoc-do.mjs` (so lõi ↔ app: cột, kiểu, NULL, ràng buộc, tên trigger, cờ RLS); `tools/dien-tap/do-bat-bien.mjs` S-1 (dấu vân cột · ràng buộc · chỉ mục · trigger · hàm · view) | RELEASED · PARTIAL | `dien-tap*.test.mjs`; **không** test cho `kiem-luoc-do` | `kiem-luoc-do`: tên CSDL **cố định** + `DROP DATABASE` không chặn tên; không so default / chỉ mục / policy / grant / thân trigger; không trong `pnpm test`. Chưa có DB-03 ownership, DB-06 policy body, DB-08…10 thống kê | R |
+| **Safe Migration** | `db/migrate.ts`: nhiều nguồn, chặn trùng số / tên, khoá `pg_advisory_lock`, mỗi tệp một giao dịch, hook `coveredBy · deferred · runLast`; `db/site-migrate.ts` sao lưu từng site trước khi nâng; `tools/dien-tap/dien-tap.mjs` diễn tập B1…B4 (nâng · chạy lại · khôi phục · nâng lại, so dấu vân) | RELEASED · PARTIAL | `migrate.test.mjs` (13), `dien-tap*.test.mjs` | **không có checksum** (sửa tệp đã áp ⇒ bỏ qua im lặng) — **TE-1 đã thêm**; không dry-run; không test khoá đồng thời; không trạng thái máy nâng cấp (DISCOVER…VERIFIED) | R |
+| Sao lưu / khôi phục | `db/site-backup.ts`: `backupSite` (`pg_dump -Fc` + `pg_restore --list`), `restoreSite` (khôi phục vào CSDL tạm rồi đổi tên), `deleteSite` đòi bản sao < 24 h | RELEASED | **không có** test cho backup / restore / migrateSites | diễn tập khôi phục có đối soát (DB-12, TE-AT-24) | R |
+| **Compatibility Engine** | `tools/ma-tran-app.mjs` (open-ketoan, open-cake: tên import ↔ export, tsc so mốc, `--chay-that` chạy vitest); `tools/dien-tap/do-api.mjs` (so hành vi API hai phiên bản); `tools/doi-nguon/` (codemod + đo trôi) | RELEASED · PARTIAL | `doi-nguon.test.mjs`; **không** test cho `ma-tran-app` | chưa C03…C12 ở dạng ma trận; không CSDL chuẩn (golden DB) đóng băng theo phiên bản; không trong `pnpm test` | R |
+| **Stable Extension Surface** | `@bizcity/module-sdk` mặt tiền chọn lọc + `API.md` (§3 "ổn định", ADR-0015); `web-shell/slots.lock.json` (khe chỉ được thêm, có test); các `define* / register*` từ chối trùng (trừ `providePort`, `registerSearchSource`, `registerDiagnostics` — **thay**) | RELEASED · PARTIAL | `slots.test.mjs`, test từng registry | `@bizcity/platform` xuất **mọi tệp** (`"./*"`) — chưa có ranh giới public / internal; không thẻ `@public / @internal / @experimental`; không ảnh chụp API để so khi phát hành (M7 ☐) | T (+R phát hành) |
+| Vòng đời module | `core/module-lifecycle.ts`, `module-plan.ts`: cài / nâng (thứ tự phụ thuộc, semver, vòng), bật / tắt (tắt **giữ dữ liệu**, chặn khi còn module phụ thuộc), `decideLoad` theo hash | RELEASED · PARTIAL | `module-lifecycle.test.mjs`, `module-sdk.test.mjs` | gỡ cài / purge chưa có; CLI `bizcity` (ML-3) ☐; `@bizcity/testing` (ML-4) ☐ | R/T |
+| **Diagnose (Inspector)** | `inspect/**`: span + SQL chuẩn hoá trong vòng đệm, trùng / N+1 / chậm, gói truy vết có quét PII; thanh Bàn soi ở web-shell | RELEASED | `inspect*.test.mjs` (7), web-shell 3 tệp | chưa nối phát hiện ↔ sổ lỗi / phép kiểm (§9.1) | I |
+| **SelfFix / Repair Registry** | không có. Gần nhất: `remedy` (bước chữ cho người) | ABSENT | — | toàn bộ §9: recipe, mức rủi ro F0…F4, kế hoạch bất biến, kiểm lại độc lập | I (TE-1, theo chủ) |
+| **Engineering Memory** | `docs/LOI-DA-GAP.md` (113 dòng, cột Loại `<GỐC> · P<n>`), `tools/kiem-loi-da-gap.mjs` (khuôn, mức M1…M5, sổ nợ) | MAIN_ONLY | `kiem-loi-da-gap.test.mjs` | chưa có bản ghi có cấu trúc / tìm kiếm — **TE-1 đã thêm**; chưa có "kiểm lại theo phiên bản" | I |
+| **Trust Scoreboard** | `docs/scoreboard/`: ERP (20 khối × 3 app, thang 0…4), DX (30 thao tác, D0…D3); chứng cứ là chuỗi chữ | RELEASED · PARTIAL | `--check` (không kiểm chứng cứ có thật) | Trust-100 chưa có; chưa có độ phủ / blocker / bằng chứng máy sinh | R (scoreboard) · I |
+| Lỗi / remedy | `contracts/src/errors.ts`: `ERROR_CATALOG` 15 mã (http, category, retryable, owner, message, hint), ~146 lý do, `registerErrorRemedies` | RELEASED | không test trực tiếp catalog | — (dùng lại, không lập catalog thứ hai) | T |
+| CLI | không có (`bizcity site …` chỉ có trong chú thích) | PLANNED | — | toàn bộ §12.2 | R |
+| DX P0 (một yêu cầu → app chạy) | PR #275 `examples/personal-assets/` (preview không CSDL, duyệt có băm, dev chặn khi chưa duyệt, migration thêm cột, health/ready) | PR mở | trong PR | — | phiên khác (DX-P0) |
+
+## 2. Phát hiện cần giao việc (chưa sửa trong đợt 1)
+
+| Mã | Điều thấy | Vì sao quan trọng | Đề xuất | Lane |
+|---|---|---|---|---|
+| TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T |
+| TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T |
+| TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R |
+| TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R |
+| TE0-5 | Không test sao lưu / khôi phục / `migrateSites` | khôi phục chưa từng được chứng minh (hard blocker §11.4 ở cổng production) | ca diễn tập trên Postgres thật, đối soát sau khôi phục | R |
+| TE0-6 | `@bizcity/platform` xuất mọi tệp | không có "bề mặt ổn định" để giữ khi thay ruột lõi (§4) | danh sách public + ảnh chụp chữ ký, so khi phát hành | T |
+| TE0-7 | Route health / diagnostics chỉ trong chú thích | không có đường đọc kết quả tự kiểm từ ngoài | gắn route qua `defineAction` (đọc, quyền `conformance:read`) | R |
+
+## 3. Đợt 1 của TE-1 (lane I, chủ chốt 2026-12-03)
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Checksum migration: sửa tệp đã áp ⇒ dừng trước khi áp gì; CRLF/LF không tính; lối ra duy nhất là hook `acceptChecksumChange` có lý do; dòng cũ ghi lần đầu | DB-11, TE-AT-23 | `db/migrate.ts` (`migrationChecksum`, `checkMigrationChecksums`), cột `schema_migrations.checksum`; `migrate.test.mjs` 15 / 15 |
+| Phép kiểm `MIGRATION_CHECKSUM` (L1, chỉ đọc) trong sổ chẩn đoán sẵn có — không lập registry mới | §5, DB-11 | `system/diagnostics.ts`; test chạy qua `runDiagnostics` thật |
+| Engineering Memory có cấu trúc SINH từ sổ: mã có tiền tố phạm vi, vòng đời suy từ bằng chứng (VERIFIED chỉ khi có test / máy kiểm), tìm tất định | §10, TE-AT-29, TE-AT-30 | `tools/kiem-loi-da-gap.mjs --json` / `--tim`; `kiem-loi-da-gap.test.mjs` 7 / 7 |
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): **đợt 2** — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 3** — DB Doctor trên `kiem-luoc-do` (TE0-3) + diễn tập khôi phục (TE0-5); **đợt 4** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
