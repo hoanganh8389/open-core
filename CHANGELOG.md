@@ -14,6 +14,46 @@
 - 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `examples/personal-assets/`: app tài sản cá nhân dựng từ một câu yêu cầu. `run.mjs preview` vẽ mockup bấm được bằng chính web-shell + metadata màn của lõi, dữ liệu giả trong bộ nhớ, **không CSDL**; `approve --by` ghi lần duyệt kèm mã băm thứ đã xem; `dev` từ chối khi chưa duyệt / mockup đã đổi / tên CSDL không phải dev / `NODE_ENV=production`, chạy dưới vai không phải superuser (RLS có hiệu lực), `/api/v1/system/health/ready` báo đúng CSDL · lược đồ · RLS. Vòng sửa: migration 9102 chỉ thêm (hạn bảo hành + lọc sắp hết hạn), dữ liệu cũ giữ nguyên. Kiểm: 6 test trên Postgres thật (DX-AT-01…05, 07 — mã đề xuất), kiểm trình duyệt thật `test/browser-check.mjs` (Edge headless, không thêm phụ thuộc). Số đo: `EVIDENCE.md`.
 - 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `defineEntity`: tuỳ chọn `sum` cho trường number / money ⇒ cột danh sách có `sum`, gọi `sums=1` trả `meta.sums` (core/list.ts đã có, cộng numeric ở CSDL). Báo lỗi lúc khai nếu `sum` ở trường không phải số, trường `sensitive` (meta.sums tính trước bước che ⇒ lộ tổng) hoặc `list: false`. Kiểm: `entity-sum.test.mjs`.
 
+### Thêm (S005-F8-3 phần nhập — nhập từ tệp Excel / CSV, ghép cột, xem trước, tệp mẫu; lane T)
+- 2026-12-03 — <!-- [2026-12-03 09:00 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> `<entity>.import` của `defineEntity` nhận thêm **`file`** (`{ format: csv | xlsx, content }`, xlsx dạng base64) ngoài `rows` cũ. Nhận cũng một trong hai.
+  - Thêm **`mapping`** (trường ⇒ tiêu đề trong tệp; `""` = bỏ trường). Không ghép thì tự khớp theo nhãn / tên / bí danh như cũ.
+  - Kết quả thêm `columns` (cột nào ghép với tiêu đề nào, tự hay tay, bắt buộc), `unmatched` (tiêu đề không dùng), `preview` (20 dòng đầu đã đọc). Màn dùng kết quả này để hiện bước xem trước trước khi ghi.
+  - Dòng trống giữa tệp bỏ qua. Thiếu cột ⇒ lỗi chỉ cách sửa.
+  - Chạy thử vẫn là mặc định; có lỗi thì không ghi dòng nào, như cũ.
+- **`core/sheet-read.ts`** đọc tệp, không thêm thư viện:
+  - CSV: dấu phẩy hoặc chấm phẩy, ngoặc kép, xuống dòng trong ô, BOM.
+  - XLSX: trang đầu theo quan hệ trong sổ, bảng chuỗi chung (nhiều đoạn, bỏ phiên âm), ô chữ `inlineStr`, ô công thức lấy giá trị đã lưu, ô trống giữ chỗ.
+  - Ô số: số mũ đổi thành thập phân trên chuỗi, rồi làm tròn về 15 chữ số có nghĩa. Lý do: Excel lưu `0.000001` thành `9.9999999999999995E-7` nhưng người dùng thấy `0.000001`.
+  - Tệp có mật khẩu hoặc không phải xlsx ⇒ lỗi có lý do. Trần 5 000 dòng, 200 cột, 8 MB.
+  - Số không đoán định dạng (R-MONEY-13): `1.000,5` vẫn là chữ.
+- **`<entity>.import-template`**: tệp mẫu `.xlsx`, dòng tiêu đề là nhãn trường, cột bắt buộc có `*`. Trường nhạy cảm chỉ có khi người gọi có quyền. Điền xong nhập lại được ngay (dấu `*` được bỏ khi ghép).
+- **Kiểm:**
+  - `entity-import-file.test.mjs` 5 / 5 trên Postgres thật. Đột biến 5 / 5 bị bắt: bỏ làm tròn 15 chữ số, giữ phiên âm, không bỏ dòng trống, bỏ qua ghép tay, không bỏ dấu `*`.
+  - Test thực thể khác + `screen` + `decimal` 43 / 43.
+  - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
+- <!-- [2026-12-03 09:28 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> **Sửa trước khi merge:** `.refine()` trên input làm hỏng gắn HTTP (L-138); nay kiểm "rows HOẶC file" trong handler, test chặn tái phát (`input.omit` được). Test HTTP web-shell từng hỏng nay đạt 22 / 22.
+- **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
+
+### Thêm (KHUNG-I18N-3 — màn Cài đặt chung và menu ★ Bộ lọc dùng chung sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:24 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 --> **`@bizcity/web-shell`**: phần chữ thêm vào sau KHUNG-I18N-2 nay cũng đi qua khoá `shell`. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: thêm **152 khoá** (`settings.*` 119 + `views.*` dùng chung 33) ⇒ bộ chuỗi `shell` có **342 khoá `vi`** và đủ **342 khoá `en`** (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **Màn Cài đặt chung** (`settings-screen.tsx`: `SettingsScreen`, `SettingEditSheet`, `SettingHistorySheet`) dùng `useT()`; phần thuần `settings-model.ts` (`settingValueText`, `settingSourceLabel`, `settingNote`, `groupSettings`, `settingInput`, `parseSettingInput`, `editProblems`, `setError`, `settingsError`) nhận `t` tuỳ chọn ở cuối, mặc định tiếng Việt.
+  - **Menu ★ Bộ lọc** (`components.tsx` `SavedViews`: "Của tôi", "Dùng chung · đơn vị", hộp xoá, "Ai thấy", cảnh báo trùng tên, nút) dùng `t`; nối lại các khoá `views.*` của KHUNG-I18N-2 mà lần gộp nhánh bộ lọc dùng chung đã làm rơi. `saved-views-model.ts` (`sharedViewBy`, `sharedViewLine`, `sharedDeleteState`, `sharedOverwriteWarning`, `sharedViewsError`) nhận `t` tuỳ chọn; `BRANCH_LOCK` / `SHARED_WRITE_LOCK` giữ nguyên giá trị tiếng Việt (dựng từ `shellT`).
+  - Giữ nguyên có chủ ý: tên khoá cài đặt, mã quyền (`settings:write`…), nhãn khoá của sổ cài đặt, tên bộ lọc, câu do máy chủ trả, viết tắt căn cứ "Đ… · K…" (`basisText`), định dạng số / ngày theo `vi-VN`.
+  - Bằng chứng: so HTML của 58 trường hợp (màn Cài đặt ở ba bậc + bốn trạng thái, sheet sửa theo mọi kiểu ô / lớp / lỗi / hộp xác nhận lớp A, sheet lịch sử, menu ★ Bộ lọc ở mọi trạng thái, các hàm thuần) giữa `origin/main` và bản này: giống hệt từng byte (`cases=58 diff=0`, kể cả `<!-- -->`). Test `i18n-shell.test.mjs` thêm 3 test (khoá mới, lời gọi cũ = tiếng Việt cũ, provider `en`); toàn bộ test web-shell 168/168 qua; làm hỏng tra khoá trong `dist` ⇒ test mới đỏ.
+
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
 ### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
 - 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
   - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
