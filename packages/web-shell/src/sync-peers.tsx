@@ -227,7 +227,9 @@ export function PeerSettingsView({ peer, label, onBack, self, call, onChanged }:
 export const SYNC_PEERS_CSS = `
 .bz-peer-err{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--destructive);background:var(--destructive-soft);border-radius:var(--radius-sm);font-size:var(--fs-sm)}.bz-peer-err b{color:var(--destructive)}
 .bz-peers{display:grid;gap:var(--space-4);font-family:var(--font-sans);color:var(--foreground);min-width:0}
-.bz-peer-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-peer-head h3{margin:0}.bz-sp{flex:1}
+.bz-peer-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-peer-head h3{margin:0}
+/* [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-133 — .bz-sp / .bz-mono vào phạm vi .bz-peers (trước: trần ở hai tệp, lặp L-99) */
+.bz-peers .bz-sp{flex:1}
 .bz-peer-self{padding:2px var(--space-2);border-radius:var(--radius-sm);background:var(--muted)}
 .bz-peer-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-3)}
 .bz-peer-kpis .bz-card{display:grid;gap:2px;padding:var(--space-3) var(--space-4)}.bz-peer-kpis small{color:var(--muted-foreground)}
@@ -244,7 +246,7 @@ export const SYNC_PEERS_CSS = `
 .bz-peer-ping{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm)}.bz-peer-ping p{margin:0}
 .bz-peer-ping[data-ok=khong]{border-color:var(--destructive);background:var(--destructive-soft)}
 .bz-peer-reason{display:grid;gap:var(--space-1);font-size:var(--fs-sm)}.bz-peer-reason textarea{font:inherit;padding:var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);resize:vertical}
-.bz-mono{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
+.bz-peers .bz-mono{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
 .bz-peer-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:var(--space-4);align-items:start}
 .bz-peer-set .bz-card{padding:var(--space-4)}.bz-peer-set h4{margin:0 0 var(--space-2)}.bz-peer-set h4 small{font-weight:400;color:var(--muted-foreground)}
 .bz-peer-set dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--space-2) var(--space-3);margin:0;font-size:var(--fs-sm)}

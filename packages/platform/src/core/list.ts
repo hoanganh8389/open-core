@@ -9,6 +9,10 @@ import { sql, type RawBuilder } from 'kysely';
 import type { Db } from '../db/client.js';
 import type { Permission } from './auth.js';
 import { Errors } from './errors.js';
+import { xlsxWorkbook } from './xlsx.js';
+// [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — dạng xuất của danh sách
+export const LIST_EXPORT_FORMATS = ['csv', 'json', 'ndjson', 'xlsx'] as const;
+export type ListExportFormat = (typeof LIST_EXPORT_FORMATS)[number];
 import { defineAction, type ActionContext, type AnyActionDef } from './actions.js';
 import { formatListQuery, parseListQuery, type ListFilter, type ListOp, type ListQuery } from './list-query.js';
 
@@ -44,7 +48,8 @@ export interface ListDef {
   defaultWhere?: { unlessField: string; sql: string }[];
   /** Tên phạm vi của vai → cột SQL: `{ orgUnits: 'org_unit_code' }`. Phạm vi `null` / không có = không giới hạn; `[]` = không thấy gì. */
   scope?: Record<string, string>;
-  exportFormats?: ('csv' | 'json' | 'ndjson')[];
+  // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx (ô số thật, core/xlsx.ts)
+  exportFormats?: ListExportFormat[];
   http?: { path: string };
   // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — móc chạy SAU truy vấn trang: gắn thêm trường suy ra theo lô (vd nhãn của cột tham chiếu, một truy vấn / cột / trang — không N+1).
   /** Chỉ thêm khoá mới vào dòng (không sửa cột đã khai); xuất (export) chỉ ghi cột đã khai nên không mang các khoá này. */
@@ -91,7 +96,7 @@ export function listDefJson(def: ListDef) {
   return {
     contract: 'bizcity_list@1', id: def.id, label: def.label, permission: def.permission, ...(def.exportPermission ? { exportPermission: def.exportPermission } : {}),
     columns: def.columns.map((c) => ({ field: c.field, type: c.type, label: c.label, filter: opsOf(c), ...(c.sort ? { sort: true } : {}), ...(c.search ? { search: true } : {}), ...(c.sum ? { sum: true } : {}), ...(c.permission ? { permission: c.permission } : {}) })),
-    defaultSort: def.defaultSort, ...(def.exportPermission ? { exportFormats: def.exportFormats ?? ['csv', 'json', 'ndjson'] } : {}),
+    defaultSort: def.defaultSort, ...(def.exportPermission ? { exportFormats: def.exportFormats ?? [...LIST_EXPORT_FORMATS] } : {}),
   };
 }
 
@@ -250,7 +255,7 @@ export const listEngine = {
   },
 
   /** Xuất theo đúng bộ lọc (R-STD-LIST-7): tới 10 000 dòng; lớn hơn ⇒ chờ việc nền (R-STD-LIST-8). */
-  async export(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope, viewer: Viewer | undefined, format: 'csv' | 'json' | 'ndjson', who: { tenant: string; actor: string }) {
+  async export(tx: Db, tenantId: string, def: ListDef, query: ListQuery, scope: ListScope, viewer: Viewer | undefined, format: ListExportFormat, who: { tenant: string; actor: string }) {
     const rows: ListRow[] = []; let masked: string[] | undefined; let cursor: string | undefined;
     const q: ListQuery = { ...query, cursor: undefined, limit: 200, sums: false, count: 'none' };
     for (;;) {
@@ -265,8 +270,12 @@ export const listEngine = {
     const generatedAt = new Date().toISOString();
     const stem = `${def.id.replace(/\.list$/, '')}-${generatedAt.slice(0, 10)}`;
     const cleanQuery = parseListQuery(formatListQuery({ ...query, cursor: undefined, limit: undefined, sums: undefined }));
-    let content: string; let contentType: string;
-    if (format === 'json') {
+    let content: string; let contentType: string; let encoding: 'utf8' | 'base64' = 'utf8';
+    // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx: một trang tính, cột số ⇒ ô số thật; ô bị che giữ dạng chữ
+    if (format === 'xlsx') {
+      content = xlsxWorkbook({ sheet: def.label, columns: def.columns.map((c) => ({ label: c.label, kind: NUM_TYPES.includes(c.type) ? 'number' as const : 'text' as const })), rows: rows.map((r) => def.columns.map((c) => r[c.field])) }).toString('base64');
+      contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; encoding = 'base64';
+    } else if (format === 'json') {
       content = JSON.stringify({ contract: 'bizcity_list_export@1', list: def.id, tenant: who.tenant, generatedAt, generatedBy: who.actor, query: cleanQuery, columns: cols, total: rows.length, ...(masked?.length ? { masked } : {}), rows });
       contentType = 'application/json';
     } else if (format === 'ndjson') {
@@ -277,7 +286,7 @@ export const listEngine = {
       content = '﻿' + [cols.map((c) => cell(c.label)).join(','), ...rows.map((r) => cols.map((c) => cell(r[c.field])).join(','))].join('\r\n') + '\r\n';
       contentType = 'text/csv; charset=utf-8';
     }
-    return { format, filename: `${stem}.${format}`, contentType, content, rowCount: rows.length, ...(masked?.length ? { masked } : {}), filterHash: createHash('sha256').update(JSON.stringify(cleanQuery)).digest('hex').slice(0, 16) };
+    return { format, filename: `${stem}.${format}`, contentType, content, encoding, rowCount: rows.length, ...(masked?.length ? { masked } : {}), filterHash: createHash('sha256').update(JSON.stringify(cleanQuery)).digest('hex').slice(0, 16) };
   },
 };
 
@@ -312,16 +321,16 @@ export function defineListAction(def: ListDef): { list: AnyActionDef; export?: A
     },
   });
   if (!def.exportPermission) return { list, def };
-  const formats = def.exportFormats ?? ['csv', 'json', 'ndjson'];
+  const formats = def.exportFormats ?? [...LIST_EXPORT_FORMATS];
   const exp = defineAction({
     id: `${mod}.${entity}.export`, title: `Xuất ${def.label}`, permission: def.exportPermission, effect: 'write', idempotency: 'natural', sideEffects: ['analysis'],
     description: `Xuất ${def.label} theo đúng bộ lọc (${formats.join(' · ')}), tối đa ${EXPORT_MAX_ROWS} dòng.`,
-    input: z.object({ format: z.enum(['csv', 'json', 'ndjson']) }).passthrough(),
-    output: z.object({ format: z.string(), filename: z.string(), contentType: z.string(), content: z.string(), rowCount: z.number(), masked: z.array(z.string()).optional(), filterHash: z.string() }),
-    expose: { http: { method: 'GET', path: `${path}/export`, query: z.object({ format: z.enum(['csv', 'json', 'ndjson']) }).passthrough() }, mcp: false, ai: 'deny' },
+    input: z.object({ format: z.enum(LIST_EXPORT_FORMATS) }).passthrough(),
+    output: z.object({ format: z.string(), filename: z.string(), contentType: z.string(), content: z.string(), encoding: z.enum(['utf8', 'base64']), rowCount: z.number(), masked: z.array(z.string()).optional(), filterHash: z.string() }),
+    expose: { http: { method: 'GET', path: `${path}/export`, query: z.object({ format: z.enum(LIST_EXPORT_FORMATS) }).passthrough() }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'list', objectId: () => def.id },
     async handler(ctx, input) {
-      const { format, ...rest } = input as { format: 'csv' | 'json' | 'ndjson' } & Record<string, string>;
+      const { format, ...rest } = input as { format: ListExportFormat } & Record<string, string>;
       if (!formats.includes(format)) throw Errors.validation(`Danh sách ${def.label} không xuất ${format} (được: ${formats.join(', ')})`, { field: 'format' });
       const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id).executeTakeFirstOrThrow();
       const go = (tx: Db) => listEngine.export(tx, ctx.tenant.id, def, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx), format, { tenant: t.code, actor: ctx.actor.id });

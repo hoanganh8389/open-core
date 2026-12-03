@@ -49,7 +49,7 @@ for (const [url, [file, type]] of Object.entries(STATIC)) {
     return reply.type(type).header('cache-control', 'no-store').send(body);
   });
 }
-// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-133 — chữ số được phép (web-shell i18n-core.js, i18n.js: thiếu ⇒ 404 ⇒ trang trắng); vẫn không dấu chấm / gạch chéo ⇒ không thoát thư mục
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-137 — chữ số được phép (web-shell i18n-core.js, i18n.js: thiếu ⇒ 404 ⇒ trang trắng); vẫn không dấu chấm / gạch chéo ⇒ không thoát thư mục
 const WS = /^[a-z][a-z0-9-]*\.js$/;
 app.get('/web-shell/:file', async (req, reply) => {
   const f = req.params.file;

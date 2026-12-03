@@ -219,7 +219,10 @@ export const SYNC_MAILBOX_CSS = `
 .bz-mail-box em.w{background:var(--warning-soft)}.bz-mail-box em.r{background:var(--destructive-soft)}
 .bz-mail-main,.bz-mail-pkg{display:grid;gap:var(--space-3);min-width:0}
 .bz-mail-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}.bz-mail-head h3{margin:0;margin-right:auto}
-.bz-mail-head h3 small{font-weight:400;color:var(--muted-foreground)}.bz-sp{flex:1}
+.bz-mail-head h3 small{font-weight:400;color:var(--muted-foreground)}
+/* [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-133 — .bz-sp / .bz-mono định kiểu TRẦN ở cả hộp thư lẫn Liên kết (lặp L-99, kiem-css CSS-3): đưa vào phạm vi màn */
+/* [2026-12-03 08:17 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-133 — hộp thư có HAI gốc: .bz-mail (danh sách) và .bz-mail-pkg (chi tiết gói, vẽ thay danh sách) — đo trình duyệt thấy 12 phần tử ngoài .bz-mail */
+.bz-mail .bz-sp,.bz-mail-pkg .bz-sp{flex:1}
 .bz-mail-filters{display:flex;flex-wrap:wrap;align-items:end;gap:var(--space-3);font-size:var(--fs-sm)}
 .bz-mail-filters label{display:grid;gap:2px;color:var(--muted-foreground)}
 .bz-mail-filters select{font:inherit;color:var(--foreground);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2)}
@@ -230,7 +233,7 @@ export const SYNC_MAILBOX_CSS = `
 .bz-mail-list td small{display:block;font-size:var(--fs-xs);color:var(--muted-foreground)}
 .bz-mail-list tbody tr{cursor:pointer}.bz-mail-list tbody tr:hover,.bz-mail-list tbody tr:focus{background:var(--muted);outline:none}
 .bz-mail-dir{font-size:var(--fs-xs);white-space:nowrap}.bz-mail-dir.in{color:var(--info)}.bz-mail-dir.out{color:var(--muted-foreground)}
-.bz-mono{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
+.bz-mail .bz-mono,.bz-mail-pkg .bz-mono{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
 .bz-mail-read{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-4)}
 .bz-mail-col{display:grid;align-content:start;gap:var(--space-4);min-width:0}
 .bz-mail-card{padding:var(--space-4)}.bz-mail-card h4{margin:0 0 var(--space-2)}.bz-mail-card h4 small{font-weight:400;color:var(--muted-foreground)}

@@ -70,7 +70,7 @@ Tests on real PostgreSQL (role `oc_app`):
 
 The symlink case of DX-AT-11 did not run on this machine (Windows without developer mode); the test logs that instead of passing it.
 
-Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-133 … L-136. Since the i18n merge, the sample-app page on `main` loads **blank**: the web-shell whitelist rejects `i18n-core.js`. That is fixed here too.
+Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-137 … L-140. Since the i18n merge, the sample-app page on `main` loads **blank**: the web-shell whitelist rejects `i18n-core.js`. That is fixed here too.
 
 Follow-ups, not done:
 
