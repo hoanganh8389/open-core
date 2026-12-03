@@ -14,6 +14,16 @@
 - **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
   - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
 
+### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
+  - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
+  - Kết quả xuất thêm `encoding` (`base64` cho xlsx, `utf8` cho các dạng khác).
+  - **Kiểm:** `list-action` + `screen` + list* + entity* 42 / 42. Đột biến cột số thành chữ bị bắt.
+  - **Còn của S005-F8-3:** phần nhập (ghép cột → xem trước → dry-run → ghi theo lô).
+
+### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
+
 ### Thêm (LOI-DA-GAP — xử lý theo lộ trình: sổ lỗi lên M3, máy kiểm CSS; lane I)
 - 2026-12-03 — <!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M3 / M4 --> Sổ lỗi **M2 ⇒ M3**: 51 / 63 dòng "đã sửa" có test (trước 29 / 62); sổ nợ 33 ⇒ 12. 15 dòng đã có test thật mà sổ chưa ghi tên; test mới `web-shell/test/loi-giao-dien.test.mjs` (L-07, L-22, L-23, L-25) + ca L-115 trong `loi-mo.test.mjs`.
   - **Máy kiểm `tools/kiem-css.mjs`** (loại GD lên P3; chạy trong `pnpm test` qua `web-shell/test/kiem-css.test.mjs`, 4 / 4): CSS-1 màu cứng / màu dự phòng ngoài TOKENS_CSS (L-24) · CSS-2 lớp không tiền tố `bz-` (L-26) · CSS-3 lớp `bz-*` trần ở hai hằng CSS (L-99) · CSS-4 trang dùng màn ui-kit mà thiếu `UiKitStyles` (L-124). Đọc CSS thật mà gói xuất, không regex nguồn.
