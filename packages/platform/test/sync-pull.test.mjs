@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import pg from 'pg';
-import { csdlMoi, themDonVi, skip } from './_csdl.mjs';
+import { csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
 
 process.env.BIZCITY_INSTANCE = 'oc-thu-pull';
 const url = await csdlMoi('oc_t_sync_pull');
@@ -59,6 +59,18 @@ before(async () => {
 after(async () => { await c?.end(); await db.destroy(); await new Promise((ok) => server.close(ok)); });
 
 const keo = (extra = {}) => L.pullAxis({ tenantId: chieu, tenantCode: 'chieu', peer: 'oc-thu-pull', axis: 'thu_hang', ...extra });
+// [2026-12-03 08:02 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — xmin tính trên cả cụm Postgres: giao dịch của tệp test khác (CSDL khác) làm feed CHẬM (không mất) ⇒ kéo tới khi đủ số dòng chờ, có trần thời gian
+async function keoDu(want, extra = {}) {
+  const sum = { stage: 'done', reason: null, applied: { insert: 0, update: 0, tombstone: 0 }, cursor: null, pages: 0 };
+  for (const t0 = Date.now(); Date.now() - t0 < 15_000;) {
+    const x = await keo(extra);
+    for (const k of ['insert', 'update', 'tombstone']) sum.applied[k] += x.applied[k];
+    Object.assign(sum, { stage: x.stage, reason: x.reason, cursor: x.cursor, pages: sum.pages + x.pages });
+    if (x.stage !== 'done' || sum.applied.insert + sum.applied.update + sum.applied.tombstone >= want) return sum;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  return sum;
+}
 const goi = async (path, { secret = KHOA, keyId = 'kk1', from = 'oc-thu-pull', ky = path } = {}) => {
   const r = await fetch(base + path, { headers: { 'bizcity-signature': W.signHmac(secret, `GET ${ky}`), 'bizcity-key-id': keyId, 'bizcity-source-instance': from } });
   return [r.status, await r.json()];
@@ -89,7 +101,7 @@ test('feed: chụp toàn trục nhiều trang rồi theo nhật ký; lượt sau
   const r1 = await keo({ limit: 2 });
   // 3 trang chụp (2 + 2 + 1) + 1 trang nhật ký rỗng (hết)
   assert.deepEqual([r1.stage, r1.pages, r1.applied, r1.done, r1.quarantined], ['done', 4, { insert: 5, update: 0, tombstone: 0 }, true, 0], JSON.stringify(r1));
-  assert.match(r1.cursor, /^c1\.\d+$/, 'chụp xong ⇒ con trỏ nhật ký (không mốc thời gian)');
+  assert.match(r1.cursor, /^c2\.\d+\.\d+$/, 'chụp xong ⇒ con trỏ nhật ký (không mốc thời gian)');
   const rows = await inbox();
   assert.equal(rows.length, 5);
   assert.deepEqual(rows[0].data, { code: 'H1', name: 'Hàng 1', gia: '10000.50' }, 'tiền đi dạng chuỗi, không Number');
@@ -98,7 +110,7 @@ test('feed: chụp toàn trục nhiều trang rồi theo nhật ký; lượt sau
   assert.deepEqual([r2.stage, r2.pages, r2.applied, r2.cursor], ['done', 1, { insert: 0, update: 0, tombstone: 0 }, r1.cursor], 'con trỏ ở cuối: trang rỗng, con trỏ giữ nguyên');
   await c.query("UPDATE thu_hang SET name = 'Hàng 2 mới', updated_at = clock_timestamp() + interval '1 second' WHERE tenant_id = $1 AND code = 'H2'", [chu]);
   await c.query("UPDATE thu_hang SET archived_at = now(), updated_at = clock_timestamp() + interval '2 second' WHERE tenant_id = $1 AND code = 'H4'", [chu]);
-  const r3 = await keo();
+  const r3 = await keoDu(2);
   assert.deepEqual([r3.stage, r3.applied], ['done', { insert: 0, update: 1, tombstone: 1 }], JSON.stringify(r3));
   const after3 = await inbox();
   assert.equal(after3[1].data.name, 'Hàng 2 mới');
@@ -109,7 +121,7 @@ test('feed: chụp toàn trục nhiều trang rồi theo nhật ký; lượt sau
 
 test('không sót: dòng có updated_at lùi vẫn vào feed; giao dịch đang chạy giữ feed lại tới khi xong (không vượt qua id của nó)', { skip }, async () => {
   await c.query("INSERT INTO thu_hang (tenant_id, code, name, updated_at) VALUES ($1, 'LUI', 'updated_at lùi một ngày', now() - interval '1 day')", [chu]);
-  assert.equal((await keo()).applied.insert, 1, 'feed theo nhật ký, không theo mốc thời gian');
+  assert.equal((await keoDu(1)).applied.insert, 1, 'feed theo nhật ký, không theo mốc thời gian');
   // T1 ghi trước (id nhật ký nhỏ hơn) nhưng chưa commit; T2 ghi sau và commit ngay
   const t1 = new pg.Client({ connectionString: url }); await t1.connect();
   try {
@@ -120,18 +132,54 @@ test('không sót: dòng có updated_at lùi vẫn vào feed; giao dịch đang 
     assert.deepEqual([giua.stage, giua.applied.insert], ['done', 0], 'chưa phát T2 khi T1 (id nhỏ hơn) còn chạy');
     await t1.query('COMMIT');
   } finally { await t1.end(); }
-  const sau = await keo();
+  const sau = await keoDu(2);
   assert.equal(sau.applied.insert, 2, 'T1 xong ⇒ cả hai vào, không mất dòng nào');
   // xoá hẳn ở chủ ⇒ bia mộ
   await c.query("DELETE FROM thu_hang WHERE tenant_id = $1 AND code = 'T2'", [chu]);
-  const xoa = await keo();
+  const xoa = await keoDu(1);
   assert.deepEqual(xoa.applied, { insert: 0, update: 0, tombstone: 1 });
   const rc = await db.transaction().execute((tx) => R.reconcileAxis(tx, { tenantId: chieu, tenantCode: 'chieu', peer: 'oc-thu-pull', axis: 'thu_hang' }));
   assert.deepEqual([rc.counts.missing, rc.counts.stale, rc.counts.ahead], [0, 0, 0], JSON.stringify(rc.counts));
 });
 
+test('thứ tự giao dịch: giao dịch xid NHỎ ghi id LỚN rồi commit trước, giao dịch xid lớn (id nhỏ) còn chạy ⇒ phát dòng đã chốt, KHÔNG vượt mất dòng của giao dịch còn chạy', { skip }, async () => {
+  // [2026-12-03 08:02 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — ca làm hỏng bản #264 (xếp theo id nhật ký)
+  const a = new pg.Client({ connectionString: url }); const b = new pg.Client({ connectionString: url });
+  await a.connect(); await b.connect();
+  try {
+    await a.query('BEGIN'); await a.query('SELECT pg_current_xact_id()');            // A nhận xid trước (nhỏ hơn)
+    await b.query('BEGIN');
+    await b.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'B', 'xid lớn, id nhỏ')", [chu]);   // B: xid lớn, id nhật ký nhỏ
+    await a.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'A', 'xid nhỏ, id lớn')", [chu]);   // A: id nhật ký lớn
+    await a.query('COMMIT');
+    const giua = await keoDu(1);
+    assert.deepEqual([giua.stage, giua.applied.insert], ['done', 1], 'A đã chốt ⇒ phát');
+    await b.query('COMMIT');
+  } finally { await a.end(); await b.end(); }
+  const sau = await keoDu(1);
+  assert.deepEqual([sau.stage, sau.applied.insert], ['done', 1], 'B vào sau khi xong — không bị con trỏ vượt mất');
+  const ma2 = (await c.query("SELECT data->>'code' AS code FROM sync_inbox WHERE tenant_id = $1 AND axis = 'thu_hang' AND data->>'code' IN ('A', 'B') ORDER BY 1", [chieu])).rows.map((x) => x.code);
+  assert.deepEqual(ma2, ['A', 'B']);
+  // cùng kiểu lệch, cả hai đã commit, mỗi trang MỘT dòng ⇒ thứ tự trong trang phải theo (xid, id), không thì con trỏ nhảy qua dòng xid nhỏ
+  const a2 = new pg.Client({ connectionString: url }); const b2 = new pg.Client({ connectionString: url });
+  await a2.connect(); await b2.connect();
+  try {
+    await a2.query('BEGIN'); await a2.query('SELECT pg_current_xact_id()');
+    await b2.query('BEGIN'); await b2.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'B2', 'xid lớn, id nhỏ')", [chu]);
+    await a2.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'A2', 'xid nhỏ, id lớn')", [chu]);
+    await a2.query('COMMIT'); await b2.query('COMMIT');
+  } finally { await a2.end(); await b2.end(); }
+  const hai = await keoDu(2, { limit: 1 });
+  assert.deepEqual([hai.stage, hai.applied.insert], ['done', 2], JSON.stringify(hai));
+});
+
+test('con trỏ bản trước (c1 / s1) ⇒ SYNC_CURSOR_EXPIRED (chụp lại)', { skip }, async () => {
+  const [st, b] = await goi('/api/v1/sync/thu_hang?tenant=chu&since=c1.5');
+  assert.deepEqual([st, b.error.details.reason], [409, 'SYNC_CURSOR_EXPIRED']);
+});
+
 test('con trỏ vượt nhật ký (CSDL khác / khôi phục) ⇒ 409 SYNC_CURSOR_EXPIRED; con trỏ lạ ⇒ 400', { skip }, async () => {
-  const [st, b] = await goi('/api/v1/sync/thu_hang?tenant=chu&since=c1.999999999');
+  const [st, b] = await goi('/api/v1/sync/thu_hang?tenant=chu&since=c2.999999999.999999999');
   assert.deepEqual([st, b.error.details.reason], [409, 'SYNC_CURSOR_EXPIRED']);
   const [st2] = await goi('/api/v1/sync/thu_hang?tenant=chu&since=x1.5');
   assert.equal(st2, 400);
@@ -176,4 +224,63 @@ test('trang lỗi khuôn ⇒ stage shape, không áp gì, con trỏ đứng yên
   const r = await L.pullAxis({ tenantId: chieu, tenantCode: 'chieu', peer: 'oc-thu-pull', axis: 'thu_hong' });
   assert.deepEqual([r.stage, r.reason, r.pages, r.cursor], ['shape', 'SYNC_PAGE_INVALID', 0, null]);
   assert.equal((await c.query(`SELECT count(*)::int n FROM sync_inbox WHERE axis = 'thu_hong'`)).rows[0].n, 0);
+});
+
+// [2026-12-03 07:51 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — hạn giữ nhật ký + action kéo ngay
+test('kéo ngay (action): sync:manage, ghi ra ngoài, không cho trợ lý; bằng chứng; bản cài chưa ghép ⇒ NOT_FOUND; thiếu quyền ⇒ FORBIDDEN', { skip }, async () => {
+  const { runAction } = await import('../dist/core/actions.js');
+  // ca 'không phải chủ' ở trên đã chuyển chủ sang ban-cai-khac (epoch 2, không giảm lại được) ⇒ trả chủ về bản cài này ở epoch 3, bản chiếu theo epoch 3
+  await c.query("UPDATE data_authority SET owner_instance = 'oc-thu-pull', epoch = 3 WHERE tenant_id = $1 AND axis = 'thu_hang'", [chu]);
+  await c.query("UPDATE data_authority SET epoch = 3 WHERE tenant_id = $1 AND axis = 'thu_hang'", [chieu]);
+  const a = L.syncPullRunAction;
+  assert.deepEqual([a.id, a.permission, a.effect, a.sideEffects, a.expose.mcp, a.expose.ai], ['core.sync.pull.run', 'sync:manage', 'write', ['external'], false, 'deny']);
+  let k = 0;
+  const goiA = (input, auth) => runAction(a, input, { auth, requestId: `r-pull-${++k}`, idempotencyKey: `pull-khoa-${String(k).padStart(4, '0')}` });
+  await c.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'KN', 'kéo ngay')", [chu]);
+  let r;
+  for (const t0 = Date.now(); Date.now() - t0 < 15_000;) { r = await goiA({ peer: 'oc-thu-pull', axis: 'thu_hang' }, nguoi(chieu, 1, 'sync:manage')); if (r.data.stage !== 'done' || r.data.applied.insert) break; await new Promise((ok) => setTimeout(ok, 100)); }
+  assert.deepEqual([r.data.stage, r.data.applied.insert], ['done', 1], JSON.stringify(r.data));
+  assert.ok(r.meta?.receipt?.evidenceId, 'có bằng chứng');
+  assert.equal(await ma(goiA({ peer: 'chua-ghep', axis: 'thu_hang' }, nguoi(chieu, 1, 'sync:manage'))), 'NOT_FOUND');
+  assert.equal(await ma(goiA({ peer: 'oc-thu-pull', axis: 'thu_hang' }, nguoi(chieu, 2, 'documents:read'))), 'FORBIDDEN');
+});
+
+test('dọn nhật ký theo hạn giữ: xoá dòng cũ hơn hạn, ghi mốc; con trỏ cũ hơn mốc ⇒ SYNC_CURSOR_EXPIRED (không âm thầm sót); chụp lại thì đủ; con trỏ đúng bằng mốc vẫn kéo tiếp được', { skip }, async () => {
+  // [2026-12-03 08:02 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — dọn chỉ xoá dòng đã chốt ⇒ cụm bận thì dọn dần; lặp tới khi đủ (có trần)
+  const don = async (want) => { const sum = {}; for (const t0 = Date.now(); Date.now() - t0 < 15_000;) {
+    const x = await db.transaction().execute((tx) => L.pruneChangelog(tx, chu));
+    for (const [k, v] of Object.entries(x)) sum[k] = (sum[k] ?? 0) + v;
+    if ((sum.thu_hang ?? 0) >= want) break; await new Promise((ok) => setTimeout(ok, 100)); } return sum; };
+  const moc = async () => db.transaction().execute((tx) => L.prunedThrough(tx, chu, 'thu_hang'));
+  // bản chiếu đang ở con trỏ cũ; chủ có thêm hai thay đổi rồi cả nhật ký lùi 40 ngày
+  await c.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'D1', 'sau con trỏ 1'), ($1, 'D2', 'sau con trỏ 2')", [chu]);
+  await c.query("UPDATE sync_changelog SET at = at - interval '40 days' WHERE tenant_id = $1", [chu]);
+  const n = (await c.query("SELECT count(*)::int n FROM sync_changelog WHERE tenant_id = $1 AND axis = 'thu_hang'", [chu])).rows[0].n;
+  assert.deepEqual(await don(n), { thu_hang: n }, 'mặc định giữ 30 ngày ⇒ xoá hết dòng cũ hơn');
+  const m1 = await moc();
+  assert.ok(m1.t > 0n && m1.i > 0n, 'đã ghi mốc (xid.id)');
+  const r1 = await keo();
+  assert.deepEqual([r1.stage, r1.reason], ['fetch', 'SYNC_CURSOR_EXPIRED'], 'không âm thầm bỏ D1 / D2');
+  // chụp lại từ đầu: bỏ con trỏ ⇒ đủ dòng; con trỏ sau chụp = mốc ⇒ dùng được
+  await c.query("DELETE FROM sync_cursors WHERE tenant_id = $1 AND axis = 'thu_hang'", [chieu]);
+  const r2 = await keo();
+  assert.equal(r2.stage, 'done', JSON.stringify(r2));
+  assert.ok(r2.applied.insert >= 2, 'D1, D2 vào qua lượt chụp');
+  assert.equal(r2.cursor, `c2.${m1.t}.${m1.i}`, 'chụp xong bắt đầu từ mốc đã dọn');
+  // thay đổi mới vào bình thường
+  await c.query("INSERT INTO thu_hang (tenant_id, code, name) VALUES ($1, 'D3', 'sau khi dọn')", [chu]);
+  const r3 = await keoDu(1);
+  assert.deepEqual([r3.stage, r3.applied.insert], ['done', 1], JSON.stringify(r3));
+  // dọn đúng dòng mà con trỏ đang trỏ vào ⇒ con trỏ = mốc ⇒ vẫn kéo được (không mất gì)
+  await c.query("UPDATE sync_changelog SET at = at - interval '40 days' WHERE tenant_id = $1", [chu]);
+  assert.deepEqual(await don(1), { thu_hang: 1 });
+  const m2 = await moc();
+  assert.equal(r3.cursor, `c2.${m2.t}.${m2.i}`);
+  const r4 = await keo();
+  assert.deepEqual([r4.stage, r4.reason], ['done', null], JSON.stringify(r4));
+  // không còn gì để xoá ⇒ không ghi thêm phiên bản cài đặt
+  const ver = async () => (await c.query("SELECT count(*)::int n FROM setting_values WHERE tenant_id = $1 AND key = 'bizcity.sync.changelog_pruned'", [chu])).rows[0].n;
+  const v0 = await ver();
+  assert.deepEqual(await db.transaction().execute((tx) => L.pruneChangelog(tx, chu)), {});
+  assert.equal(await ver(), v0);
 });

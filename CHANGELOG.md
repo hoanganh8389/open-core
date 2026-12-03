@@ -10,6 +10,39 @@
   - Giữ nguyên có chủ ý: tên khoá cài đặt, mã quyền (`settings:write`…), nhãn khoá của sổ cài đặt, tên bộ lọc, câu do máy chủ trả, viết tắt căn cứ "Đ… · K…" (`basisText`), định dạng số / ngày theo `vi-VN`.
   - Bằng chứng: so HTML của 58 trường hợp (màn Cài đặt ở ba bậc + bốn trạng thái, sheet sửa theo mọi kiểu ô / lớp / lỗi / hộp xác nhận lớp A, sheet lịch sử, menu ★ Bộ lọc ở mọi trạng thái, các hàm thuần) giữa `origin/main` và bản này: giống hệt từng byte (`cases=58 diff=0`, kể cả `<!-- -->`). Test `i18n-shell.test.mjs` thêm 3 test (khoá mới, lời gọi cũ = tiếng Việt cũ, provider `en`); toàn bộ test web-shell 168/168 qua; làm hỏng tra khoá trong `dist` ⇒ test mới đỏ.
 
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
+### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
+  - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
+  - Kết quả xuất thêm `encoding` (`base64` cho xlsx, `utf8` cho các dạng khác).
+  - **Kiểm:** `list-action` + `screen` + list* + entity* 42 / 42. Đột biến cột số thành chữ bị bắt.
+  - **Còn của S005-F8-3:** phần nhập (ghép cột → xem trước → dry-run → ghi theo lô).
+
+### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
+
+### Thêm (LOI-DA-GAP — xử lý theo lộ trình: sổ lỗi lên M3, máy kiểm CSS; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M3 / M4 --> Sổ lỗi **M2 ⇒ M3**: 51 / 63 dòng "đã sửa" có test (trước 29 / 62); sổ nợ 33 ⇒ 12. 15 dòng đã có test thật mà sổ chưa ghi tên; test mới `web-shell/test/loi-giao-dien.test.mjs` (L-07, L-22, L-23, L-25) + ca L-115 trong `loi-mo.test.mjs`.
+  - **Máy kiểm `tools/kiem-css.mjs`** (loại GD lên P3; chạy trong `pnpm test` qua `web-shell/test/kiem-css.test.mjs`, 4 / 4): CSS-1 màu cứng / màu dự phòng ngoài TOKENS_CSS (L-24) · CSS-2 lớp không tiền tố `bz-` (L-26) · CSS-3 lớp `bz-*` trần ở hai hằng CSS (L-99) · CSS-4 trang dùng màn ui-kit mà thiếu `UiKitStyles` (L-124). Đọc CSS thật mà gói xuất, không regex nguồn.
+  - **Sửa L-133** (máy kiểm bắt ngay): `.bz-sp` / `.bz-mono` trần ở cả `SYNC_MAILBOX_CSS` lẫn `SYNC_PEERS_CSS` ⇒ đưa vào phạm vi `.bz-mail` · `.bz-mail-pkg` · `.bz-peers`. Bản sửa đầu thiếu gốc `.bz-mail-pkg` làm mất chữ đơn cách ở chi tiết gói — đo trình duyệt bắt được; `ket-noi.selfcheck.js` thêm mục 8 (lớp tiện ích có kiểu thật): k1 / k4 / k5 PASS.
+  - Nối máy kiểm sẵn có: L-83 ⇒ `kiem-bao-mat` SEC-6, L-86 ⇒ `kiem-tien` (đã thử chặn thật). Thêm **L-135** (`kiem-tien` lọt `Number(<tiền>)`), **L-134** (luật chữ dấu giờ / vá tệp lặp lại trong chính đợt này). Yêu cầu `kiem-dau`, mẫu `Number(`, `kiem-dem` vào `pnpm test` (lane R) và `kiem-hop-dong` (lane T) ở LANES §9.4.
+
+### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
+  - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).
+  - Dọn sổ: mã trùng L-99 (dòng zod) đổi thành **L-131**; trạng thái "chờ merge #197 / #198 / #200 / #201" (đã merge) ⇒ đã sửa; "một phần", "tìm ra một gốc", "đã có công cụ" ⇒ bộ từ chuẩn; nối lặp L-60→L-95, L-63→L-93; thêm **L-132** (`\b` của JS không nhận chữ có dấu).
+
 ### Thêm (KHUNG-I18N-2 — chuỗi giao diện của khung web-shell sang i18n; lane T)
 - 2026-12-03 — <!-- [2026-12-03 12:24 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 --> **`@bizcity/web-shell`**: chữ người dùng thấy trên thành phần chung đi qua khoá; tiếng Việt là nguồn, `en` là bản dịch. Không provider ⇒ tiếng Việt y như trước.
   - **`shell-messages.ts`**: `SHELL_MESSAGES` vùng tên `shell`, **190 khoá** `vi` + đủ 190 khoá `en` (cùng bộ khoá, cùng bộ tham số `{tên}`).
