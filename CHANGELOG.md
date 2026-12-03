@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
+  - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).
+  - Dọn sổ: mã trùng L-99 (dòng zod) đổi thành **L-131**; trạng thái "chờ merge #197 / #198 / #200 / #201" (đã merge) ⇒ đã sửa; "một phần", "tìm ra một gốc", "đã có công cụ" ⇒ bộ từ chuẩn; nối lặp L-60→L-95, L-63→L-93; thêm **L-132** (`\b` của JS không nhận chữ có dấu).
+
 ### Thêm (S007-V-3 G4 — Bộ lọc dùng chung theo đơn vị trong menu ★ Bộ lọc; lane I)
 - 2026-12-03 — <!-- [2026-12-03 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> `SavedViews` (web-shell) có thêm phần **"Dùng chung · đơn vị"** trên `core.views.shared.*` của lõi (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): khung lưu chọn "Ai thấy" (mặc định "Chỉ mình tôi"), trùng tên ⇒ báo trước sẽ thay, ✕ chỉ khi có `settings:write` và hỏi lại trước khi xoá, bộ lọc chi nhánh hiện để dùng nhưng khoá sửa kèm lý do, bốn trạng thái (lỗi không chặn "Của tôi"), điện thoại thành sheet đáy. App chưa gắn `core.views.shared.*` ⇒ menu như cũ. App mẫu gắn `SHARED_VIEWS_ACTIONS`. Kiểm: `bo-loc-dung-chung.test.mjs` 3 / 3 (HTTP thật), web-shell 157 / 157, self-check `docs/tools/bo-loc-dung-chung.selfcheck.js` 5 / 5 (máy tính + điện thoại).
 
