@@ -64,3 +64,46 @@ test('mức trưởng thành + chuỗi lặp', () => {
   assert.equal(m.level, 4, 'M5 hỏng: lần lặp L-02 vẫn P1');
   assert.match(m.steps[4][2], /L-01→L-02/);
 });
+
+// [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 (Trust Engine — Engineering Memory, TE-AT-29 / TE-AT-30) — bản ghi tri thức SINH từ sổ:
+//   round-trip không mất ô, mã có tiền tố phạm vi (trùng mã cũ giữa hai nhóm vẫn tách được), vòng đời suy từ bằng chứng, tìm tất định.
+test('TE-AT-29: sổ thật ⇒ bản ghi tri thức round-trip: đủ số dòng, mã duy nhất, mỗi trường lấy đúng ô của sổ', async () => {
+  const { readFileSync } = await import('node:fs');
+  const md = readFileSync(new URL('../../../docs/LOI-DA-GAP.md', import.meta.url), 'utf8');
+  const rows = T.parse(md); T.check(rows);
+  const ks = T.knowledge(rows);
+  assert.equal(ks.length, rows.length);
+  assert.equal(new Set(ks.map((k) => k.id)).size, ks.length, 'mã có tiền tố phạm vi là duy nhất');
+  const plain = (s) => s.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ').trim();
+  for (const [i, k] of ks.entries()) {
+    const r = rows[i];
+    assert.equal(k.legacyId, r.id); assert.equal(k.symptom, plain(r.trieuChung)); assert.equal(k.rootCause, plain(r.nguyenNhan));
+    assert.ok(k.symptom && k.rootCause && k.preventionRule && k.category, `${k.id} đủ trường`);
+  }
+  assert.ok(ks.find((k) => k.id === 'core.L-11').tests.includes('loi-core-0-7-4.test.mjs'));
+  assert.deepEqual(ks.find((k) => k.id === 'web-shell.L-133').repeatOf, ['L-99']);
+});
+
+test('TE-AT-29: cùng mã cũ ở hai nhóm ⇒ hai mã có tiền tố khác nhau (check vẫn báo trùng để sửa sổ)', () => {
+  const md = HEAD + row('L-05', 'HD · P1', 'nhớ', 'luật') + '\n## B. web-shell\n\n' + HEAD.replace('## A. Lõi\n\n', '') + row('L-05', 'GD · P1', 'nhớ', 'luật');
+  const rows = T.parse(md); const { errors } = T.check(rows);
+  assert.ok(errors.some((e) => /mã trùng/.test(e)));
+  assert.deepEqual(T.knowledge(rows).map((k) => k.id), ['core.L-05', 'web-shell.L-05']);
+});
+
+test('TE-AT-30: vòng đời từ bằng chứng (đã sửa + test ⇒ VERIFIED; đã sửa chưa test ⇒ REVIEWED; mở ⇒ TRIAGED; gốc chưa rõ ⇒ CANDIDATE); tìm tất định, VERIFIED xếp trước', () => {
+  const rows = T.parse(HEAD
+    + row('L-01', 'CU · P2', '`a.test.mjs`', '**đã sửa**', { tc: 'đệm cũ sau commit', nn: 'xoá đệm trước commit' })
+    + row('L-02', 'CU · P1', 'nhớ', '**đã sửa**', { tc: 'đệm cũ khi tắt phân hệ', nn: 'xoá đệm trước commit' })
+    + row('L-03', 'CU · P0', 'nhớ', 'mở — lane R', { nn: 'thiếu máy kiểm' })
+    + row('L-04', 'KG · P0', 'nhớ', 'mở', { nn: '**Chưa chứng minh.** nghi máy thử' }));
+  T.check(rows);
+  const ks = T.knowledge(rows);
+  assert.deepEqual(ks.map((k) => k.lifecycle), ['VERIFIED', 'REVIEWED', 'TRIAGED', 'CANDIDATE']);
+  assert.deepEqual(T.search(ks, 'L-02').map((k) => k.id), ['core.L-02'], 'mã chính xác');
+  assert.deepEqual(T.search(ks, 'core.L-01').map((k) => k.id), ['core.L-01']);
+  assert.deepEqual(T.search(ks, 'dem truoc COMMIT').map((k) => k.id), ['core.L-01', 'core.L-02'], 'không dấu, không phân biệt hoa thường; VERIFIED trước');
+  assert.deepEqual(T.search(ks, 'a.test.mjs').map((k) => k.id), ['core.L-01'], 'tìm theo tên test');
+  assert.deepEqual(T.search(ks, 'CU').map((k) => k.id), ['core.L-01', 'core.L-02', 'core.L-03'], 'theo mã gốc');
+  assert.deepEqual(T.search(ks, 'không có gì như vậy'), []);
+});

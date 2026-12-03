@@ -135,6 +135,55 @@ export function report(rows) {
   return out.join('\n');
 }
 
+// [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-1 / TE-5 (Trust Engine — Engineering Memory, TE-AT-29 / TE-AT-30) — sổ Markdown VẪN là nguồn chính;
+//   đây là bản ghi tri thức có cấu trúc SINH từ sổ (không nhập tay lần hai) + tìm kiếm tất định. Mã có tiền tố phạm vi (core.L-119) để mã cũ trùng nhóm không lẫn.
+//   Vòng đời suy ra từ bằng chứng trong dòng, không từ lời khen: VERIFIED chỉ khi "đã sửa" + có test / máy kiểm (P ≥ 2).
+const SCOPE = { A: 'core', B: 'web-shell', C: 'open-cake', D: 'process', E: 'app-migration' };
+const plain = (s) => s.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ').trim();
+const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+/** Vòng đời tri thức (đặc tả Trust Engine §10.4), suy từ trạng thái + mức phòng + nguyên nhân. */
+export function lifecycleOf(r) {
+  if (r.st === 'đã sửa') return r.p >= 2 ? 'VERIFIED' : 'REVIEWED';
+  if (r.st === 'luật') return r.p >= 2 ? 'VERIFIED' : 'REVIEWED';
+  return /chưa rõ|chưa chứng minh/i.test(r.nguyenNhan) ? 'CANDIDATE' : 'TRIAGED';
+}
+/** Bản ghi tri thức của mọi dòng (gọi sau check()). Mỗi trường lấy THẲNG từ ô của sổ — kiểm round-trip ở test. */
+export function knowledge(rows) {
+  const rep = repeats(rows);
+  return rows.map((r) => {
+    const get = (name) => plain(r.cells[r.head.indexOf(name)] ?? '');
+    const all = plain(r.text);
+    const scope = SCOPE[/^([A-E])\./.exec(r.sec)?.[1]] ?? 'other';
+    return {
+      id: `${scope}.${r.id}`, legacyId: r.id, scope, line: r.line,
+      category: r.goc ?? null, categoryLabel: r.goc ? GOC[r.goc].split(' — ')[0] : null, prevention: r.p ?? null,
+      status: r.st ?? null, lifecycle: lifecycleOf(r),
+      symptom: get('Triệu chứng'), rootCause: get('Nguyên nhân'), fix: get('Đã làm'), preventionRule: get('Cách phòng'), statusText: plain(r.trangThai),
+      tests: [...new Set(all.match(/[\w.-]+\.(?:test|model)\.mjs|[\w.-]+\.selfcheck\.js|[\w.-]+\.vectors?\.json/g) ?? [])],
+      checkers: [...new Set(all.match(/\bkiem-[a-z-]+(?=\.mjs|\s+--check|\b)/g) ?? [])].filter((x) => x !== 'kiem-' && !/-$/.test(x)),
+      prs: [...new Set(all.match(/#\d{2,4}\b/g) ?? [])],
+      repeatOf: rep.filter(([, b]) => b === r.id).map(([a]) => a), repeatedBy: rep.filter(([a]) => a === r.id).map(([, b]) => b),
+    };
+  });
+}
+/** Tìm tất định: mã (L-119 / core.L-119), mã gốc (HD…), tên test / máy kiểm, rồi từ khoá (không dấu, đủ mọi từ). Đã kiểm chứng xếp trước. */
+export function search(records, query) {
+  const q = query.trim(); const words = fold(q).split(/\s+/).filter(Boolean);
+  const scored = [];
+  for (const k of records) {
+    let s = 0;
+    if (k.id.toLowerCase() === q.toLowerCase() || k.legacyId.toLowerCase() === q.toLowerCase()) s = 100;
+    else if (k.category === q.toUpperCase() && GOC[q.toUpperCase()]) s = 60;
+    else if ([...k.tests, ...k.checkers].some((t) => t.toLowerCase() === q.toLowerCase() || t.toLowerCase() === `${q.toLowerCase()}.mjs`)) s = 80;
+    else if (words.length) {
+      const hay = fold([k.symptom, k.rootCause, k.preventionRule, k.fix].join(' '));
+      if (words.every((w) => hay.includes(w))) s = 40;
+    }
+    if (s) scored.push({ k, s: s + (k.lifecycle === 'VERIFIED' ? 5 : 0) + (k.prevention ?? 0) });
+  }
+  return scored.sort((a, b) => b.s - a.s || a.k.line - b.k.line).map((x) => x.k);
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,6 +195,18 @@ if (isMain) {
   for (const e of errors) console.log(`LDG-1.khuon ✗ ${e}`);
   for (const id of fresh) console.log(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
   if (gone.length) console.log(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
+  // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
+  if (flag('--json')) { console.log(JSON.stringify(knowledge(rows), null, 2)); process.exit(errors.length ? 1 : 0); }
+  if (argv.includes('--tim')) {
+    const q = argv[argv.indexOf('--tim') + 1] ?? ''; const hits = search(knowledge(rows), q).slice(0, Number(argv[argv.indexOf('--toi-da') + 1]) || 5);
+    if (!hits.length) console.log(`Không có bản ghi nào khớp "${q}".`);
+    for (const k of hits) {
+      console.log(`${k.id} · ${k.category} · P${k.prevention} · ${k.lifecycle}${k.lifecycle === 'VERIFIED' ? '' : ' (chỉ tham khảo — chưa có bằng chứng chặn tái phát)'}`);
+      console.log(`  Triệu chứng: ${k.symptom.slice(0, 160)}`);
+      console.log(`  Cách phòng: ${k.preventionRule.slice(0, 200)}${k.tests.length || k.checkers.length ? `\n  Bằng chứng: ${[...k.checkers, ...k.tests].join(', ')}` : ''}`);
+    }
+    process.exit(0);
+  }
   if (!flag('--check') || flag('--bao-cao')) console.log(`\n${report(rows)}\n`);
   if (flag('--ghi')) {
     if (fresh.length && !flag('--cho-phep-tang')) { console.log('KHÔNG ghi: có dòng mới tăng nợ (thêm --cho-phep-tang nếu chủ đồng ý)'); process.exit(1); }

@@ -72,6 +72,12 @@
     const sua = [...document.querySelectorAll('main textarea, main [contenteditable="true"]')].length;
     add('5. k5: nội dung chỉ đọc', sua ? 'FAIL' : 'PASS', 'main textarea', `${sua} ô sửa nội dung`);
   }
+  // [2026-12-03 08:17 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-133 — lớp tiện ích .bz-mono / .bz-sp chỉ có kiểu TRONG phạm vi màn (k1 .bz-peers · k4 .bz-mail · k5 .bz-mail-pkg · c3 .bz-auth): đo kiểu thật, phần tử ngoài phạm vi ⇒ mất kiểu
+  if (view) {
+    const tien = [...document.querySelectorAll('.bz-mono, .bz-sp')];
+    const hong = tien.filter((e) => (e.classList.contains('bz-mono') ? !/mono/i.test(getComputedStyle(e).fontFamily) : getComputedStyle(e).flexGrow !== '1'));
+    add('8. Lớp tiện ích có kiểu (.bz-mono đơn cách · .bz-sp giãn)', !tien.length ? 'SKIP' : hong.length ? 'FAIL' : 'PASS', '.bz-mono, .bz-sp', `${tien.length} phần tử · mất kiểu ${hong.length}${hong.length ? ` (gốc: ${hong[0].closest('[class^="bz-"]')?.className.split(' ')[0] ?? '—'})` : ''}`);
+  }
   if (view) { const m = document.querySelector('main') ?? document.body; add('9. Không tràn ngang', m.scrollWidth <= m.clientWidth + 1 ? 'PASS' : 'FAIL', 'main', `${tier} · ${innerWidth}px`); }
 
   console.log(`[ket-noi.selfcheck] ${location.origin + location.pathname}#/${parts.slice(0, 2).join('/')} · ${new Date().toISOString()}`);

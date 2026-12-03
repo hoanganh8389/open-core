@@ -6,6 +6,68 @@
 - 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `examples/personal-assets/`: app tài sản cá nhân dựng từ một câu yêu cầu. `run.mjs preview` vẽ mockup bấm được bằng chính web-shell + metadata màn của lõi, dữ liệu giả trong bộ nhớ, **không CSDL**; `approve --by` ghi lần duyệt kèm mã băm thứ đã xem; `dev` từ chối khi chưa duyệt / mockup đã đổi / tên CSDL không phải dev / `NODE_ENV=production`, chạy dưới vai không phải superuser (RLS có hiệu lực), `/api/v1/system/health/ready` báo đúng CSDL · lược đồ · RLS. Vòng sửa: migration 9102 chỉ thêm (hạn bảo hành + lọc sắp hết hạn), dữ liệu cũ giữ nguyên. Kiểm: 6 test trên Postgres thật (DX-AT-01…05, 07 — mã đề xuất), kiểm trình duyệt thật `test/browser-check.mjs` (Edge headless, không thêm phụ thuộc). Số đo: `EVIDENCE.md`.
 - 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `defineEntity`: tuỳ chọn `sum` cho trường number / money ⇒ cột danh sách có `sum`, gọi `sums=1` trả `meta.sums` (core/list.ts đã có, cộng numeric ở CSDL). Báo lỗi lúc khai nếu `sum` ở trường không phải số, trường `sensitive` (meta.sums tính trước bước che ⇒ lộ tổng) hoặc `list: false`. Kiểm: `entity-sum.test.mjs`.
 
+### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
+  - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
+  - **Engineering Memory:** `tools/kiem-loi-da-gap.mjs --json` (bản ghi tri thức sinh từ sổ, mã có tiền tố phạm vi `core.L-119`, vòng đời CANDIDATE → TRIAGED → REVIEWED → VERIFIED suy từ bằng chứng) và `--tim "<câu>"` (tìm tất định theo mã / gốc / tên test / từ khoá không dấu; chỉ VERIFIED là gợi ý dùng được). `kiem-loi-da-gap.test.mjs` 7 / 7 (TE-AT-29, TE-AT-30).
+  - **Kiểm kê TE-0:** `docs/trust/TE-0-KIEM-KE.md` — bảng năng lực có đường dẫn / test / trạng thái và 7 phát hiện cần giao (TE0-1…7). Ghi **L-139** (phép kiểm không chạy được bị ghi như lỗi dữ liệu — mở, đợt 2).
+
+### Thêm (S005-F8-3 phần nhập — nhập từ tệp Excel / CSV, ghép cột, xem trước, tệp mẫu; lane T)
+- 2026-12-03 — <!-- [2026-12-03 09:00 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> `<entity>.import` của `defineEntity` nhận thêm **`file`** (`{ format: csv | xlsx, content }`, xlsx dạng base64) ngoài `rows` cũ. Nhận cũng một trong hai.
+  - Thêm **`mapping`** (trường ⇒ tiêu đề trong tệp; `""` = bỏ trường). Không ghép thì tự khớp theo nhãn / tên / bí danh như cũ.
+  - Kết quả thêm `columns` (cột nào ghép với tiêu đề nào, tự hay tay, bắt buộc), `unmatched` (tiêu đề không dùng), `preview` (20 dòng đầu đã đọc). Màn dùng kết quả này để hiện bước xem trước trước khi ghi.
+  - Dòng trống giữa tệp bỏ qua. Thiếu cột ⇒ lỗi chỉ cách sửa.
+  - Chạy thử vẫn là mặc định; có lỗi thì không ghi dòng nào, như cũ.
+- **`core/sheet-read.ts`** đọc tệp, không thêm thư viện:
+  - CSV: dấu phẩy hoặc chấm phẩy, ngoặc kép, xuống dòng trong ô, BOM.
+  - XLSX: trang đầu theo quan hệ trong sổ, bảng chuỗi chung (nhiều đoạn, bỏ phiên âm), ô chữ `inlineStr`, ô công thức lấy giá trị đã lưu, ô trống giữ chỗ.
+  - Ô số: số mũ đổi thành thập phân trên chuỗi, rồi làm tròn về 15 chữ số có nghĩa. Lý do: Excel lưu `0.000001` thành `9.9999999999999995E-7` nhưng người dùng thấy `0.000001`.
+  - Tệp có mật khẩu hoặc không phải xlsx ⇒ lỗi có lý do. Trần 5 000 dòng, 200 cột, 8 MB.
+  - Số không đoán định dạng (R-MONEY-13): `1.000,5` vẫn là chữ.
+- **`<entity>.import-template`**: tệp mẫu `.xlsx`, dòng tiêu đề là nhãn trường, cột bắt buộc có `*`. Trường nhạy cảm chỉ có khi người gọi có quyền. Điền xong nhập lại được ngay (dấu `*` được bỏ khi ghép).
+- **Kiểm:**
+  - `entity-import-file.test.mjs` 5 / 5 trên Postgres thật. Đột biến 5 / 5 bị bắt: bỏ làm tròn 15 chữ số, giữ phiên âm, không bỏ dòng trống, bỏ qua ghép tay, không bỏ dấu `*`.
+  - Test thực thể khác + `screen` + `decimal` 43 / 43.
+  - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
+- <!-- [2026-12-03 09:28 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> **Sửa trước khi merge:** `.refine()` trên input làm hỏng gắn HTTP (L-138); nay kiểm "rows HOẶC file" trong handler, test chặn tái phát (`input.omit` được). Test HTTP web-shell từng hỏng nay đạt 22 / 22.
+- **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
+
+### Thêm (KHUNG-I18N-3 — màn Cài đặt chung và menu ★ Bộ lọc dùng chung sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:24 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 --> **`@bizcity/web-shell`**: phần chữ thêm vào sau KHUNG-I18N-2 nay cũng đi qua khoá `shell`. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: thêm **152 khoá** (`settings.*` 119 + `views.*` dùng chung 33) ⇒ bộ chuỗi `shell` có **342 khoá `vi`** và đủ **342 khoá `en`** (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **Màn Cài đặt chung** (`settings-screen.tsx`: `SettingsScreen`, `SettingEditSheet`, `SettingHistorySheet`) dùng `useT()`; phần thuần `settings-model.ts` (`settingValueText`, `settingSourceLabel`, `settingNote`, `groupSettings`, `settingInput`, `parseSettingInput`, `editProblems`, `setError`, `settingsError`) nhận `t` tuỳ chọn ở cuối, mặc định tiếng Việt.
+  - **Menu ★ Bộ lọc** (`components.tsx` `SavedViews`: "Của tôi", "Dùng chung · đơn vị", hộp xoá, "Ai thấy", cảnh báo trùng tên, nút) dùng `t`; nối lại các khoá `views.*` của KHUNG-I18N-2 mà lần gộp nhánh bộ lọc dùng chung đã làm rơi. `saved-views-model.ts` (`sharedViewBy`, `sharedViewLine`, `sharedDeleteState`, `sharedOverwriteWarning`, `sharedViewsError`) nhận `t` tuỳ chọn; `BRANCH_LOCK` / `SHARED_WRITE_LOCK` giữ nguyên giá trị tiếng Việt (dựng từ `shellT`).
+  - Giữ nguyên có chủ ý: tên khoá cài đặt, mã quyền (`settings:write`…), nhãn khoá của sổ cài đặt, tên bộ lọc, câu do máy chủ trả, viết tắt căn cứ "Đ… · K…" (`basisText`), định dạng số / ngày theo `vi-VN`.
+  - Bằng chứng: so HTML của 58 trường hợp (màn Cài đặt ở ba bậc + bốn trạng thái, sheet sửa theo mọi kiểu ô / lớp / lỗi / hộp xác nhận lớp A, sheet lịch sử, menu ★ Bộ lọc ở mọi trạng thái, các hàm thuần) giữa `origin/main` và bản này: giống hệt từng byte (`cases=58 diff=0`, kể cả `<!-- -->`). Test `i18n-shell.test.mjs` thêm 3 test (khoá mới, lời gọi cũ = tiếng Việt cũ, provider `en`); toàn bộ test web-shell 168/168 qua; làm hỏng tra khoá trong `dist` ⇒ test mới đỏ.
+
+### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
+  - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
+  - Con trỏ `c1` / `s1` của #264 ⇒ `SYNC_CURSOR_EXPIRED` ⇒ bản chiếu chụp lại. Chưa bản cài nào chạy #264.
+  - `xmin` tính trên cả cụm Postgres: giao dịch dài ở CSDL khác làm feed **chậm**, không mất.
+- **Hạn giữ nhật ký:** `bizcity.sync.changelog_keep_days` (mặc định 30) + lịch `core.sync-changelog-prune` (3 giờ sáng).
+  - Mỗi lần dọn ghi mốc đã dọn `bizcity.sync.changelog_pruned`.
+  - Con trỏ cũ hơn mốc ⇒ `SYNC_CURSOR_EXPIRED`, không âm thầm sót. Con trỏ đúng bằng mốc vẫn kéo tiếp được.
+- **Kéo ngay:** `core.sync.pull.run` (`POST /api/v1/sync/pull/:peer/:axis`, `sync:manage`, có bằng chứng, không cho trợ lý).
+- **Kiểm:** `sync-pull.test.mjs` 12 / 12. Ca mới: giao dịch xid nhỏ ghi id lớn (trong khi chạy và mỗi trang một dòng), con trỏ bản trước, dọn theo hạn, kéo ngay.
+  - Đột biến 6 / 6 bị bắt: xếp theo id, bỏ lọc đã chốt, bỏ kiểm mốc, bỏ kiểm dòng con trỏ, nhận con trỏ c1, chụp không tính mốc.
+
+### Thêm (S005-F8-3 phần xuất — danh sách xuất Excel; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:33 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất --> Mọi danh sách `bizcity_list@1` xuất thêm **`xlsx`** (mặc định có trong `exportFormats`; khai báo màn `export: ['xlsx']` không còn bị chặn lúc nạp).
+  - Dùng `core/xlsx.ts` (KHUNG-REPORT-2), cùng bộ lọc, cùng trần 10 000 dòng. Cột `money` / `number` / `qty` là ô số thật; ô bị che giữ dạng chữ.
+  - Kết quả xuất thêm `encoding` (`base64` cho xlsx, `utf8` cho các dạng khác).
+  - **Kiểm:** `list-action` + `screen` + list* + entity* 42 / 42. Đột biến cột số thành chữ bị bắt.
+  - **Còn của S005-F8-3:** phần nhập (ghép cột → xem trước → dry-run → ghi theo lô).
+
+### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
+
+### Thêm (LOI-DA-GAP — xử lý theo lộ trình: sổ lỗi lên M3, máy kiểm CSS; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M3 / M4 --> Sổ lỗi **M2 ⇒ M3**: 51 / 63 dòng "đã sửa" có test (trước 29 / 62); sổ nợ 33 ⇒ 12. 15 dòng đã có test thật mà sổ chưa ghi tên; test mới `web-shell/test/loi-giao-dien.test.mjs` (L-07, L-22, L-23, L-25) + ca L-115 trong `loi-mo.test.mjs`.
+  - **Máy kiểm `tools/kiem-css.mjs`** (loại GD lên P3; chạy trong `pnpm test` qua `web-shell/test/kiem-css.test.mjs`, 4 / 4): CSS-1 màu cứng / màu dự phòng ngoài TOKENS_CSS (L-24) · CSS-2 lớp không tiền tố `bz-` (L-26) · CSS-3 lớp `bz-*` trần ở hai hằng CSS (L-99) · CSS-4 trang dùng màn ui-kit mà thiếu `UiKitStyles` (L-124). Đọc CSS thật mà gói xuất, không regex nguồn.
+  - **Sửa L-133** (máy kiểm bắt ngay): `.bz-sp` / `.bz-mono` trần ở cả `SYNC_MAILBOX_CSS` lẫn `SYNC_PEERS_CSS` ⇒ đưa vào phạm vi `.bz-mail` · `.bz-mail-pkg` · `.bz-peers`. Bản sửa đầu thiếu gốc `.bz-mail-pkg` làm mất chữ đơn cách ở chi tiết gói — đo trình duyệt bắt được; `ket-noi.selfcheck.js` thêm mục 8 (lớp tiện ích có kiểu thật): k1 / k4 / k5 PASS.
+  - Nối máy kiểm sẵn có: L-83 ⇒ `kiem-bao-mat` SEC-6, L-86 ⇒ `kiem-tien` (đã thử chặn thật). Thêm **L-135** (`kiem-tien` lọt `Number(<tiền>)`), **L-134** (luật chữ dấu giờ / vá tệp lặp lại trong chính đợt này). Yêu cầu `kiem-dau`, mẫu `Number(`, `kiem-dem` vào `pnpm test` (lane R) và `kiem-hop-dong` (lane T) ở LANES §9.4.
+
 ### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
 - 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
   - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).

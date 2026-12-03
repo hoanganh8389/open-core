@@ -16,7 +16,7 @@ import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDe
 
 export type ScreenView = 'list' | 'form' | 'detail';
 export type ExportFormat = 'csv' | 'json' | 'ndjson' | 'xlsx';
-const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson']; // xlsx: S005-F8-3
+const EXPORT_NOW: readonly ExportFormat[] = ['csv', 'json', 'ndjson', 'xlsx']; // [2026-12-03 08:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 xuất — xlsx có ở lõi
 const ENTITY_VERBS = ['create', 'update', 'archive', 'import', 'get', 'list', 'export'] as const;
 
 export interface ScreenInput {
@@ -116,7 +116,7 @@ export function defineScreen(input: ScreenInput): ScreenDef {
   if (input.export) {
     const formats = input.export === true ? [...EXPORT_NOW] : [...input.export];
     const later = formats.filter((f) => !EXPORT_NOW.includes(f));
-    if (later.length) throw new Error(`${who}: định dạng xuất chưa có ở lõi: ${later.join(', ')} (xlsx — S005-F8-3)`);
+    if (later.length) throw new Error(`${who}: định dạng xuất chưa có ở lõi: ${later.join(', ')} (có: ${EXPORT_NOW.join(', ')})`);
     exp = { action: refOf(e, 'export', who), formats };
   }
   if (input.menu && !GROUP_RE.test(input.menu.group)) throw new Error(`${who}: menu.group không hợp lệ`);

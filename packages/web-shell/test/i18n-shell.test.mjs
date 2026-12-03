@@ -104,3 +104,44 @@ test('máy chủ lỗi / phong bì lạ ⇒ giữ tiếng Việt, không ném', 
   const env = await W.loadShellCatalog(async () => ({ data: { locale: 'en', source: 'user', messages: {} } }));
   assert.equal(env.locale, 'en');
 });
+
+// [2026-12-03 08:21 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — màn Cài đặt chung + menu ★ Bộ lọc (dùng chung): khoá có trong bộ chuỗi, lời gọi cũ ra tiếng Việt cũ, provider "en" ra tiếng Anh
+const S = await import('../dist/settings-screen.js');
+const SM = await import('../dist/settings-model.js');
+const SV = await import('../dist/saved-views-model.js');
+const { SavedViews } = await import('../dist/components.js');
+
+test('KHUNG-I18N-3: khoá settings.* và views.* (dùng chung) có ở cả vi và en', () => {
+  const keys = Object.keys(W.SHELL_MESSAGES.vi);
+  assert.ok(keys.filter((k) => k.startsWith('settings.')).length >= 110, 'thiếu khoá settings.*');
+  for (const k of ['views.button_shared', 'views.mine', 'views.shared_title', 'views.confirm_body', 'views.audience_tenant', 'views.overwrite', 'views.shared_err', 'views.write_lock', 'views.branch_lock'])
+    assert.ok(k in W.SHELL_MESSAGES.vi && k in W.SHELL_MESSAGES.en, `thiếu ${k}`);
+});
+
+test('KHUNG-I18N-3: không truyền `t` ⇒ tiếng Việt như trước; hằng khoá giữ giá trị cũ', () => {
+  assert.equal(SV.BRANCH_LOCK, 'chưa chọn được: chưa có danh sách chi nhánh');
+  assert.equal(SV.SHARED_WRITE_LOCK, 'cần quyền settings:write');
+  assert.equal(SV.sharedViewsError({}, 'xoá'), 'Không xoá được bộ lọc dùng chung — Cách sửa: thử lại; vẫn lỗi thì báo quản trị kèm mã. (INTERNAL_ERROR)');
+  assert.equal(SM.settingSourceLabel({ scope: 'tenant', scopeId: '', validFrom: '2026-12-01', version: 2 }, 'user'), 'kế thừa từ đơn vị · phiên bản 2 từ 01/12/2026');
+  assert.equal(SM.parseSettingInput('integer[1..9]', '10').error, 'Nhập số trong khoảng 1 … 9.');
+});
+
+test('KHUNG-I18N-3: provider "en" ⇒ màn Cài đặt, sheet sửa / lịch sử, nút ★ Bộ lọc bằng tiếng Anh; hàm thuần nhận t tiếng Anh', () => {
+  const en = W.makeT('en');
+  const wrap = (el) => text(html(h(W.I18nProvider, { locale: 'en' }, el)));
+  const item = { key: 'bizcity.core.currency', label: 'Tiền tệ', group: 'core', owner: 'core', class: 'A', scopes: ['tenant', 'branch'], valueType: 'enum(VND|USD)', default: '"VND"',
+    permission: 'settings:write', basis: null, usedBy: [], value: 'VND', source: { scope: 'tenant', scopeId: '', validFrom: '2026-12-01', version: 2 }, canWrite: false };
+  const scr = wrap(h(S.SettingsScreen, { call, initial: { items: [item] } }));
+  for (const s of ['General settings', 'Viewing level', '>Organization<', '>General<', 'class A · branch can override', 'set at organization level · version 2 from 01/12/2026', 'title="Requires settings:write"', '>History<'])
+    assert.ok(scr.includes(s), `thiếu ${s}`);
+  assert.ok(!/Cài đặt chung|Đang xem|Lịch sử|Sửa…/.test(scr), 'còn chữ tiếng Việt của màn Cài đặt');
+  const ed = wrap(h(S.SettingEditSheet, { call, item, onClose() {}, onSaved() {}, today: '2026-12-03' }));
+  assert.match(ed, /Edit setting · Tiền tệ.*Class.*A — affects the books.*Apply to.*Whole organization.*Legal basis \*.*Save new version…/);
+  const hi = wrap(h(S.SettingHistorySheet, { call, item, onClose() {}, today: '2026-12-03', initial: [] }));
+  assert.match(hi, /History · Tiền tệ.*No versions yet.*Using the register default: VND\..*Close/);
+  assert.match(wrap(h(SavedViews, { meta, call: () => new Promise(() => {}), viewsKey: 'k', search: '', onSearch() {} })), />★ Filters … ▾</);
+  assert.equal(SV.sharedViewsError({ code: 'FORBIDDEN', requestId: 'r' }, 'lưu', en), 'You do not have permission to save shared filters — How to fix: ask the organization owner to grant settings:write. (FORBIDDEN · r)');
+  assert.equal(SV.sharedViewLine({ by: 'user:7', at: '2026-11-28T03:00:00Z' }, en), 'user #7 · 28/11');
+  assert.equal(SM.settingsError({ code: 'FORBIDDEN' }, en).message, 'You do not have permission to view settings');
+  assert.equal(SM.editProblems({ valueType: 'boolean', class: 'B' }, { raw: 'x', validFrom: '2026-12-03', reason: '', basis: { doc: '', article: '', clause: '', url: '' } }, '2026-12-03', en).reason, 'Class B keys need a reason (at least 3 characters).');
+});
