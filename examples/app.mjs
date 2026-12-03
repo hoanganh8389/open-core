@@ -48,12 +48,18 @@ const { env } = await import(P('config/env.js'));
 //   (VI_DU_DEV=1) — test tự gắn action của lõi qua extraActions nên không bật (gắn hai lần ⇒ trùng route).
 // [2026-12-02 11:57 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 — `caiDat`: gắn SETTINGS_ACTIONS của lõi cho màn "Cài đặt chung" (f9); nạp i18n + shared-views để khoá lõi có valueType
 //   được khai. Mặc định chỉ máy chạy thử (test tự gắn qua extraActions).
-export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev', ketNoi = process.env.VI_DU_DEV === '1', caiDat = process.env.VI_DU_DEV === '1' } = {}) {
+export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extraActions = [], inspector = env.INSPECTOR === 'dev' || env.INSPECTOR === 'sampled', faults = inspector && env.INSPECTOR === 'dev', ketNoi = process.env.VI_DU_DEV === '1', caiDat = process.env.VI_DU_DEV === '1', boLocChung = true } = {}) {
   const soi = [];
+  // [2026-12-03 07:20 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — `boLocChung`: gắn core.views.shared.* (bộ lọc dùng chung theo đơn vị) để menu ★ Bộ lọc có phần "Dùng chung"; mặc định bật
+  if (boLocChung) soi.push(...(await import(P('core/shared-views.js'))).SHARED_VIEWS_ACTIONS);
   const kn = ketNoi ? await import('./ket-noi-mau/module.mjs') : null;
   if (kn) soi.push(...kn.KET_NOI_ACTIONS);
   if (caiDat) {
     await import(P('core/i18n.js')); await import(P('core/shared-views.js'));
+    // [2026-12-03 12:25 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — một khoá lớp A THỬ để thấy luồng lớp A (lý do + căn cứ + gõ lại mã khoá) trên máy chạy thử; chỉ khai một lần mỗi tiến trình
+    const S = await import(P('core/settings.js'));
+    if (!S.settingsRegistry().has('bizcity.vidu_thu.thang_bat_dau')) S.registerCoreSetting({ key: 'bizcity.vidu_thu.thang_bat_dau', owner: 'core', scopes: ['tenant'], storage: 'setting_values',
+      default: '1', class: 'A', permission: 'settings:write', valueType: 'integer[1..12]', label: 'Tháng bắt đầu năm tài chính (thử)', usedBy: [{ kind: 'module', ref: 'vidu.bao-cao-nam' }] });
     soi.push(...(await import(P('core/settings-actions.js'))).SETTINGS_ACTIONS);
   }
   if (inspector) {

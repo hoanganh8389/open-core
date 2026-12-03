@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
 import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sourceLabel, type ExtValues } from './extension-model.js';
-import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, withoutView, withView } from './saved-views-model.js';
+import { BRANCH_LOCK, currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, SHARED_WRITE_LOCK, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, viewNameError, withoutView, withView, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — mọi chữ người dùng thấy trong file này đi qua useT() (khoá `shell`); không provider ⇒ tiếng Việt như cũ
 import { shellT, useT, type ShellT } from './i18n.js';
 import { applyFilterDraft, filterDraft, opLabel, type FilterDraftRow, type ListState, bulkSummary, filterChips, formInput, labelOf, runBulk, listInput, listUrl, parseListUrl, serverErrors, validateForm, viewState, type FieldMeta, type RefMeta, type ScreenMeta, type ViewState } from './model.js';
@@ -593,7 +593,7 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
 }
 
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi ▾" + "💾 Lưu bộ lọc" (mockup f1, f16): bộ lọc đã lưu theo NGƯỜI qua core.me.meta.
-//   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ gì. Không có view theo đơn vị (chờ lõi).
+//   App truyền khoá tuỳ chọn cá nhân đã khai (registerUserMetaKeys, kiểu json). Lõi chưa gắn core.me.meta (NOT_FOUND) ⇒ không vẽ phần "Của tôi"; phần dùng chung: G4 bên dưới.
 export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: ScreenMeta; call: Call; viewsKey: string; search: string; onSearch: (s: string) => void }): ReactElement | null {
   const { t } = useT();
   const [value, setValue] = useState<unknown>(undefined);
@@ -602,39 +602,108 @@ export function SavedViews({ meta, call, viewsKey, search, onSearch }: { meta: S
   const [naming, setNaming] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // [2026-12-03 07:19 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — phần "Dùng chung · đơn vị" (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): đọc core.views.shared.list;
+  //   app chưa gắn ⇒ không có phần này (như trước). Khung lưu có "Ai thấy" (Q-V-1), trùng tên ⇒ báo sẽ thay (Q-V-2), chi nhánh hiện để dùng nhưng khoá sửa (Q-V-3).
+  const [shared, setShared] = useState<SharedViews>({ items: [], canWrite: false });
+  const [sState, setSState] = useState<'loading' | 'ready' | 'off' | 'error'>('loading');
+  const [sErr, setSErr] = useState<string | null>(null);
+  const [sTick, setSTick] = useState(0);
+  const [aud, setAud] = useState<ViewAudience>('me');
+  const [delShared, setDelShared] = useState<SharedView | null>(null);
   useEffect(() => {
     let live = true;
     call('core.me.meta.list', { prefix: viewsKey }).then((r) => { if (live) { setValue(r?.values?.[viewsKey]); setState('ready'); } },
       (e) => { if (live) setState(e?.code === 'NOT_FOUND' && !e?.status ? 'off' : 'error'); });
     return () => { live = false; };
   }, [call, viewsKey]);
-  if (state === 'off') return null;
+  useEffect(() => {
+    let live = true;
+    setSState((s) => (s === 'off' ? s : 'loading'));
+    call('core.views.shared.list', { screen: meta.key }).then((r) => { if (live) { setShared(sharedViewsOfResult(r)); setSState('ready'); } },
+      (e) => { if (!live) return; if (sharedViewsOff(e)) setSState('off'); else { setSErr(sharedViewsError(e, 'đọc')); setSState('error'); } });
+    return () => { live = false; };
+  }, [call, meta.key, sTick]);
+  const mine = state !== 'off';
+  const hasShared = sState !== 'off';
+  if (!mine && !hasShared) return null;
   const views = savedViewsOf(value, meta.key);
-  const cur = currentView(views, search, meta);
+  const cur = (mine ? currentView(views, search, meta) : undefined) ?? (hasShared ? currentView(shared.items, search, meta) : undefined);
+  const curShared = cur && !views.includes(cur) ? cur : undefined;
+  const canShare = sState === 'ready' && shared.canWrite;
+  const canSave = (mine && state === 'ready') || canShare;
+  const wantAud: ViewAudience = mine ? aud : 'tenant';
+  const same = naming !== null && wantAud === 'tenant' ? sharedSameName(shared.items, naming) : undefined;
+  const failed = (doing: 'lưu' | 'xoá') => (e: unknown) => { setBusy(false); setErr(sharedViewsError(e, doing)); };
   const save = (next: unknown, done: () => void) => {
     setBusy(true); setErr(null);
     call('core.me.meta.set', { key: viewsKey, value: next }).then(() => { setBusy(false); setValue(next); done(); },
       (e) => { setBusy(false); setErr(t('views.save_error', { message: e?.message ?? t('common.save_failed'), code: e?.code ?? 'INTERNAL_ERROR' })); });
   };
+  const submit = () => {
+    if (naming === null) return;
+    if (wantAud === 'me') { const r = withView(value, meta.key, naming, normSearch(search, meta)); if ('error' in r) { setErr(r.error); return; } save(r.value, () => { setNaming(null); setOpen(false); }); return; }
+    const bad = viewNameError(naming); if (bad) { setErr(bad); return; }
+    setBusy(true); setErr(null);
+    call('core.views.shared.save', { screen: meta.key, name: naming.trim(), search: normSearch(search, meta), scope: 'tenant' })
+      .then(() => { setBusy(false); setNaming(null); setOpen(false); setSTick((t) => t + 1); }, failed('lưu'));
+  };
+  const removeShared = (v: SharedView) => {
+    setBusy(true); setErr(null);
+    call('core.views.shared.delete', { screen: meta.key, name: v.name, scope: 'tenant' })
+      .then(() => { setBusy(false); setDelShared(null); setSTick((t) => t + 1); }, failed('xoá'));
+  };
+  const loading = (mine && state === 'loading') || (!mine && sState === 'loading');
+  const label = hasShared ? '★ Bộ lọc' : '★ Bộ lọc của tôi';
+  const apply = (s: string) => { setOpen(false); onSearch(s ? `?${s}` : ''); };
   return (
     <span className="bz-views">
-      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={state === 'loading'} onClick={() => { setOpen(!open); setNaming(null); setErr(null); }}>
-        {t('views.button')}{state === 'loading' ? ' …' : state === 'error' ? t('views.read_failed_suffix') : cur ? `: ${cur.name}` : ''} ▾</button>
-      {open && <div className="bz-views-pop" role="menu" aria-label={t('views.menu_label')}>
-        {views.length === 0 && state === 'ready' && <p className="bz-hint">{t('views.none')}</p>}
-        {state === 'error' && <p className="bz-field-error" role="alert">{t('views.read_failed')}</p>}
-        <ul>{views.map((x) => (
-          <li key={x.name} aria-current={cur?.name === x.name || undefined}>
-            <button type="button" role="menuitem" onClick={() => { setOpen(false); onSearch(x.search ? `?${x.search}` : ''); }}>{x.name}</button>
-            <button type="button" className="bz-views-del" aria-label={t('views.delete', { name: x.name })} disabled={busy} onClick={() => save(withoutView(value, meta.key, x.name), () => {})}>✕</button>
-          </li>))}</ul>
-        {naming === null
-          ? <button type="button" className="bz-views-save" disabled={state !== 'ready'} onClick={() => setNaming(cur?.name ?? '')}>{t('views.save_current')}</button>
-          : <form className="bz-views-form" onSubmit={(e) => { e.preventDefault(); const r = withView(value, meta.key, naming, normSearch(search, meta), t); if ('error' in r) { setErr(r.error); return; } save(r.value, () => { setNaming(null); setOpen(false); }); }}>
-              <label htmlFor="bz-views-name">{t('views.name_label')}</label>
+      <button type="button" className="bz-views-btn" aria-haspopup="true" aria-expanded={open} disabled={loading} onClick={() => { setOpen(!open); setNaming(null); setErr(null); setDelShared(null); setAud('me'); }}>
+        {label}{loading ? ' …' : mine && state === 'error' && !hasShared ? ' — không đọc được' : cur ? `: ${cur.name}` : ''} ▾</button>
+      {open && <div className="bz-views-pop" role="menu" aria-label={hasShared ? 'Bộ lọc' : 'Bộ lọc của tôi'}>
+        {mine && <div className="bz-views-sec" data-part="mine">
+          {hasShared && <b>Của tôi</b>}
+          {views.length === 0 && state === 'ready' && <p className="bz-hint">Chưa lưu bộ lọc nào ở màn này.</p>}
+          {state === 'error' && <p className="bz-field-error" role="alert">Không đọc được bộ lọc đã lưu — Cách sửa: tải lại trang.</p>}
+          <ul>{views.map((x) => (
+            <li key={x.name} aria-current={(!curShared && cur?.name === x.name) || undefined}>
+              <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}</button>
+              <button type="button" className="bz-views-del" aria-label={`Xoá bộ lọc ${x.name}`} disabled={busy} onClick={() => save(withoutView(value, meta.key, x.name), () => {})}>✕</button>
+            </li>))}</ul>
+        </div>}
+        {hasShared && <div className="bz-views-sec" data-part="shared" aria-busy={sState === 'loading' || undefined}>
+          <b>Dùng chung · đơn vị</b> <small className="bz-hint">ai trong đơn vị cũng thấy</small>
+          {sState === 'loading' && <p className="bz-hint">Đang đọc bộ lọc dùng chung…</p>}
+          {sState === 'ready' && shared.items.length === 0 && <p className="bz-hint">Chưa có bộ lọc dùng chung ở màn này.</p>}
+          {sState === 'error' && <><p className="bz-field-error" role="alert">{sErr}</p><button type="button" className="bz-views-retry" onClick={() => setSTick((t) => t + 1)}>Thử lại</button></>}
+          {sState === 'ready' && <ul>{shared.items.map((x) => {
+            const del = sharedDeleteState(x, shared.canWrite);
+            return (
+              <li key={`${x.scope}:${x.branchId ?? ''}:${x.name}`} data-scope={x.scope} aria-current={curShared === x || undefined}>
+                <button type="button" role="menuitem" onClick={() => apply(x.search)}>{x.name}<small>{x.scope === 'branch' && <span className="bz-views-br">chi nhánh {x.branchCode}</span>}{sharedViewLine(x)}</small></button>
+                {del === 'del'
+                  ? <button type="button" className="bz-views-del" aria-label={`Xoá bộ lọc dùng chung ${x.name}`} disabled={busy} onClick={() => { setDelShared(x); setNaming(null); setErr(null); }}>✕</button>
+                  : del !== null && <button type="button" className="bz-views-del" aria-label={`Xoá bộ lọc ${x.name}`} disabled title={del}>✕</button>}
+              </li>);
+          })}</ul>}
+        </div>}
+        {delShared && <div className="bz-views-confirm" role="alertdialog" aria-label={`Xoá bộ lọc dùng chung ${delShared.name}`}>
+          <b>Xoá bộ lọc dùng chung "{delShared.name}"?</b>
+          <p>Mọi người trong đơn vị sẽ không còn thấy bộ lọc này. Bộ lọc riêng của từng người không bị ảnh hưởng. Lịch sử thay đổi vẫn giữ trong Cài đặt (bộ lọc dùng chung).</p>
+          <span><button type="button" onClick={() => setDelShared(null)}>Huỷ</button><button type="button" className="bz-danger" disabled={busy} aria-busy={busy} onClick={() => removeShared(delShared)}>Xoá cho cả đơn vị</button></span>
+        </div>}
+        {!delShared && (naming === null
+          ? canSave && <button type="button" className="bz-views-save" onClick={() => { setNaming(curShared ? '' : cur?.name ?? ''); setAud('me'); setErr(null); }}>💾 Lưu bộ lọc đang xem…</button>
+          : <form className="bz-views-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <label htmlFor="bz-views-name">Tên bộ lọc</label>
               <input id="bz-views-name" value={naming} maxLength={SAVED_VIEW_NAME_MAX} onChange={(e) => setNaming(e.target.value)} />
-              <span><button type="button" onClick={() => { setNaming(null); setErr(null); }}>{t('common.cancel')}</button><button type="submit" className="bz-primary" disabled={busy} aria-busy={busy}>{t('common.save')}</button></span>
-            </form>}
+              {hasShared && <fieldset className="bz-views-aud"><legend>Ai thấy</legend>
+                {mine && <label><input type="radio" name="bz-views-aud" checked={wantAud === 'me'} onChange={() => setAud('me')} /> Chỉ mình tôi</label>}
+                <label className={canShare ? undefined : 'bz-off'} title={canShare ? undefined : SHARED_WRITE_LOCK}><input type="radio" name="bz-views-aud" checked={wantAud === 'tenant'} disabled={!canShare} onChange={() => setAud('tenant')} /> Dùng chung cho cả đơn vị{!canShare && <small> — {sState === 'ready' ? SHARED_WRITE_LOCK : 'chưa đọc được bộ lọc dùng chung'}</small>}</label>
+                <label className="bz-off" title={BRANCH_LOCK}><input type="radio" name="bz-views-aud" disabled /> Một chi nhánh <small>— {BRANCH_LOCK}</small></label>
+              </fieldset>}
+              {same && <p className="bz-views-warn" role="status">{sharedOverwriteWarning(same)}</p>}
+              <span><button type="button" onClick={() => { setNaming(null); setErr(null); }}>Huỷ</button><button type="submit" className="bz-primary" disabled={busy || (wantAud === 'tenant' && !canShare)} aria-busy={busy}>{wantAud === 'tenant' ? 'Lưu dùng chung' : 'Lưu'}</button></span>
+            </form>)}
         {err && <p className="bz-field-error" role="alert">{err}</p>}
       </div>}
     </span>
