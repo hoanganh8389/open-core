@@ -5,6 +5,8 @@
 <!-- [2026-12-03 10:46 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4; Q-N-3 = nhập nền ngay ⇒ thêm n7, Q-N-5 --> **Mockup (chủ trả lời Q-N-1…4 ngày 2026-12-03; chờ duyệt lại mockup sau khi thêm n7 và Q-N-5):** [`mockup-src/nhap-tu-tep.html`](mockup-src/nhap-tu-tep.html). Mở `#n1` … `#n7` để xem từng khung.
 Ảnh: [n1 chọn tệp](mockup-shots/n1-nhap-chon-tep.png) · [n2 ghép cột](mockup-shots/n2-nhap-ghep-cot.png) · [n3 chạy thử](mockup-shots/n3-nhap-chay-thu.png) · [n4 kết quả](mockup-shots/n4-nhap-ket-qua.png) · [n5 bốn trạng thái](mockup-shots/n5-nhap-bon-trang-thai.png) · [n6 điện thoại](mockup-shots/n6-nhap-dien-thoai.png) · [n7 nhập nền](mockup-shots/n7-nhap-nen.png).
 
+<!-- [2026-12-03 10:48 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ DUYỆT mockup n1…n7, chốt Q-N-5 và ô "ghi luôn" mặc định chọn --> **Chủ DUYỆT mockup n1…n7 ngày 2026-12-03.** Q-N-1…5 đã chốt. Ô "Chạy thử xong mà không lỗi thì ghi luôn" ở n7 **giữ, mặc định chọn**.
+
 **Người đọc:** chủ (duyệt mockup, duyệt lại n1 · n5 · n7, trả lời Q-N-5) và lane I (làm màn sau khi duyệt).
 
 ## 1. Vì sao
@@ -41,7 +43,7 @@ Luồng có đúng **bốn bước** (R-LEAN-4): ① Chọn tệp · ② Ghép c
 | Q-N-2 | Có cho ghi phần dòng đúng và bỏ dòng lỗi không? | **Không** — giữ đúng hợp đồng lõi "có lỗi thì không ghi dòng nào". Ghi một nửa tệp dễ làm sổ lệch mà không ai biết dòng nào thiếu. Người dùng sửa trong tệp, chạy thử lại (cách ghép được giữ). · ✅ **chốt** (cả nhập nền) |
 | Q-N-3 | Tệp trên 5 000 dòng? | Đề xuất cũ: báo giới hạn, việc nền làm sau. · ✅ **chốt khác đề xuất: "Làm việc nền ngay"** — tệp trên 5 000 dòng chạy thử + ghi ở nền, kết quả báo qua chuông (khung n7). Không còn từ chối ở bước ① vì quá 5 000 dòng; chỉ từ chối khi vượt trần nhập nền (Q-N-5). |
 | Q-N-4 | f4 (2026-11-28) vẽ "cập nhật theo mã"; lõi hiện **chỉ thêm mới** (trùng mã ⇒ lỗi). Và sau khi ghi, danh sách lọc "các dòng vừa nhập" bằng gì? | **Đợt này chỉ thêm mới**, đúng lõi; cập nhật theo mã là quyết định riêng sau (cần quy tắc trường nào được ghi đè). Lọc sau khi ghi bằng **"tạo từ <thời điểm ghi> · bởi tôi"** trên cột sẵn có của danh sách, không thêm cột "lô nhập". · ✅ **chốt** |
-| Q-N-5 | Trần của nhập nền: bao nhiêu dòng, bao nhiêu MB, giữ tệp và kết quả bao lâu? | **200 000 dòng · 50 MB**, tối đa 200 cột như cũ; mỗi người **một việc nhập nền chạy cùng lúc** (việc sau xếp hàng); tệp đã tải lên xoá khi việc xong, **kết quả + danh sách lỗi giữ 7 ngày** rồi xoá. Vượt trần ⇒ `too_many_rows` / `too_large` ở bước ① kèm cách sửa (chia tệp). |
+| Q-N-5 | Trần của nhập nền: bao nhiêu dòng, bao nhiêu MB, giữ tệp và kết quả bao lâu? | **200 000 dòng · 50 MB**, tối đa 200 cột như cũ; mỗi người **một việc nhập nền chạy cùng lúc** (việc sau xếp hàng); tệp đã tải lên xoá khi việc xong, **kết quả + danh sách lỗi giữ 7 ngày** rồi xoá. Vượt trần ⇒ `too_many_rows` / `too_large` ở bước ① kèm cách sửa (chia tệp). · ✅ **chốt** (chủ 2026-12-03) |
 
 ## Checklist A — giao diện theo mockup
 
@@ -75,7 +77,7 @@ Luồng có đúng **bốn bước** (R-LEAN-4): ① Chọn tệp · ② Ghép c
 | Nhập nền — tiến độ (dòng đã kiểm / tổng) đọc được qua action, Huỷ việc | ☐ lane T (lõi) |
 | Nhập nền — kết quả + danh sách lỗi `.csv` lấy lại được qua action (giữ theo Q-N-5) | ☐ lane T (lõi) |
 | Nhập nền — báo chuông cho người nhập khi chạy thử xong / ghi xong / lỗi | ☐ lane T (lõi) |
-| Trần nhập nền (Q-N-5): `too_many_rows` / `too_large` theo trần mới thay cho 5 000 dòng / 8 MB khi đi đường nền | ☐ lane T (lõi, chờ chủ Q-N-5) |
+| Trần nhập nền (Q-N-5): `too_many_rows` / `too_large` theo trần mới thay cho 5 000 dòng / 8 MB khi đi đường nền | ☐ lane T (lõi) — trần chốt: 200 000 dòng · 50 MB · 200 cột |
 | `docs/tools/nhap-tu-tep.selfcheck.js` (chỉ đọc): nút "Nhập…" khớp quyền ghi, tệp mẫu tải được, thanh bước đủ bốn; SKIP khi thực thể không có import | ☐ |
 
 ## Bằng chứng
