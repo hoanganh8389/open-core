@@ -65,8 +65,9 @@ export interface SharedView { name: string; search: string; scope: 'tenant' | 'b
 export interface SharedViews { items: SharedView[]; canWrite: boolean }
 /** Ai thấy bộ lọc sắp lưu (Q-V-1: một nút, chọn ở khung lưu). */
 export type ViewAudience = 'me' | 'tenant';
-export const BRANCH_LOCK = 'chưa chọn được: chưa có danh sách chi nhánh';
-export const SHARED_WRITE_LOCK = 'cần quyền settings:write';
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — hai câu khoá dựng từ khoá `shell` (giá trị tiếng Việt giữ nguyên); màn dùng t('views.branch_lock' | 'views.write_lock') để theo ngôn ngữ
+export const BRANCH_LOCK = shellT('views.branch_lock');
+export const SHARED_WRITE_LOCK = shellT('views.write_lock');
 
 const str = (x: unknown) => (typeof x === 'string' ? x : null);
 /** Kết quả core.views.shared.list ⇒ danh sách sạch (mục hỏng bị bỏ, không vỡ menu). */
@@ -81,10 +82,11 @@ export function sharedViewsOfResult(r: unknown): SharedViews {
 }
 
 /** Người lưu dễ đọc: lõi hiện trả mã người ("user:12") — chờ lõi trả tên (LANES §9.4). */
-export function sharedViewBy(by: string | null): string {
-  if (!by) return 'không rõ người lưu';
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — các hàm chữ của phần dùng chung nhận `t` tuỳ chọn (mặc định tiếng Việt ⇒ lời gọi cũ ra đúng câu cũ)
+export function sharedViewBy(by: string | null, t: ShellT = shellT): string {
+  if (!by) return t('views.by_unknown');
   const m = /^user:(\d+)$/.exec(by);
-  return m ? `người dùng #${m[1]}` : by;
+  return m ? t('views.by_user', { id: m[1]! }) : by;
 }
 /** Ngày lưu dd/mm theo giờ Việt Nam. */
 export function sharedViewDay(at: string | null): string {
@@ -96,31 +98,34 @@ export function sharedViewDay(at: string | null): string {
   return `${p.day}/${p.month}`;
 }
 /** Dòng phụ dưới tên (mockup v1: "Lan · 02/12"). */
-export function sharedViewLine(v: Pick<SharedView, 'by' | 'at'>): string {
-  return [sharedViewBy(v.by), sharedViewDay(v.at)].filter(Boolean).join(' · ');
+export function sharedViewLine(v: Pick<SharedView, 'by' | 'at'>, t: ShellT = shellT): string {
+  return [sharedViewBy(v.by, t), sharedViewDay(v.at)].filter(Boolean).join(' · ');
 }
 /** Nút ✕ của một bộ lọc dùng chung: 'del' (xoá được) · lý do khoá · null (không có quyền ⇒ không vẽ). */
-export function sharedDeleteState(v: Pick<SharedView, 'scope'>, canWrite: boolean): 'del' | string | null {
+export function sharedDeleteState(v: Pick<SharedView, 'scope'>, canWrite: boolean, t: ShellT = shellT): 'del' | string | null {
   if (!canWrite) return null;
-  return v.scope === 'branch' ? `Bộ lọc của chi nhánh: sửa / xoá khi màn có danh sách chi nhánh` : 'del';
+  return v.scope === 'branch' ? t('views.branch_delete_lock') : 'del';
 }
 /** Bộ lọc dùng chung của ĐƠN VỊ cùng tên (không phân biệt hoa thường) ⇒ lưu sẽ thay nó (Q-V-2). */
 export function sharedSameName(items: SharedView[], name: string): SharedView | undefined {
   const n = name.trim().toLowerCase();
   return n ? items.find((x) => x.scope === 'tenant' && x.name.toLowerCase() === n) : undefined;
 }
-export function sharedOverwriteWarning(v: SharedView): string {
-  const line = sharedViewLine(v);
-  return `Đã có bộ lọc dùng chung "${v.name}"${line ? ` (${line})` : ''} — lưu sẽ thay bộ lọc đó cho mọi người.`;
+export function sharedOverwriteWarning(v: SharedView, t: ShellT = shellT): string {
+  const line = sharedViewLine(v, t);
+  return t('views.overwrite', { name: v.name, line: line ? ` (${line})` : '' });
 }
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — `doing` giữ giá trị cũ ('đọc' | 'lưu' | 'xoá') làm mã việc; chữ động từ lấy từ views.doing.*; câu của máy chủ (message) giữ nguyên
+const DOING_KEY = { 'đọc': 'views.doing.read', 'lưu': 'views.doing.save', 'xoá': 'views.doing.delete' } as const;
 /** Lỗi ghi / đọc của lõi ⇒ một câu có cách sửa + mã (R-ERROR-UX). */
-export function sharedViewsError(e: unknown, doing: 'đọc' | 'lưu' | 'xoá'): string {
+export function sharedViewsError(e: unknown, doing: 'đọc' | 'lưu' | 'xoá', t: ShellT = shellT): string {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
   const tail = `${x.code ?? 'INTERNAL_ERROR'}${x.requestId ? ` · ${x.requestId}` : ''}`;
-  if (x.code === 'FORBIDDEN') return `Bạn không có quyền ${doing} bộ lọc dùng chung — Cách sửa: nhờ chủ đơn vị cấp quyền settings:write. (${tail})`;
-  if (x.code === 'VALIDATION_ERROR' && x.message) return `${x.message}. (${tail})`;
-  const fix = doing === 'đọc' ? 'thử lại; "Của tôi" vẫn dùng được' : 'thử lại; vẫn lỗi thì báo quản trị kèm mã';
-  return `${x.message ?? `Không ${doing} được bộ lọc dùng chung`} — Cách sửa: ${fix}. (${tail})`;
+  const verb = t(DOING_KEY[doing]);
+  if (x.code === 'FORBIDDEN') return t('views.shared_err_forbidden', { doing: verb, tail });
+  if (x.code === 'VALIDATION_ERROR' && x.message) return t('views.shared_err_validation', { message: x.message, tail });
+  const fix = doing === 'đọc' ? t('views.shared_err_fix_read') : t('views.shared_err_fix');
+  return t('views.shared_err', { message: x.message ?? t('views.shared_err_failed', { doing: verb }), fix, tail });
 }
 /** App chưa gắn core.views.shared.* (không có trong bảng tuyến / máy chủ 404 không phải JSON) ⇒ không vẽ phần dùng chung. */
 export function sharedViewsOff(e: unknown): boolean {
