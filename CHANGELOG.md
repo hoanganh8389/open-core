@@ -2,6 +2,25 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F8-3 phần nhập — nhập từ tệp Excel / CSV, ghép cột, xem trước, tệp mẫu; lane T)
+- 2026-12-03 — <!-- [2026-12-03 09:00 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> `<entity>.import` của `defineEntity` nhận thêm **`file`** (`{ format: csv | xlsx, content }`, xlsx dạng base64) ngoài `rows` cũ. Nhận cũng một trong hai.
+  - Thêm **`mapping`** (trường ⇒ tiêu đề trong tệp; `""` = bỏ trường). Không ghép thì tự khớp theo nhãn / tên / bí danh như cũ.
+  - Kết quả thêm `columns` (cột nào ghép với tiêu đề nào, tự hay tay, bắt buộc), `unmatched` (tiêu đề không dùng), `preview` (20 dòng đầu đã đọc). Màn dùng kết quả này để hiện bước xem trước trước khi ghi.
+  - Dòng trống giữa tệp bỏ qua. Thiếu cột ⇒ lỗi chỉ cách sửa.
+  - Chạy thử vẫn là mặc định; có lỗi thì không ghi dòng nào, như cũ.
+- **`core/sheet-read.ts`** đọc tệp, không thêm thư viện:
+  - CSV: dấu phẩy hoặc chấm phẩy, ngoặc kép, xuống dòng trong ô, BOM.
+  - XLSX: trang đầu theo quan hệ trong sổ, bảng chuỗi chung (nhiều đoạn, bỏ phiên âm), ô chữ `inlineStr`, ô công thức lấy giá trị đã lưu, ô trống giữ chỗ.
+  - Ô số: số mũ đổi thành thập phân trên chuỗi, rồi làm tròn về 15 chữ số có nghĩa. Lý do: Excel lưu `0.000001` thành `9.9999999999999995E-7` nhưng người dùng thấy `0.000001`.
+  - Tệp có mật khẩu hoặc không phải xlsx ⇒ lỗi có lý do. Trần 5 000 dòng, 200 cột, 8 MB.
+  - Số không đoán định dạng (R-MONEY-13): `1.000,5` vẫn là chữ.
+- **`<entity>.import-template`**: tệp mẫu `.xlsx`, dòng tiêu đề là nhãn trường, cột bắt buộc có `*`. Trường nhạy cảm chỉ có khi người gọi có quyền. Điền xong nhập lại được ngay (dấu `*` được bỏ khi ghép).
+- **Kiểm:**
+  - `entity-import-file.test.mjs` 5 / 5 trên Postgres thật. Đột biến 5 / 5 bị bắt: bỏ làm tròn 15 chữ số, giữ phiên âm, không bỏ dòng trống, bỏ qua ghép tay, không bỏ dấu `*`.
+  - Test thực thể khác + `screen` + `decimal` 43 / 43.
+  - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
+- **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
+
 ### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
 - 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
 
