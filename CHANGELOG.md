@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-137**).
+  - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
+  - **Engineering Memory:** `tools/kiem-loi-da-gap.mjs --json` (bản ghi tri thức sinh từ sổ, mã có tiền tố phạm vi `core.L-119`, vòng đời CANDIDATE → TRIAGED → REVIEWED → VERIFIED suy từ bằng chứng) và `--tim "<câu>"` (tìm tất định theo mã / gốc / tên test / từ khoá không dấu; chỉ VERIFIED là gợi ý dùng được). `kiem-loi-da-gap.test.mjs` 7 / 7 (TE-AT-29, TE-AT-30).
+  - **Kiểm kê TE-0:** `docs/trust/TE-0-KIEM-KE.md` — bảng năng lực có đường dẫn / test / trạng thái và 7 phát hiện cần giao (TE0-1…7). Ghi **L-138** (phép kiểm không chạy được bị ghi như lỗi dữ liệu — mở, đợt 2).
+
 ### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)
 - 2026-12-03 — <!-- [2026-12-03 08:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M4 — loại KG --> **`tools/kiem-man.mjs`** (chạy trong `pnpm test` qua `web-shell/test/kiem-man.test.mjs`, 3 / 3): KG-1 mỗi màn `*Screen` của web-shell phải có test VẼ màn qua HTTP thật (L-62); KG-2 mỗi `docs/tools/*.selfcheck.js` chỉ đọc, có nhánh SKIP, in `[claude-handoff] … failed= … skipped=`. Máy kiểm tìm ra hai màn chưa có test HTTP vẽ màn (**L-136**) — đã thêm ca ở `app-mau-http.test.mjs` (DetailScreen) và `authority-http.test.mjs` (DataAuthorityScreen); cất hai ca đi thì máy kiểm báo đúng hai màn. Sổ lỗi: 4 / 9 loại có máy kiểm (GD · QB · SO · KG).
 
