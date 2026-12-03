@@ -3,6 +3,8 @@
 //   Lõi: core.settings.values (khoá có valueType, không bí mật) ⇒ { key, label, group, class, scopes, valueType, value, source, canWrite, basis, usedBy };
 //   core.settings.get { key } ⇒ giá trị hiệu lực cho NGƯỜI ĐANG XEM (bậc cá nhân). Bậc nền của lõi: user → branch → tenant (app khai thêm bậc riêng).
 //   f9 vẽ thêm "Bản cài" / "Chuỗi (site)": sổ cài đặt của lõi chưa có hai bậc này ⇒ màn không hiện (không giả).
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — hàm dịch của web-shell (khoá `shell`, mặc định tiếng Việt)
+import { shellT, type ShellT } from './i18n-core.js';
 
 export type SettingSource = { scope: string; scopeId: string; validFrom: string; version: number } | 'legacy' | 'default';
 export interface SettingBasis { doc: string; article?: string; clause?: string; point?: string; url?: string; effectiveFrom?: string }
@@ -14,23 +16,26 @@ export interface SettingItem {
 /** Bậc đang xem (f9 "Đang xem ở bậc"). */
 export type SettingView = 'tenant' | 'branch' | 'user';
 
-const SCOPE_NAME: Record<string, string> = { tenant: 'đơn vị', branch: 'chi nhánh', user: 'cá nhân' };
-const scopeName = (s: string) => SCOPE_NAME[s] ?? s;
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — mọi chữ người dùng thấy của phần thuần đi qua khoá `shell` (settings.*):
+//   mỗi hàm nhận `t` tuỳ chọn ở CUỐI, mặc định `shellT` (tiếng Việt) ⇒ lời gọi cũ và test cũ ra đúng câu cũ. Mã khoá, mã quyền, chữ của máy chủ giữ nguyên.
+
+const SCOPES = new Set(['tenant', 'branch', 'user']);
+const scopeName = (s: string, t: ShellT) => (SCOPES.has(s) ? t(`settings.scope.${s}`) : s);
 
 /** Giá trị ⇒ chữ người đọc, theo valueType của sổ (cùng bộ kiểu checkSettingValue của lõi). */
-export function settingValueText(valueType: string, v: unknown): string {
+export function settingValueText(valueType: string, v: unknown, t: ShellT = shellT): string {
   if (v === null || v === undefined) return '—';
-  if (valueType === 'boolean') return v === true ? 'Bật' : v === false ? 'Tắt' : String(v);
-  if (valueType === 'string') return typeof v === 'string' ? (v.length ? v : '(trống)') : String(v);
+  if (valueType === 'boolean') return v === true ? t('settings.value.on') : v === false ? t('settings.value.off') : String(v);
+  if (valueType === 'string') return typeof v === 'string' ? (v.length ? v : t('settings.value.empty')) : String(v);
   if (valueType === 'saved-views') {
     if (typeof v !== 'object') return String(v);
     const screens = Object.values(v as Record<string, { views?: unknown[] }>);
     const n = screens.reduce((a, s) => a + (Array.isArray(s?.views) ? s.views.length : 0), 0);
-    return n ? `${n} bộ lọc ở ${screens.length} màn` : 'chưa có bộ lọc dùng chung';
+    return n ? t('settings.value.views', { count: n, screens: screens.length }) : t('settings.value.views_none');
   }
   if (valueType === 'string[]' || /^enum\[\]\(/.test(valueType)) {
     if (!Array.isArray(v)) return String(v);
-    if (!v.length) return '(trống)';
+    if (!v.length) return t('settings.value.empty');
     const s = v.map(String); return s.length > 4 ? `${s.slice(0, 4).join(', ')} … (+${s.length - 4})` : s.join(', ');
   }
   if (/^integer/.test(valueType) && typeof v === 'number') return v.toLocaleString('vi-VN');
@@ -38,30 +43,31 @@ export function settingValueText(valueType: string, v: unknown): string {
 }
 
 /** Nguồn của giá trị (f9: "đặt ở chuỗi", "kế thừa từ bản cài", "mặc định"). Xem ở bậc hẹp hơn mà giá trị đến từ bậc rộng ⇒ "kế thừa từ …". */
-export function settingSourceLabel(source: SettingSource, view: SettingView = 'tenant'): string {
-  if (source === 'default') return 'mặc định';
-  if (source === 'legacy') return 'giá trị cũ (trước sổ phiên bản)';
-  const at = source.scope === view ? `đặt ở ${scopeName(source.scope)}` : `kế thừa từ ${scopeName(source.scope)}`;
-  return `${at} · phiên bản ${source.version}${source.validFrom ? ` từ ${dmy(source.validFrom)}` : ''}`;
+export function settingSourceLabel(source: SettingSource, view: SettingView = 'tenant', t: ShellT = shellT): string {
+  if (source === 'default') return t('settings.source.default');
+  if (source === 'legacy') return t('settings.source.legacy');
+  const at = t(source.scope === view ? 'settings.source.set_at' : 'settings.source.inherited', { scope: scopeName(source.scope, t) });
+  return t('settings.source.version', { at, version: source.version, from: source.validFrom ? t('settings.source.from', { date: dmy(source.validFrom) }) : '' });
 }
 const dmy = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
 
 /** Dòng phụ dưới nhãn (f9: "bizcity.core.currency · lớp A · chỉ bậc bản cài", "· có căn cứ pháp lý", "· từng cửa hàng ghi đè"). */
-export function settingNote(i: Pick<SettingItem, 'key' | 'class' | 'scopes' | 'basis'>): string {
+export function settingNote(i: Pick<SettingItem, 'key' | 'class' | 'scopes' | 'basis'>, t: ShellT = shellT): string {
   const narrower = i.scopes.filter((s) => s !== 'tenant');
-  const parts = [i.key, i.class ? `lớp ${i.class}` : null,
-    narrower.length ? `${narrower.map(scopeName).join(' / ')} ghi đè được` : 'chỉ bậc đơn vị',
-    i.basis ? 'có căn cứ pháp lý' : null];
+  const parts = [i.key, i.class ? t('settings.note.class', { cls: i.class }) : null,
+    narrower.length ? t('settings.note.override', { scopes: narrower.map((s) => scopeName(s, t)).join(' / ') }) : t('settings.note.tenant_only'),
+    i.basis ? t('settings.note.basis') : null];
   return parts.filter(Boolean).join(' · ');
 }
 
-const GROUP_LABEL: Record<string, string> = { core: 'Chung', ui: 'Giao diện', list: 'Danh sách', sync: 'Kết nối', ketoan: 'Kế toán', pos: 'Bán hàng', cake: 'Cửa hàng' };
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — nhãn nhóm quen thuộc là khoá settings.group.*; nhóm lạ giữ nguyên mã nhóm
+const GROUPS = new Set(['core', 'ui', 'list', 'sync', 'ketoan', 'pos', 'cake']);
 /** Nhóm theo miền của khoá (lõi trả `group`), giữ thứ tự khoá; nhãn nhóm quen thuộc, nhóm lạ giữ nguyên. */
-export function groupSettings(items: SettingItem[]): { group: string; label: string; items: SettingItem[] }[] {
+export function groupSettings(items: SettingItem[], t: ShellT = shellT): { group: string; label: string; items: SettingItem[] }[] {
   const out: { group: string; label: string; items: SettingItem[] }[] = [];
   for (const i of items) {
     let g = out.find((x) => x.group === i.group);
-    if (!g) { g = { group: i.group, label: GROUP_LABEL[i.group] ?? i.group, items: [] }; out.push(g); }
+    if (!g) { g = { group: i.group, label: GROUPS.has(i.group) ? t(`settings.group.${i.group}`) : i.group, items: [] }; out.push(g); }
     g.items.push(i);
   }
   return out;
@@ -75,7 +81,8 @@ export type SettingInput =
   | { kind: 'int'; min: number | null; max: number | null } | { kind: 'string' } | { kind: 'string[]' } | { kind: 'readonly'; why: string };
 
 /** Ô nhập theo valueType. Kiểu không sửa được bằng ô đơn (saved-views, kiểu lạ) ⇒ readonly kèm lý do. */
-export function settingInput(valueType: string): SettingInput {
+// [2026-12-03 08:12 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — lý do chỉ đọc, câu lỗi ô, lỗi sheet, lỗi ghi / đọc qua khoá settings.* (`t` tuỳ chọn ở cuối)
+export function settingInput(valueType: string, t: ShellT = shellT): SettingInput {
   if (valueType === 'boolean') return { kind: 'bool' };
   if (valueType === 'string') return { kind: 'string' };
   if (valueType === 'string[]') return { kind: 'string[]' };
@@ -83,26 +90,26 @@ export function settingInput(valueType: string): SettingInput {
   if (en) return { kind: en[1] ? 'enum[]' : 'enum', options: en[2]!.split('|') };
   const int = /^integer(?:\[(-?\d+)\.\.(-?\d+)\])?$/.exec(valueType);
   if (int) return { kind: 'int', min: int[1] !== undefined ? Number(int[1]) : null, max: int[2] !== undefined ? Number(int[2]) : null };
-  if (valueType === 'saved-views') return { kind: 'readonly', why: 'Bộ lọc dùng chung sửa ở chính danh sách (★ Bộ lọc đã lưu), không sửa ở đây.' };
-  return { kind: 'readonly', why: `Kiểu "${valueType}" chưa có ô sửa trên màn này.` };
+  if (valueType === 'saved-views') return { kind: 'readonly', why: t('settings.input.views_readonly') };
+  return { kind: 'readonly', why: t('settings.input.type_readonly', { type: valueType }) };
 }
 
 /** Chữ người gõ ⇒ giá trị gửi lõi, hoặc câu lỗi (kiểm trước, lõi vẫn kiểm lại). `raw` là chuỗi (ô chữ / số), mảng chuỗi (nhiều giá trị), hay boolean. */
-export function parseSettingInput(valueType: string, raw: unknown): { value: unknown } | { error: string } {
-  const inp = settingInput(valueType);
+export function parseSettingInput(valueType: string, raw: unknown, t: ShellT = shellT): { value: unknown } | { error: string } {
+  const inp = settingInput(valueType, t);
   switch (inp.kind) {
-    case 'bool': return typeof raw === 'boolean' ? { value: raw } : { error: 'Chọn Bật hoặc Tắt.' };
-    case 'enum': return typeof raw === 'string' && inp.options.includes(raw) ? { value: raw } : { error: `Chọn một trong: ${inp.options.join(', ')}.` };
+    case 'bool': return typeof raw === 'boolean' ? { value: raw } : { error: t('settings.parse.bool') };
+    case 'enum': return typeof raw === 'string' && inp.options.includes(raw) ? { value: raw } : { error: t('settings.parse.enum', { options: inp.options.join(', ') }) };
     case 'enum[]': { const a = Array.isArray(raw) ? raw.map(String) : [];
-      return a.every((x) => inp.options.includes(x)) && new Set(a).size === a.length ? { value: a } : { error: `Mỗi giá trị phải thuộc: ${inp.options.join(', ')}, không trùng.` }; }
+      return a.every((x) => inp.options.includes(x)) && new Set(a).size === a.length ? { value: a } : { error: t('settings.parse.enum_multi', { options: inp.options.join(', ') }) }; }
     case 'int': { const s = String(raw ?? '').trim().replace(/[.\s]/g, '');
-      if (!/^-?\d+$/.test(s)) return { error: 'Nhập số nguyên.' };
+      if (!/^-?\d+$/.test(s)) return { error: t('settings.parse.int') };
       const n = Number(s);
-      if ((inp.min !== null && n < inp.min) || (inp.max !== null && n > inp.max)) return { error: `Nhập số trong khoảng ${inp.min} … ${inp.max}.` };
+      if ((inp.min !== null && n < inp.min) || (inp.max !== null && n > inp.max)) return { error: t('settings.parse.int_range', { min: String(inp.min), max: String(inp.max) }) };
       return { value: n }; }
-    case 'string': { const s = String(raw ?? ''); return s.length <= 2000 ? { value: s } : { error: 'Tối đa 2000 ký tự.' }; }
+    case 'string': { const s = String(raw ?? ''); return s.length <= 2000 ? { value: s } : { error: t('settings.parse.string_max', { max: 2000 }) }; }
     case 'string[]': { const a = (Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(/\r?\n/)).map((x) => x.trim()).filter(Boolean);
-      return a.length <= 200 ? { value: a } : { error: 'Tối đa 200 dòng.' }; }
+      return a.length <= 200 ? { value: a } : { error: t('settings.parse.lines_max', { max: 200 }) }; }
     default: return { error: inp.why };
   }
 }
@@ -114,14 +121,14 @@ export function editRules(cls: SettingItem['class'], validFrom: string, today: s
 
 export interface EditDraft { raw: unknown; validFrom: string; reason: string; basis: { doc: string; article: string; clause: string; url: string } }
 /** Kiểm cả sheet trước khi gửi ⇒ lỗi theo ô (rỗng = được gửi). */
-export function editProblems(item: Pick<SettingItem, 'valueType' | 'class'>, d: EditDraft, today: string): Record<string, string> {
+export function editProblems(item: Pick<SettingItem, 'valueType' | 'class'>, d: EditDraft, today: string, t: ShellT = shellT): Record<string, string> {
   const out: Record<string, string> = {};
-  const v = parseSettingInput(item.valueType, d.raw); if ('error' in v) out.value = v.error;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.validFrom)) out.validFrom = 'Chọn ngày hiệu lực.';
+  const v = parseSettingInput(item.valueType, d.raw, t); if ('error' in v) out.value = v.error;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.validFrom)) out.validFrom = t('settings.problem.valid_from');
   const r = editRules(item.class, d.validFrom, today);
-  if (r.reasonRequired && d.reason.trim().length < 3) out.reason = item.class === 'A' || item.class === 'B' ? `Khoá lớp ${item.class} cần lý do (ít nhất 3 ký tự).` : 'Hiệu lực lùi về trước hôm nay — cần lý do (ít nhất 3 ký tự).';
-  if (d.reason.length > 500) out.reason = 'Lý do tối đa 500 ký tự.';
-  if (r.basisRequired && !d.basis.doc.trim()) out.basis = 'Khoá lớp A cần căn cứ pháp lý (tên văn bản).';
+  if (r.reasonRequired && d.reason.trim().length < 3) out.reason = item.class === 'A' || item.class === 'B' ? t('settings.problem.reason_class', { cls: item.class }) : t('settings.problem.reason_past');
+  if (d.reason.length > 500) out.reason = t('settings.problem.reason_max', { max: 500 });
+  if (r.basisRequired && !d.basis.doc.trim()) out.basis = t('settings.problem.basis');
   return out;
 }
 
@@ -134,12 +141,12 @@ export function editInput(key: string, item: Pick<SettingItem, 'valueType'>, d: 
 }
 
 /** Lỗi ghi ⇒ câu trong sheet (R-ERROR-UX: câu + cách sửa + mã). */
-export function setError(e: unknown): { field?: string; message: string } {
+export function setError(e: unknown, t: ShellT = shellT): { field?: string; message: string } {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string; details?: { field?: string } };
-  const ma = `${x.code ?? 'LỖI'}${x.requestId ? ` · ${x.requestId}` : ''}`;
-  if (x.code === 'PERIOD_LOCKED') return { field: 'validFrom', message: `${x.message ?? 'Ngày hiệu lực rơi vào kỳ đã khoá.'} (${ma})` };
-  if (x.code === 'FORBIDDEN') return { message: `${x.message ?? 'Bạn chưa có quyền ghi khoá này.'} Cách sửa: nhờ chủ đơn vị cấp quyền. (${ma})` };
-  return { ...(x.details?.field ? { field: x.details.field } : {}), message: `${x.message ?? 'Không lưu được cài đặt.'} (${ma})` };
+  const ma = `${x.code ?? t('settings.set.unknown_code')}${x.requestId ? ` · ${x.requestId}` : ''}`;
+  if (x.code === 'PERIOD_LOCKED') return { field: 'validFrom', message: t('settings.set.with_code', { message: x.message ?? t('settings.set.period_locked'), code: ma }) };
+  if (x.code === 'FORBIDDEN') return { message: t('settings.set.forbidden_fix', { message: x.message ?? t('settings.set.forbidden'), code: ma }) };
+  return { ...(x.details?.field ? { field: x.details.field } : {}), message: t('settings.set.with_code', { message: x.message ?? t('settings.set.failed'), code: ma }) };
 }
 
 export interface SettingVersion { scope: string; scopeId: string; value: unknown; validFrom: string; version: number; reason: string | null; basis: SettingBasis | null; by: string; at: string }
@@ -160,10 +167,10 @@ export const basisText = (b: SettingBasis | null | undefined) => !b ? '—' : [b
 export const vnToday = (now = Date.now()) => new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
 
 /** Lỗi đọc ⇒ câu + gợi ý (R-ERROR-UX). */
-export function settingsError(e: unknown): { message: string; hint?: string; code: string; requestId?: string } {
+export function settingsError(e: unknown, t: ShellT = shellT): { message: string; hint?: string; code: string; requestId?: string } {
   const x = (e ?? {}) as { code?: string; message?: string; requestId?: string };
   const rid = x.requestId ? { requestId: x.requestId } : {};
-  if (x.code === 'FORBIDDEN') return { message: 'Bạn không có quyền xem cài đặt', hint: 'Nhờ chủ đơn vị cấp quyền documents:read.', code: 'FORBIDDEN', ...rid };
-  if (x.code === 'NOT_FOUND' || x.code === 'UNKNOWN_ACTION') return { message: 'App này chưa gắn màn cài đặt', hint: 'Gắn SETTINGS_ACTIONS của lõi ở máy chủ.', code: x.code };
-  return { message: x.message ?? 'Không đọc được cài đặt', code: x.code ?? 'INTERNAL_ERROR', ...rid };
+  if (x.code === 'FORBIDDEN') return { message: t('settings.err.forbidden'), hint: t('settings.err.forbidden_hint'), code: 'FORBIDDEN', ...rid };
+  if (x.code === 'NOT_FOUND' || x.code === 'UNKNOWN_ACTION') return { message: t('settings.err.not_mounted'), hint: t('settings.err.not_mounted_hint'), code: x.code };
+  return { message: x.message ?? t('settings.err.read_failed'), code: x.code ?? 'INTERNAL_ERROR', ...rid };
 }

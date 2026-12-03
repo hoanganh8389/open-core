@@ -8,6 +8,8 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { Badge, Btn, Confirm, Sheet, State, type UiError } from './ui-kit.js';
 import { styleEl } from './style-el.js';
+// [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — chữ của màn Cài đặt qua useT() (khoá `shell`)
+import { useT } from './i18n.js';
 import { basisText, editInput, editProblems, editRules, groupSettings, historyRows, parseSettingInput, setError, settingInput, settingNote, settingSourceLabel, settingValueText, settingsError, vnToday,
   type EditDraft, type SettingItem, type SettingSource, type SettingVersion, type SettingView } from './settings-model.js';
 
@@ -23,13 +25,15 @@ export interface SettingsScreenProps {
   today?: string;
 }
 
-const VIEWS: { id: SettingView; label: string; lock?: string }[] = [
-  { id: 'tenant', label: 'Đơn vị' },
-  { id: 'branch', label: 'Chi nhánh', lock: 'Chưa chọn được chi nhánh: lõi chưa có danh sách chi nhánh cho màn này.' },
-  { id: 'user', label: 'Cá nhân' },
+// [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — nhãn bậc / lý do khoá là khoá settings.view.*; mọi chữ của màn đi qua useT() (không provider ⇒ tiếng Việt như cũ)
+const VIEWS: { id: SettingView; lock?: boolean }[] = [
+  { id: 'tenant' },
+  { id: 'branch', lock: true },
+  { id: 'user' },
 ];
 
 export function SettingsScreen({ call, view: v0, onView, initial, initialPersonal, today }: SettingsScreenProps): ReactElement {
+  const { t } = useT();
   // [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — sheet sửa / lịch sử của một khoá
   const [edit, setEdit] = useState<SettingItem | null>(null);
   const [hist, setHist] = useState<SettingItem | null>(null);
@@ -40,41 +44,42 @@ export function SettingsScreen({ call, view: v0, onView, initial, initialPersona
   const [mine, setMine] = useState<Record<string, { value: unknown; source: SettingSource }> | null>(initialPersonal ?? null);
   const load = useCallback(() => {
     setErr(null); setData(null);
-    call('core.settings.values', {}).then((r: { items: SettingItem[] }) => setData(r), (e: unknown) => setErr(settingsError(e)));
-  }, [call]);
+    call('core.settings.values', {}).then((r: { items: SettingItem[] }) => setData(r), (e: unknown) => setErr(settingsError(e, t)));
+  }, [call, t]);
   useEffect(() => { if (!initial) load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // bậc cá nhân: giá trị hiệu lực cho người đang xem (lõi tự lấy userId của phiên) — mỗi khoá một lần đọc
   useEffect(() => {
     if (view !== 'user' || !data || mine) return;
     Promise.all(data.items.map((i) => call('core.settings.get', { key: i.key }).then((r: { value: unknown; source: SettingSource }) => [i.key, r] as const)))
-      .then((pairs) => setMine(Object.fromEntries(pairs)), (e: unknown) => setErr(settingsError(e)));
-  }, [view, data, mine, call]);
+      .then((pairs) => setMine(Object.fromEntries(pairs)), (e: unknown) => setErr(settingsError(e, t)));
+  }, [view, data, mine, call, t]);
   const pick = (x: SettingView) => { if (onView) onView(x); else setOwn(x); };
 
-  const head = <header className="bz-set-head"><h3>Cài đặt chung</h3><span className="bz-sp" />
-    <div className="bz-set-views" role="tablist" aria-label="Đang xem ở bậc"><small>Đang xem ở bậc</small>
-      {VIEWS.map((x) => <button key={x.id} type="button" role="tab" aria-selected={view === x.id} disabled={!!x.lock} title={x.lock} className="bz-set-view" onClick={() => pick(x.id)}>{x.label}</button>)}
+  // [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — tiêu đề, bậc, bốn trạng thái, nút và dòng gợi ý qua khoá settings.*; tên khoá, mã quyền, nhãn khoá của sổ giữ nguyên
+  const head = <header className="bz-set-head"><h3>{t('settings.title')}</h3><span className="bz-sp" />
+    <div className="bz-set-views" role="tablist" aria-label={t('settings.view_at')}><small>{t('settings.view_at')}</small>
+      {VIEWS.map((x) => <button key={x.id} type="button" role="tab" aria-selected={view === x.id} disabled={!!x.lock} title={x.lock ? t('settings.view.branch_lock') : undefined} className="bz-set-view" onClick={() => pick(x.id)}>{t(`settings.view.${x.id}`)}</button>)}
     </div></header>;
-  if (err) return <div className="bz-set">{head}<State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={err} action={<Btn onClick={load}>Thử lại</Btn>} /></div>;
-  if (!data) return <div className="bz-set">{head}<State kind="loading" title="Đang đọc cài đặt…" /></div>;
-  if (data.items.length === 0) return <div className="bz-set">{head}<State kind="empty" title="Chưa có khoá cài đặt nào" desc="Khoá cài đặt do app và lõi khai trong sổ cài đặt (bizcity_settings@1)." /></div>;
-  if (view === 'user' && !mine) return <div className="bz-set">{head}<State kind="loading" title="Đang đọc giá trị của bạn…" /></div>;
+  if (err) return <div className="bz-set">{head}<State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={err} action={<Btn onClick={load}>{t('common.retry')}</Btn>} /></div>;
+  if (!data) return <div className="bz-set">{head}<State kind="loading" title={t('settings.loading')} /></div>;
+  if (data.items.length === 0) return <div className="bz-set">{head}<State kind="empty" title={t('settings.empty')} desc={t('settings.empty_desc')} /></div>;
+  if (view === 'user' && !mine) return <div className="bz-set">{head}<State kind="loading" title={t('settings.loading_mine')} /></div>;
 
   return <div className="bz-set" data-view={view}>{head}
-    {groupSettings(data.items).map((g) => <section key={g.group} className="bz-card bz-set-group" aria-label={g.label}><h4>{g.label}</h4>
+    {groupSettings(data.items, t).map((g) => <section key={g.group} className="bz-card bz-set-group" aria-label={g.label}><h4>{g.label}</h4>
       <dl>{g.items.map((i) => {
         const cur = view === 'user' && mine?.[i.key] ? mine[i.key]! : { value: i.value, source: i.source };
         return <div key={i.key} className="bz-set-row" data-key={i.key}>
-          <dt><b>{i.label}</b><small className="bz-mono">{settingNote(i)}</small></dt>
-          <dd><span className="bz-set-val">{settingValueText(i.valueType, cur.value)}</span><small data-src={typeof cur.source === 'string' ? cur.source : cur.source.scope}>{settingSourceLabel(cur.source, view)}</small></dd>
+          <dt><b>{i.label}</b><small className="bz-mono">{settingNote(i, t)}</small></dt>
+          <dd><span className="bz-set-val">{settingValueText(i.valueType, cur.value, t)}</span><small data-src={typeof cur.source === 'string' ? cur.source : cur.source.scope}>{settingSourceLabel(cur.source, view, t)}</small></dd>
           {/* [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — mockup s1: "Sửa…" theo canWrite (thiếu quyền ⇒ khoá, rê chuột thấy quyền cần) + "Lịch sử" */}
           <span className="bz-set-acts">
-            {i.canWrite ? <Btn size="sm" onClick={() => setEdit(i)}>Sửa…</Btn>
-              : <Btn size="sm" disabled title={`Cần quyền settings:write${i.permission && i.permission !== 'settings:write' ? ` + ${i.permission}` : ''}`}>Sửa…</Btn>}
-            <Btn size="sm" onClick={() => setHist(i)}>Lịch sử</Btn></span>
+            {i.canWrite ? <Btn size="sm" onClick={() => setEdit(i)}>{t('settings.edit')}</Btn>
+              : <Btn size="sm" disabled title={t('settings.need_perm', { extra: i.permission && i.permission !== 'settings:write' ? ` + ${i.permission}` : '' })}>{t('settings.edit')}</Btn>}
+            <Btn size="sm" onClick={() => setHist(i)}>{t('settings.history')}</Btn></span>
         </div>;
       })}</dl></section>)}
-    <p className="bz-hint">Cài đặt sinh từ sổ cài đặt (bizcity_settings@1): mỗi khoá có mô tả, kiểu, lớp A / B / C, bậc được phép. Đổi giá trị = ghi dòng mới có hiệu lực từ ngày, giữ lịch sử.</p>
+    <p className="bz-hint">{t('settings.footer_hint')}</p>
     {edit && <SettingEditSheet call={call} item={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); setMine(null); load(); }} {...(today ? { today } : {})} />}
     {hist && <SettingHistorySheet call={call} item={hist} onClose={() => setHist(null)} {...(today ? { today } : {})} />}
   </div>;
@@ -90,75 +95,80 @@ const rawOf = (valueType: string, v: unknown): unknown => {
   return v ?? (k === 'bool' ? false : '');
 };
 export function SettingEditSheet({ call, item, onClose, onSaved, today = vnToday() }: { call: Call; item: SettingItem; onClose: () => void; onSaved: () => void; today?: string }): ReactElement {
+  // [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — mọi chữ của sheet sửa (nhãn, gợi ý, lỗi, hộp xác nhận lớp A) qua khoá settings.*
+  const { t } = useT();
   const [d, setD] = useState<EditDraft>({ raw: rawOf(item.valueType, item.value), validFrom: today, reason: '', basis: { doc: '', article: '', clause: '', url: '' } });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [top, setTop] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const inp = settingInput(item.valueType);
+  const inp = settingInput(item.valueType, t);
   const rules = editRules(item.class, d.validFrom, today);
-  const after = parseSettingInput(item.valueType, d.raw);
+  const after = parseSettingInput(item.valueType, d.raw, t);
   const send = () => {
     setBusy(true); setTop(null);
     call('core.settings.set', editInput(item.key, item, d)).then(() => { setBusy(false); setConfirm(false); onSaved(); },
-      (e: unknown) => { const x = setError(e); setBusy(false); setConfirm(false); if (x.field && ['value', 'validFrom', 'reason', 'basis'].includes(x.field)) setErrs({ [x.field]: x.message }); else setTop(x.message); });
+      (e: unknown) => { const x = setError(e, t); setBusy(false); setConfirm(false); if (x.field && ['value', 'validFrom', 'reason', 'basis'].includes(x.field)) setErrs({ [x.field]: x.message }); else setTop(x.message); });
   };
-  const save = () => { const p = editProblems(item, d, today); setErrs(p); if (Object.keys(p).length) return; if (rules.confirmKey) setConfirm(true); else send(); };
+  const save = () => { const p = editProblems(item, d, today, t); setErrs(p); if (Object.keys(p).length) return; if (rules.confirmKey) setConfirm(true); else send(); };
   const set = (patch: Partial<EditDraft>) => { setD({ ...d, ...patch }); setErrs({}); };
   const fieldErr = (k: string) => errs[k] ? <small className="bz-set-err" role="alert">{errs[k]}</small> : null;
   return <>
-    <Sheet open title={`Sửa cài đặt · ${item.label}`} busy={busy} error={top} onClose={onClose}
-      footer={<><span className="bz-hint bz-sp bz-set-foot">Không sửa phiên bản cũ — lưu là ghi một dòng mới, giữ lịch sử.</span><Btn disabled={busy} onClick={onClose}>Huỷ</Btn>
-        <Btn tone="primary" busy={busy} disabled={inp.kind === 'readonly'} onClick={save}>{rules.confirmKey ? 'Lưu phiên bản mới…' : 'Lưu phiên bản mới'}</Btn></>}>
+    <Sheet open title={t('settings.edit.title', { label: item.label })} busy={busy} error={top} onClose={onClose}
+      footer={<><span className="bz-hint bz-sp bz-set-foot">{t('settings.edit.foot')}</span><Btn disabled={busy} onClick={onClose}>{t('common.cancel')}</Btn>
+        <Btn tone="primary" busy={busy} disabled={inp.kind === 'readonly'} onClick={save}>{rules.confirmKey ? t('settings.edit.save_confirm') : t('settings.edit.save')}</Btn></>}>
       <div className="bz-set-form">
-        <dl className="bz-set-kv"><dt>Khoá</dt><dd className="bz-mono">{item.key}</dd>{item.class && <><dt>Lớp</dt><dd>{item.class} — {CLASS_LABEL[item.class]}</dd></>}
-          <dt>Hiện hành</dt><dd><b>{settingValueText(item.valueType, item.value)}</b> <small>{settingSourceLabel(item.source, 'tenant')}</small></dd></dl>
-        <label className="bz-set-f">Giá trị mới *
-          {inp.kind === 'bool' ? <span className="bz-set-bool">{[true, false].map((b) => <label key={String(b)}><input type="radio" name="bz-set-bool" checked={d.raw === b} onChange={() => set({ raw: b })} disabled={busy} /> {b ? 'Bật' : 'Tắt'}</label>)}</span>
+        <dl className="bz-set-kv"><dt>{t('settings.edit.key')}</dt><dd className="bz-mono">{item.key}</dd>{item.class && <><dt>{t('settings.edit.class')}</dt><dd>{item.class} — {CLASS_KEY[item.class] ? t(CLASS_KEY[item.class]!) : undefined}</dd></>}
+          <dt>{t('settings.edit.current')}</dt><dd><b>{settingValueText(item.valueType, item.value, t)}</b> <small>{settingSourceLabel(item.source, 'tenant', t)}</small></dd></dl>
+        <label className="bz-set-f">{t('settings.edit.new_value')}
+          {inp.kind === 'bool' ? <span className="bz-set-bool">{[true, false].map((b) => <label key={String(b)}><input type="radio" name="bz-set-bool" checked={d.raw === b} onChange={() => set({ raw: b })} disabled={busy} /> {b ? t('settings.value.on') : t('settings.value.off')}</label>)}</span>
             : inp.kind === 'enum' ? <select value={String(d.raw ?? '')} onChange={(e) => set({ raw: e.target.value })} disabled={busy}>{inp.options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
             : inp.kind === 'enum[]' ? <span className="bz-set-bool">{inp.options.map((o) => { const a = (d.raw as string[]) ?? []; return <label key={o}><input type="checkbox" checked={a.includes(o)} disabled={busy} onChange={(e) => set({ raw: e.target.checked ? [...a, o] : a.filter((x) => x !== o) })} /> {o}</label>; })}</span>
             : inp.kind === 'int' ? <input inputMode="numeric" value={String(d.raw ?? '')} onChange={(e) => set({ raw: e.target.value })} disabled={busy} />
-            : inp.kind === 'string[]' ? <textarea rows={4} value={String(d.raw ?? '')} onChange={(e) => set({ raw: e.target.value })} disabled={busy} placeholder="mỗi dòng một giá trị" />
+            : inp.kind === 'string[]' ? <textarea rows={4} value={String(d.raw ?? '')} onChange={(e) => set({ raw: e.target.value })} disabled={busy} placeholder={t('settings.edit.lines_placeholder')} />
             : inp.kind === 'string' ? <input value={String(d.raw ?? '')} onChange={(e) => set({ raw: e.target.value })} disabled={busy} />
             : <span className="bz-hint">{inp.why}</span>}
           {fieldErr('value')}</label>
-        <div className="bz-set-f">Áp cho
-          <label className="bz-set-scope"><input type="radio" checked readOnly /> Cả đơn vị</label>
-          <label className="bz-set-scope bz-set-locked"><input type="radio" disabled /> Một chi nhánh <small>— {item.scopes.includes('branch') ? 'chưa chọn được: lõi chưa có danh sách chi nhánh cho màn này' : 'khoá này chỉ đặt ở bậc đơn vị'}</small></label></div>
-        <label className="bz-set-f">Hiệu lực từ *<input type="date" value={d.validFrom} onChange={(e) => set({ validFrom: e.target.value })} disabled={busy} />
-          <small className="bz-hint">{d.validFrom > today ? 'Ngày sau hôm nay ⇒ phiên bản "sắp hiệu lực"; giá trị cũ vẫn áp tới ngày đó.' : d.validFrom < today ? 'Ngày trước hôm nay ⇒ cần lý do.' : 'Hôm nay.'}</small>{fieldErr('validFrom')}</label>
-        <label className="bz-set-f">Lý do {rules.reasonRequired ? '*' : <small>(không bắt buộc với lớp {item.class ?? 'này'})</small>}<textarea rows={2} maxLength={500} value={d.reason} onChange={(e) => set({ reason: e.target.value })} disabled={busy} />{fieldErr('reason')}</label>
-        {rules.basisRequired && <div className="bz-set-f">Căn cứ pháp lý * <small>(lớp A)</small>
-          <span className="bz-set-basis"><input placeholder="Văn bản (vd Thông tư 99/2025/TT-BTC)" value={d.basis.doc} onChange={(e) => set({ basis: { ...d.basis, doc: e.target.value } })} disabled={busy} />
-            <input placeholder="Điều" value={d.basis.article} onChange={(e) => set({ basis: { ...d.basis, article: e.target.value } })} disabled={busy} />
-            <input placeholder="Khoản" value={d.basis.clause} onChange={(e) => set({ basis: { ...d.basis, clause: e.target.value } })} disabled={busy} /></span>
-          <input placeholder="Liên kết văn bản (không bắt buộc)" value={d.basis.url} onChange={(e) => set({ basis: { ...d.basis, url: e.target.value } })} disabled={busy} />{fieldErr('basis')}</div>}
-        <p className="bz-set-imp"><b>Ảnh hưởng</b> — {item.usedBy.length ? <>khoá này được đọc ở: {item.usedBy.map((u) => <span key={u.kind + u.ref} className="bz-mono">{u.ref} </span>)}</> : 'sổ cài đặt chưa khai nơi đọc khoá này.'}</p>
+        <div className="bz-set-f">{t('settings.edit.apply_to')}
+          <label className="bz-set-scope"><input type="radio" checked readOnly /> {t('settings.edit.whole_tenant')}</label>
+          <label className="bz-set-scope bz-set-locked"><input type="radio" disabled /> {t('settings.edit.one_branch')} <small>— {item.scopes.includes('branch') ? t('settings.edit.branch_lock') : t('settings.edit.tenant_only')}</small></label></div>
+        <label className="bz-set-f">{t('settings.edit.valid_from')}<input type="date" value={d.validFrom} onChange={(e) => set({ validFrom: e.target.value })} disabled={busy} />
+          <small className="bz-hint">{d.validFrom > today ? t('settings.edit.future') : d.validFrom < today ? t('settings.edit.past') : t('settings.edit.today')}</small>{fieldErr('validFrom')}</label>
+        <label className="bz-set-f">{t('settings.edit.reason')} {rules.reasonRequired ? '*' : <small>{item.class ? t('settings.edit.reason_optional', { cls: item.class }) : t('settings.edit.reason_optional_any')}</small>}<textarea rows={2} maxLength={500} value={d.reason} onChange={(e) => set({ reason: e.target.value })} disabled={busy} />{fieldErr('reason')}</label>
+        {rules.basisRequired && <div className="bz-set-f">{t('settings.edit.basis')} <small>{t('settings.edit.basis_class')}</small>
+          <span className="bz-set-basis"><input placeholder={t('settings.edit.basis_doc')} value={d.basis.doc} onChange={(e) => set({ basis: { ...d.basis, doc: e.target.value } })} disabled={busy} />
+            <input placeholder={t('settings.edit.basis_article')} value={d.basis.article} onChange={(e) => set({ basis: { ...d.basis, article: e.target.value } })} disabled={busy} />
+            <input placeholder={t('settings.edit.basis_clause')} value={d.basis.clause} onChange={(e) => set({ basis: { ...d.basis, clause: e.target.value } })} disabled={busy} /></span>
+          <input placeholder={t('settings.edit.basis_url')} value={d.basis.url} onChange={(e) => set({ basis: { ...d.basis, url: e.target.value } })} disabled={busy} />{fieldErr('basis')}</div>}
+        <p className="bz-set-imp"><b>{t('settings.edit.impact')}</b> — {item.usedBy.length ? <>{t('settings.edit.used_by')} {item.usedBy.map((u) => <span key={u.kind + u.ref} className="bz-mono">{u.ref} </span>)}</> : t('settings.edit.used_by_none')}</p>
       </div>
     </Sheet>
-    <Confirm open={confirm} title={`Đổi khoá lớp A: ${item.label}`} busy={busy} typeToConfirm={item.key} confirmLabel="Ghi phiên bản mới"
-      consequence={<><b>{settingValueText(item.valueType, item.value)} → {'value' in after ? settingValueText(item.valueType, after.value) : '?'}</b>, hiệu lực từ <b>{dmy(d.validFrom)}</b> cho <b>cả đơn vị</b>. Khoá lớp A ảnh hưởng sổ: phiên bản cũ giữ nguyên trong lịch sử; muốn quay lại phải ghi một phiên bản mới.</>}
+    <Confirm open={confirm} title={t('settings.confirm.title', { label: item.label })} busy={busy} typeToConfirm={item.key} confirmLabel={t('settings.confirm.label')}
+      consequence={<><b>{settingValueText(item.valueType, item.value, t)} → {'value' in after ? settingValueText(item.valueType, after.value, t) : '?'}</b>{t('settings.confirm.effective')}<b>{dmy(d.validFrom)}</b>{t('settings.confirm.for')}<b>{t('settings.confirm.whole_tenant')}</b>{t('settings.confirm.consequence')}</>}
       onCancel={() => setConfirm(false)} onConfirm={send} />
   </>;
 }
-const CLASS_LABEL: Record<string, string> = { A: 'ảnh hưởng sổ', B: 'vận hành', C: 'hiển thị' };
+// [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — tên lớp A / B / C là khoá settings.class.*
+const CLASS_KEY: Record<string, string> = { A: 'settings.class.a', B: 'settings.class.b', C: 'settings.class.c' };
 const dmy = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? `${m[3]}/${m[2]}/${m[1]}` : iso; };
 
 // [2026-12-03 12:21 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — mockup s3: sheet "Lịch sử" (core.settings.history), đánh dấu đang áp / sắp hiệu lực, bốn trạng thái
 export function SettingHistorySheet({ call, item, onClose, today = vnToday(), initial }: { call: Call; item: SettingItem; onClose: () => void; today?: string; initial?: SettingVersion[] | { error: unknown } }): ReactElement {
+  // [2026-12-03 08:14 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 — chữ của sheet Lịch sử (tiêu đề, cột, dấu đang áp / sắp hiệu lực, bốn trạng thái) qua khoá settings.hist.*
+  const { t } = useT();
   const [res, setRes] = useState<SettingVersion[] | { error: unknown } | null>(initial ?? null);
   const load = useCallback(() => { setRes(null); call('core.settings.history', { key: item.key }).then((r: { items: SettingVersion[] }) => setRes(r.items), (e: unknown) => setRes({ error: e })); }, [call, item.key]);
   useEffect(() => { if (!initial) load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const err = res && !Array.isArray(res) ? settingsError(res.error) : null;
-  return <Sheet open title={`Lịch sử · ${item.label}`} onClose={onClose} footer={<><span className="bz-hint bz-sp">Không xoá, không sửa phiên bản — chỉ thêm.</span><Btn onClick={onClose}>Đóng</Btn></>}>
-    <p className="bz-hint bz-mono">{item.key}{item.class ? ` · lớp ${item.class}` : ''}</p>
-    {res === null ? <State kind="loading" title="Đang đọc lịch sử…" />
-      : err ? <State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={{ ...err, message: err.code === 'FORBIDDEN' ? 'Bạn không có quyền xem lịch sử' : err.message }} action={err.code === 'FORBIDDEN' ? undefined : <Btn onClick={load}>Thử lại</Btn>} />
-      : (res as SettingVersion[]).length === 0 ? <State kind="empty" title="Chưa có phiên bản nào" desc={`Đang dùng giá trị mặc định của sổ: ${settingValueText(item.valueType, item.default === null ? null : safeJson(item.default))}.`} />
-      : <div className="bz-set-scroll"><table className="bz-set-hist"><thead><tr><th>Phiên bản</th><th>Giá trị</th><th>Hiệu lực từ</th><th>Áp cho</th><th>Người · lúc</th><th>Lý do</th><th>Căn cứ</th></tr></thead>
+  const err = res && !Array.isArray(res) ? settingsError(res.error, t) : null;
+  return <Sheet open title={t('settings.hist.title', { label: item.label })} onClose={onClose} footer={<><span className="bz-hint bz-sp">{t('settings.hist.foot')}</span><Btn onClick={onClose}>{t('ui.close')}</Btn></>}>
+    <p className="bz-hint bz-mono">{item.key}{item.class ? t('settings.hist.class', { cls: item.class }) : ''}</p>
+    {res === null ? <State kind="loading" title={t('settings.hist.loading')} />
+      : err ? <State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={{ ...err, message: err.code === 'FORBIDDEN' ? t('settings.hist.forbidden') : err.message }} action={err.code === 'FORBIDDEN' ? undefined : <Btn onClick={load}>{t('common.retry')}</Btn>} />
+      : (res as SettingVersion[]).length === 0 ? <State kind="empty" title={t('settings.hist.empty')} desc={t('settings.hist.empty_desc', { value: settingValueText(item.valueType, item.default === null ? null : safeJson(item.default), t) })} />
+      : <div className="bz-set-scroll"><table className="bz-set-hist"><thead><tr><th>{t('settings.hist.col.version')}</th><th>{t('settings.hist.col.value')}</th><th>{t('settings.hist.col.valid_from')}</th><th>{t('settings.hist.col.scope')}</th><th>{t('settings.hist.col.by')}</th><th>{t('settings.hist.col.reason')}</th><th>{t('settings.hist.col.basis')}</th></tr></thead>
         <tbody>{historyRows(res as SettingVersion[], today).map((v) => <tr key={`${v.scope}:${v.scopeId}:${v.version}`} data-mark={v.mark ?? undefined}>
-          <td>{v.version}{v.mark === 'current' ? <Badge tone="success">đang áp</Badge> : v.mark === 'upcoming' ? <Badge tone="warning">sắp hiệu lực</Badge> : null}</td>
-          <td><b>{settingValueText(item.valueType, v.value)}</b></td><td>{dmy(v.validFrom)}</td><td>{v.scope === 'tenant' ? 'Cả đơn vị' : `${v.scope} ${v.scopeId}`}</td>
+          <td>{v.version}{v.mark === 'current' ? <Badge tone="success">{t('settings.hist.current')}</Badge> : v.mark === 'upcoming' ? <Badge tone="warning">{t('settings.hist.upcoming')}</Badge> : null}</td>
+          <td><b>{settingValueText(item.valueType, v.value, t)}</b></td><td>{dmy(v.validFrom)}</td><td>{v.scope === 'tenant' ? t('settings.edit.whole_tenant') : `${v.scope} ${v.scopeId}`}</td>
           <td>{v.by} · {new Date(v.at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>{v.reason ?? '—'}</td><td>{basisText(v.basis)}</td></tr>)}</tbody></table></div>}
   </Sheet>;
 }

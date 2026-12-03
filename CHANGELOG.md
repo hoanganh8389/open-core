@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Thêm (KHUNG-I18N-3 — màn Cài đặt chung và menu ★ Bộ lọc dùng chung sang i18n; lane T)
+- 2026-12-03 — <!-- [2026-12-03 08:24 PM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-3 --> **`@bizcity/web-shell`**: phần chữ thêm vào sau KHUNG-I18N-2 nay cũng đi qua khoá `shell`. Không provider ⇒ tiếng Việt y như trước.
+  - **`shell-messages.ts`**: thêm **152 khoá** (`settings.*` 119 + `views.*` dùng chung 33) ⇒ bộ chuỗi `shell` có **342 khoá `vi`** và đủ **342 khoá `en`** (cùng bộ khoá, cùng bộ tham số `{tên}`).
+  - **Màn Cài đặt chung** (`settings-screen.tsx`: `SettingsScreen`, `SettingEditSheet`, `SettingHistorySheet`) dùng `useT()`; phần thuần `settings-model.ts` (`settingValueText`, `settingSourceLabel`, `settingNote`, `groupSettings`, `settingInput`, `parseSettingInput`, `editProblems`, `setError`, `settingsError`) nhận `t` tuỳ chọn ở cuối, mặc định tiếng Việt.
+  - **Menu ★ Bộ lọc** (`components.tsx` `SavedViews`: "Của tôi", "Dùng chung · đơn vị", hộp xoá, "Ai thấy", cảnh báo trùng tên, nút) dùng `t`; nối lại các khoá `views.*` của KHUNG-I18N-2 mà lần gộp nhánh bộ lọc dùng chung đã làm rơi. `saved-views-model.ts` (`sharedViewBy`, `sharedViewLine`, `sharedDeleteState`, `sharedOverwriteWarning`, `sharedViewsError`) nhận `t` tuỳ chọn; `BRANCH_LOCK` / `SHARED_WRITE_LOCK` giữ nguyên giá trị tiếng Việt (dựng từ `shellT`).
+  - Giữ nguyên có chủ ý: tên khoá cài đặt, mã quyền (`settings:write`…), nhãn khoá của sổ cài đặt, tên bộ lọc, câu do máy chủ trả, viết tắt căn cứ "Đ… · K…" (`basisText`), định dạng số / ngày theo `vi-VN`.
+  - Bằng chứng: so HTML của 58 trường hợp (màn Cài đặt ở ba bậc + bốn trạng thái, sheet sửa theo mọi kiểu ô / lớp / lỗi / hộp xác nhận lớp A, sheet lịch sử, menu ★ Bộ lọc ở mọi trạng thái, các hàm thuần) giữa `origin/main` và bản này: giống hệt từng byte (`cases=58 diff=0`, kể cả `<!-- -->`). Test `i18n-shell.test.mjs` thêm 3 test (khoá mới, lời gọi cũ = tiếng Việt cũ, provider `en`); toàn bộ test web-shell 168/168 qua; làm hỏng tra khoá trong `dist` ⇒ test mới đỏ.
+
 ### Sửa + Thêm (SYNC-PULL-2 — feed theo vị trí giao dịch, hạn giữ nhật ký, kéo ngay; lane T)
 - 2026-12-03 — <!-- [2026-12-03 08:04 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 --> **Sửa lỗi #264:** feed xếp theo id nhật ký có thể mất dòng của giao dịch dài, vì thứ tự id khác thứ tự xid (LOI-DA-GAP L-137).
   - Feed giờ xếp và đặt con trỏ theo vị trí `(xid, id)`, chỉ phát dòng có `xid < xmin`. Con trỏ mới `c2.<xid>.<id>` / `s2.…`.
