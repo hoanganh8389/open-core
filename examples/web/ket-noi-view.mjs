@@ -58,7 +58,8 @@ export function KetNoiView({ call, parts, search }) {
       onOpen: (dir, ref) => nav(`#/ket-noi/goi/${dir}/${enc(ref)}`),
     });
   } else {
-    body = h(LinkedAppsScreen, { call, labels: peers, self: KET_NOI.self, axisLabels: Object.fromEntries(KET_NOI.axes.map((x) => [x.axis, x.label])),
+    // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — thêm tên trục đối soát thử
+    body = h(LinkedAppsScreen, { call, labels: peers, self: KET_NOI.self, axisLabels: { ...Object.fromEntries(KET_NOI.axes.map((x) => [x.axis, x.label])), [KET_NOI.doiSoat.axis]: KET_NOI.doiSoat.label },
       onOpenMailbox: (peer) => nav(hopThu({ peer })), onSettings: (peer) => nav(`#/ket-noi/cai-dat/${enc(peer)}`) });
   }
   return h('div', { className: 'vd-ket-noi' }, h(UiKitStyles), h(SyncPeersStyles), h(SyncMailboxStyles), h(AuthorityStyles), h(PeerPairStyles), body);

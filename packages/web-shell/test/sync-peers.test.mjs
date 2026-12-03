@@ -101,3 +101,33 @@ test('keysError ⇒ Lỗi (không phải Chờ ghép cặp), k3 nói thẳng; la
   const nhan = r(h(V.PeerSettingsView, { peer: P({ url: null, sends: [], lane: null, circuit: null }), label: 'POS', onBack: () => {} }));
   assert.match(nhan, /chỉ nhận từ đây — không có kênh gửi/);
 });
+
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — ô số "Đối soát gần nhất", câu từng kết quả, nút đầu trang / theo dòng
+const C0 = { local: 2, remote: 2, missing: 0, extra: 0, stale: 0, ahead: 0, deletedMismatch: 0 };
+const RC = [
+  { peer: 'kt-a', axis: 'item', check: 'RC-SPINE-item', last: { status: 'match', stage: 'done', reason: null, message: 'Khớp', counts: C0, at: '2026-12-02T03:30:00Z', by: 'user:1' } },
+  { peer: 'kt-a', axis: 'partner', check: 'RC-SPINE-partner', last: { status: 'mismatch', stage: 'done', reason: null, message: 'Lệch: 2 dòng chủ có mà bản chiếu chưa có. Kéo tiếp feed…', counts: { ...C0, missing: 2 }, at: '2026-12-02T03:31:00Z' } },
+  { peer: 'kt-a', axis: 'uom', check: 'RC-SPINE-uom', last: null },
+];
+test('reconcileSummary / reconcileLine: khớp x / y trục đã chạy, lệch nêu tên trục + số dòng; lỗi theo chặng; chưa chạy lần nào', () => {
+  const s = M.reconcileSummary(RC, { partner: 'Khách' });
+  assert.deepEqual([s.total, s.ran, s.match], [3, 2, 1]);
+  assert.deepEqual(s.mismatched, [{ peer: 'kt-a', axis: 'partner', label: 'Khách', rows: 2, error: false }]);
+  assert.equal(M.reconcileSummary([{ ...RC[2] }]).ran, 0);
+  assert.deepEqual(M.reconcileLine(RC[0].last, 'Mặt hàng'), { tone: 'success', title: 'Mặt hàng: khớp', detail: '2 / 2 dòng' });
+  const lech = M.reconcileLine(RC[1].last, 'Khách'); assert.equal(lech.title, 'Khách: lệch 2 dòng'); assert.match(lech.detail, /Kéo tiếp feed/);
+  assert.equal(M.reconcileLine({ ...RC[1].last, status: 'error', stage: 'fetch', message: 'ECONNREFUSED' }, 'Khách').title, 'Khách: không lấy được dữ liệu của chủ');
+});
+test('vẽ k1 có đối soát: ô số thứ năm, "Đối soát tất cả" mở, "Đối soát ngay" chỉ ở dòng có trục; app chưa gắn ⇒ khoá kèm lý do', () => {
+  const ps = [P(), P({ instance: 'kiot' })];
+  const doc = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: ps }, initialAuthority: [], initialReconcile: RC, axisLabels: { partner: 'Khách' }, now: NOW }));
+  assert.match(doc, /data-kpi="doi-soat"><small>Đối soát gần nhất<\/small><b class="bz-peer-bad">khớp 1 \/ 2<\/b><span>lệch: Khách \(2 dòng\)<\/span>/);
+  assert.match(doc, /class="bz-btn bz-btn-sm">⟳ Đối soát tất cả<\/button>/);
+  assert.match(doc, /data-peer="kt-a"[\s\S]*?>Đối soát ngay<\/button>[\s\S]*?data-peer="kiot"/, 'dòng kt-a có nút');
+  assert.ok(!/data-peer="kiot"[\s\S]*Đối soát ngay/.test(doc), 'dòng kiot không có trục ⇒ không nút');
+  const chua = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: ps }, initialAuthority: [], initialReconcile: null, now: NOW }));
+  assert.match(chua, /title="App chưa gắn đối soát[^"]*" disabled=""[^>]*>⟳ Đối soát tất cả<\/button>/);
+  assert.ok(!/data-kpi="doi-soat"/.test(chua));
+  const rong = r(h(V.LinkedAppsScreen, { call: async () => ({}), initial: { peers: ps }, initialAuthority: [], initialReconcile: [], now: NOW }));
+  assert.match(rong, /Chưa có trục nào khai nguồn đối soát/);
+});

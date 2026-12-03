@@ -167,8 +167,8 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | G2 | Phần còn lại của V-2: danh sách việc chưa được kê. Phải rút từ G1 và từ hai app mẫu | V-2 ◐ | — |
 | G3 | **View đã lưu** (bộ lọc + cột + sắp có tên) theo **người**. Có thể dựng ngay trên `core.me.meta.*` (S003-2, #207 đã merge), không cần lõi mới. | V-3 ☐ | — |
 | G4 | View đã lưu theo **tổ chức / đơn vị** (dùng chung) | V-3 ☐ | cần action lõi (lane T) |
-| G5 | **Màn Cài đặt vẽ từ registry**: kho cài đặt `settings.ts` có, nhưng chưa có action công khai để liệt kê khoá + kiểu + giá trị | V-3 ☐ | cần action lõi (lane T) |
-| G6 | Mockup cho G3–G5 (luật "giao diện trước": chưa có mockup chủ duyệt thì chưa viết mã) | — | chủ duyệt |
+| G5 | **Màn Cài đặt vẽ từ registry**: kho cài đặt `settings.ts` có, nhưng chưa có action công khai để liệt kê khoá + kiểu + giá trị | V-3 ◐ | <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> ◐ PR này: màn "Cài đặt chung" chỉ đọc đúng f9 trên `core.settings.values` / `.get` (#241, #247); sửa / lịch sử chờ mockup |
+| G6 | Mockup cho G3–G5 (luật "giao diện trước": chưa có mockup chủ duyệt thì chưa viết mã) | — | chủ duyệt · <!-- [2026-12-03 12:10 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> ◐ mockup sửa / lịch sử cài đặt: [`docs/ui/CAI-DAT.md`](../../ui/CAI-DAT.md) (s1…s4, chờ duyệt) |
 
 **Tiến độ:** <!-- [2026-12-02 03:33 PM Johnny Chu - Chu Hoàng Anh] S007-V2-1…3 --> bước 1 ◐: bảng [`docs/ui/DOI-CHIEU-WEB-SHELL.md`](../../ui/DOI-CHIEU-WEB-SHELL.md) + test `doi-chieu-kieu-truong.test.mjs`; sửa luôn V2-1…3 (datetime, số lẻ cột tiền, nhãn trạng thái). Còn V2-4 (ô thêm bộ lọc) và V2-5 (trường mở rộng) cần mockup; V2-6 chờ chủ; V2-7 chờ lõi.
 
@@ -235,7 +235,7 @@ Tổng cộng 21 mục ☑ ở CHECKLIST PHASE-006.
 | K5 | Kết nối + Chủ dữ liệu chưa gắn vào app nào. Vị trí (thư mục, gói, trục) chưa nối URL thật (R-ROUTE) | — |
 | K6 | Self-check chỉ đọc cho cả hai màn | — |
 
-<!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> **Cập nhật (PR này):** K1 ☑ (#214, #217 đã vào `main`: hai test HTTP chạy thật, web-shell 143 đạt · 0 bỏ qua) · K2 ◐ (Q-K-3: bỏ nút Lưu ở k3; Tạm dừng / Thử kết nối còn khoá kèm lý do tới khi #218 / #229 vào `main`) · K5 ☑ app mẫu gắn k1 / k3 / k4 / k5 + Chủ dữ liệu trên URL (`examples/web/ket-noi-view.mjs`) · K6 ☑ `docs/tools/ket-noi.selfcheck.js` + `chu-du-lieu.selfcheck.js`. Còn K3 (lõi), K4 (E2E lane T). <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> **K2 ◐ (PR này):** #218 / #229 đã vào `main` ⇒ Thử kết nối · Tạm dừng / Chạy lại mở trên k1 (theo dòng, đúng mockup) và k3; Đối soát (#234) ở PR sau.
+<!-- [2026-12-02 08:19 PM Johnny Chu - Chu Hoàng Anh] S007-④ K5 / K6 --> **Cập nhật (PR này):** K1 ☑ (#214, #217 đã vào `main`: hai test HTTP chạy thật, web-shell 143 đạt · 0 bỏ qua) · K2 ◐ (Q-K-3: bỏ nút Lưu ở k3; Tạm dừng / Thử kết nối còn khoá kèm lý do tới khi #218 / #229 vào `main`) · K5 ☑ app mẫu gắn k1 / k3 / k4 / k5 + Chủ dữ liệu trên URL (`examples/web/ket-noi-view.mjs`) · K6 ☑ `docs/tools/ket-noi.selfcheck.js` + `chu-du-lieu.selfcheck.js`. Còn K3 (lõi), K4 (E2E lane T). <!-- [2026-12-02 11:02 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 --> **K2 ◐ (PR này):** #218 / #229 đã vào `main` ⇒ Thử kết nối · Tạm dừng / Chạy lại mở trên k1 (theo dòng, đúng mockup) và k3; Đối soát (#234) ở PR sau. <!-- [2026-12-02 11:50 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát --> **K2 ☑:** Đối soát nối theo #234 — ô số "Đối soát gần nhất", "⟳ Đối soát tất cả", "Đối soát ngay" theo dòng (chỉ bản cài có trục khai nguồn đối soát); self-check mục 5 so ô số với máy chủ.
 
 **Phương án:**
 1. Khi #214 / #217 vào `main`: chạy lại web-shell, hai test HTTP phải **PASS** (hết SKIP). Ghi vào hai tài liệu UI.

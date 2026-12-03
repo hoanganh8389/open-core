@@ -11,7 +11,7 @@ import { Badge, Btn, Locked, Sheet, State, type UiError } from './ui-kit.js';
 import { styleEl } from './style-el.js';
 import { shortAt } from './sync-mailbox-model.js';
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — nút theo dòng + kết quả thử kết nối + lý do tạm dừng
-import { laneRows, pauseReasonError, peerAxes, peerKpis, peerRowActions, peerStatus, peersError, pingLine, type PeerInfo, type PeerList, type PingResult } from './sync-peers-model.js';
+import { laneRows, pauseReasonError, peerAxes, peerKpis, peerRowActions, peerStatus, peersError, pingLine, reconcileLine, reconcileSummary, type PeerInfo, type PeerList, type PingResult, type ReconcileItem, type ReconcileResult } from './sync-peers-model.js';
 
 export interface LinkedPeerLabel { instance: string; label: string }
 type AuthItems = { axis: string; ownerInstance: string | null }[];
@@ -31,25 +31,36 @@ export interface LinkedAppsProps {
   onSettings?: (peer: string) => void;
   onAdd?: () => void;
   initial?: PeerList; initialAuthority?: AuthItems;
+  // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — đọc sẵn core.sync.reconcile.list (render máy chủ / test); null = app chưa gắn
+  initialReconcile?: ReconcileItem[] | null;
   now?: number;
 }
 
 /** k1 — Kết nối › Liên kết ứng dụng. */
-export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axisLabels = {}, onOpenMailbox, onSettings, onAdd, initial, initialAuthority, now }: LinkedAppsProps): ReactElement {
+export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axisLabels = {}, onOpenMailbox, onSettings, onAdd, initial, initialAuthority, initialReconcile, now }: LinkedAppsProps): ReactElement {
   const [data, setData] = useState<PeerList | null>(initial ?? null);
   const [auth, setAuth] = useState<AuthItems | undefined>(initialAuthority);
   const [err, setErr] = useState<UiError | null>(null);
+  // [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — undefined = đang đọc; null = app chưa gắn core.sync.reconcile.* (nút khoá kèm lý do)
+  const [rc, setRc] = useState<ReconcileItem[] | null | undefined>(initialReconcile);
+  const [rcRun, setRcRun] = useState<{ title: string; pairs: { peer: string; axis: string }[] } | null>(null);
+  const loadRc = useCallback(() => { call('core.sync.reconcile.list', {}).then((r: { items: ReconcileItem[] }) => setRc(r.items), () => setRc(null)); }, [call]);
   const load = useCallback(() => {
     setErr(null); setData(null);
     call('core.sync.peers.list', {}).then((r: PeerList) => setData(r), (e: unknown) => setErr(peersError(e)));
     call('core.authority.list', {}).then((r: { items: AuthItems }) => setAuth(r.items), () => undefined);
-  }, [call]);
-  useEffect(() => { if (!initial) load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    loadRc();
+  }, [call, loadRc]);
+  useEffect(() => { if (!initial) load(); else if (initialReconcile === undefined) loadRc(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const pairsOf = (peer?: string) => (rc ?? []).filter((i) => !peer || i.peer === peer).map((i) => ({ peer: i.peer, axis: i.axis }));
 
   const head = <header className="bz-peer-head"><h3>Liên kết ứng dụng</h3>{self && <span className="bz-mono bz-peer-self">bản cài này: {self}</span>}
     <span className="bz-sp" /><Btn size="sm" onClick={load}>⟳ Nạp</Btn>
-    {/* [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — lõi đã có core.sync.reconcile.* (#234); nút đối soát nối ở bước sau */}
-    <Locked label="⟳ Đối soát tất cả" why="Đối soát từng trục chưa nối vào màn này." how="Sắp có ở bản kế tiếp." />
+    {/* [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — mở theo #234; không có cặp nào ⇒ khoá kèm lý do */}
+    {rc && rc.length ? <Btn size="sm" onClick={() => setRcRun({ title: 'Đối soát tất cả', pairs: pairsOf() })}>⟳ Đối soát tất cả</Btn>
+      : <Locked label="⟳ Đối soát tất cả" why={rc === null ? 'App chưa gắn đối soát (core.sync.reconcile.*).' : rc === undefined ? 'Đang đọc các trục đối soát được…' : 'Chưa có trục nào khai nguồn đối soát.'}
+        how={rc === null ? 'Gắn SYNC_RECONCILE_ACTIONS ở máy chủ.' : rc === undefined ? '' : 'App khai registerDigestSource cho trục mình giữ bản chiếu.'} />}
+    <ReconcileSheet call={call} open={!!rcRun} title={rcRun?.title ?? ''} pairs={rcRun?.pairs ?? []} axisLabels={axisLabels} onClose={() => setRcRun(null)} onDone={loadRc} />
     {onOpenMailbox && <Btn size="sm" onClick={() => onOpenMailbox(null)}>📨 Mở hộp thư</Btn>}
     {onAdd && <Btn size="sm" tone="primary" onClick={onAdd}>＋ Thêm kết nối</Btn>}</header>;
   if (err) return <div className="bz-peers">{head}<State kind={err.code === 'FORBIDDEN' ? 'denied' : 'error'} error={err} action={<Btn onClick={load}>Thử lại</Btn>} /></div>;
@@ -63,6 +74,10 @@ export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axi
       <div className="bz-card"><small>Chờ gửi</small><b>{k.pending}</b><span>{k.oldestMin === null ? ' ' : `cũ nhất ${k.oldestMin} phút`}</span></div>
       <div className="bz-card"><small>Đang thử lại</small><b>{k.retry}</b><span> </span></div>
       <div className="bz-card"><small>Cần người xem</small><b className={k.attention ? 'bz-peer-bad' : undefined}>{k.attention}</b><span>{[k.dead && `${k.dead} gửi không được`, k.quarantined && `${k.quarantined} cách ly`].filter(Boolean).join(' · ') || ' '}</span></div>
+      {/* [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — ô số thứ năm của mockup k1 */}
+      {rc && rc.length > 0 && (() => { const sm = reconcileSummary(rc, axisLabels);
+        return <div className="bz-card" data-kpi="doi-soat"><small>Đối soát gần nhất</small><b className={sm.mismatched.length ? 'bz-peer-bad' : undefined}>{sm.ran ? `khớp ${sm.match} / ${sm.ran}` : 'chưa'}</b>
+          <span>{sm.ran === 0 ? `${sm.total} trục chưa đối soát lần nào` : sm.mismatched.length ? `lệch: ${sm.mismatched.map((m) => m.error ? `${m.label} (lỗi)` : `${m.label} (${m.rows} dòng)`).join(', ')}` : `trục${sm.ran < sm.total ? ` · ${sm.total - sm.ran} chưa chạy` : ''}`}</span></div>; })()}
     </div>
     <div className="bz-peer-scroll"><table className="bz-peer-table">
       <thead><tr><th>Ứng dụng (bản cài đích)</th><th>Trạng thái</th><th>Lần gửi cuối</th><th>Chờ gửi</th><th>Lỗi</th><th>Bên kia làm chủ (bản chiếu ở đây)</th><th>Sự kiện gửi · nhận</th><th /></tr></thead>
@@ -80,6 +95,8 @@ export function LinkedAppsScreen({ call, labels = [], self, quarantined = 0, axi
             {onOpenMailbox && <Btn size="sm" onClick={() => onOpenMailbox(p.instance)}>Hộp thư</Btn>}
             {/* [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — mở khoá theo #218 / #229 */}
             <PeerActions call={call} peer={p} label={nameOf(labels, p.instance)} onChanged={load} />
+            {/* [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — chỉ khi bản cài này có trục khai nguồn đối soát */}
+            {pairsOf(p.instance).length > 0 && <Btn size="sm" onClick={() => setRcRun({ title: `Đối soát ngay · ${nameOf(labels, p.instance)}`, pairs: pairsOf(p.instance) })}>Đối soát ngay</Btn>}
             {onSettings && <Btn size="sm" aria-label={`Thông số ${nameOf(labels, p.instance)}`} onClick={() => onSettings(p.instance)}>⚙</Btn>}
           </span></td></tr>;
       })}</tbody></table></div>
@@ -136,6 +153,43 @@ export function PeerActions({ call, peer, label, onChanged }: { call: Call; peer
   </>;
 }
 
+// [2026-12-02 11:44 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 Đối soát — chạy core.sync.reconcile.run lần lượt từng cặp (bản cài chủ, trục) trong một sheet,
+//   hiện tiến độ + kết quả từng trục (câu của lõi); lỗi một trục không chặn trục sau. Xong ⇒ onDone (màn đọc lại ô số "Đối soát gần nhất").
+type RcRow = { peer: string; axis: string; state: 'wait' | 'run' | 'done' | 'fail'; res?: ReconcileResult; err?: string };
+export function ReconcileSheet({ call, open, title, pairs, axisLabels = {}, onClose, onDone }: { call: Call; open: boolean; title: string; pairs: { peer: string; axis: string }[];
+  axisLabels?: Record<string, string>; onClose: () => void; onDone?: () => void }): ReactElement | null {
+  const [rows, setRows] = useState<RcRow[]>([]);
+  const [busy, setBusy] = useState(false);
+  const run = useCallback(async () => {
+    setBusy(true);
+    const cur: RcRow[] = pairs.map((p) => ({ ...p, state: 'wait' }));
+    setRows([...cur]);
+    for (let i = 0; i < cur.length; i++) {
+      cur[i] = { ...cur[i]!, state: 'run' }; setRows([...cur]);
+      try { cur[i] = { ...cur[i]!, state: 'done', res: await call('core.sync.reconcile.run', { peer: cur[i]!.peer, axis: cur[i]!.axis }) as ReconcileResult }; }
+      catch (e) { cur[i] = { ...cur[i]!, state: 'fail', err: callErr(e, 'Không chạy được đối soát') }; }
+      setRows([...cur]);
+    }
+    setBusy(false); onDone?.();
+  }, [call, pairs, onDone]);
+  useEffect(() => { if (open) void run(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = rows.filter((r) => r.state === 'done' || r.state === 'fail').length;
+  return <Sheet open={open} title={title} busy={busy} onClose={onClose}
+    footer={<><Btn disabled={busy} onClick={onClose}>Đóng</Btn><Btn tone="primary" busy={busy} onClick={() => void run()}>⟳ Đối soát lại</Btn></>}>
+    <p className="bz-hint">So dấu băm từng trục với bản cài chủ — chỉ báo lệch, không ghi gì. {busy ? `Đang chạy ${done} / ${rows.length}…` : rows.length ? `Xong ${done} / ${rows.length} trục.` : ''}</p>
+    <ul className="bz-peer-rc">{rows.map((r) => {
+      const name = axisLabels[r.axis] ?? r.axis;
+      const line = r.res ? reconcileLine(r.res, name) : null;
+      return <li key={`${r.peer}|${r.axis}`} data-axis={r.axis} data-state={r.res?.status ?? r.state}>
+        {line ? <><Badge {...(line.tone ? { tone: line.tone } : {})}>{line.title}</Badge><small>{line.detail}</small>
+          {r.res && r.res.quarantinedOpen > 0 && <small>{r.res.quarantinedOpen} dòng còn trong cách ly — thường giải thích phần thiếu / cũ.</small>}</>
+          : r.state === 'fail' ? <><Badge tone="danger">{name}: không chạy được</Badge><small>{r.err}</small></>
+          : <><Badge>{name}</Badge><small>{r.state === 'run' ? 'đang so…' : 'chờ'}</small></>}
+        <small className="bz-mono">{r.peer}</small></li>;
+    })}</ul>
+  </Sheet>;
+}
+
 /** k3 — Thông số kết nối, CHỈ ĐỌC (lõi chưa cho lưu từ màn: peer khai trong mã app). */
 // [2026-12-02 10:56 PM Johnny Chu - Chu Hoàng Anh] S007-④ K2 — k3 có "Thử kết nối" + Tạm dừng / Chạy lại như mockup (khi app truyền `call`)
 export function PeerSettingsView({ peer, label, onBack, self, call, onChanged }: { peer: PeerInfo; label?: string; onBack?: () => void; self?: string | null; call?: Call; onChanged?: () => void }): ReactElement {
@@ -186,6 +240,7 @@ export const SYNC_PEERS_CSS = `
 .bz-peer-table td small{display:block;font-size:var(--fs-xs);color:var(--muted-foreground)}
 .bz-peer-chips{display:flex;flex-wrap:wrap;gap:var(--space-1)}.bz-peer-chips span{font-size:var(--fs-xs);padding:0 var(--space-2);border-radius:var(--radius-sm);background:var(--primary-soft)}
 .bz-peer-acts{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:start}.bz-peer-acts .bz-locked small{display:none}
+.bz-peer-rc{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}.bz-peer-rc li{display:grid;gap:2px;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm)}.bz-peer-rc li[data-state=mismatch]{border-color:var(--warning)}.bz-peer-rc li[data-state=error],.bz-peer-rc li[data-state=fail]{border-color:var(--destructive)}
 .bz-peer-ping{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--border);border-radius:var(--radius-sm)}.bz-peer-ping p{margin:0}
 .bz-peer-ping[data-ok=khong]{border-color:var(--destructive);background:var(--destructive-soft)}
 .bz-peer-reason{display:grid;gap:var(--space-1);font-size:var(--fs-sm)}.bz-peer-reason textarea{font:inherit;padding:var(--space-2);border:1px solid var(--input);border-radius:var(--radius-sm);resize:vertical}
