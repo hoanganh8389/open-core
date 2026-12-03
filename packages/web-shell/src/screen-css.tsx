@@ -51,6 +51,23 @@ export const SCREEN_CSS = `
 .bz-views-pop .bz-views-del{border:0;height:28px;padding:0 8px;color:${mfg}}
 .bz-views-pop .bz-views-save{justify-self:start;height:32px}
 .bz-views-form{display:grid;gap:6px}.bz-views-form label{font-size:13px;font-weight:600}.bz-views-form span{display:flex;gap:6px;justify-content:flex-end}
+/* [2026-12-03 07:19 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — hai phần "Của tôi" / "Dùng chung · đơn vị", khung "Ai thấy", báo thay, xác nhận xoá, sheet đáy trên điện thoại (mockup bo-loc-dung-chung v1…v4) */
+.bz-views-sec{display:grid;gap:2px}.bz-views-sec+.bz-views-sec{border-top:1px solid ${border};padding-top:6px}
+.bz-views-sec>b{font-size:12px;color:${mfg};text-transform:uppercase;letter-spacing:.03em}.bz-views-sec>small{font-size:12px}
+.bz-views-pop .bz-views-sec li>button:first-child{height:auto;min-height:32px;padding:4px 10px;display:grid;justify-items:start}
+.bz-views-sec li small{font-size:11px;color:${mfg};font-weight:400;display:flex;gap:6px;align-items:center}
+.bz-views-br{display:inline-flex;height:18px;padding:0 6px;border-radius:6px;background:${v('warning-soft')};color:${v('warning')};font-weight:600}
+.bz-views-pop .bz-views-retry{justify-self:start;height:28px}
+.bz-views-aud{border:1px solid ${border};border-radius:8px;margin:0;padding:6px 10px;display:grid;gap:4px}.bz-views-aud legend{font-size:13px;font-weight:600;padding:0 4px}
+.bz-views-form .bz-views-aud label{font-weight:400;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.bz-views-aud input{height:auto;margin:0}
+.bz-views-aud .bz-off{color:${mfg}}.bz-views-aud small{font-size:12px}
+.bz-views-warn{margin:0;padding:6px 8px;border-radius:6px;font-size:13px;background:${v('warning-soft')};color:${v('warning')}}
+.bz-views-confirm{display:grid;gap:6px;padding:8px;border:1px solid ${bad};border-radius:8px}.bz-views-confirm p{margin:0;font-size:13px;color:${mfg}}
+.bz-views-confirm span{display:flex;gap:6px;justify-content:flex-end}.bz-list .bz-views-confirm .bz-danger{background:${bad};border-color:${bad};color:${primaryFg}}
+@media (max-width:640px){
+  .bz-views-pop{position:fixed;left:0;right:0;bottom:0;top:auto;max-width:none;min-width:0;border-radius:16px 16px 0 0;max-height:80vh;overflow:auto;padding:12px 14px 16px}
+  .bz-views-pop button{min-height:44px}
+}
 /* [2026-12-02 07:40 PM Johnny Chu - Chu Hoàng Anh] S007-V2-5 — "Thông tin thêm" (mockup e1…e4): nhóm trong sheet, mục trên chi tiết, nhãn nguồn theo bậc, "Áp cho" */
 .bz-ext{border-top:1px solid ${border};margin:0 20px;padding:12px 0 4px;display:grid;gap:8px}.bz-ext .bz-fields{padding:0}
 .bz-ext h3,.bz-ext-sec h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bz-ext h3 small{font-weight:500;color:${mfg};font-size:12px}

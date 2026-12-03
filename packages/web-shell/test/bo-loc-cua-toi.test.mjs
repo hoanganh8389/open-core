@@ -34,8 +34,8 @@ test('thuần: lưu / thay cùng tên / bỏ; tên rỗng, quá dài, quá 20 �
 
 test('vẽ: nút nằm trong hàng chip, có tên bộ lọc trùng; không truyền viewsKey ⇒ không có', () => {
   const html = renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch: () => {}, initial: { rows: [] }, viewsKey: 'vidu.bo_loc' }));
-  assert.match(html, /<div class="bz-chips">.*<span class="bz-views"><button type="button" class="bz-views-btn" aria-haspopup="true" aria-expanded="false" disabled="">★ Bộ lọc của tôi …/s, 'đang tải ⇒ khoá nút');
-  assert.ok(!/Bộ lọc của tôi/.test(renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch: () => {}, initial: { rows: [] } }))));
+  assert.match(html, /<div class="bz-chips">.*<span class="bz-views"><button type="button" class="bz-views-btn" aria-haspopup="true" aria-expanded="false" disabled="">★ Bộ lọc …/s, 'đang tải ⇒ khoá nút'); // [2026-12-03 07:22 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 — có phần dùng chung ⇒ nhãn "★ Bộ lọc"
+  assert.ok(!/bz-views/.test(renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch: () => {}, initial: { rows: [] } }))));
 });
 
 const built = url ? await (async () => { const { buildViDuApp } = await import('../../../examples/app.mjs'); return buildViDuApp(); })() : null;

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 G4 — Bộ lọc dùng chung theo đơn vị trong menu ★ Bộ lọc; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> `SavedViews` (web-shell) có thêm phần **"Dùng chung · đơn vị"** trên `core.views.shared.*` của lõi (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): khung lưu chọn "Ai thấy" (mặc định "Chỉ mình tôi"), trùng tên ⇒ báo trước sẽ thay, ✕ chỉ khi có `settings:write` và hỏi lại trước khi xoá, bộ lọc chi nhánh hiện để dùng nhưng khoá sửa kèm lý do, bốn trạng thái (lỗi không chặn "Của tôi"), điện thoại thành sheet đáy. App chưa gắn `core.views.shared.*` ⇒ menu như cũ. App mẫu gắn `SHARED_VIEWS_ACTIONS`. Kiểm: `bo-loc-dung-chung.test.mjs` 3 / 3 (HTTP thật), web-shell 157 / 157, self-check `docs/tools/bo-loc-dung-chung.selfcheck.js` 5 / 5 (máy tính + điện thoại).
+
 ### Thêm (S007-V-3 G5 — màn "Cài đặt chung" vẽ từ sổ cài đặt; lane I)
 - 2026-12-03 — <!-- [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G5 --> `SettingsScreen` (`@bizcity/web-shell/settings-screen`, mockup f9): "Đang xem ở bậc" Đơn vị · Chi nhánh (khoá kèm lý do: chưa có danh sách chi nhánh) · Cá nhân; nhóm theo miền khoá; mỗi khoá có nhãn, dòng "khoá · lớp · bậc ghi đè · căn cứ", giá trị theo kiểu (bật / tắt, số, liệt kê, bộ lọc dùng chung…) và nguồn ("đặt ở đơn vị · phiên bản N từ ngày", "kế thừa từ đơn vị", "mặc định"). Chỉ đọc đúng như f9 — sửa / lịch sử chờ mockup. App mẫu gắn `SETTINGS_ACTIONS`, menu "Cài đặt", bậc trên URL (`#/cai-dat?bac=user`). Self-check `docs/tools/cai-dat.selfcheck.js`.
 
