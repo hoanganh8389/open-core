@@ -411,10 +411,12 @@ export function defineEntity(input: EntityInput): EntityDef {
         file: z.object({ format: z.enum(['csv', 'xlsx']), content: z.string().min(1).max(Math.ceil(SHEET_MAX_BYTES * 4 / 3) + 4) }).optional(),
         mapping: z.record(z.string(), z.string().max(200)).optional(),
         dryRun: z.boolean().default(true),
-      }).refine((x) => (x.rows === undefined) !== (x.file === undefined), { message: 'Gửi rows HOẶC file (một trong hai)', path: ['file'] }),
+      }),
       output: z.object({ ok: z.number(), errors: z.array(ImportErr), written: z.boolean(), columns: z.array(ImportCol), unmatched: z.array(z.string()), preview: z.array(z.record(z.string(), z.unknown())) }),
       expose: { http: { method: 'POST', path: `${path}/import` } },
       async handler(ctx, { rows: given, file, mapping, dryRun }) {
+        // [2026-12-03 09:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — kiểm "rows HOẶC file" trong handler: .refine() trên input làm actions.ts (.omit khi gắn HTTP) ném lỗi ⇒ mọi app gắn thực thể qua HTTP hỏng
+        if ((given === undefined) === (file === undefined)) throw Errors.validation('Gửi rows HOẶC file (một trong hai)', { field: 'file' });
         let rows: string[][];
         try { rows = given ?? readSheet(file!); }
         catch (e) { if (e instanceof SheetReadError) throw Errors.validation(e.message, { field: 'file', reason: e.reason }); throw e; }
