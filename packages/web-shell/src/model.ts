@@ -10,6 +10,8 @@ export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' |
 export interface RefMeta { entity: string; list: string; get: string; value: string; display: string }
 // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — scale: số chữ số lẻ của number / money (lõi gửi khi có)
 import { fieldKind } from './field-kinds.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — câu báo của model qua khoá `shell` (tham số `t` tuỳ chọn, mặc định tiếng Việt ⇒ lời gọi cũ ra đúng câu cũ)
+import { shellT, type ShellT } from './i18n-core.js';
 export interface FieldMeta { name: string; kind: FieldKind; label: string; required: boolean; values?: string[]; max?: number; min?: number; scale?: number; default?: unknown; storage?: string;
   /** enum: nhãn hiển thị của từng mã (gửi lên vẫn là mã). */ valueLabels?: Record<string, string>;
   /** kind = ref. */ ref?: RefMeta;
@@ -82,31 +84,34 @@ export function listInput(st: ListState): Record<string, string> {
 }
 
 export const OP_TEXT: Record<string, string> = { eq: '=', ne: '≠', gt: '>', gte: '≥', lt: '<', lte: '≤', in: 'là', nin: 'không là', prefix: 'bắt đầu', like: 'chứa', between: 'từ', null: 'trống' };
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — phép so bằng chữ trên chip đi qua khoá (ký hiệu giữ nguyên); OP_TEXT giữ làm bản tiếng Việt cho lời gọi cũ
+export const OP_TEXT_KEYS: Record<string, string> = { in: 'filter.op_text.in', nin: 'filter.op_text.nin', prefix: 'filter.op_text.prefix', like: 'filter.op_text.like', between: 'filter.op_text.between', null: 'filter.op_text.null' };
+const opText = (op: string, t: ShellT): string => (OP_TEXT_KEYS[op] ? t(OP_TEXT_KEYS[op]!) : OP_TEXT[op] ?? op);
 /** Chip lọc hiện trên thanh lọc: "Chiết khấu % ≥ 10", bấm ✕ ⇒ `without`. */
 /** Nhãn của một mã enum; không có nhãn ⇒ chính mã. */
 export const labelOf = (v: unknown, labels?: Record<string, string>): string => (v == null ? '' : labels?.[String(v)] ?? String(v));
 
-export function filterChips(meta: ScreenMeta, st: ListState) {
+export function filterChips(meta: ScreenMeta, st: ListState, t: ShellT = shellT) {
   return st.filters.map((f) => {
     const def = meta.list?.filters.find((x) => x.name === f.field);
     const label = def?.label ?? f.field;
     // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — chip lọc hiện nhãn giá trị
-    const value = f.op === 'null' ? (f.value === 'true' ? '' : 'có giá trị') : f.op === 'between' ? f.value.replace('..', ' – ') : f.value.split(',').map((x) => labelOf(x, def?.valueLabels)).join(', ');
-    return { ...f, text: `${label} ${OP_TEXT[f.op] ?? f.op} ${value}`.trim(), without: { ...st, filters: st.filters.filter((x) => x !== f), cursor: '' } };
+    const value = f.op === 'null' ? (f.value === 'true' ? '' : t('filter.null_has')) : f.op === 'between' ? f.value.replace('..', ' – ') : f.value.split(',').map((x) => labelOf(x, def?.valueLabels)).join(', ');
+    return { ...f, text: `${label} ${opText(f.op, t)} ${value}`.trim(), without: { ...st, filters: st.filters.filter((x) => x !== f), cursor: '' } };
   });
 }
 
 /** Kiểm form phía trình duyệt theo metadata — cùng luật máy chủ (bắt buộc, độ dài, khoảng số, enum, ngày); câu báo kèm cách sửa. */
-export function validateForm(fields: FieldMeta[], values: Record<string, unknown>): Record<string, string> {
+export function validateForm(fields: FieldMeta[], values: Record<string, unknown>, t: ShellT = shellT): Record<string, string> {
   const err: Record<string, string> = {};
   for (const f of fields) {
     const v = values[f.name];
     const empty = v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
     // [2026-11-30 07:10 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — ô chỉ đọc (thiếu quyền ghi / bị che) không kiểm và không gửi — máy chủ giữ giá trị
     if (f.readOnly) continue;
-    if (empty) { if (f.required) err[f.name] = `${f.label} bắt buộc — Cách sửa: nhập ${f.label.toLowerCase()}`; continue; }
+    if (empty) { if (f.required) err[f.name] = t('form.required', { label: f.label, label_lower: f.label.toLowerCase() }); continue; }
     // [2026-11-30 06:58 PM Johnny Chu - Chu Hoàng Anh] S007-V-2 — mỗi kiểu tự kiểm qua sổ kiểu trường (số / tiền là chuỗi thập phân, không Number())
-    const bad = fieldKind(f.kind).check?.(v, f);
+    const bad = fieldKind(f.kind).check?.(v, f, t);
     if (bad) err[f.name] = bad;
   }
   return err;
@@ -131,18 +136,18 @@ export async function runBulk(call: (actionId: string, input: Record<string, unk
   return out;
 }
 /** "3 xong · 1 lỗi (CONFLICT: …)" — câu báo sau thao tác hàng loạt. */
-export function bulkSummary(results: BulkResult[]): { done: number; failed: BulkResult[]; text: string } {
+export function bulkSummary(results: BulkResult[], t: ShellT = shellT): { done: number; failed: BulkResult[]; text: string } {
   const failed = results.filter((r) => !r.ok);
   const done = results.length - failed.length;
   const codes = [...new Set(failed.map((f) => f.code ?? 'INTERNAL_ERROR'))];
   const first = failed[0]?.message;
-  return { done, failed, text: failed.length ? `${done} xong · ${failed.length} lỗi (${codes.join(', ')}${first ? `: ${first}` : ''}) — các dòng lỗi vẫn được chọn để làm lại` : `${done} xong` };
+  return { done, failed, text: failed.length ? t('bulk.summary_failed', { done, failed: failed.length, codes: codes.join(', '), first: first ? `: ${first}` : '' }) : t('bulk.summary_ok', { done }) };
 }
 
 /** Lỗi máy chủ (`{ code, message, details: { field } }`) ⇒ lỗi theo ô; không gắn được ô thì vào `_form`. */
-export function serverErrors(e: { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[] } }): Record<string, string> {
+export function serverErrors(e: { code?: string; message?: string; details?: { field?: string; issues?: { path?: (string | number)[]; message: string }[] } }, t: ShellT = shellT): Record<string, string> {
   if (e.details?.issues?.length) return Object.fromEntries(e.details.issues.map((i) => [String(i.path?.[0] ?? '_form'), i.message]));
-  return { [e.details?.field || '_form']: e.message ?? 'Có lỗi — thử lại' };
+  return { [e.details?.field || '_form']: e.message ?? t('state.error_retry') };
 }
 
 /** Trạng thái hiển thị của một màn (bốn trạng thái + có dữ liệu, `bizcity_ux@1`). */
@@ -186,4 +191,8 @@ export function applyFilterDraft(st: ListState, rows: FilterDraftRow[]): ListSta
   return { ...st, filters: out, cursor: '' };
 }
 // [2026-12-02 04:13 PM Johnny Chu - Chu Hoàng Anh] S007-V2-4 — nhãn phép so trong sheet "Tất cả bộ lọc" (câu đọc được, không ký hiệu)
-export const OP_LABEL: Record<string, string> = { eq: 'bằng', ne: 'khác', gt: 'lớn hơn', gte: 'từ', lt: 'nhỏ hơn', lte: 'đến', in: 'là một trong', nin: 'không là', prefix: 'bắt đầu bằng', like: 'chứa', between: 'trong khoảng', null: 'trống / có giá trị' };
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — nhãn phép so qua khoá `filter.op_label.*`; OP_LABEL (tiếng Việt) dựng từ cùng khoá cho lời gọi cũ
+export const OP_LABEL_KEYS: Record<string, string> = Object.fromEntries(['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in', 'nin', 'prefix', 'like', 'between', 'null'].map((o) => [o, `filter.op_label.${o}`]));
+export const OP_LABEL: Record<string, string> = Object.fromEntries(Object.entries(OP_LABEL_KEYS).map(([o, k]) => [o, shellT(k)]));
+/** Nhãn phép so theo ngôn ngữ; phép lạ ⇒ chính mã phép. */
+export const opLabel = (op: string, t: ShellT = shellT): string => (OP_LABEL_KEYS[op] ? t(OP_LABEL_KEYS[op]!) : op);
