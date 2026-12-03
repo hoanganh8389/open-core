@@ -12,6 +12,8 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — màn / menu của module đã tắt ở đơn vị bị ẩn
+import { disabledGatedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
 export type ScreenView = 'list' | 'form' | 'detail';
@@ -197,7 +199,8 @@ export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
   async handler(ctx, { key }) {
-    const list = listScreens().filter((s) => !key || s.key === key).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
+    const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
     return { screens: list as Record<string, unknown>[] };
   },
 });
@@ -208,7 +211,8 @@ export const menuMetaAction = defineAction({
   input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),
   expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
   async handler(ctx) {
-    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s))).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: menu không còn mục của module đã tắt
+    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s)) && !off.has(s.key.split('.')[0]!)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
     const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
       group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
     }));

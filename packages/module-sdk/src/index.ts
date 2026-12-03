@@ -85,6 +85,9 @@ export { moduleSecrets, secretsErrors } from './manifest.js';
 // [2026-11-29 02:28 PM Johnny Chu - Chu Hoàng Anh] S005-ML-1 — vòng đời + phụ thuộc + kế hoạch cài (PHASE-005 · 50)
 export { CORE_VERSION, satisfies, validRange, planModules, dependentsOf, extensionErrors } from './vong-doi.js';
 export type { ModuleRequires, ModuleLifecycle, LifecycleCtx, ModuleExtension, PlannableModule } from './vong-doi.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — khám thư mục module drop-in (chỉ đọc tệp, không chạy mã module)
+export { inspectModuleDir, MANIFEST_FILE, ENTRY_FILE } from './discover.js';
+export type { InspectContext, InspectReport, InspectPlan, InstalledModule } from './discover.js';
 
 export interface ModuleDef {
   manifest: ModuleManifestLike;

@@ -33,6 +33,9 @@ export interface ListDef {
   exportPermission?: Permission;
   /** Bảng / khung nhìn nguồn (định danh do mã khai). */
   from: string;
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — nguồn là bảng của module (mod_<khoá>): truy vấn danh sách / xuất chạy trong vai của module (defineEntity truyền onTable)
+  /** Chạy truy vấn của danh sách / xuất trong `runAs` (vd vai mod_<khoá>_rw). Không khai ⇒ chạy thẳng trên giao dịch của action. */
+  runAs?: <T>(tx: Db, fn: (tx: Db) => Promise<T>) => Promise<T>;
   idSql?: string;
   tenantSql?: string;
   columns: ListColumn[];
@@ -303,7 +306,8 @@ export function defineListAction(def: ListDef): { list: AnyActionDef; export?: A
     input: z.object({}).passthrough(), output: z.object({ data: z.array(z.record(z.string(), z.unknown())), meta: z.record(z.string(), z.unknown()) }),
     expose: { http: { method: 'GET', path, query: z.object({}).passthrough() }, mcp: true, ai: 'read' },
     async handler(ctx, input) {
-      const page = await listEngine.run(ctx.data.tx, ctx.tenant.id, def, parseListQuery(input as Record<string, string>), scopeOf(def, ctx), viewerOf(ctx));
+      const go = (tx: Db) => listEngine.run(tx, ctx.tenant.id, def, parseListQuery(input as Record<string, string>), scopeOf(def, ctx), viewerOf(ctx));
+      const page = def.runAs ? await def.runAs(ctx.data.tx, go) : await go(ctx.data.tx); // DX-P1
       return page as unknown as { data: ListRow[]; meta: Record<string, unknown> };
     },
   });
@@ -320,7 +324,8 @@ export function defineListAction(def: ListDef): { list: AnyActionDef; export?: A
       const { format, ...rest } = input as { format: 'csv' | 'json' | 'ndjson' } & Record<string, string>;
       if (!formats.includes(format)) throw Errors.validation(`Danh sách ${def.label} không xuất ${format} (được: ${formats.join(', ')})`, { field: 'format' });
       const t = await ctx.data.tx.selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id).executeTakeFirstOrThrow();
-      const r = await listEngine.export(ctx.data.tx, ctx.tenant.id, def, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx), format, { tenant: t.code, actor: ctx.actor.id });
+      const go = (tx: Db) => listEngine.export(tx, ctx.tenant.id, def, parseListQuery(rest), scopeOf(def, ctx), viewerOf(ctx), format, { tenant: t.code, actor: ctx.actor.id });
+      const r = def.runAs ? await def.runAs(ctx.data.tx, go) : await go(ctx.data.tx); // DX-P1
       ctx.evidence.note('list', def.id); ctx.evidence.note('format', format); ctx.evidence.note('rows', r.rowCount); ctx.evidence.note('filterHash', r.filterHash);
       return r;
     },
