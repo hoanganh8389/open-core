@@ -82,6 +82,32 @@ Follow-ups, not done:
 - No template drop-in.
 - No second app using the module framework (§5.4 item 6).
 
+<!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B -->
+## P1-B: from a clean clone, following the README only
+
+Exit gate (spec §10): someone else runs it from a clean clone, following the README, without touching the framework. Run on 2026-12-03, branch `feat/dx-p1b-doctor`, same machine, a new database:
+
+| Step (README order) | Result | Time |
+|---|---|---|
+| `git clone` | ok | 0.8 s |
+| `pnpm install --frozen-lockfile` | ok (warm pnpm store) | 6.3 s |
+| `pnpm run build` | ok | 26.4 s |
+| `cp .env.example .env` + set `DATABASE_URL` | the only edit | — |
+| `run.mjs doctor` | exit 0: 8 pass · 2 warn (database missing ⇒ `--create-db`; module folder 1.0.1 vs lock 1.0.0) · 2 skip | 2.6 s |
+| `run.mjs preview` | ready | 3.4 s |
+| browser check on the mockup | 5 / 5 steps | 1.1 s |
+| `run.mjs dev --create-db` | database created, migrations, 7 demo assets, ready (database · schema · rls pass) | 3.6 s |
+| browser check on the running app | 6 / 6 steps, including reload | 1.3 s |
+| `git status` of the clone | clean: framework untouched | — |
+
+Machine time is 45 s, excluding reading and the approval, which this branch already carries. The first clean-clone run found one real problem: an exported but **empty** `DATABASE_URL` hid the value in `.env`. Empty variables no longer count as set.
+
+Also measured:
+
+- `dev --watch` restarts and is ready again **4.4 s** after a save, with data kept and nothing re-seeded.
+- Three restarts in a row leave 1–2 database connections; they drop to 0 when idle, so there is no leak. On Windows, Node's watch mode kills the old process outright, without the graceful shutdown handler. Committed data is safe, but an in-flight request is dropped.
+- Code hashes are the same in the clone and in the worktree: `.gitattributes` forces LF, so `core.autocrlf` does not change them.
+
 ## Not done in this slice
 
 - No generic CLI. `run.mjs` is this sample's runner; `@bizcity/cli` (S005-ML-3) should absorb it.
