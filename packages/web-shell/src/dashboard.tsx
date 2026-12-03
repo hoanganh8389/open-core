@@ -19,6 +19,8 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { Call } from './components.js';
 import { viewState, type ViewState } from './model.js';
+// [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — chữ của màn Tổng quan (bốn trạng thái, nút Nạp lại) qua useT (khoá `dash.*`, `state.*`)
+import { useT } from './i18n.js';
 
 type Data = any;
 type Tone = 'up' | 'down' | 'flat';
@@ -44,19 +46,20 @@ export function cardState(card: DashboardCard, r: CardResult | undefined): ViewS
 }
 
 function CardState({ state, card, error }: { state: ViewState; card: DashboardCard; error?: Err }): ReactElement | null {
+  const { t } = useT();
   if (state === 'loading') return <div className="bz-state bz-loading" role="status" aria-busy="true"><span className="bz-skeleton" /></div>;
-  if (state === 'forbidden') return <div className="bz-state bz-forbidden" role="alert">Bạn chưa có quyền xem thẻ này — nhờ quản trị cấp quyền ở Cài đặt › Vai &amp; quyền.</div>;
+  if (state === 'forbidden') return <div className="bz-state bz-forbidden" role="alert">{t('dash.forbidden')}</div>;
   if (state === 'error') {
     const hint = error?.details?.remedy?.hint;
     return (
       <div className="bz-state bz-error" role="alert">
-        <b>{error?.message ?? 'Không tải được thẻ này'}</b>
-        {hint ? <span> Cách sửa: {hint}</span> : <span> Cách sửa: bấm Nạp lại; còn lỗi thì gửi mã cho hỗ trợ.</span>}
+        <b>{error?.message ?? t('dash.load_failed')}</b>
+        {hint ? <span>{t('dash.hint', { hint })}</span> : <span>{t('dash.hint_default')}</span>}
         {error?.code ? <code className="bz-code">{error.code}</code> : null}
       </div>
     );
   }
-  if (state === 'empty') return <div className="bz-state bz-empty">{card.kind !== 'kpi' && card.empty ? card.empty : 'Chưa có dữ liệu'}</div>;
+  if (state === 'empty') return <div className="bz-state bz-empty">{card.kind !== 'kpi' && card.empty ? card.empty : t('state.empty')}</div>;
   return null;
 }
 
@@ -120,12 +123,13 @@ export function DashboardScreen({ title, cards, call, initial, toolbar }: {
   initial?: Record<string, CardResult>;
   toolbar?: ReactElement;
 }): ReactElement {
+  const { t } = useT();
   const [reloadKey, setReloadKey] = useState(0);
   const kpis = cards.filter((c) => c.kind === 'kpi');
   const rest = cards.filter((c) => c.kind !== 'kpi');
   return (
     <main className="bz-dashboard">
-      <div className="bz-head"><h1>{title}</h1>{toolbar}<button type="button" className="bz-btn" onClick={() => setReloadKey((k) => k + 1)}>⟳ Nạp lại</button></div>
+      <div className="bz-head"><h1>{title}</h1>{toolbar}<button type="button" className="bz-btn" onClick={() => setReloadKey((k) => k + 1)}>{t('dash.reload')}</button></div>
       {kpis.length ? <div className="bz-kpis">{kpis.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} />)}</div> : null}
       {rest.length ? <div className="bz-dash-grid">{rest.map((c) => <DashboardCardView key={c.key} card={c} call={call} initial={initial?.[c.key]} reloadKey={reloadKey} />)}</div> : null}
     </main>

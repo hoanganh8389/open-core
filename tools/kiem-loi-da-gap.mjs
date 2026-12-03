@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-03 07:40 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP — máy kiểm + báo cáo phân loại sổ lỗi (docs/LOI-DA-GAP.md § Phân loại và mức học).
+// Mỗi dòng L-xx có cột "Loại" = `<GỐC> · P<n>`: GỐC là loại nguyên nhân (bộ mã đóng bên dưới), P là mức phòng — và P KHÔNG ĐƯỢC vượt bằng chứng ghi trong dòng
+// (P2 cần tên tệp test / mô hình / self-check; P3 cần máy kiểm `kiem-*` chạy --check; P4 cần ghi "**thiết kế loại bỏ**" kèm bằng chứng P3).
+//   node tools/kiem-loi-da-gap.mjs                 báo cáo: bảng GỐC × P, chuỗi lặp, mức trưởng thành M1–M5
+//   node tools/kiem-loi-da-gap.mjs --check         sai khuôn, hoặc dòng "đã sửa" MỚI mà chưa có test (P1) ⇒ thoát 1
+//   node tools/kiem-loi-da-gap.mjs --ghi           ghi sổ nợ "đã sửa nhưng chưa có test" (chỉ được giảm; tăng cần --cho-phep-tang)
+//   node tools/kiem-loi-da-gap.mjs --tep <md> --no <json>   kiểm tệp khác (test)
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const GOC = {
+  HD: 'Hợp đồng lệch — hai bên hiểu khác API, kiểu, tên, khuôn, quy ước',
+  CU: 'Trạng thái cũ — đệm, dist, node_modules, cổng, CSDL thử, mốc so còn giá trị cũ',
+  QB: 'Quyền và bảo mật — quyền, xác thực, ranh giới đơn vị, lộ dữ liệu',
+  DL: 'Dữ liệu và lược đồ — migration, thứ tự cài, seed, dữ liệu thử thiếu',
+  SO: 'Số và tiền — số lớn, chữ số lẻ, làm tròn, tổng',
+  TG: 'Thời gian và đồng thời — thứ tự, hết giờ, giao thức nhiều bên, đồng hồ, ngày',
+  GD: 'Giao diện — trình bày, bố cục, luồng thao tác',
+  KG: 'Kiểm giả — test / bằng chứng không chạm đường thật, kết luận trước khi kiểm',
+  QT: 'Quy trình và công cụ — lane, merge, tài liệu lệch, shell, công cụ sửa tệp',
+};
+export const MUC = {
+  0: 'P0 chưa phòng — mới ghi nhận (mở / đường vòng)',
+  1: 'P1 luật chữ — người phải nhớ',
+  2: 'P2 test hồi quy — chặn đúng ca (tên tệp test / mô hình / self-check)',
+  3: 'P3 máy kiểm — chặn cả loại, chạy --check',
+  4: 'P4 thiết kế loại bỏ — lỗi không viết ra được nữa',
+};
+const STATUS = /^\**\s*(mở|đường vòng|đã sửa|luật)(?!\p{L})/iu; // \b của JS không nhận chữ có dấu ("mở") — L-132
+const EV3 = /\bkiem-[a-z-]+(?:\.mjs)?\b[^|]*?--check|tools\/kiem-[a-z-]+\.mjs/;
+const EV2 = /[\w./-]+\.(?:test|model)\.mjs|\.selfcheck\.js|\.vectors?\.json|\.tla\b/;
+const EV4 = /\*\*thiết kế loại bỏ\*\*/;
+const REPEAT = /(?:lặp(?: lại)?|như|giống)\s+(L-\d+)/gi;
+
+/** Mức phòng cao nhất mà chữ trong dòng chứng minh được. */
+export function evidenceLevel(text) {
+  if (EV3.test(text)) return EV4.test(text) ? 4 : 3;
+  if (EV2.test(text)) return 2;
+  return 1;
+}
+/** Trạng thái chuẩn của ô cuối. */
+export function statusOf(cell) {
+  const m = STATUS.exec(cell.replace(/<!--.*?-->/g, '').trim());
+  return m ? m[1].toLowerCase() : null;
+}
+/** Mức phòng đúng theo trạng thái + bằng chứng (dùng để gợi ý / gán lần đầu). */
+export function levelFor(status, ev) {
+  if (status === 'mở') return 0;
+  if (status === 'đường vòng') return Math.min(ev, 1);
+  return ev;
+}
+
+const split = (line) => line.replace(/\\\|/g, '\u0001').split('|').slice(1, -1).map((x) => x.replace(/\u0001/g, '\\|').trim());
+
+/** Đọc mọi bảng có cột "Mã" ⇒ dòng L-xx kèm cột theo TÊN. */
+export function parse(md) {
+  const lines = md.split('\n'); const rows = []; let head = null; let sec = '';
+  lines.forEach((line, i) => {
+    const s = /^## (.+)/.exec(line); if (s) { sec = s[1].trim(); head = null; }
+    if (/^\| Mã \|/.test(line)) { head = split(line); return; }
+    if (!head || !/^\| L-\d+/.test(line)) return;
+    const c = split(line); const get = (name) => c[head.indexOf(name)] ?? '';
+    const id = /L-\d+/.exec(c[0])[0];
+    rows.push({ id, line: i + 1, sec, head, cells: c, loai: head.includes('Loại') ? get('Loại') : null,
+      trieuChung: get('Triệu chứng'), nguyenNhan: get('Nguyên nhân'), trangThai: c[c.length - 1], text: c.slice(1).join(' | ') });
+  });
+  return rows;
+}
+
+/** Lỗi khuôn + dòng "đã sửa" chưa có test. */
+export function check(rows) {
+  const errors = []; const seen = new Map(); const fixedNoTest = [];
+  for (const r of rows) {
+    const where = `${r.id} (dòng ${r.line})`;
+    if (seen.has(r.id)) errors.push(`${where}: mã trùng với dòng ${seen.get(r.id)} — Cách sửa: dùng mã tiếp theo chưa có`);
+    seen.set(r.id, r.line);
+    const st = statusOf(r.trangThai);
+    if (!st) errors.push(`${where}: trạng thái "${r.trangThai.slice(0, 30)}" — Cách sửa: mở đầu bằng mở · đường vòng · đã sửa · luật`);
+    if (r.loai === null) { errors.push(`${where}: bảng thiếu cột "Loại"`); continue; }
+    const m = /^([A-Z]{2}) · P([0-4])$/.exec(r.loai);
+    if (!m || !GOC[m[1]]) { errors.push(`${where}: Loại "${r.loai}" — Cách sửa: ghi "<GỐC> · P<n>", GỐC ∈ ${Object.keys(GOC).join(' ')}`); continue; }
+    const p = Number(m[2]); const ev = evidenceLevel(r.text);
+    if (p > ev) errors.push(`${where}: ${r.loai} vượt bằng chứng (P${ev}) — Cách sửa: ghi tên tệp test (P2) / máy kiểm --check (P3) vào cột Cách phòng, hoặc hạ P`);
+    if (st === 'mở' && p > 0) errors.push(`${where}: trạng thái mở mà ${r.loai} — Cách sửa: mở ⇒ P0`);
+    if (st === 'đường vòng' && p > 1) errors.push(`${where}: đường vòng mà ${r.loai} — Cách sửa: đường vòng ⇒ P0 hoặc P1`);
+    if ((st === 'đã sửa' || st === 'luật') && p === 0) errors.push(`${where}: ${st} mà P0 — Cách sửa: ≥ P1`);
+    if (st === 'đã sửa' && p < 2) fixedNoTest.push(r.id);
+    Object.assign(r, { goc: m[1], p, st });
+  }
+  return { errors, fixedNoTest };
+}
+
+/** Chuỗi lặp: dòng ghi "lặp / như / giống L-xx". */
+export function repeats(rows) {
+  const out = [];
+  for (const r of rows) for (const m of `${r.trieuChung} ${r.nguyenNhan}`.matchAll(REPEAT)) if (m[1] !== r.id) out.push([m[1], r.id]);
+  return out;
+}
+
+/** Mức trưởng thành của cả sổ: bậc cao nhất mà mọi bậc dưới đều đạt. */
+export function maturity(rows) {
+  const n = rows.length; const fixed = rows.filter((r) => r.st === 'đã sửa');
+  const known = rows.filter((r) => !/chưa rõ|chưa chứng minh/i.test(r.nguyenNhan)).length;
+  const big = Object.keys(GOC).filter((g) => rows.filter((r) => r.goc === g).length >= 3);
+  const noMachine = big.filter((g) => !rows.some((r) => r.goc === g && r.p >= 3));
+  const rep = repeats(rows); const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const weakRepeat = rep.filter(([, later]) => (byId[later]?.p ?? 0) < 2);
+  const steps = [
+    ['M1 Ghi nhận', n > 0 && rows.every((r) => r.trieuChung), `${n} dòng có triệu chứng`],
+    ['M2 Hiểu gốc', known / n >= 0.9, `${known}/${n} dòng có nguyên nhân đã chứng minh (cần ≥ 90%)`],
+    ['M3 Chặn tái phát bằng test', fixed.length > 0 && fixed.filter((r) => r.p >= 2).length / fixed.length >= 0.8, `${fixed.filter((r) => r.p >= 2).length}/${fixed.length} dòng "đã sửa" có test (cần ≥ 80%)`],
+    ['M4 Chặn theo loại bằng máy', noMachine.length === 0, noMachine.length ? `loại chưa có máy kiểm: ${noMachine.join(' ')}` : 'mọi loại ≥ 3 dòng có máy kiểm'],
+    ['M5 Học theo loại', weakRepeat.length === 0, weakRepeat.length ? `${weakRepeat.length} lần lặp mà lần sau vẫn < P2: ${weakRepeat.map(([a, b]) => `${a}→${b}`).join(' ')}` : 'lỗi lặp đều đã nâng lên ≥ P2'],
+  ];
+  let level = 0; for (const [, ok] of steps) { if (!ok) break; level++; }
+  return { level, steps };
+}
+
+export function report(rows) {
+  const gocs = Object.keys(GOC); const out = [];
+  out.push(`Sổ lỗi: ${rows.length} dòng`, '', `| GỐC | ${[0, 1, 2, 3, 4].map((p) => `P${p}`).join(' | ')} | Tổng | ≤ P1 |`, `|---|${'---|'.repeat(7)}`);
+  for (const g of gocs) {
+    const rs = rows.filter((r) => r.goc === g); if (!rs.length) continue;
+    const cnt = [0, 1, 2, 3, 4].map((p) => rs.filter((r) => r.p === p).length);
+    out.push(`| ${g} ${GOC[g].split(' — ')[0]} | ${cnt.join(' | ')} | ${rs.length} | ${Math.round((100 * (cnt[0] + cnt[1])) / rs.length)}% |`);
+  }
+  const all = [0, 1, 2, 3, 4].map((p) => rows.filter((r) => r.p === p).length);
+  out.push(`| **Tổng** | ${all.join(' | ')} | ${rows.length} | ${Math.round((100 * (all[0] + all[1])) / rows.length)}% |`, '');
+  const rep = repeats(rows); if (rep.length) out.push(`Lặp lại: ${rep.map(([a, b]) => `${a}→${b}`).join(' · ')}`, '');
+  const m = maturity(rows);
+  out.push(`Mức trưởng thành: M${m.level}`, ...m.steps.map(([k, ok, why]) => `  ${ok ? '✓' : '✗'} ${k} — ${why}`));
+  return out.join('\n');
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const argv = process.argv.slice(2); const flag = (k) => argv.includes(k); const val = (k, d) => (argv.indexOf(k) >= 0 ? path.resolve(argv[argv.indexOf(k) + 1]) : d);
+  const FILE = val('--tep', path.join(here, 'docs/LOI-DA-GAP.md')); const NO = val('--no', path.join(here, 'tools/kiem-loi-da-gap.no.json'));
+  const rows = parse(readFileSync(FILE, 'utf8')); const { errors, fixedNoTest } = check(rows);
+  const debt = existsSync(NO) ? JSON.parse(readFileSync(NO, 'utf8')).fixedNoTest ?? [] : [];
+  const fresh = fixedNoTest.filter((id) => !debt.includes(id)); const gone = debt.filter((id) => !fixedNoTest.includes(id));
+  for (const e of errors) console.log(`LDG-1.khuon ✗ ${e}`);
+  for (const id of fresh) console.log(`LDG-2.da-sua-chua-test ✗ MỚI ${id}: "đã sửa" mà chưa có test — Cách sửa: thêm test chặn tái phát và ghi tên tệp test ở cột Cách phòng (Phép kiểm #9)`);
+  if (gone.length) console.log(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
+  if (!flag('--check') || flag('--bao-cao')) console.log(`\n${report(rows)}\n`);
+  if (flag('--ghi')) {
+    if (fresh.length && !flag('--cho-phep-tang')) { console.log('KHÔNG ghi: có dòng mới tăng nợ (thêm --cho-phep-tang nếu chủ đồng ý)'); process.exit(1); }
+    writeFileSync(NO, `${JSON.stringify({ $comment: 'LOI-DA-GAP — sổ nợ: dòng "đã sửa" chưa có test (tools/kiem-loi-da-gap.mjs). CHỈ ĐƯỢC GIẢM. Sinh bằng --ghi.', fixedNoTest }, null, 2)}\n`);
+    console.log(`đã ghi sổ nợ: ${fixedNoTest.length} dòng`);
+  }
+  const bad = errors.length + fresh.length;
+  console.log(`kiem-loi-da-gap: ${rows.length} dòng · lỗi khuôn ${errors.length} · đã sửa chưa test ${fixedNoTest.length} (sổ nợ ${debt.length}, mới ${fresh.length}) — ${bad ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);
+  if (flag('--check') && bad) process.exit(1);
+}
