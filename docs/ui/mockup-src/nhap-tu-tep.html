@@ -1,11 +1,13 @@
 <!doctype html>
 <!-- [2026-12-03 10:37 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — mockup màn "Nhập từ tệp" của web-shell (n1…n6) — CHỜ CHỦ DUYỆT.
-     Khung 1400 × 900; mở #n1…#n6 để chụp từng khung. Hợp đồng lõi (đã merge, PR #278): <entity>.import POST <path>/import
+     Khung 1400 × 900; mở #n1…#n7 để chụp từng khung. Hợp đồng lõi (đã merge, PR #278): <entity>.import POST <path>/import
      { rows? | file?: { format: csv | xlsx, content }, mapping?: { trường: tiêu đề | "" }, dryRun (mặc định true) }
      ⇒ { ok, errors: [{ row, field, message }], written, columns: [{ field, label, header, source: mapping | auto | none, required }], unmatched, preview (20 dòng) };
      có lỗi ⇒ không ghi dòng nào; thiếu cột bắt buộc / tệp hỏng ⇒ VALIDATION_ERROR (details.missing / details.reason); trần 5 000 dòng · 200 cột · 8 MB;
      quyền = quyền ghi của thực thể. <entity>.import-template GET ⇒ .xlsx tiêu đề = nhãn trường, cột bắt buộc có "*".
      Mọi tên, mã, số liệu là MINH HOẠ. Cùng token / khuôn sheet của cai-dat-sua.html và web-shell.html. -->
+<!-- [2026-12-03 10:44 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4 (2026-12-03); Q-N-3 = "Làm việc nền ngay": tệp trên 5 000 dòng
+     chạy thử + ghi ở nền, báo chuông ⇒ n1 / n5 / n6 đổi câu giới hạn, thêm khung n7 "Nhập nền". Trần nền đề xuất 200 000 dòng · 50 MB (Q-N-5, chờ chủ). -->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -77,6 +79,10 @@
   .psheet .btn { height: 44px; justify-content: center; }
   .pst { display: flex; gap: 6px; font-size: 12px; color: var(--muted-foreground); } .pst span { flex: 1; height: 4px; border-radius: 2px; background: var(--muted); } .pst span.d { background: var(--success); } .pst span.o { background: var(--primary); }
   .pmap { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; font-size: 13px; }
+  .bell { position: relative; font-size: 18px; } .bell i { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: 11px; font-weight: 700; background: var(--destructive); color: #fff; border-radius: 9px; padding: 0 5px; }
+  .bellp { display: grid; align-content: start; box-shadow: var(--shadow); } .ni { display: grid; grid-template-columns: 12px 1fr; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; } .ni > div { display: grid; gap: 3px; justify-items: start; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-top: 6px; } .dot.off { background: var(--border-strong); }
+  .chk { width: 18px; height: 18px; border-radius: 4px; background: var(--primary); display: inline-block; flex: none; }
 </style>
 </head>
 <body>
@@ -102,7 +108,7 @@
           <div class="flds">
             <div class="hint">Nhập vào: <b style="color:var(--foreground)">Sổ tài sản</b> · mỗi dòng trong tệp thành một tài sản mới, qua cùng phép kiểm như khi thêm tay.</div>
             <div class="drop"><span style="font-size:30px">⬆</span><b>Kéo tệp vào đây, hoặc</b><span class="btn pri">Chọn tệp…</span><span class="hint">Nhận <b>.xlsx</b> (Excel) và <b>.csv</b> (dấu phẩy hoặc chấm phẩy). Dòng đầu là tiêu đề cột.</span></div>
-            <div class="lim"><div><b>5 000 dòng</b>tối đa mỗi tệp</div><div><b>200 cột</b>tối đa</div><div><b>8 MB</b>tối đa</div></div>
+            <div class="lim"><div><b>≤ 5 000 dòng · ≤ 8 MB</b>chạy ngay trong sheet</div><div><b>Trên 5 000 dòng</b>chạy thử + ghi ở nền, báo chuông khi xong (tới 200 000 dòng · 50 MB — Q-N-5)</div><div><b>200 cột</b>tối đa</div></div>
             <div class="warn">Chưa có tệp? <span class="btn lnk">⬇ Tải tệp mẫu (tai-san-mau-nhap.xlsx)</span> — tiêu đề đúng tên cột của sổ, cột bắt buộc có dấu <b>*</b>. Điền xong nhập lại ngay được.</div>
             <div class="hint">Excel có mật khẩu: bỏ mật khẩu trước. Số không đoán định dạng: <span class="mono">1.000,5</span> là chữ, hãy để ô kiểu số trong Excel.</div>
           </div>
@@ -238,7 +244,7 @@
         <div class="card st"><span class="lbl">Tệp hỏng</span><b class="err">Tệp Excel có mật khẩu: bỏ mật khẩu rồi tải lại</b>
           <span>Cách sửa: mở tệp trong Excel → Tệp › Thông tin › Bảo vệ sổ làm việc › bỏ mật khẩu → lưu → "Đổi tệp".</span>
           <span class="mono">VALIDATION_ERROR · file · encrypted · req-2b9d</span>
-          <span class="hint">Lý do khác cùng khuôn: <span class="mono">not_zip</span> không phải .xlsx · <span class="mono">too_large</span> quá 8 MB · <span class="mono">too_many_rows</span> quá 5 000 dòng · <span class="mono">too_many_cols</span> quá 200 cột.</span>
+          <span class="hint">Lý do khác cùng khuôn: <span class="mono">not_zip</span> không phải .xlsx · <span class="mono">too_large</span> quá 50 MB · <span class="mono">too_many_rows</span> quá trần nhập nền 200 000 dòng (Q-N-5; trên 5 000 dòng không bị từ chối, chuyển sang nền — n7) · <span class="mono">too_many_cols</span> quá 200 cột.</span>
           <span class="btn sm pri" style="justify-self:start">Chọn tệp khác…</span></div>
         <div class="card st"><span class="lbl">Không có quyền</span><b>Bạn không nhập được vào Sổ tài sản</b>
           <div class="h"><span class="btn sm off" title="Cần quyền tai-san:write">Nhập…</span><span class="hint">rê chuột: "Cần quyền <span class="mono">tai-san:write</span>"</span></div>
@@ -261,7 +267,7 @@
       <div class="psheet"><b>Nhập tài sản · ① Chọn tệp</b>
         <div class="pst"><span class="o"></span><span></span><span></span><span></span></div>
         <span class="btn pri">Chọn tệp (.xlsx, .csv)…</span>
-        <span class="hint">Tối đa 5 000 dòng · 200 cột · 8 MB. Dòng đầu là tiêu đề.</span>
+        <span class="hint">≤ 5 000 dòng chạy ngay; lớn hơn chạy ở nền, báo chuông. Tối đa 200 cột. Dòng đầu là tiêu đề.</span>
         <span class="btn lnk" style="justify-content:flex-start">⬇ Tải tệp mẫu</span>
         <span class="btn">Huỷ</span></div></div></div>
   <div class="phone"><div class="ptop">☰ <b>Sổ tài sản</b></div>
@@ -283,6 +289,42 @@
         <span class="hint">Có lỗi thì không ghi dòng nào.</span>
         <span class="btn pri off">Ghi 245 dòng — sửa 3 lỗi trước</span><span class="btn">Quay lại</span></div></div></div>
   <span class="cap" style="left:24px;top:12px">n6 · Điện thoại 390 px: từng bước xếp dọc trong sheet đáy, thanh 4 bước, nút chính trên, cao 44 px</span><span class="demo">Dữ liệu minh hoạ</span>
+</section>
+
+<!-- n7 — Nhập nền (Q-N-3 chốt "Làm việc nền ngay"): tệp > 5 000 dòng ⇒ chạy thử + ghi ở nền, đóng sheet được, báo chuông -->
+<section class="fr" id="n7">
+  <div class="top"><b>App mẫu</b><span>viết bằng khung OpenSilk · dữ liệu thử</span><span style="flex:1"></span><span class="bell">🔔<i>2</i></span></div>
+  <div class="body"><div class="nav"><a>Tổng quan</a><a class="on">Sổ tài sản</a><a>Kết nối</a><a>Cài đặt</a></div>
+    <main class="main">
+      <div class="grid2" style="grid-template-columns: minmax(0, 1fr) 380px">
+        <div style="display:grid;gap:14px;align-content:start;min-width:0">
+          <div class="sheet">
+            <header><h2>Nhập tài sản từ tệp</h2><span class="hint">tai-san-ca-nam.xlsx · 12 480 dòng · 7 cột</span></header>
+            <div class="steps"><div class="done"><i>✓</i>Chọn tệp</div><div class="done"><i>✓</i>Ghép cột · 7 / 7</div><div class="on"><i>3</i>Chạy thử ở nền</div><div class="lock"><i>4</i>Ghi ở nền</div></div>
+            <div class="flds">
+              <div class="warn"><b>Tệp lớn (12 480 dòng) sẽ chạy thử và ghi ở nền — bạn nhận chuông khi xong.</b><br>Đóng sheet được, làm việc khác được. Có lỗi thì không ghi dòng nào, như nhập thường.</div>
+              <div style="display:flex;gap:10px;align-items:center;font-size:14px"><span class="chk"></span>Chạy thử xong mà không lỗi thì ghi luôn <span class="hint">(bỏ chọn ⇒ chờ bạn bấm "Ghi" từ chuông)</span></div>
+            </div>
+            <footer><span class="hint" style="flex:1">Cách ghép cột được nhớ cho lần sau (Q-N-1).</span><span class="btn">Quay lại</span><span class="btn pri">Chạy ở nền</span></footer>
+          </div>
+          <div class="st4" style="grid-template-columns:repeat(2,1fr)">
+            <div class="card st"><span class="lbl">Đang xếp hàng</span><b>Chờ tới lượt</b><div class="bar"><i style="width:0"></i></div><span class="hint">Trước bạn 1 việc nhập. Chưa ghi gì.</span><span class="btn sm" style="justify-self:start">Huỷ việc</span></div>
+            <div class="card st"><span class="lbl">Đang chạy thử</span><b>6 200 / 12 480 dòng</b><div class="bar"><i style="width:50%"></i></div><span class="hint">Đã thấy 2 dòng lỗi. Chưa ghi gì.</span><span class="btn sm" style="justify-self:start">Huỷ việc</span></div>
+            <div class="card st"><span class="lbl">Chạy thử xong · có lỗi</span><b class="err">17 dòng lỗi — không ghi dòng nào</b><span class="hint">12 463 dòng hợp lệ. Sửa trong tệp rồi nhập lại.</span><span class="btn sm" style="justify-self:start">⬇ Tải danh sách lỗi (.csv)</span></div>
+            <div class="card st"><span class="lbl">Đã ghi</span><b style="color:var(--success)">Đã ghi 12 480 tài sản</b><span class="hint">Ghi theo lô; dừng giữa chừng chạy lại không nhân đôi.</span><span class="btn sm pri" style="justify-self:start">Xem dòng vừa nhập</span></div>
+          </div>
+        </div>
+        <div class="card bellp">
+          <div style="display:flex;padding:12px 16px;border-bottom:1px solid var(--border)"><b style="flex:1">🔔 Thông báo</b><span class="hint">Đánh dấu đã đọc</span></div>
+          <div class="ni"><span class="dot"></span><div><b>Nhập tài sản: chạy thử xong, 17 dòng lỗi</b><span class="hint">tai-san-ca-nam.xlsx · không ghi dòng nào · 22:58</span><span class="btn lnk">⬇ Tải danh sách lỗi (.csv)</span></div></div>
+          <div class="ni"><span class="dot"></span><div><b>Nhập tài sản: đã ghi 12 480 dòng</b><span class="hint">tai-san-ca-nam-sua.xlsx · 23:21</span><span class="btn lnk">Xem dòng vừa nhập →</span></div></div>
+          <div class="ni"><span class="dot off"></span><div><b>Nhập tài sản: đang chạy thử 6 200 / 12 480</b><span class="hint">mở lại sheet để xem tiến độ · 22:51</span></div></div>
+          <p class="hint" style="margin:0;padding:10px 16px">Chỉ người nhập nhận chuông. Kết quả và danh sách lỗi giữ lại để tải sau.</p>
+        </div>
+      </div>
+    </main></div>
+  <div class="foot">Open Silk phiên bản 0.7.4</div>
+  <span class="cap">n7 · Nhập nền (tệp &gt; 5 000 dòng): chạy thử + ghi ở nền · bốn trạng thái · báo chuông</span><span class="demo" style="top:60px">Dữ liệu minh hoạ</span>
 </section>
 
 </body>
