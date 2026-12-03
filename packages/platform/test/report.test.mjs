@@ -105,4 +105,30 @@ test('vết + xuất: mỗi lần chạy một dòng nhật ký (mã lần chạ
   assert.ok(lines.some((l) => l.startsWith(`"'=HYPERLINK(""x"")"`)), `chặn công thức: ${lines.join(' | ')}`);
   assert.equal(lines.at(-1), 'Tổng,7,1000000000005.29,4,999999999999.99');
   assert.ok(x.data.filename.startsWith('thu.ban-hang-') && x.meta?.receipt?.evidenceId);
+  assert.deepEqual([x.data.format, x.data.encoding], ['csv', 'utf8'], 'mặc định vẫn là CSV');
+});
+
+// [2026-12-03 12:20 AM Johnny Chu - Chu Hoàng Anh] KHUNG-REPORT-2 — xuất Excel (ô số thật) + trang in (HTML ⇒ PDF ở trình duyệt); tham số lõi không bị app chiếm
+test('xuất xlsx: base64 mở ra trang tính có nhãn, ô số thật, dòng tổng, chữ độc hại không thành công thức; xuất html: trang in thoát hết giá trị, có mã lần chạy', { skip }, async () => {
+  const { unzip } = await import('./_unzip.mjs');
+  const x = (await goi(BanHang.export, { groupBy: 'item', format: 'xlsx' }, ql())).data;
+  assert.deepEqual([x.format, x.encoding, x.contentType, x.filename.endsWith('.xlsx')], ['xlsx', 'base64', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true]);
+  const s = unzip(Buffer.from(x.content, 'base64'))['xl/worksheets/sheet1.xml'].toString();
+  assert.match(s, /Thành tiền/);
+  assert.match(s, /<v>1000000000005.29<\/v>/, 'tổng là ô số thật, đúng tuyệt đối');
+  assert.match(s, /t="inlineStr"><is><t xml:space="preserve">=HYPERLINK\(&quot;x&quot;\)/);
+  assert.ok(!/<f>/.test(s));
+  const h = (await goi(BanHang.export, { groupBy: 'item', format: 'html' }, ql())).data;
+  assert.deepEqual([h.format, h.encoding, h.contentType], ['html', 'utf8', 'text/html; charset=utf-8']);
+  assert.match(h.content, /@page\{size:A4/);
+  assert.match(h.content, /<td>=HYPERLINK\(&quot;x&quot;\)<\/td>/);
+  assert.ok(!/<script/i.test(h.content) && h.content.includes(h.runId), 'không script, có mã lần chạy');
+  assert.match(h.content, /<tfoot><tr><td>Tổng<\/td><td class="so">7<\/td><td class="so">1000000000005.29<\/td>/);
+  assert.equal(await ma(goi(BanHang.export, { format: 'pdf' }, ql())), 'ZOD', 'dạng lạ bị từ chối');
+  // trang in thoát mọi giá trị (tiêu đề, tham số, ô) — không chèn được thẻ
+  const p = R.reportPrintHtml({ title: '<script>x</script>', columns: [{ field: 'a', label: 'A"<', kind: 'dimension' }], rows: [{ a: '<img src=x onerror=alert(1)>' }], totals: ['&'],
+    params: { q: '"><b>' }, groupBy: ['a'], runId: 'r-1', at: '2026-12-03T00:00:00Z' });
+  assert.ok(!/<script|<img|<b>/i.test(p), p);
+  assert.match(p, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.throws(() => R.defineReport({ key: 'thu.chiem-format', label: 'x', permission: 'documents:read', params: z.object({ format: z.string() }), source: async () => [], dimensions: ['a'], measures: {} }), /tham số "format" do lõi dùng/);
 });

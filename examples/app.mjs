@@ -56,6 +56,10 @@ export async function buildViDuApp({ log = () => {}, tenantCode = 'vi-du', extra
   if (kn) soi.push(...kn.KET_NOI_ACTIONS);
   if (caiDat) {
     await import(P('core/i18n.js')); await import(P('core/shared-views.js'));
+    // [2026-12-03 12:25 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 — một khoá lớp A THỬ để thấy luồng lớp A (lý do + căn cứ + gõ lại mã khoá) trên máy chạy thử; chỉ khai một lần mỗi tiến trình
+    const S = await import(P('core/settings.js'));
+    if (!S.settingsRegistry().has('bizcity.vidu_thu.thang_bat_dau')) S.registerCoreSetting({ key: 'bizcity.vidu_thu.thang_bat_dau', owner: 'core', scopes: ['tenant'], storage: 'setting_values',
+      default: '1', class: 'A', permission: 'settings:write', valueType: 'integer[1..12]', label: 'Tháng bắt đầu năm tài chính (thử)', usedBy: [{ kind: 'module', ref: 'vidu.bao-cao-nam' }] });
     soi.push(...(await import(P('core/settings-actions.js'))).SETTINGS_ACTIONS);
   }
   if (inspector) {
