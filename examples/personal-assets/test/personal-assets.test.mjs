@@ -18,7 +18,7 @@ const FX = JSON.parse(readFileSync(path.join(here, '..', 'fixtures.json'), 'utf8
 process.env.DB_SET_ROLE = 'oc_app'; // BEFORE the core loads (env is read at load): non-superuser ⇒ RLS applies (a superuser would bypass it)
 const url = await csdlMoi('oc_t_personal_assets');
 const run = (args, env = {}) => {
-  const e = { ...process.env, ...env }; for (const [k, v] of Object.entries(env)) if (v === undefined) delete e[k];
+  const e = { ...process.env, PA_NO_ENV_FILE: '1', ...env }; // a developer's local .env must not change the test for (const [k, v] of Object.entries(env)) if (v === undefined) delete e[k];
   return spawnSync(process.execPath, [RUN, ...args], { env: e, encoding: 'utf8', timeout: 60000 });
 };
 
@@ -57,13 +57,21 @@ test('DX-AT-02 approval: the tool never approves on its own; dev refuses a chang
   const noApproval = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
   assert.equal(noApproval.status, 3, noApproval.stderr); assert.match(noApproval.stderr, /not been approved/);
 
-  const cur = JSON.parse(run(['status', '--json'], { PA_APPROVALS: book, DATABASE_URL: undefined }).stdout);
   const stale = { approvals: [{ revision: 0, specHash: '0'.repeat(64), approvedBy: 'test', approvedAt: '2026-01-01T00:00:00Z', spec: { scope: { revision: 0 }, screens: [], menu: [] } }] };
   writeFileSync(book, JSON.stringify(stale));
   const changed = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
   assert.equal(changed.status, 3); assert.match(changed.stderr, /changed after the last approval/); assert.match(changed.stderr, /\+ personal\.asset\.name/, 'shows what changed');
 
-  writeFileSync(book, JSON.stringify({ approvals: [{ ...stale.approvals[0], specHash: cur.hash }] }));
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — L-146: a real approval of the current mockup, then: a core-only presentation change keeps it, an app change breaks it
+  writeFileSync(book, JSON.stringify({ approvals: [] }));
+  assert.equal(run(['approve', '--by', 'test reviewer'], { PA_APPROVALS: book, DATABASE_URL: undefined }).status, 0);
+  const real = JSON.parse(readFileSync(book, 'utf8'));
+  assert.equal(JSON.parse(run(['status', '--json'], { PA_APPROVALS: book, DATABASE_URL: undefined }).stdout).approved, true);
+  const variant = (mutate) => { const b = structuredClone(real); mutate(b.approvals[0].spec.screens[0]); writeFileSync(book, JSON.stringify(b)); return JSON.parse(run(['status', '--json'], { PA_APPROVALS: book, DATABASE_URL: undefined }).stdout).approved; };
+  assert.equal(variant((s) => { s.export.formats = ['csv']; }), true, 'core adding / removing an export format does not invalidate the approval');
+  assert.equal(variant((s) => { s.form.fields[0].label = 'Tên khác'; }), false, 'a field label the person approved changed ⇒ not approved');
+  assert.equal(variant((s) => { s.list.filters.pop(); }), false, 'a filter removed ⇒ not approved');
+  writeFileSync(book, JSON.stringify(real));
   const prodLike = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/company' });
   assert.equal(prodLike.status, 2); assert.match(prodLike.stderr, /does not look like a development database/);
   const prodEnv = run(['dev'], { PA_APPROVALS: book, NODE_ENV: 'production', DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
