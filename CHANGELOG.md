@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (LOI-DA-GAP — xử lý theo lộ trình: sổ lỗi lên M3, máy kiểm CSS; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP M3 / M4 --> Sổ lỗi **M2 ⇒ M3**: 51 / 63 dòng "đã sửa" có test (trước 29 / 62); sổ nợ 33 ⇒ 12. 15 dòng đã có test thật mà sổ chưa ghi tên; test mới `web-shell/test/loi-giao-dien.test.mjs` (L-07, L-22, L-23, L-25) + ca L-115 trong `loi-mo.test.mjs`.
+  - **Máy kiểm `tools/kiem-css.mjs`** (loại GD lên P3; chạy trong `pnpm test` qua `web-shell/test/kiem-css.test.mjs`, 4 / 4): CSS-1 màu cứng / màu dự phòng ngoài TOKENS_CSS (L-24) · CSS-2 lớp không tiền tố `bz-` (L-26) · CSS-3 lớp `bz-*` trần ở hai hằng CSS (L-99) · CSS-4 trang dùng màn ui-kit mà thiếu `UiKitStyles` (L-124). Đọc CSS thật mà gói xuất, không regex nguồn.
+  - **Sửa L-133** (máy kiểm bắt ngay): `.bz-sp` / `.bz-mono` trần ở cả `SYNC_MAILBOX_CSS` lẫn `SYNC_PEERS_CSS` ⇒ đưa vào phạm vi `.bz-mail` · `.bz-mail-pkg` · `.bz-peers`. Bản sửa đầu thiếu gốc `.bz-mail-pkg` làm mất chữ đơn cách ở chi tiết gói — đo trình duyệt bắt được; `ket-noi.selfcheck.js` thêm mục 8 (lớp tiện ích có kiểu thật): k1 / k4 / k5 PASS.
+  - Nối máy kiểm sẵn có: L-83 ⇒ `kiem-bao-mat` SEC-6, L-86 ⇒ `kiem-tien` (đã thử chặn thật). Thêm **L-135** (`kiem-tien` lọt `Number(<tiền>)`), **L-134** (luật chữ dấu giờ / vá tệp lặp lại trong chính đợt này). Yêu cầu `kiem-dau`, mẫu `Number(`, `kiem-dem` vào `pnpm test` (lane R) và `kiem-hop-dong` (lane T) ở LANES §9.4.
+
 ### Thêm (LOI-DA-GAP — phân loại sổ lỗi + mức học; lane I)
 - 2026-12-03 — <!-- [2026-12-03 07:45 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP phân loại --> Sổ lỗi `docs/LOI-DA-GAP.md` có mục **Phân loại và mức học**: mỗi dòng thêm cột **Loại** = `<GỐC> · P<n>` — 9 gốc (HD hợp đồng lệch · CU trạng thái cũ · QB quyền và bảo mật · DL dữ liệu và lược đồ · SO số và tiền · TG thời gian và đồng thời · GD giao diện · KG kiểm giả · QT quy trình và công cụ) × 5 mức phòng (P0 chưa phòng … P4 thiết kế loại bỏ), và thang trưởng thành M1–M5 cho cả sổ. Đánh giá hiện tại: **M2** (109 dòng, 98% hiểu gốc; 29 / 62 dòng đã sửa có test; chưa dòng nào nối máy kiểm theo loại; 4 / 6 lần lặp nằm ở luật chữ) + lộ trình lên M3–M5.
   - **Máy kiểm** `tools/kiem-loi-da-gap.mjs`: mã trùng, trạng thái ngoài bộ từ, Loại sai khuôn, P vượt bằng chứng ghi trong dòng, "mở" mà P > 0; dòng "đã sửa" MỚI chưa có test ⇒ chặn (sổ nợ `tools/kiem-loi-da-gap.no.json`, 33, chỉ giảm). Báo cáo GỐC × P, chuỗi lặp, mức M. Chạy trong `pnpm test` qua `packages/platform/test/kiem-loi-da-gap.test.mjs` (4 / 4).
