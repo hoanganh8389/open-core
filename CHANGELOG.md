@@ -19,6 +19,7 @@
   - `entity-import-file.test.mjs` 5 / 5 trên Postgres thật. Đột biến 5 / 5 bị bắt: bỏ làm tròn 15 chữ số, giữ phiên âm, không bỏ dòng trống, bỏ qua ghép tay, không bỏ dấu `*`.
   - Test thực thể khác + `screen` + `decimal` 43 / 43.
   - Đọc tệp do **Excel thật** lưu trên máy dev: tiếng Việt, ô công thức, dòng trống, `0.000001` đều đúng.
+- <!-- [2026-12-03 09:28 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập --> **Sửa trước khi merge:** `.refine()` trên input làm hỏng gắn HTTP (L-138); nay kiểm "rows HOẶC file" trong handler, test chặn tái phát (`input.omit` được). Test HTTP web-shell từng hỏng nay đạt 22 / 22.
 - **Chưa có:** màn web-shell cho các bước nhập; nhập trên 5 000 dòng (việc nền).
 
 ### Thêm (LOI-DA-GAP — loại KG lên P3: máy kiểm kiem-man; lane I)

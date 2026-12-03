@@ -103,7 +103,11 @@ test('nhập CSV tự ghép theo nhãn; ghép tay sai ⇒ lỗi rõ; gửi cả 
   const sai = await goi(Hang.actions.import, { file: csv, mapping: { code: 'Không có' } }, ghi()).catch((e) => e);
   assert.match(sai.message, /tệp không có cột "Không có" \(cho Mã\)/);
   assert.match((await goi(Hang.actions.import, { file: csv, mapping: { la: 'Mã' } }, ghi()).catch((e) => e)).message, /"la" không phải trường/);
-  assert.equal(await ma(goi(Hang.actions.import, { file: csv, rows: [['Mã', 'Tên'], ['A', 'B']] }, ghi())), 'ZOD');
+  // [2026-12-03 09:27 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — kiểm ở handler (không .refine trên input: actions.ts .omit khi gắn HTTP)
+  assert.equal(await ma(goi(Hang.actions.import, { file: csv, rows: [['Mã', 'Tên'], ['A', 'B']] }, ghi())), 'VALIDATION_ERROR');
+  assert.equal(await ma(goi(Hang.actions.import, {}, ghi())), 'VALIDATION_ERROR');
+  // input của action phải .omit được (gắn HTTP làm vậy) — chặn tái phát
+  assert.doesNotThrow(() => Hang.actions.import.input.omit({ dryRun: true }));
   const hong = await goi(Hang.actions.import, { file: { format: 'xlsx', content: Buffer.from('không phải zip').toString('base64') } }, ghi()).catch((e) => e);
   assert.deepEqual([hong.code, hong.details?.reason], ['VALIDATION_ERROR', 'not_zip']);
 });
