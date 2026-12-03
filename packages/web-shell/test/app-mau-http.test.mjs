@@ -88,3 +88,18 @@ test('L-33: tham chiếu "Người giữ" qua HTTP — metadata ref, ô chọn t
   // máy chủ chặn khi giao diện bị lách
   await assert.rejects(call('vidu.tai-san.create', { code: 'TS-0201', name: 'Lách', loai: 'xe', ngay_mua: '2026-06-01', nguyen_gia: '1', nguoi_giu: '999999' }), (e) => e.code === 'VALIDATION_ERROR' && e.details?.field === 'nguoi_giu');
 });
+
+// [2026-12-03 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP KG (L-62) — VẼ màn chi tiết từ đúng dữ liệu máy chủ trả qua HTTP (kiem-man KG-1: mỗi màn có test HTTP)
+test('qua HTTP ⇒ VẼ DetailScreen: đơn nghỉ đọc bằng detail.action thật; trường, nhãn trạng thái, nút Duyệt theo quyền vai owner', { skip }, async () => {
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { DetailScreen } = await import('../dist/components.js');
+  const call = callWith({ 'x-api-key': built.key });
+  const man = (await call('core.meta.screens', { key: 'vidu.don-nghi' })).screens[0];
+  const dn = await call('vidu.don-nghi.create', { code: 'DN-0200', nhan_vien: 'Hùng', loai: 'phep-nam', tu_ngay: '2026-12-03', den_ngay: '2026-12-04', so_ngay: '2' });
+  const rec = await call(man.detail.action, { id: dn.id });
+  const html = renderToStaticMarkup(h(DetailScreen, { meta: man, call, id: String(dn.id), initial: rec }));
+  assert.match(html, /DN-0200/); assert.match(html, /Hùng/);
+  assert.ok(!/cho-duyet/.test(html), 'trạng thái hiện nhãn, không hiện mã enum (L-13)');
+  assert.ok(man.actions.some((a) => a.id === 'vidu.don-nghi.duyet') && /Duyệt/.test(html), 'nút Duyệt có trên màn vì vai owner thật có quyền vidu:duyet-nghi');
+});
