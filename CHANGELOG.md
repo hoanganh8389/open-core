@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (S005-F8-3 giao diện — mockup màn "Nhập từ tệp", chờ chủ duyệt; lane T)
+- 2026-12-03 — <!-- [2026-12-03 10:41 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — mockup chờ chủ duyệt --> `docs/ui/NHAP-TU-TEP.md` + `docs/ui/mockup-src/nhap-tu-tep.html` (n1…n6) + 6 ảnh: bốn bước chọn tệp · ghép cột · xem trước + chạy thử · ghi, bốn trạng thái, điện thoại; theo đúng trường của `<entity>.import` / `import-template` (#278). Câu chờ chủ Q-N-1…4 (nhớ cách ghép theo người, không ghi một phần, trên 5 000 dòng, chỉ thêm mới). Chỉ tài liệu, không đổi mã.
+
 ### Thêm (Trust Engine TE-1 đợt 1 — checksum migration, Engineering Memory, kiểm kê TE-0; lane I theo lệnh chủ)
 - 2026-12-03 — <!-- [2026-12-03 09:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 1 --> **Checksum migration** (`db/migrate.ts`): mỗi tệp đã áp có dấu vân sha256 (CRLF / LF không tính là sửa); tệp đã áp bị sửa ⇒ `runMigrations` dừng **trước** khi áp bất cứ gì, lỗi `MIGRATION_CHECKSUM_MISMATCH` nêu tên tệp; dòng cũ chưa có dấu vân ⇒ ghi lần đầu (bản cài đang chạy không bị chặn); lối ra duy nhất là hook `acceptChecksumChange` trả lý do. Phép kiểm chỉ đọc `MIGRATION_CHECKSUM` (L1) trong sổ chẩn đoán sẵn có. `migrate.test.mjs` 15 / 15 trên Postgres thật (**L-140**).
   - **Hành vi đổi cho app:** sửa nội dung một migration đã áp ⇒ nâng cấp dừng. Đổi lược đồ bằng tệp mới.
