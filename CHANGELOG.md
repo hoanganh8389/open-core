@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S007-V-3 G4 — Bộ lọc dùng chung theo đơn vị trong menu ★ Bộ lọc; lane I)
+- 2026-12-03 — <!-- [2026-12-03 07:28 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 G4 --> `SavedViews` (web-shell) có thêm phần **"Dùng chung · đơn vị"** trên `core.views.shared.*` của lõi (mockup bo-loc-dung-chung v1…v4, chủ duyệt 2026-12-03): khung lưu chọn "Ai thấy" (mặc định "Chỉ mình tôi"), trùng tên ⇒ báo trước sẽ thay, ✕ chỉ khi có `settings:write` và hỏi lại trước khi xoá, bộ lọc chi nhánh hiện để dùng nhưng khoá sửa kèm lý do, bốn trạng thái (lỗi không chặn "Của tôi"), điện thoại thành sheet đáy. App chưa gắn `core.views.shared.*` ⇒ menu như cũ. App mẫu gắn `SHARED_VIEWS_ACTIONS`. Kiểm: `bo-loc-dung-chung.test.mjs` 3 / 3 (HTTP thật), web-shell 157 / 157, self-check `docs/tools/bo-loc-dung-chung.selfcheck.js` 5 / 5 (máy tính + điện thoại).
+
 ### Thêm (S007-V-3 G6 — sửa cài đặt + lịch sử phiên bản; lane I)
 - 2026-12-03 — <!-- [2026-12-03 12:29 AM Johnny Chu - Chu Hoàng Anh] S007-V-3 G6 --> Màn "Cài đặt chung" có **"Sửa…"** (theo `canWrite`; thiếu quyền ⇒ khoá kèm quyền cần) và **"Lịch sử"** theo mockup s1…s4 (chủ duyệt 2026-12-03). Sheet sửa: ô theo kiểu của khoá, Áp cho (đơn vị), Hiệu lực từ (ngày tương lai ⇒ "sắp hiệu lực"), Lý do (bắt buộc lớp A / B), Căn cứ pháp lý (lớp A), Ảnh hưởng (`usedBy`); lớp A ⇒ hộp xác nhận nói hậu quả + gõ lại mã khoá; lỗi lõi (kỳ đã khoá…) hiện trong sheet. Sheet lịch sử đánh dấu "đang áp" / "sắp hiệu lực", bốn trạng thái. App mẫu khai một khoá lớp A thử.
 
