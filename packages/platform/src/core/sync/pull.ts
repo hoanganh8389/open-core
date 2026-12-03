@@ -30,6 +30,10 @@ import { peerSourceOf } from '../sync-inbound.js';
 import { signHmac, verifySignature } from '../sync-wire.js';
 import { DIGEST_MAX_ROWS, registerDigestSource } from './reconcile.js';
 import { syncReceiver, type ApplyPageResult, type OnApply } from './receiver.js';
+import { z } from 'zod';
+import { defineAction, type AnyActionDef } from '../actions.js';
+import { defineSchedule } from '../jobs.js';
+import { getSetting, registerCoreSetting, setSetting } from '../settings.js';
 
 const AXIS_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const TENANT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -112,15 +116,23 @@ export async function mountSyncPull(app: FastifyInstance): Promise<void> {
 }
 
 // ── dựng serve cho trục trong một bảng ─────────────────────────────────────────────────────────────────────────────────────
-// [2026-12-03 12:15 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL — feed theo nhật ký thay đổi có xid (migration 0018, ADR-0003 §2.6): không con trỏ mốc thời gian.
-//   Con trỏ (mờ với bản chiếu — chỉ chuyền lại):
-//     s1.<H>.<id dòng cuối>   đang chụp toàn trục (since rỗng): đọc dòng của bảng theo id; H = mốc nhật ký đã chốt lúc bắt đầu chụp
-//     c1.<id nhật ký cuối>    đang theo thay đổi: đọc nhật ký sau id đó, CHỈ tiền tố đã chốt (xid < xmin snapshot) ⇒ giao dịch đang chạy không chen được
-//   Mọi thay đổi sau H được phát lại sau khi chụp xong (trùng ⇒ bên nhận bỏ DUPLICATE theo version). Id nhật ký vượt id lớn nhất đang có ⇒ CSDL khác / khôi phục
-//   ⇒ 409 SYNC_CURSOR_EXPIRED ⇒ bên nhận chụp lại từ đầu.
+// [2026-12-03 08:00 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — feed theo VỊ TRÍ GIAO DỊCH (xid, id) của nhật ký thay đổi (migration 0018, ADR-0003 §2.6, NC-008 ADR-P5 "con trỏ mang snapshot"):
+//   chỉ phát dòng có xid < xmin của snapshot hiện tại (mọi giao dịch có xid nhỏ hơn đã kết thúc ⇒ không dòng nào chen vào sau con trỏ được nữa),
+//   xếp theo (xid, id). Bản #264 xếp theo id ⇒ một giao dịch xid nhỏ hơn ghi id lớn hơn rồi commit trước thì con trỏ vượt qua dòng của giao dịch dài
+//   (đang chạy, id nhỏ hơn) ⇒ mất dòng đó. Con trỏ mờ với bản chiếu:
+//     s2.<xid>.<id>.<id dòng bảng cuối>   đang chụp toàn trục (since rỗng); <xid>.<id> = vị trí đã chốt lúc bắt đầu chụp
+//     c2.<xid>.<id>                       đang theo thay đổi từ vị trí đó
+//   Con trỏ s1 / c1 (bản #264) ⇒ hết hạn ⇒ bản chiếu chụp lại. Vị trí cũ hơn mốc đã dọn (hạn giữ) hoặc trỏ vào dòng không có (CSDL khác / khôi phục) ⇒ SYNC_CURSOR_EXPIRED.
+//   xmin tính trên CẢ cụm Postgres ⇒ một giao dịch dài (kể cả ở CSDL khác) làm feed chậm lại cho tới khi nó xong — chậm, không mất.
 const IDENT = /^[a-z_][a-z0-9_]{0,62}$/;
-const SNAP_RE = /^s1\.(\d{1,19})\.(.{0,64})$/s;
-const CHG_RE = /^c1\.(\d{1,19})$/;
+const SNAP_RE = /^s2\.(\d{1,20})\.(\d{1,19})\.(.{0,64})$/s;
+const CHG_RE = /^c2\.(\d{1,20})\.(\d{1,19})$/;
+const OLD_RE = /^[sc]1\./;
+type Pos = { t: bigint; i: bigint };
+const ZERO: Pos = { t: 0n, i: 0n };
+const posOf = (s: string): Pos => { const [t, i] = s.split('.'); return { t: BigInt(t!), i: BigInt(i!) }; };
+const posStr = (p: Pos) => `${p.t}.${p.i}`;
+const posCmp = (a: Pos, b: Pos) => (a.t !== b.t ? (a.t < b.t ? -1 : 1) : a.i === b.i ? 0 : a.i < b.i ? -1 : 1);
 export interface TableAxisServeOpts {
   /** mã trục (khớp tham số thứ nhất của trigger bizcity_sync_log trên bảng) */
   axis: string;
@@ -174,13 +186,14 @@ export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
     data: JSON.parse(JSON.stringify(Object.fromEntries(o.columns.map((c) => [c, x[c] ?? null])))) as Record<string, unknown>,
   });
   const select = sql`SELECT ${ID}::text AS _id, ${VER} AS _v, ${DEL} AS _d, ${TS} AS _ts${cols.length ? sql`, ${sql.join(cols)}` : sql``} FROM ${T}`;
-  /** id nhật ký lớn nhất mà mọi id ≤ nó đã chốt (giao dịch ghi đã xong); 0 = chưa có. */
-  const settledHigh = async (tx: Db, tenantId: string): Promise<{ high: string; max: string }> => {
-    const r = await sql<{ pending: string | null; max: string | null }>`
-      SELECT (SELECT min(id) FROM sync_changelog WHERE tenant_id = ${tenantId} AND axis = ${o.axis} AND txid >= pg_snapshot_xmin(pg_current_snapshot()))::text AS pending,
-             (SELECT max(id) FROM sync_changelog WHERE tenant_id = ${tenantId} AND axis = ${o.axis})::text AS max`.execute(tx);
-    const { pending, max } = r.rows[0]!;
-    return { high: pending !== null ? String(BigInt(pending) - 1n) : max ?? '0', max: max ?? '0' };
+  const SETTLED = sql`txid < pg_snapshot_xmin(pg_current_snapshot())`;
+  /** Vị trí đã chốt cao nhất của trục (không thấp hơn mốc đã dọn). */
+  const settledHigh = async (tx: Db, tenantId: string): Promise<Pos> => {
+    const r = await sql<{ t: string; i: string }>`SELECT txid::text AS t, id::text AS i FROM sync_changelog
+      WHERE tenant_id = ${tenantId} AND axis = ${o.axis} AND ${SETTLED} ORDER BY txid DESC, id DESC LIMIT 1`.execute(tx);
+    const top = r.rows[0] ? posOf(`${r.rows[0].t}.${r.rows[0].i}`) : ZERO;
+    const mark = await prunedThrough(tx, tenantId, o.axis);
+    return posCmp(top, mark) >= 0 ? top : mark;
   };
   return {
     async digest(tx, tenantId) {
@@ -188,26 +201,34 @@ export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
       return r.rows.map((x) => ({ id: x.id, version: Number(x.v), deleted: !!x.d }));
     },
     async changes(tx, tenantId, page) {
-      // ① chụp toàn trục: since rỗng ⇒ mốc H mới; s1.H.last ⇒ trang tiếp theo id
+      if (page.since !== null && OLD_RE.test(page.since)) throw cursorExpired('Con trỏ của bản trước (theo id nhật ký) — kéo lại từ đầu');
+      // ① chụp toàn trục: since rỗng ⇒ vị trí đã chốt H mới; s2.H.last ⇒ trang tiếp theo id dòng bảng
       const snap = page.since === null ? null : SNAP_RE.exec(page.since);
       if (page.since === null || snap) {
-        const H = snap ? snap[1]! : (await settledHigh(tx, tenantId)).high;
-        const last = snap ? snap[2]! : null;
+        const H = snap ? posStr({ t: BigInt(snap[1]!), i: BigInt(snap[2]!) }) : posStr(await settledHigh(tx, tenantId));
+        const last = snap ? snap[3]! : null;
         const r = await sql<Row>`${select} WHERE tenant_id = ${tenantId} ${last !== null ? sql`AND ${ID}::text > ${last}` : sql``} ORDER BY ${ID}::text LIMIT ${page.limit + 1}`.execute(tx);
         const more = r.rows.length > page.limit;
         const rows = more ? r.rows.slice(0, page.limit) : r.rows;
         // chụp xong ⇒ chuyển sang theo nhật ký từ H; còn trang ⇒ has_more để bên nhận kéo tiếp
-        return { rows: rows.map(toChange), cursor: more ? `s1.${H}.${rows[rows.length - 1]!._id}` : `c1.${H}`, hasMore: true };
+        return { rows: rows.map(toChange), cursor: more ? `s2.${H}.${rows[rows.length - 1]!._id}` : `c2.${H}`, hasMore: true };
       }
       const chg = CHG_RE.exec(page.since);
       if (!chg) throw Errors.validation('Con trỏ không phải con trỏ do bản cài này cấp', { field: 'since' });
-      const from = chg[1]!;
-      const { high, max } = await settledHigh(tx, tenantId);
-      if (BigInt(from) > BigInt(max)) throw cursorExpired();
-      // ② nhật ký sau con trỏ, chỉ tới mốc đã chốt; gộp theo dòng (giữ lần đổi cuối), đọc trạng thái HIỆN TẠI của dòng
-      const log = await sql<{ id: string; row_id: string; at: string }>`
-        SELECT id::text, row_id, (floor(extract(epoch FROM at) * 1000))::bigint::text AS at FROM sync_changelog
-         WHERE tenant_id = ${tenantId} AND axis = ${o.axis} AND id > ${from}::bigint AND id <= ${high}::bigint ORDER BY id LIMIT ${page.limit + 1}`.execute(tx);
+      const from: Pos = { t: BigInt(chg[1]!), i: BigInt(chg[2]!) };
+      // ② con trỏ cũ hơn mốc đã dọn ⇒ phần giữa đã mất; mới hơn mốc mà không trỏ vào dòng có thật ⇒ CSDL khác / khôi phục
+      const mark = await prunedThrough(tx, tenantId, o.axis);
+      if (posCmp(from, mark) < 0) throw cursorExpired('Con trỏ cũ hơn phần nhật ký đã dọn theo hạn giữ — kéo lại từ đầu');
+      if (posCmp(from, mark) > 0) {
+        const at = await sql<{ n: number }>`SELECT count(*)::int AS n FROM sync_changelog WHERE tenant_id = ${tenantId} AND axis = ${o.axis}
+          AND txid = ${String(from.t)}::xid8 AND id = ${String(from.i)}::bigint`.execute(tx);
+        if (!at.rows[0]!.n) throw cursorExpired();
+      }
+      // ③ nhật ký sau vị trí con trỏ, chỉ phần đã chốt; gộp theo dòng (giữ lần đổi cuối), đọc trạng thái HIỆN TẠI của dòng
+      const log = await sql<{ t: string; id: string; row_id: string; at: string }>`
+        SELECT txid::text AS t, id::text, row_id, (floor(extract(epoch FROM at) * 1000))::bigint::text AS at FROM sync_changelog
+         WHERE tenant_id = ${tenantId} AND axis = ${o.axis} AND (txid, id) > (${String(from.t)}::xid8, ${String(from.i)}::bigint) AND ${SETTLED}
+         ORDER BY txid, id LIMIT ${page.limit + 1}`.execute(tx);
       const more = log.rows.length > page.limit;
       const entries = more ? log.rows.slice(0, page.limit) : log.rows;
       if (!entries.length) return { rows: [], cursor: page.since, hasMore: false };
@@ -223,7 +244,8 @@ export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
         const at = lastAt.get(rid)!;
         return { id: rid, version: Number(at), updated_at: new Date(Number(at)).toISOString(), deleted: true, data: {} };
       });
-      return { rows, cursor: `c1.${entries[entries.length - 1]!.id}`, hasMore: more };
+      const e = entries[entries.length - 1]!;
+      return { rows, cursor: `c2.${e.t}.${e.id}`, hasMore: more };
     },
   };
 }
@@ -328,3 +350,74 @@ export async function pullAxis(a: { tenantId: string; tenantCode: string; peer: 
     if (out.pages >= maxPages) return { ...out, stage: 'limit', message: `Đã kéo ${out.pages} trang, còn nữa — chạy lại để kéo tiếp` };
   }
 }
+
+// ── hạn giữ nhật ký + "kéo ngay" ─────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-03 08:01 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-2 — dọn nhật ký thay đổi theo hạn giữ (đơn vị chỉnh được) + action kéo ngay cho màn Kết nối.
+//   Dọn: xoá dòng (đã chốt) cũ hơn hạn, ghi mốc đã dọn = vị trí (xid.id) lớn nhất đã xoá (bizcity.sync.changelog_pruned: "<trục>:<xid>.<id>").
+//   Con trỏ cũ hơn mốc (kể cả c2.0.0) ⇒ SYNC_CURSOR_EXPIRED (không âm thầm bỏ sót); con trỏ đúng bằng mốc ⇒ vẫn kéo tiếp được (không mất gì).
+export const CHANGELOG_KEEP_DAYS_KEY = 'bizcity.sync.changelog_keep_days';
+export const CHANGELOG_PRUNED_KEY = 'bizcity.sync.changelog_pruned';
+registerCoreSetting({ key: CHANGELOG_KEEP_DAYS_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '30', class: 'B', permission: 'sync:manage', valueType: 'integer[1..3650]',
+  label: 'Giữ nhật ký thay đổi (ngày) — bản chiếu không kéo lâu hơn số ngày này phải chụp lại từ đầu' });
+registerCoreSetting({ key: CHANGELOG_PRUNED_KEY, owner: 'core', scopes: ['tenant'], storage: 'setting_values', default: '[]', class: 'B', permission: 'sync:manage', valueType: 'string[]',
+  label: 'Mốc nhật ký thay đổi đã dọn theo trục (lõi tự ghi)' });
+
+const MARK_RE = /^(\d{1,20})\.(\d{1,19})$/;
+const marksOf = (v: unknown): Map<string, Pos> => {
+  const out = new Map<string, Pos>();
+  for (const x of Array.isArray(v) ? (v as string[]) : []) {
+    const i = x.lastIndexOf(':');
+    if (i > 0 && MARK_RE.test(x.slice(i + 1))) out.set(x.slice(0, i), posOf(x.slice(i + 1)));
+  }
+  return out;
+};
+/** Mốc đã dọn của trục (vị trí lớn nhất đã xoá); 0.0 = chưa dọn. */
+export async function prunedThrough(tx: Db, tenantId: string, axis: string): Promise<Pos> {
+  return marksOf((await getSetting(tx, tenantId, CHANGELOG_PRUNED_KEY)).value).get(axis) ?? ZERO;
+}
+
+/** Dọn nhật ký của MỘT đơn vị (gọi trong giao dịch của đơn vị). Trả số dòng đã xoá theo trục. */
+export async function pruneChangelog(tx: Db, tenantId: string, opts: { keepDays?: number } = {}): Promise<Record<string, number>> {
+  const keep = opts.keepDays ?? Number((await getSetting(tx, tenantId, CHANGELOG_KEEP_DAYS_KEY)).value);
+  const gone = await sql<{ axis: string; t: string; i: string }>`
+    DELETE FROM sync_changelog WHERE tenant_id = ${tenantId} AND at < clock_timestamp() - make_interval(days => ${keep})
+       AND txid < pg_snapshot_xmin(pg_current_snapshot())
+    RETURNING axis, txid::text AS t, id::text AS i`.execute(tx);
+  if (!gone.rows.length) return {};
+  const marks = marksOf((await getSetting(tx, tenantId, CHANGELOG_PRUNED_KEY)).value);
+  const count: Record<string, number> = {};
+  for (const r of gone.rows) {
+    count[r.axis] = (count[r.axis] ?? 0) + 1;
+    const p = posOf(`${r.t}.${r.i}`);
+    if (posCmp(p, marks.get(r.axis) ?? ZERO) > 0) marks.set(r.axis, p);
+  }
+  await setSetting(tx, { tenantId, actor: 'system:sync-prune', can: () => true }, CHANGELOG_PRUNED_KEY,
+    { value: [...marks].sort(([a], [b]) => a.localeCompare(b)).map(([a, p]) => `${a}:${posStr(p)}`), reason: `dọn nhật ký thay đổi cũ hơn ${keep} ngày` });
+  return Object.fromEntries(Object.entries(count).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/** Lịch dọn hằng ngày (3 giờ sáng). App gắn bằng registerJobs([syncChangelogPruneSchedule]). */
+export const syncChangelogPruneSchedule = defineSchedule({
+  id: 'core.sync-changelog-prune', module: 'core', every: { dailyAt: 3 }, label: 'Dọn nhật ký thay đổi theo hạn giữ',
+  async handle(ctx) { await pruneChangelog(ctx.tx, ctx.tenantId); },
+});
+
+const PullOut = z.object({ peer: z.string(), axis: z.string(), stage: z.enum(['done', 'fetch', 'shape', 'blocked', 'limit']), reason: z.string().nullable(), message: z.string(), pages: z.number(),
+  applied: z.object({ insert: z.number(), update: z.number(), tombstone: z.number() }), skipped: z.object({ STALE: z.number(), DUPLICATE: z.number() }),
+  quarantined: z.number(), blockedAt: z.string().nullable(), cursor: z.string().nullable(), done: z.boolean() });
+export const syncPullRunAction = defineAction({
+  id: 'core.sync.pull.run', title: 'Kết nối: kéo ngay một trục từ chủ', permission: 'sync:manage', effect: 'write', idempotency: 'natural', sideEffects: ['external'],
+  input: z.object({ peer: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'mã bản cài dạng chữ thường, số, -'), axis: z.string().regex(AXIS_RE, 'trục dạng chữ thường, số, _'), maxPages: z.number().int().min(1).max(200).optional() }),
+  output: PullOut,
+  expose: { http: { method: 'POST', path: '/api/v1/sync/pull/:peer/:axis' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'sync-pull', objectId: (i) => `${i.peer}:${i.axis}` },
+  async handler(ctx, { peer, axis, maxPages }) {
+    const t = await (ctx.data.tx as Db).selectFrom('tenants').select('code').where('id', '=', ctx.tenant.id as never).executeTakeFirst();
+    if (!t) throw Errors.notFound('đơn vị');
+    if (!listPeers().some((d) => d.instance === peer)) throw Errors.notFound(`kết nối tới bản cài ${peer}`);
+    const r = await pullAxis({ tenantId: ctx.tenant.id, tenantCode: String(t.code), peer, axis, ...(maxPages ? { maxPages } : {}) });
+    ctx.evidence.note('pull', { stage: r.stage, reason: r.reason, pages: r.pages, applied: r.applied, quarantined: r.quarantined, cursor: r.cursor });
+    return r;
+  },
+});
+export const SYNC_PULL_ACTIONS: readonly AnyActionDef[] = [syncPullRunAction] as AnyActionDef[];
