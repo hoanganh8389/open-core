@@ -49,6 +49,8 @@ import { workflowActor } from './workflow.js';
 import { findPort, resolvePort, type PortCall, type PortKey } from './ports.js';
 import { readSetting } from './settings.js';
 import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chặn action của module đã tắt
+import { assertModuleEnabled } from './module-registry.js';
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, 26 §4.1 ①): ctx.libraries — kiểm theo thư viện dùng chung trong action
 import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from './libraries/context.js';
 import { isHighRiskPermission, isKnownPermission, type AuthContext, type Permission } from './auth.js';
@@ -459,6 +461,8 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   // [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 / T-11 — gọi qua trợ lý (via) chỉ được action đã MỞ cho trợ lý: expose.mcp = true và ai ≠ 'deny'.
   // Trước đây chỉ máy chủ MCP lọc danh sách công cụ; runAction (lớp chung của mọi đường vào) không chặn ⇒ một kênh gọi thẳng runAction với via lách được (vd chuyển chủ dữ liệu).
   if (call.via && (def.expose?.mcp !== true || def.expose?.ai === 'deny')) throw Errors.forbidden(`Action ${def.id} không mở cho trợ lý AI — người dùng tự làm`);
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — module đã tắt ở đơn vị ⇒ MODULE_DISABLED ở lớp chung của REST / MCP / gọi trong tiến trình (chỉ module đã registerModules)
+  await assertModuleEnabled(def.id, auth?.tenantId);
   const input = def.input.parse(rawInput) as z.infer<I>; // ZodError → VALIDATION_ERROR (core/http.ts)
   const dryRun = call.dryRun === true;
   if (dryRun && !def.dryRun) throw Errors.validation(`Action ${def.id} không hỗ trợ chạy thử (dryRun)`);

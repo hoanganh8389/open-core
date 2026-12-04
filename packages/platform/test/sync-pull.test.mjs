@@ -284,3 +284,18 @@ test('dọn nhật ký theo hạn giữ: xoá dòng cũ hơn hạn, ghi mốc; c
   assert.deepEqual(await db.transaction().execute((tx) => L.pruneChangelog(tx, chu)), {});
   assert.equal(await ver(), v0);
 });
+
+// [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] SYNC-PULL-3 — chỉ mục 0019 dùng được cho ba câu của feed (EXPLAIN khi tắt quét tuần tự; bảng nhỏ thì bộ lập kế hoạch vốn chọn quét)
+test('chỉ mục (tenant_id, axis, txid, id): câu đọc tiếp feed, vị trí đã chốt cao nhất, kiểm con trỏ đều dùng được', { skip }, async () => {
+  const ke = async (q, p) => {
+    await c.query('BEGIN'); await c.query('SET LOCAL enable_seqscan = off'); await c.query('SET LOCAL enable_bitmapscan = off');
+    try { return (await c.query(`EXPLAIN ${q}`, p)).rows.map((r) => r['QUERY PLAN']).join('\n'); } finally { await c.query('ROLLBACK'); }
+  };
+  const feed = await ke("SELECT id FROM sync_changelog WHERE tenant_id = $1 AND axis = 'thu_hang' AND (txid, id) > ('1'::xid8, 1::bigint) AND txid < pg_snapshot_xmin(pg_current_snapshot()) ORDER BY txid, id LIMIT 10", [chu]);
+  const cao = await ke("SELECT txid, id FROM sync_changelog WHERE tenant_id = $1 AND axis = 'thu_hang' AND txid < pg_snapshot_xmin(pg_current_snapshot()) ORDER BY txid DESC, id DESC LIMIT 1", [chu]);
+  const tro = await ke("SELECT count(*) FROM sync_changelog WHERE tenant_id = $1 AND axis = 'thu_hang' AND txid = '1'::xid8 AND id = 1", [chu]);
+  for (const [ten, p] of [['feed', feed], ['cao nhất', cao], ['con trỏ', tro]]) assert.match(p, /sync_changelog_pos_idx/, `${ten}: ${p}`);
+  assert.doesNotMatch(feed, /Sort/, 'feed không phải sắp lại (thứ tự lấy từ chỉ mục)');
+  const idx = (await c.query("SELECT indexname FROM pg_indexes WHERE tablename = 'sync_changelog' ORDER BY 1")).rows.map((r) => r.indexname);
+  assert.deepEqual(idx, ['sync_changelog_pkey', 'sync_changelog_pos_idx'], 'chỉ mục cũ của 0018 đã bỏ');
+});

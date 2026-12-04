@@ -12,6 +12,8 @@ import { defineAction, type AnyActionDef } from '../core/actions.js';
 import type { Permission } from '../core/auth.js';
 import { MONEY_SCALE } from '@bizcity/contracts';
 import { listDefJson } from '../core/list.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — màn / menu của module đã tắt ở đơn vị bị ẩn
+import { disabledGatedModules } from '../core/module-registry.js';
 import { entityExtensions, getEntity, refDisplayOf, type EntityDef, type FieldDef } from './entity.js';
 
 export type ScreenView = 'list' | 'form' | 'detail';
@@ -191,14 +193,18 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   };
 }
 
-const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())) });
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-04 (mục 4): `disabled` = màn người xem ĐỌC ĐƯỢC nhưng đang ẩn vì module của nó tắt ở đơn vị ⇒ giao diện báo
+//   "phân hệ đang tắt" thay vì "chưa có quyền". Màn người xem không đọc được thì không nêu (không lộ có màn đó). Trường tuỳ chọn: người gọi cũ không đổi.
+const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())), disabled: z.array(z.object({ key: z.string(), module: z.string() })).optional() });
 /** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
 export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
   input: z.object({ key: z.string().optional() }), output: Out, expose: { http: { method: 'GET', path: '/api/v1/meta/screens' }, mcp: true, ai: 'read' },
   async handler(ctx, { key }) {
-    const list = listScreens().filter((s) => !key || s.key === key).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
-    return { screens: list as Record<string, unknown>[] };
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
+    const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
+    const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
+    return { screens: list as Record<string, unknown>[], ...(disabled.length ? { disabled } : {}) };
   },
 });
 
@@ -208,7 +214,8 @@ export const menuMetaAction = defineAction({
   input: z.object({}), output: z.object({ groups: z.array(z.object({ group: z.string(), items: z.array(z.object({ screen: z.string(), label: z.string(), order: z.number() })) })) }),
   expose: { http: { method: 'GET', path: '/api/v1/meta/menu' }, mcp: false },
   async handler(ctx) {
-    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s))).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
+    const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: menu không còn mục của module đã tắt
+    const items = listScreens().filter((s) => s.menu && ctx.can(readPermOf(s)) && !off.has(s.key.split('.')[0]!)).map((s) => ({ group: s.menu!.group, screen: s.key, label: s.menu!.label, order: s.menu!.order }));
     const groups = [...new Set(items.map((i) => i.group))].sort().map((g) => ({
       group: g, items: items.filter((i) => i.group === g).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'vi')).map(({ screen, label, order }) => ({ screen, label, order })),
     }));

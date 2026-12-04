@@ -42,7 +42,7 @@ const DA_BIET = {
   'okt trigger business_documents business_documents_unit_ids': 'đơn vị kế toán của chứng từ — trigger kế toán, bỏ ở 0001',
   'okt trigger tenants tenants_seed_unit_names': 'gieo tên ĐVT — kế toán',
   'okt trigger tenants tenants_seed_warehouse_types': 'gieo loại kho — kế toán',
-  // [2026-12-03 10:53 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 — L-142: lõi 0006 mở khuôn bậc cài đặt; open-ketoan cố ý không chạy 0006 (CORE_COVERED_BY_KETOAN, PHASE-004 Q-P4-4).
+  // [2026-12-03 10:53 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 — L-149: lõi 0006 mở khuôn bậc cài đặt; open-ketoan cố ý không chạy 0006 (CORE_COVERED_BY_KETOAN, PHASE-004 Q-P4-4).
   //   Công cụ cũ chỉ so TÊN ràng buộc nên chưa từng thấy; nay chấp nhận đúng định nghĩa danh sách cũ (dấu vân) — danh sách đổi ⇒ lại bị bắt.
   'okt constraint setting_values setting_values_scope_type_check#4c85b963323f': 'open-ketoan giữ danh sách bậc cũ (không chạy lõi 0006 — PHASE-004 Q-P4-4); bậc accounting_unit khai bằng registerSettingScopes',
 };

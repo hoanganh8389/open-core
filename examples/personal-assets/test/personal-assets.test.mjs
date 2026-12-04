@@ -1,0 +1,159 @@
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — acceptance tests of the first-app slice (spec ids DX-AT-01…05, 19 are PROPOSED ids, not canon).
+//   Mockup without a database; approval gate; running app over real HTTP on real PostgreSQL under a non-superuser role (RLS applies).
+//   TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres node --test examples/personal-assets/test/
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { csdlMoi, skip } from '../../../packages/platform/test/_csdl.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const RUN = path.join(here, '..', 'run.mjs');
+const FX = JSON.parse(readFileSync(path.join(here, '..', 'fixtures.json'), 'utf8'));
+// Database FIRST: node:test starts the tests declared below while a top-level await is still pending, and the core reads env once at load
+process.env.DB_SET_ROLE = 'oc_app'; // BEFORE the core loads (env is read at load): non-superuser ⇒ RLS applies (a superuser would bypass it)
+const url = await csdlMoi('oc_t_personal_assets');
+const run = (args, env = {}) => {
+  const e = { ...process.env, PA_NO_ENV_FILE: '1', ...env }; // a developer's local .env must not change the test for (const [k, v] of Object.entries(env)) if (v === undefined) delete e[k];
+  return spawnSync(process.execPath, [RUN, ...args], { env: e, encoding: 'utf8', timeout: 60000 });
+};
+
+// ── mockup: no database (DX-AT-01) ──
+test('DX-AT-01 mockup: built from the declarations with NO database; writes stay in memory; validation is the entity\'s own', async () => {
+  const st = run(['status', '--json'], { DATABASE_URL: undefined, TEST_DATABASE_URL: undefined });
+  assert.equal(st.status, 0, st.stderr);
+  const s = JSON.parse(st.stdout);
+  assert.match(s.hash, /^[0-9a-f]{64}$/);
+
+  // in-process: the mockup adapter answers from memory (the subprocess above is the proof that no database is needed)
+  const { Asset } = await import('../module.mjs');
+  const { createPreviewCall } = await import('../preview.mjs');
+  const a = await createPreviewCall({ entity: Asset, fixtures: FX.assets });
+  const b = await createPreviewCall({ entity: Asset, fixtures: FX.assets });
+  const all = (c) => c('personal.asset.list', { 'f.archived_at.null': 'true', count: 'exact', sums: '1', limit: '1' });
+  assert.deepEqual((await all(a)).meta.sums, { purchase_price: Number(FX.expected.totalPurchasePrice) }, 'fixture total');
+  await a('personal.asset.create', { name: 'Ấm siêu tốc', category: 'other', purchased_on: '2026-12-01', purchase_price: '450000' });
+  assert.equal((await all(a)).meta.total, FX.expected.count + 1);
+  assert.equal((await all(b)).meta.total, FX.expected.count, 'another mockup session does not see it: nothing was stored');
+  const err = await a('personal.asset.create', { name: 'x', category: 'other', purchased_on: '2026-12-01', purchase_price: '1.5' }).catch((e) => e);
+  assert.equal(err.code, 'VALIDATION_ERROR');
+  assert.deepEqual(err.details.issues.map((i) => i.path[0]), ['purchase_price'], 'whole VND only — same rule as the real action');
+  assert.equal((await a('personal.asset.list', { q: 'xe' })).data.map((r) => r.name).join(), 'Xe máy', 'search');
+  const s1 = (await a('core.meta.screens', { key: 'personal.asset' })).screens[0];
+  assert.deepEqual(s1.actions.map((x) => x.verb), ['create', 'update', 'archive'], 'mockup screens = real core metadata');
+});
+
+// ── approval gate (DX-AT-02, DX-AT-19 part) ──
+test('DX-AT-02 approval: the tool never approves on its own; dev refuses a changed mockup and a non-dev database', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pa-approval-'));
+  const book = path.join(dir, 'approval.json');
+  const noBy = run(['approve'], { PA_APPROVALS: book, DATABASE_URL: undefined });
+  assert.equal(noBy.status, 2); assert.match(noBy.stderr, /needs --by/);
+
+  const noApproval = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
+  assert.equal(noApproval.status, 3, noApproval.stderr); assert.match(noApproval.stderr, /not been approved/);
+
+  const stale = { approvals: [{ revision: 0, specHash: '0'.repeat(64), approvedBy: 'test', approvedAt: '2026-01-01T00:00:00Z', spec: { scope: { revision: 0 }, screens: [], menu: [] } }] };
+  writeFileSync(book, JSON.stringify(stale));
+  const changed = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
+  assert.equal(changed.status, 3); assert.match(changed.stderr, /changed after the last approval/); assert.match(changed.stderr, /\+ personal\.asset\.name/, 'shows what changed');
+
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — L-146: a real approval of the current mockup, then: a core-only presentation change keeps it, an app change breaks it
+  writeFileSync(book, JSON.stringify({ approvals: [] }));
+  assert.equal(run(['approve', '--by', 'test reviewer'], { PA_APPROVALS: book, DATABASE_URL: undefined }).status, 0);
+  const real = JSON.parse(readFileSync(book, 'utf8'));
+  assert.equal(JSON.parse(run(['status', '--json'], { PA_APPROVALS: book, DATABASE_URL: undefined }).stdout).approved, true);
+  const variant = (mutate) => { const b = structuredClone(real); mutate(b.approvals[0].spec.screens[0]); writeFileSync(book, JSON.stringify(b)); return JSON.parse(run(['status', '--json'], { PA_APPROVALS: book, DATABASE_URL: undefined }).stdout).approved; };
+  assert.equal(variant((s) => { s.export.formats = ['csv']; }), true, 'core adding / removing an export format does not invalidate the approval');
+  assert.equal(variant((s) => { s.form.fields[0].label = 'Tên khác'; }), false, 'a field label the person approved changed ⇒ not approved');
+  assert.equal(variant((s) => { s.list.filters.pop(); }), false, 'a filter removed ⇒ not approved');
+  writeFileSync(book, JSON.stringify(real));
+  const prodLike = run(['dev'], { PA_APPROVALS: book, DATABASE_URL: 'postgres://x:y@127.0.0.1:1/company' });
+  assert.equal(prodLike.status, 2); assert.match(prodLike.stderr, /does not look like a development database/);
+  const prodEnv = run(['dev'], { PA_APPROVALS: book, NODE_ENV: 'production', DATABASE_URL: 'postgres://x:y@127.0.0.1:1/pa_dev' });
+  assert.equal(prodEnv.status, 2); assert.match(prodEnv.stderr, /production/);
+});
+
+// ── running app on PostgreSQL (DX-AT-03, 04, 05) ──
+let A, built, H;
+before(async () => {
+  if (!url) return;
+  A = await import('../app.mjs');
+  built = await A.buildPersonalAssetsApp({ seed: true, extraWorkspaces: ['other'] });
+  H = (key) => (method, u, body, extra = {}) => built.app.inject({ method, url: u, headers: { 'x-api-key': key, ...(method !== 'GET' ? { 'idempotency-key': `k-${Math.random()}` } : {}), ...extra }, ...(body ? { payload: body } : {}) });
+});
+after(async () => { if (built) { await built.app.close(); await built.db.destroy(); } });
+
+test('DX-AT-03 running app: readiness tells the truth (DB, schema, RLS) and the screens come from the approved declarations', { skip }, async () => {
+  const r = await built.app.inject({ method: 'GET', url: '/api/v1/system/health/ready' });
+  assert.equal(r.statusCode, 200, r.body);
+  assert.deepEqual(r.json().checks, { database: 'pass', schema: 'pass', rls: 'pass' });
+  const owner = H(built.key);
+  const m = (await owner('GET', '/api/v1/meta/screens?key=personal.asset')).json();
+  assert.deepEqual(m.data.screens[0].form.fields.map((f) => f.name), ['name', 'category', 'purchased_on', 'purchase_price', 'status', 'warranty_until', 'note'], 'revision 2 fields (approved 2026-12-03)');
+  assert.equal(built.seeded, FX.expected.count);
+});
+
+test('DX-AT-04 data is real: create / update / archive persist in PostgreSQL; total is exact and leaves archived out; no duplicate seed or retry', { skip }, async () => {
+  const owner = H(built.key);
+  const sums = async () => (await owner('GET', '/api/v1/personal/assets?f.archived_at.null=true&sums=1&count=exact&limit=1')).json().data.meta;
+  assert.deepEqual(await sums(), { ...(await sums()), total: FX.expected.count, sums: { purchase_price: Number(FX.expected.totalPurchasePrice) } });
+
+  const c = await owner('POST', '/api/v1/personal/assets', { name: 'Tủ lạnh', category: 'electronics', purchased_on: '2026-11-30', purchase_price: '9990000' });
+  assert.equal(c.statusCode, 200, c.body);
+  const id = c.json().data.id;
+  assert.equal((await sums()).sums.purchase_price, 123140000 + 9990000);
+  const u = await owner('PATCH', `/api/v1/personal/assets/${id}`, { status: 'stored' });
+  assert.equal(u.json().data.status, 'stored');
+  await owner('POST', `/api/v1/personal/assets/${id}/archive`, {});
+  assert.equal((await sums()).sums.purchase_price, 123140000, 'archived ⇒ out of the total');
+  assert.equal((await owner('PATCH', `/api/v1/personal/assets/${id}`, { status: 'in-use' })).json().error.code, 'CONFLICT', 'archived ⇒ restore before editing');
+  await owner('POST', `/api/v1/personal/assets/${id}/archive`, { restore: true });
+
+  // the same Idempotency-Key twice ⇒ one row (a double click / retry does not create two assets)
+  const k = { 'idempotency-key': 'dx-at-04-same-key' };
+  const body = { name: 'Bàn ủi', category: 'other', purchased_on: '2026-11-01', purchase_price: '350000' };
+  const r1 = await owner('POST', '/api/v1/personal/assets', body, k); const r2 = await owner('POST', '/api/v1/personal/assets', body, k);
+  assert.equal(r1.json().data.id, r2.json().data.id);
+  assert.equal((await owner('GET', '/api/v1/personal/assets?q=B%C3%A0n%20%E1%BB%A7i&count=exact')).json().data.meta.total, 1);
+
+  // persisted: read back through a NEW connection (as after a restart), and a second start does not seed again
+  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
+  const cli = new pg.Client({ connectionString: url }); await cli.connect();
+  try {
+    const row = (await cli.query('SELECT name, status, purchase_price::text AS p, archived_at FROM pa_assets WHERE id = $1', [id])).rows[0];
+    assert.deepEqual(row, { name: 'Tủ lạnh', status: 'stored', p: '9990000', archived_at: null });
+  } finally { await cli.end(); }
+  assert.equal(await A.seedIfEmpty(built.tenantId, A.ownerAuth(built.tenantId, built.ownerId)), 0, 'workspace has data ⇒ no re-seed');
+
+  const bad = await owner('POST', '/api/v1/personal/assets', { name: 'Lẻ', category: 'other', purchased_on: '2026-11-01', purchase_price: '1.5' });
+  assert.equal(bad.statusCode, 400); assert.equal(bad.json().error.code, 'VALIDATION_ERROR');
+});
+
+test('DX-AT-05 isolation and permissions are enforced by the server, not by hiding buttons', { skip }, async () => {
+  const owner = H(built.key);
+  const anyId = (await owner('GET', '/api/v1/personal/assets?limit=1')).json().data.data[0].id;
+  const other = H(built.issueKey(A.ownerAuth(built.others.other.tenantId, built.others.other.userId)));
+  const ol = (await other('GET', '/api/v1/personal/assets?count=exact&sums=1')).json().data;
+  assert.equal(ol.meta.total, 0, 'another workspace sees none of these assets');
+  assert.equal(ol.meta.sums.purchase_price, 0, '…and its total does not include them');
+  assert.equal((await other('GET', `/api/v1/personal/assets/${anyId}`)).statusCode, 404, 'direct id from another workspace ⇒ not found (no leak)');
+  assert.equal((await other('PATCH', `/api/v1/personal/assets/${anyId}`, { status: 'sold' })).statusCode, 404);
+  assert.equal((await other('POST', `/api/v1/personal/assets/${anyId}/archive`, {})).statusCode, 404);
+
+  const viewer = H(built.issueKey({ tenantId: built.tenantId, actor: `user:${built.ownerId}`, actorName: 'Viewer', kind: 'user', role: 'viewer', permissions: new Set(['documents:read']) }));
+  assert.equal((await viewer('GET', '/api/v1/personal/assets?limit=1')).statusCode, 200);
+  const w = await viewer('POST', '/api/v1/personal/assets', { name: 'X', category: 'other', purchased_on: '2026-11-01', purchase_price: '1' });
+  assert.equal(w.statusCode, 403); assert.equal(w.json().error.code, 'FORBIDDEN');
+  const vm = (await viewer('GET', '/api/v1/meta/screens?key=personal.asset')).json().data.screens[0];
+  assert.deepEqual(vm.actions, [], 'viewer metadata carries no write buttons (computed by the server)');
+
+  const anon = await built.app.inject({ method: 'GET', url: '/api/v1/personal/assets' });
+  assert.equal(anon.statusCode, 401);
+  const wrong = await built.app.inject({ method: 'GET', url: '/api/v1/personal/assets', headers: { 'x-api-key': 'pa_not-a-real-key' } });
+  assert.equal(wrong.statusCode, 401);
+});
