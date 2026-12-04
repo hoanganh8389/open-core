@@ -1,0 +1,79 @@
+// [2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 (Trust Foundation Scoreboard, đặc tả §11.3–11.4) — luật tính của tools/trust-scoreboard.mjs:
+//   bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ KHÔNG BAO GIỜ thành PASS; N/A cần lý do; trụ cột trống không bị bỏ im lặng;
+//   độ phủ + blocker + "tạm"; mỗi phạm vi tính riêng; thước đo thật hợp lệ.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const T = await import('../../../tools/trust-scoreboard.mjs');
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+test('TAP: chỉ ca cấp đầu; ok / not ok / # SKIP / # TODO', () => {
+  const tap = ['TAP version 13', '# Subtest: a', 'ok 1 - a', '    ok 1 - con không tính', 'not ok 2 - b', 'ok 3 - c # SKIP không có TEST_DATABASE_URL', 'ok 4 - d # TODO sau', '1..4'].join('\n');
+  assert.deepEqual(T.parseTap(tap), [{ name: 'a', status: 'pass' }, { name: 'b', status: 'fail' }, { name: 'c', status: 'skip' }, { name: 'd', status: 'todo' }]);
+});
+
+const ck = (evidence, o = {}) => ({ id: 'X.1', pillar: 'T01', scope: 'core', mandatory: true, weight: 1, what: 'x', evidence, ...o });
+const same = () => 'h1';
+test('trạng thái phép kiểm: bỏ qua / chưa chạy / thiếu bằng chứng / bằng chứng cũ / tệp hỏng / thiếu ca ⇒ không bao giờ PASS', () => {
+  const ev = (tests, exit = 0, sha = 'h1') => ({ files: { 'a.test.mjs': { sha, exit, tests } }, tools: { 'node tools/k.mjs --check': { sha: 'h1', exit } } });
+  const t = ck({ kind: 'test', file: 'a.test.mjs' });
+  assert.equal(T.checkResult(t, ev([{ name: 'x', status: 'pass' }]), same).status, 'PASS');
+  assert.equal(T.checkResult(t, ev([{ name: 'x', status: 'pass' }, { name: 'y', status: 'skip' }]), same).status, 'SKIPPED');
+  assert.equal(T.checkResult(t, ev([{ name: 'x', status: 'fail' }, { name: 'y', status: 'skip' }]), same).status, 'FAIL');
+  assert.equal(T.checkResult(t, null, same).status, 'UNKNOWN', 'chưa chạy');
+  assert.match(T.checkResult(t, ev([{ name: 'x', status: 'pass' }], 0, 'cũ'), same).reason, /bằng chứng cũ/);
+  assert.equal(T.checkResult(t, ev([{ name: 'x', status: 'pass' }], 0, 'cũ'), same).status, 'UNKNOWN');
+  assert.equal(T.checkResult(t, ev([], 1), same).status, 'BLOCKED', 'tệp hỏng khi nạp');
+  const ten = ck({ kind: 'test', file: 'a.test.mjs', names: ['vòng F1', 'không có'] });
+  assert.match(T.checkResult(ten, ev([{ name: 'vòng F1 trọn', status: 'pass' }]), same).reason, /không thấy ca: không có/);
+  const ten1 = ck({ kind: 'test', file: 'a.test.mjs', names: ['vòng F1'] });
+  assert.equal(T.checkResult(ten1, ev([{ name: 'vòng F1 trọn', status: 'pass' }, { name: 'khác', status: 'fail' }]), same).status, 'PASS', 'chỉ chấm ca được chọn');
+  assert.equal(T.checkResult(ck({ kind: 'missing', why: 'chưa làm' }), null, same).status, 'UNKNOWN');
+  assert.equal(T.checkResult(ck({ kind: 'na' }), null, same).status, 'UNKNOWN', 'N/A không lý do không được bỏ khỏi mẫu số');
+  assert.equal(T.checkResult(ck({ kind: 'na', why: 'không có bộ đệm ở bản này' }), null, same).status, 'NOT_APPLICABLE');
+  const tool = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--check'] });
+  assert.equal(T.checkResult(tool, ev([], 0), same).status, 'PASS');
+  assert.equal(T.checkResult(tool, ev([], 1), same).status, 'FAIL');
+});
+
+const rub = (checks) => ({ version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 60 }, { id: 'T02', name: 'B', weight: 40 }], checks });
+test('điểm bảo thủ + độ phủ + blocker + tạm; trụ cột trống không bị bỏ im lặng; N/A có lý do bỏ khỏi mẫu số và được công bố', () => {
+  const checks = [ck({}, { id: 'a', weight: 3 }), ck({}, { id: 'b', weight: 1 }), ck({}, { id: 'c', pillar: 'T02', weight: 1 })];
+  const all = T.scoreScope(rub(checks), 'core', { a: { status: 'PASS' }, b: { status: 'PASS' }, c: { status: 'PASS' } });
+  assert.deepEqual([all.score, all.coverage, all.blockers.length, all.provisional], [100, 100, 0, false]);
+  const mot = T.scoreScope(rub(checks), 'core', { a: { status: 'PASS' }, b: { status: 'FAIL' }, c: { status: 'SKIPPED' } });
+  assert.equal(mot.score, 45, '60 × 3/4 = 45; trụ cột B: bỏ qua không có điểm');
+  assert.equal(mot.coverage, 60, 'FAIL có kết quả (tính phủ); SKIPPED không');
+  assert.deepEqual(mot.blockers.map((c) => c.id), ['b', 'c']);
+  assert.equal(mot.provisional, true);
+  const trong = T.scoreScope(rub([ck({}, { id: 'a' })]), 'core', { a: { status: 'PASS' } });
+  assert.equal(trong.score, 60, 'trụ cột B không có phép kiểm ⇒ UNKNOWN cả 40 điểm, không bỏ khỏi mẫu số');
+  assert.equal(trong.blockers[0].virtual, true);
+  const na = T.scoreScope(rub([ck({}, { id: 'a' }), ck({}, { id: 'c', pillar: 'T02' })]), 'core', { a: { status: 'PASS' }, c: { status: 'NOT_APPLICABLE' } });
+  assert.deepEqual([na.score, na.excludedWeight, na.naChecks.length, na.blockers.length], [100, 40, 1, 0]);
+  const warn = T.scoreScope(rub([ck({}, { id: 'a' }), ck({}, { id: 'w', pillar: 'T02' }), ck({}, { id: 'w2', pillar: 'T02', warnCounts: true })]), 'core', { a: { status: 'PASS' }, w: { status: 'WARN' }, w2: { status: 'WARN' } });
+  assert.equal(warn.score, 80, 'WARN chỉ có điểm khi phép kiểm khai warnCounts');
+  const app = T.scoreScope(rub([ck({}, { id: 'a' }), ck({}, { id: 'x', scope: 'app:mau' })]), 'app:mau', { a: { status: 'PASS' }, x: { status: 'PASS' } });
+  assert.equal(app.score, 60, 'phạm vi app tính riêng — PASS của lõi không vào điểm app');
+});
+
+test('thước đo thật hợp lệ (tổng 100, mã duy nhất, tệp bằng chứng có thật); thước đo sai bị bắt', () => {
+  const real = JSON.parse(readFileSync(`${ROOT}docs/trust/trust-rubric.json`, 'utf8'));
+  assert.deepEqual(T.validateRubric(real), []);
+  assert.equal(real.pillars.reduce((s, p) => s + p.weight, 0), 100);
+  const bad = { ...real, pillars: real.pillars.map((p, i) => (i ? p : { ...p, weight: p.weight + 1 })), checks: [...real.checks, real.checks[0], { ...real.checks[1], id: 'Z.1', evidence: { kind: 'test', file: 'khong-co.test.mjs' } }, { ...real.checks[1], id: 'Z.2', evidence: { kind: 'missing' } }] };
+  const errs = T.validateRubric(bad).join('\n');
+  assert.match(errs, /tổng trọng số trụ cột 101 ≠ 100/); assert.match(errs, /mã trùng/); assert.match(errs, /không có tệp test khong-co/); assert.match(errs, /'missing' phải nói vì sao/);
+});
+
+test('bản .md dựng tất định; chưa đo ⇒ nói rõ "chưa đo", mọi phép kiểm UNKNOWN, TẠM', () => {
+  const real = JSON.parse(readFileSync(`${ROOT}docs/trust/trust-rubric.json`, 'utf8'));
+  const md = T.render(real, null, () => null);
+  assert.equal(md, T.render(real, null, () => null));
+  assert.match(md, /\*\*chưa đo\*\*/);
+  assert.match(md, /## Phạm vi `core`\n\n\*\*Điểm 0\.0 \/ 100 · độ phủ 0\.0 % · blocker \d+ · TẠM/);
+  assert.match(md, /## Phạm vi `app:personal-assets`/);
+  assert.doesNotMatch(md, /\| PASS \|/);
+});

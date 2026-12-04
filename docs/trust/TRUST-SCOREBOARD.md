@@ -1,0 +1,93 @@
+# Trust Foundation Scoreboard — bản máy sinh
+
+<!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
+
+Thước đo **0.1-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `597e7ff3dd` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-04T11:52:21.787Z.
+
+Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
+
+## Phạm vi `core`
+
+**Điểm 87.0 / 100 · độ phủ 87.0 % · blocker 3 · TẠM (provisional) — không cấp chứng nhận**
+
+| Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
+|---|---:|---:|---:|---|
+| T01 Stable Extension & Boundaries | 12 | 9.0 | 75.0 % | ✓ `T01.slots` PASS<br>✓ `T01.module-sdk` PASS<br>✓ `T01.ranh-gioi` PASS<br>✗ `T01.public-api` UNKNOWN |
+| T02 Database Lean & Integrity | 15 | 13.0 | 86.7 % | ✓ `T02.checksum` PASS<br>✓ `T02.schema-snapshot` PASS<br>✓ `T02.luoc-do` PASS<br>✓ `T02.money` PASS<br>✗ `T02.lean-100` UNKNOWN |
+| T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `T03.action-negative` PASS<br>✓ `T03.roles` PASS<br>✓ `T03.bao-mat` PASS |
+| T04 Compatibility-12 | 15 | 7.0 | 46.7 % | ✓ `T04.vectors` PASS<br>✓ `T04.identity` PASS<br>✗ `T04.matrix` UNKNOWN |
+| T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `T05.restore` PASS<br>✓ `T05.rehearsal` PASS |
+| T06 Continuity & Data Authority | 12 | 12.0 | 100.0 % | ✓ `T06.reconcile` PASS<br>✓ `T06.inbox` PASS<br>✓ `T06.buckets` PASS |
+| T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `T07.status` PASS<br>✓ `T07.inspect` PASS |
+| T08 Safe SelfFix | 6 | 6.0 | 100.0 % | ✓ `T08.f1-loop` PASS<br>✓ `T08.guards` PASS |
+| T09 Engineering Memory & Regression | 8 | 8.0 | 100.0 % | ✓ `T09.ledger-check` PASS<br>✓ `T09.ledger-tool` PASS |
+
+### Blocker (3)
+
+- `T01.public-api` **UNKNOWN** — Danh sách bề mặt công khai + ảnh chụp chữ ký (TE0-6): chưa có bằng chứng: chưa có — @bizcity/platform xuất mọi tệp (TE0-6, lane T)
+- `T02.lean-100` **UNKNOWN** — DB Lean-100 + đo tải: chưa có bằng chứng: chưa có thước đo DB Lean-100
+- `T04.matrix` **UNKNOWN** — Ma trận tương thích với app thật (open-ketoan, open-cake): chưa có bằng chứng: tools/ma-tran-app.mjs cần repo app thật, chưa trong lượt đo (TE0-4)
+
+## Phạm vi `app:personal-assets`
+
+**Điểm 32.0 / 100 · độ phủ 32.0 % · blocker 6 · TẠM (provisional) — không cấp chứng nhận**
+
+| Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
+|---|---:|---:|---:|---|
+| T01 Stable Extension & Boundaries | 12 | 12.0 | 100.0 % | ✓ `A01.modules` PASS |
+| T02 Database Lean & Integrity | 15 | 0.0 | 0.0 % | ✗ `T02.(app:personal-assets)` UNKNOWN |
+| T03 Security & Isolation | 12 | 0.0 | 0.0 % | ✗ `T03.(app:personal-assets)` UNKNOWN |
+| T04 Compatibility-12 | 15 | 0.0 | 0.0 % | ✗ `T04.(app:personal-assets)` UNKNOWN |
+| T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `A05.upgrade` PASS<br>✓ `A05.module-upgrade` PASS |
+| T06 Continuity & Data Authority | 12 | 0.0 | 0.0 % | ✗ `T06.(app:personal-assets)` UNKNOWN |
+| T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `A07.doctor` PASS |
+| T08 Safe SelfFix | 6 | 0.0 | 0.0 % | ✗ `T08.(app:personal-assets)` UNKNOWN |
+| T09 Engineering Memory & Regression | 8 | 0.0 | 0.0 % | ✗ `T09.(app:personal-assets)` UNKNOWN |
+
+### Blocker (6)
+
+- `T02.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `T03.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `T04.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `T06.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `T08.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `T09.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+
+## Chi tiết bằng chứng
+
+| Phép kiểm | Phạm vi | Bắt buộc | Trọng số | Trạng thái | Bằng chứng | Ghi chú |
+|---|---|---|---:|---|---|---|
+| `T01.slots` Khe mở rộng web-shell chỉ được thêm (slots.lock.json) | core | có | 3 | PASS | `packages/web-shell/test/slots.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
+| `T01.module-sdk` Hợp đồng module-sdk (manifest, vòng đời) | core | có | 3 | PASS | `packages/platform/test/module-sdk.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
+| `T01.ranh-gioi` Ranh giới import / chủ sở hữu tệp (kiem-ranh-gioi --check --strict) | core | có | 3 | PASS | `node tools/kiem-ranh-gioi.mjs --check --strict` | mã thoát 0 |
+| `T01.public-api` Danh sách bề mặt công khai + ảnh chụp chữ ký (TE0-6) | core | có | 3 | UNKNOWN | missing | chưa có bằng chứng: chưa có — @bizcity/platform xuất mọi tệp (TE0-6, lane T) |
+| `T02.checksum` Migration đã áp không bị sửa (checksum), thứ tự, quay lui | core | có | 4 | PASS | `packages/platform/test/migrate.test.mjs` | 15 ca: 15 qua · 0 trượt · 0 bỏ qua |
+| `T02.schema-snapshot` Ảnh chụp lược đồ theo từng mục (DB-01) | core | có | 3 | PASS | `packages/platform/test/schema-snapshot.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `T02.luoc-do` Lệch lược đồ lõi ↔ app bị bắt theo định nghĩa (DB-02) | core | có | 3 | PASS | `packages/platform/test/kiem-luoc-do.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
+| `T02.money` Bất biến tiền (làm tròn một lần, cân Nợ / Có) | core | có | 3 | PASS | `packages/platform/test/money-invariants.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
+| `T02.lean-100` DB Lean-100 + đo tải | core | có | 2 | UNKNOWN | missing | chưa có bằng chứng: chưa có thước đo DB Lean-100 |
+| `T03.action-negative` Ca âm: vượt đơn vị, thu quyền, lách qua MCP, chèn SQL, khoá chống gửi lặp theo người | core | có | 5 | PASS | `packages/platform/test/action-negative.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
+| `T03.roles` Vai và quyền | core | có | 3 | PASS | `packages/platform/test/roles.test.mjs` | 4 ca: 4 qua · 0 trượt · 0 bỏ qua |
+| `T03.bao-mat` Máy kiểm bảo mật (bí mật, đường nguy hiểm) | core | có | 4 | PASS | `node tools/kiem-bao-mat.mjs --check` | mã thoát 0 |
+| `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
+| `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
+| `T04.matrix` Ma trận tương thích với app thật (open-ketoan, open-cake) | core | có | 8 | UNKNOWN | missing | chưa có bằng chứng: tools/ma-tran-app.mjs cần repo app thật, chưa trong lượt đo (TE0-4) |
+| `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
+| `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
+| `T06.inbox` Nhận một lần, không hiệu ứng nửa vời, chủ trục theo epoch | core | có | 4 | PASS | `packages/platform/test/sync-inbox.test.mjs` | 8 ca: 8 qua · 0 trượt · 0 bỏ qua |
+| `T06.buckets` Đối chiếu theo vùng | core | có | 4 | PASS | `packages/platform/test/sync-buckets.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
+| `T07.status` Phép kiểm không chạy được ⇒ UNKNOWN / BLOCKED, không đọc như lỗi dữ liệu | core | có | 4 | PASS | `packages/platform/test/inspect-repair.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `T07.inspect` Bàn soi: trùng / N+1 / chậm, gói truy vết có quét PII | core | có | 4 | PASS | `packages/platform/test/inspect.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
+| `T08.f1-loop` Vòng F1: phát hiện ⇒ kế hoạch ⇒ áp ⇒ kiểm lại độc lập | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `T08.guards` Chặn trước khi áp (kế hoạch bị sửa, hết hạn, thiếu quyền, lỗi đã đổi) + mức rủi ro F0…F4 | core | có | 3 | PASS | `packages/platform/test/inspect-repair.test.mjs` (2 ca) | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
+| `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
+| `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
+| `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
+| `A05.upgrade` Đổi thêm cột giữ dữ liệu cũ | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `A05.module-upgrade` Nâng module | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/module-upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `A07.doctor` doctor: lỗi kết nối / mật khẩu / CSDL thiếu nói rõ cách sửa | app:personal-assets | có | 8 | PASS | `examples/personal-assets/test/doctor.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
+
+## Thay đổi thước đo
+
+- 0.1-draft (2026-12-04): Bản đầu: 9 trụ cột T01…T09 theo §11.2; phạm vi core + app:personal-assets; bằng chứng dùng lại test / máy kiểm sẵn có.
