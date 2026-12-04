@@ -130,6 +130,33 @@ try {
     await until(`document.querySelector('tbody')?.innerText.includes(${JSON.stringify(newName)})`, 'record after reload');
     return { screenshot: await shot('5-after-reload') };
   });
+  // [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — chủ báo "View framework có vẻ chưa chuẩn hoá" (khối Hoạt động): thẻ có viền, ô ghi chú có viền,
+  //   dòng thời gian không đánh số, tên người (không "user:1"), giờ địa phương dd/mm/yyyy HH:mm, gửi ghi chú ⇒ hiện ngay, ô trống lại.
+  if (mode === 'app') await step('detail-activities', async () => {
+    await go(`#/personal.asset/list?q=${encodeURIComponent(newName)}`);
+    await until(`document.querySelector('tbody')?.innerText.includes(${JSON.stringify(newName)})`, 'row');
+    await js(`[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes(${JSON.stringify(newName)})).click(); true`);
+    await until(`document.querySelectorAll('.bz-activities .bz-act').length`, 'activities');
+    const look = () => js(`(() => { const a = document.querySelector('.bz-activities'); const ta = a.querySelector('textarea'); const cs = (el) => getComputedStyle(el);
+      return { card: cs(a).borderTopStyle, cardBg: cs(a).backgroundColor, textareaBorder: ta ? cs(ta).borderTopWidth + ' ' + cs(ta).borderTopStyle : null, numbered: !!a.querySelector('ol'),
+        sendPrimary: ta ? a.querySelector('.bz-note button[type=submit]').classList.contains('bz-primary') : null,
+        metas: [...a.querySelectorAll('.bz-act .bz-meta')].map((m) => m.innerText.trim()), lines: [...a.querySelectorAll('.bz-act-line')].map((m) => m.innerText.trim()) }; })()`);
+    const g = await look();
+    if (g.card !== 'solid') throw new Error(`activities block has no card border: ${JSON.stringify(g)}`);
+    if (g.numbered) throw new Error('activities still a numbered list');
+    if (g.textareaBorder !== '1px solid') throw new Error(`note box unstyled: ${g.textareaBorder}`);
+    if (!g.sendPrimary) throw new Error('send button is not the primary button');
+    for (const m of g.metas) {
+      if (/user:\d/.test(m)) throw new Error(`raw actor id shown: ${m}`);
+      if (!/\d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}$/.test(m)) throw new Error(`time not in local dd/mm/yyyy HH:mm: ${m}`);
+    }
+    const body = `Ghi chú thử ${Date.now()}`;
+    await js(`(() => { const ta = document.querySelector('.bz-activities textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(ta, ${JSON.stringify(body)}); ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await click('Gửi');
+    await until(`document.querySelector('.bz-activities .bz-act-line')?.innerText.includes(${JSON.stringify(body)}) && document.querySelector('.bz-activities textarea').value === ''`, 'note shown first, box cleared');
+    return { ...g, screenshot: await shot('5b-detail-activities') };
+  });
   // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — những gì chủ báo trên màn thật: menu dọc, hover rõ, nút chính không nhạt khi rê chuột, chân trang góc dưới phải, xuất tải được tệp
   const hover = async (sel) => {
     const r = await js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);

@@ -11,6 +11,7 @@ import { documents } from '../core/documents.js';
 import { listDefJson } from '../core/list.js';
 import { documentList, documentListAction } from '../core/document-search.js';
 import { notifyMentions } from './mentions.js';
+import { actorNames } from './entity.js';
 import { registerScreenDef, setDocumentScreenMeta, type DocumentScreenDef } from './screen.js';
 
 const DOC_COLUMNS = ['doc_no', 'doc_date', 'title', 'partner_ref', 'org_unit_code', 'status_raw', 'total', 'created_by'] as const;
@@ -80,10 +81,13 @@ export const documentDetailAction = defineAction({
     const t = documentType(h.type);
     const actor = { id: ctx.actor.id, can: (p: Permission) => ctx.can(p) };
     const verbs = t.workflow && !h.archived ? t.workflow.allowed({ id: docRef, status: h.status, createdBy: h.createdBy }, actor) : [];
+    // [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — Hoạt động + người lập hiện tên (actorNames), không mã thô "user:1".
+    const acts = await documentSpine.activities(tx, ctx.tenant.id, docRef);
+    const names = await actorNames(tx, ctx.tenant.id, [h.createdBy, ...acts.map((a) => a.actor)]);
     return {
-      header: h, statusLabel: t.workflow?.label(h.status) ?? h.status,
+      header: { ...h, createdByName: names.get(h.createdBy) ?? null }, statusLabel: t.workflow?.label(h.status) ?? h.status,
       transitions: verbs.map((v) => ({ verb: v, title: t.workflow!.transition(v).title ?? v, requiresReason: t.workflow!.requiresReason(v) })),
-      activities: await documentSpine.activities(tx, ctx.tenant.id, docRef),
+      activities: acts.map((a) => ({ ...a, actorName: names.get(a.actor) ?? null })),
       chain: await documents.links(tx, ctx.tenant.id, docRef),
       canNote: ctx.can('documents:write'),
     };

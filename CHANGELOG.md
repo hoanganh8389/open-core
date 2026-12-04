@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (DX-UI-DETAIL — khối Hoạt động của màn chi tiết theo chuẩn view framework; chủ báo 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL --> `@bizcity/web-shell`: một khối `ActivityFeed` dùng chung cho chi tiết bản ghi (`EntityActivities`) và chứng từ (`DocumentDetail`) — thẻ có viền như phần Thông tin, ô ghi chú kiểu ô nhập chuẩn (viền, vòng focus), nút **Gửi** màu chính bên phải + đếm ký tự + Ctrl+Enter, dòng thời gian không đánh số (chấm theo loại), giờ **địa phương** `dd/mm/yyyy HH:mm` (trước: cắt chuỗi UTC). Ô Thông tin trống hiện "—". Lõi `@bizcity/platform`: `<key>.activities` và `core.document.detail` trả thêm `actorName` / `createdByName` (`users.full_name` **cùng đơn vị**; người đơn vị khác / tác nhân không phải người ⇒ `null`, giao diện hiện "Người dùng #<số>" / "Hệ thống") — thôi hiện mã thô `user:1`. Kiểm: `entity-activities.test.mjs` (tên cùng đơn vị, không lộ tên đơn vị khác), `web-shell.test.mjs`, trình duyệt thật bước `detail-activities` (13 / 13 bước trên app chạy thật). LOI-DA-GAP L-157.
+
 ### Thêm (DX-P1A-6 — khung module trên app mẫu thứ hai; đặc tả DX/AX §5.4 mục 6; lane I)
 - 2026-12-04 — <!-- [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 --> `templates/minimal-app` có thư mục `modules/`, bộ nạp `modules.mjs` và lệnh `run.mjs modules discover | install | enable | disable`, cùng vòng đời với personal-assets. Module `insurance` của personal-assets thả **nguyên xi** (cùng băm mã) chạy được trong app tạo từ minimal-app: lược đồ riêng `mod_insurance`, tắt / bật giữ dữ liệu, cài lại không trùng, mã bị sửa thì bị bỏ qua. Test `templates/minimal-app/test/modules.test.mjs` 4/4. Nợ: bộ nạp đang có hai bản (đề xuất gom vào `@bizcity/module-sdk`, cần chốt thiết kế).
 

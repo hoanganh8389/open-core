@@ -204,11 +204,21 @@ export type ActivityKind = 'create' | 'update' | 'archive' | 'restore' | 'note' 
 export async function logActivity(tx: unknown, tenantId: string, key: string, entityId: string, kind: ActivityKind, actor: string, extra: { body?: string; data?: Record<string, unknown> } = {}): Promise<void> {
   await any(tx).insertInto('entity_activities').values({ tenant_id: tenantId, entity_type: key, entity_id: entityId, kind, body: extra.body ?? '', data: JSON.stringify(extra.data ?? {}), actor }).execute();
 }
+// [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — Hoạt động hiện TÊN người làm (users.full_name cùng đơn vị, RLS lọc), không hiện mã thô "user:1".
+//   Mã "user:<số>" không có trong bảng (đã xoá / khác đơn vị) hoặc tác nhân không phải người (khoá API, hệ thống) ⇒ actorName null, giao diện tự hiện nhãn thay.
+/** Tên hiển thị của các tác nhân dạng `user:<id>` (cùng đơn vị). Trả map actor → tên; tác nhân khác không có trong map. */
+export async function actorNames(tx: unknown, tenantId: string, actors: readonly string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(actors.filter((a) => /^user:\d+$/.test(a)).map((a) => a.slice(5)))];
+  if (ids.length === 0) return new Map();
+  const rows = await any(tx).selectFrom('users').select(['id', 'full_name']).where('tenant_id', '=', tenantId).where('id', 'in', ids).execute();
+  return new Map((rows as { id: unknown; full_name: string }[]).map((u) => [`user:${String(u.id)}`, u.full_name]));
+}
 export async function listActivities(tx: unknown, tenantId: string, key: string, entityId: string) {
   const rows = await any(tx).selectFrom('entity_activities').select(['kind', 'body', 'data', 'actor', 'created_at'])
     .where('tenant_id', '=', tenantId).where('entity_type', '=', key).where('entity_id', '=', entityId).orderBy('id').execute();
-  return (rows as { kind: ActivityKind; body: string; data: Record<string, unknown>; actor: string; created_at: unknown }[])
-    .map((a) => ({ kind: a.kind, body: a.body, data: a.data, actor: a.actor, at: new Date(a.created_at as string).toISOString() }));
+  const list = rows as { kind: ActivityKind; body: string; data: Record<string, unknown>; actor: string; created_at: unknown }[];
+  const names = await actorNames(tx, tenantId, list.map((a) => a.actor));
+  return list.map((a) => ({ kind: a.kind, body: a.body, data: a.data, actor: a.actor, actorName: names.get(a.actor) ?? null, at: new Date(a.created_at as string).toISOString() }));
 }
 /** Trường đổi giữa hai bản (đã qua toOut): { trường: [trước, sau] }. */
 const diff = (before: Record<string, unknown>, after: Record<string, unknown>, names: string[]) =>
@@ -382,7 +392,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     async handler(ctx, { id }) { return maskFor(toOut(await findById(ctx.data.tx, ctx.tenant.id, id)), ctx.can); },
   });
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — <key>.activities (đọc) + <key>.note (ghi chú; chỉ thêm dòng hoạt động, không đổi dữ liệu thực thể ⇒ có cả ở lớp master)
-  const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.string(), z.unknown()), actor: z.string(), at: z.string() });
+  const Activity = z.object({ kind: z.string(), body: z.string(), data: z.record(z.string(), z.unknown()), actor: z.string(), actorName: z.string().nullable(), at: z.string() }); // DX-UI-DETAIL: actorName
   const activities = defineAction({
     id: `${input.key}.activities`, title: `Hoạt động của ${input.label.toLowerCase()}`, permission: input.permissions.read, effect: 'read', idempotency: 'natural',
     input: z.object({ id: z.string() }), output: z.object({ activities: z.array(Activity) }), expose: { http: { method: 'GET', path: `${path}/:id/activities` }, mcp: true, ai: 'read' },

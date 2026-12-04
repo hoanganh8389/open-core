@@ -109,6 +109,29 @@ export const SCREEN_CSS = `
 .bz-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 20px;background:${card};border:1px solid ${border};border-radius:10px;padding:16px 18px;margin:0}
 .bz-info dt{font-size:12px;color:${mfg}}
 .bz-info dd{margin:2px 0 0;font-weight:600}
+/* [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — khối Hoạt động / Chuỗi chứng từ là thẻ như .bz-info; ô ghi chú kiểu ô nhập chuẩn, nút Gửi bên phải;
+   dòng thời gian không đánh số (chấm theo loại: tạo = xanh lá, sửa / chuyển = màu chính, ghi chú = viền, lưu trữ = xám); chỉ token. */
+.bz-activities,.bz-chain{background:${card};border:1px solid ${border};border-radius:10px;padding:14px 18px 16px;margin:16px 0 0}
+.bz-activities h2,.bz-chain h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:16px}
+.bz-activities h2 .bz-count{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:${muted};color:${mfg};font-size:12px;font-weight:600}
+.bz-activities .bz-note{display:grid;gap:8px;margin:0 0 14px}
+.bz-activities .bz-note textarea{box-sizing:border-box;width:100%;min-height:76px;resize:vertical;font:inherit;padding:10px 12px;border:1px solid ${v('input', 'var(--border)')};border-radius:8px;background:${card};color:${fg}}
+.bz-activities .bz-note textarea::placeholder{color:${v('subtle-foreground', 'var(--muted-foreground)')}}
+.bz-activities .bz-note textarea:focus{outline:none;border-color:${primary};box-shadow:0 0 0 3px ${primarySoft}}
+.bz-note-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bz-timeline{list-style:none;margin:0;padding:0;position:relative}
+.bz-timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:${border}}
+.bz-timeline .bz-act{position:relative;display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;padding:0 0 14px}
+.bz-timeline .bz-act:last-child{padding-bottom:0}
+.bz-act-dot{width:12px;height:12px;margin-top:4px;border-radius:50%;background:${primary};box-shadow:0 0 0 3px ${card};position:relative}
+.bz-act-create .bz-act-dot{background:${ok}}
+.bz-act-note .bz-act-dot{background:${card};border:2px solid ${primary};box-sizing:border-box}
+.bz-act-archive .bz-act-dot,.bz-act-system .bz-act-dot{background:${v('subtle-foreground', 'var(--muted-foreground)')}}
+.bz-act-line{overflow-wrap:anywhere;white-space:pre-wrap}
+.bz-info dd:empty::before{content:"—";color:${v('subtle-foreground', 'var(--muted-foreground)')};font-weight:400}
+.bz-activities .bz-meta{margin-top:2px;font-size:12px;color:${mfg}}
+.bz-act-who{font-weight:600;color:${fg}}
+.bz-chain ol{margin:0;padding-left:20px}
 .bz-sheet{max-width:640px;background:${card};border:1px solid ${border};border-radius:12px;box-shadow:${v('shadow')};display:grid}
 .bz-sheet-overlay{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end;background:${v('overlay')}}
 .bz-sheet-overlay>.bz-sheet{width:min(640px,100%);max-width:none;height:100%;margin:0;border-radius:0;border-width:0 0 0 1px;display:flex;flex-direction:column;overflow-y:auto;box-sizing:border-box}
