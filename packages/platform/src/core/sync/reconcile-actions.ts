@@ -19,6 +19,8 @@ const Result = z.object({
   peer: z.string(), axis: z.string(), check: z.string(), status: z.enum(['match', 'mismatch', 'error']), stage: z.enum(['done', 'fetch', 'shape', 'too_large']),
   reason: z.string().nullable(), message: z.string(), counts: Counts, samples: Diff, quarantinedOpen: z.number(), ownerUnverified: z.number(),
   cursor: z.string().nullable(), at: z.string(), durationMs: z.number(),
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — đối chiếu theo vùng (§5c); null = cả trục
+  buckets: z.object({ bits: z.union([z.literal(4), z.literal(8), z.literal(12)]), total: z.number(), mismatched: z.number(), fetched: z.number() }).nullable(),
 });
 /** Bản tóm lưu vào bằng chứng và đọc lại ở list (không lưu mã mẫu: chạy lại để xem). */
 const Last = z.object({ status: z.enum(['match', 'mismatch', 'error']), stage: z.string(), reason: z.string().nullable(), message: z.string(), counts: Counts, at: z.string(), by: z.string() });
