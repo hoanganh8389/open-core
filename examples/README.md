@@ -7,6 +7,7 @@ Hai app nhỏ viết bằng khung khai báo của lõi, để thấy "khai thự
 |---|---|---|---|---|
 | [so-tai-san](so-tai-san/) | `module.mjs` | 23 | `migrations/9001_vidu_tai_san.sql` (20 dòng) | thêm · sửa · lưu trữ · đọc · danh sách (tìm, lọc, sắp, con trỏ) · xuất · nhập chạy thử · hoạt động / ghi chú · màn danh sách / form / chi tiết |
 | [don-xin-nghi](don-xin-nghi/) | `module.mjs` | 44 | `migrations/9002_vidu_don_nghi.sql` (23 dòng) | như trên + action nghiệp vụ **Duyệt** (quyền riêng, chống gửi lặp, bằng chứng; nút trên chi tiết + thao tác hàng loạt, chỉ hiện cho người có quyền) |
+| [personal-assets](personal-assets/) <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> | `module.mjs` | 24 | `migrations/9101_personal_assets.sql`, `9102_…warranty.sql` | đường đầy đủ **một yêu cầu → mockup (không CSDL) → duyệt → app chạy (PostgreSQL, RLS) → một vòng sửa**: `run.mjs preview / approve / dev`, xem [README](personal-assets/README.md) |
 
 Dòng mã đếm không tính dòng trống và chú thích.
 

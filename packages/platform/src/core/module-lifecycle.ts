@@ -15,7 +15,7 @@ import { runModuleMigrations } from '../db/module-db.js';
 import { defineAction } from './actions.js';
 import { Errors } from './errors.js';
 import { dependentsOf, planModules, type LifecycleCtx, type ModuleLifecycle, type ModuleRequires } from './module-plan.js';
-import { disabledModules, forgetTenantModules, hashModuleDir } from './module-registry.js';
+import { disabledModules, forgetTenantModules, gateModule, hashModuleDir, resetGatedModules } from './module-registry.js';
 
 /** Module chạy được vòng đời: khoá + phiên bản + (tuỳ chọn) phụ thuộc, migration, hook, thư mục mã (để băm — decideLoad so băm này lúc khởi động). ModuleDef của @bizcity/module-sdk thoả kiểu này. */
 export interface LifecycleModule {
@@ -34,12 +34,12 @@ const registered = new Map<string, LifecycleModule>();
 export function registerModules(mods: readonly LifecycleModule[]): void {
   for (const m of mods) {
     if (registered.has(m.manifest.key) && registered.get(m.manifest.key) !== m) throw new Error(`registerModules: module "${m.manifest.key}" đăng ký hai lần`);
-    registered.set(m.manifest.key, m);
+    registered.set(m.manifest.key, m); gateModule(m.manifest.key); // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — action / màn của module theo bật / tắt ở đơn vị (runAction, core.meta.*)
   }
 }
 export const registeredModules = (): LifecycleModule[] => [...registered.values()];
 /** Chỉ cho test. */
-export function resetModules(): void { registered.clear(); }
+export function resetModules(): void { registered.clear(); resetGatedModules(); }
 
 const ctxOf = (m: LifecycleModule, conn: Db, log: (s: string) => void): LifecycleCtx => ({ moduleKey: m.manifest.key, db: conn, log });
 const dirOf = (x: URL | string): string => (x instanceof URL || x.startsWith('file:') ? fileURLToPath(x) : x);
