@@ -67,7 +67,7 @@ export function replicaProjector(def: EntityDef): OnApply {
   if (def.class !== 'replica' || !def.replica) throw new Error(`replicaProjector ${def.key}: chỉ dùng cho class 'replica' có replica.axis`);
   const axis = def.replica.axis;
   const names = Object.keys(def.fields);
-  const parse = def.schemas.create.partial();
+  const parse = def.schemas.patch.omit({ id: true }); // [2026-12-04 05:48 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — zod 4: không .partial() khuôn tạo (áp mặc định cho cột vắng)
   const t = def.storage.table;
   return async (tx: Db, tenantId: string, row: ChangeRow, action: AppliedAction, ctx: ApplyContext) => {
     if (ctx.axis !== axis) throw new Error(`replicaProjector ${def.key}: trang của trục ${ctx.axis}, bảng chiếu trục ${axis} — gắn nhầm móc`);

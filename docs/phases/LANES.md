@@ -244,6 +244,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
   - Hơn 500 ID đã chọn: chia lượt ở màn (mỗi lượt một khoá).
 - Việc kế tiếp của lane T: saved views (phần còn lại của S005-F8-2) khi chủ chọn.
 
+### 2026-12-04 05:50 PM · lane R · 0.8.0-beta.2 (ZOD4-BETA2) <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — bàn giao -->
+- PR: `fix/zod4-beta2` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json`, `packages/*/package.json` (0.8.0-beta.2); `CHANGELOG.md` (khối mới); `packages/platform/src/entity/{entity,replica}.ts` (khuôn sửa — lane T / I dùng `defineEntity`: PATCH không còn đặt lại trường có mặc định)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: viết khuôn zod 4 — tránh `.partial()` trên khuôn có `.default()` cho PATCH; input action không kèm `superRefine` ở gốc. Xoá đợt A dời sang beta.3.
+- Việc kế tiếp của lane: open-ketoan zod 4 trên beta.2 → beta.3 xoá đợt A.
+
 ### 2026-12-04 10:21 AM · lane R · phát hành 0.8.0-beta.1 (S004-W2-7 đợt A bước 2) <!-- [2026-12-04 10:21 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.1 -->
 - PR: `feat/0-8-beta-1` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json`, `packages/*/package.json` — phiên bản 0.8.0-beta.1; `CHANGELOG.md` — tách `[Chưa phát hành]` thành `[0.8.0-beta.1]` (giữ nguyên khối của từng lane) + khối lane R "Ngừng dùng"
@@ -261,6 +269,19 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane R cần biết:** `core/actions.ts` gọi `assertModuleEnabled` sau kiểm quyền (chỉ module đã `registerModules`; dùng đệm `core.modules.disabled`); `module-lifecycle.ts` `registerModules` gọi `gateModule`, `resetModules` xoá cả danh sách gác; `db/module-db.ts` cấp `mod_<khoá>_rw` cho `SITE_APP_PARENT_ROLE` + `DB_SET_ROLE` thay chuỗi `ketoan_app`; `module-sdk` thêm `inspectModuleDir` (chỉ thêm xuất). `@bizcity/cli` (S005-ML-3) nên dùng lại `inspectModuleDir` + sổ cài kiểu `modules.lock.json` của app mẫu.
 - **Lane T cần biết:** `entity.ts` có `storage.module` + `tableOf` / `onTable` (mọi chỗ đọc / ghi bảng thực thể đi qua đây); `list.ts` có `ListDef.runAs`; `screen.ts` lọc màn / menu của module đã tắt. Thực thể của module chưa nhận `field.ref` (nhãn ref đọc bảng app khác).
 - **Câu hỏi mở cho chuẩn (bizcity-platform):** `bizcity_module@1` không có khoảng bản lõi trong manifest ⇒ bước khám không kiểm được tương thích lõi trước khi nạp mã; open-silk chưa có bảng năng lực để kiểm `requires.capabilities`.
+
+### 2026-12-04 06:50 PM · lane T · `core.trace.lookup` (S002-5 = S004-W4-4) — lõi xong, lane I đặt link từ Bàn soi <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 — lane T bàn giao core.trace.lookup cho Bàn soi (S006-I4-2) -->
+- PR: `feat/trace-lookup` (chưa mở). Tệp chung đã chạm: CHANGELOG (khối riêng), hai dòng checklist PHASE-002 / PHASE-004.
+- **Lane I cần biết** (S006-I4-2 hết ⛔ khi PR vào `main`):
+  - Action `core.trace.lookup`, quyền `documents:read`, đọc, `GET /api/v1/trace`, MCP + trợ lý chỉ đọc. App gắn `mountActions(app, TRACE_ACTIONS)` (`@bizcity/platform/core/trace-lookup`).
+  - Input (query): **đúng một** trong `docRef` · `traceId` (32 hex) · `requestId`; tuỳ chọn `depth` (0–10, mặc định 5), `maxNodes` (1–500, mặc định 100). Không có / hai cái ⇒ `VALIDATION_ERROR`; CSDL không có dấu vết nào ⇒ `NOT_FOUND`.
+  - Output: `{ query: { by, value }, start: key[], nodes[], edges[{ from, to, role, createdAt }], truncated, truncatedBy: 'depth' | 'nodes' | null, limits }`. Cạnh trỏ theo `key` của nút.
+  - Nút: `{ key, docRef, depth, visibility }` + theo `visibility`:
+    - `visible`: `type, docNo, date, title, status, statusGroup, orgUnitCode, archived, hasHeader, latestVersion, versions, attachments, deliveries[{ instance, eventId, type, status, attempts, at, business }], receipts[{ instance, eventId, type, state, reason, at, business }]`.
+    - `hidden`: `key: 'hidden-<n>'`, `docRef: null`, `label: 'Không xem được'` — không dữ liệu, không duyệt tiếp (Q-DD-4).
+    - `external` (CSDL này không giữ): `nextApp { known, instances[{ instance, via: 'inbox' | 'delivery' }], askAny[], note }` ⇒ Bàn soi gọi tiếp `GET /api/v1/trace?docRef=<ref>` ở bản cài `instances[0]` (hoặc lần lượt `askAny` khi `known: false`) bằng vé SSO của người dùng.
+  - Link từ Bàn soi: `doc_ref` ⇒ `/api/v1/trace?docRef=…`; trace / request trong nhật ký ⇒ `?traceId=…` / `?requestId=…`.
+- Việc kế tiếp của lane T: chờ chủ chọn.
 
 ### 2026-12-04 09:48 AM · lane T · màn "Nhập từ tệp" (S005-F8-3) — lõi xong, lane I làm màn <!-- [2026-12-04 09:48 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — lane T bàn giao màn Nhập từ tệp cho lane I (web-shell thuộc lane I, Q-P7-1) -->
 - PR lõi (đã merge): #278 (nhập từ tệp, ghép cột, xem trước, tệp mẫu) · #276 (danh sách xuất xlsx) · #286 (nhập nền, `import_jobs`, migration 0020). Mockup **chủ duyệt 2026-12-03**: [`docs/ui/NHAP-TU-TEP.md`](../ui/NHAP-TU-TEP.md) (n1…n7, Q-N-1…5 đã chốt, Checklist A là việc của lane I).
