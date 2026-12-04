@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.1-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `0e013f858c` (cây làm việc có thay đổi chưa commit lúc đo) · node v24.15.0 · CSDL thử có · đo lúc 2026-12-04T11:49:29.015Z.
+Thước đo **0.1-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `597e7ff3dd` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-04T11:52:21.787Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
