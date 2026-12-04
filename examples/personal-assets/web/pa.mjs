@@ -41,7 +41,8 @@ function App({ call }) {
   const screen = loc.screen || DASHBOARD;
   useEffect(() => {
     if (screen === DASHBOARD || screens[screen] !== undefined) return;
-    call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? null })), setErr);
+    // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — mục 4: màn ẩn vì phân hệ TẮT (core trả `disabled`) ⇒ báo đúng lý do, không báo "chưa có quyền"
+    call('core.meta.screens', { key: screen }).then((r) => setScreens((s) => ({ ...s, [screen]: r.screens[0] ?? (r.disabled?.[0] ? { offModule: r.disabled[0].module } : null) })), setErr);
   }, [screen]);
   const meta = screens[screen];
   const go = (r) => {
@@ -60,6 +61,7 @@ function App({ call }) {
         : screen === DASHBOARD ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
         : meta === undefined ? h('div', { className: 'bz-state bz-loading', role: 'status' }, 'Đang tải màn…')
         : meta === null ? h('div', { className: 'bz-state bz-forbidden', role: 'alert' }, 'Bạn chưa có quyền xem màn này.')
+        : meta.offModule ? h('div', { className: 'bz-state bz-empty', role: 'status' }, `Phân hệ "${meta.offModule}" đang tắt cho workspace này — dữ liệu vẫn được giữ. Bật lại: node examples/personal-assets/run.mjs modules enable ${meta.offModule} --note "<lý do>"`)
         : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go })),
     mode === 'app' ? h(OpenSilkFooter, { call }) : null);
 }

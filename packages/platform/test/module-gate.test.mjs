@@ -66,3 +66,14 @@ test('disabled registered module: blocked on every path + hidden; other actions 
   await db.transaction().execute((trx) => setModuleEnabled(trx, { tenantId: t, key: 'gmod', enabled: true, by: 'test' }));
   assert.equal((await call(Item.actions.list, { count: 'exact' })).data.meta.total, 1, 'enabled again, data kept');
 });
+
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — bizcity_module@1 1.7.0-draft (chủ chốt 2026-12-04): action Core sinh cho thực thể khai trong `entities` coi là đã khai
+test('MOD-1.7: generated entity actions count as declared; a hand-written undeclared action is still refused', async () => {
+  const { defineModule } = await import('../../module-sdk/dist/index.js');
+  const E = defineEntity({ key: 'gen.thing', label: 'Thứ', class: 'record', storage: { table: 't_gen' }, permissions: { read: 'documents:read', write: 'documents:write' }, fields: { name: field.text('Tên') } });
+  const manifest = { contract: 'bizcity_module@1', id: 'x.gen', key: 'gen', kind: 'module', version: '1.0.0', label: 'G', requires: { capabilities: [] }, actions: [] };
+  assert.doesNotThrow(() => defineModule({ manifest, actions: Object.values(E.actions), entities: [E] }), 'manifest lists none of the generated actions');
+  const extra = defineAction({ id: 'gen.thing.ping', title: 'ping', permission: 'documents:read', effect: 'read', idempotency: 'natural', input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {}, async handler() { return { ok: true }; } });
+  assert.throws(() => defineModule({ manifest, actions: [...Object.values(E.actions), extra], entities: [E] }), /gen\.thing\.ping chưa khai trong manifest\.actions/);
+  assert.throws(() => defineModule({ manifest, actions: Object.values(E.actions) }), /chưa khai trong manifest\.actions/, 'without entities[] the SDK cannot know they are generated');
+});

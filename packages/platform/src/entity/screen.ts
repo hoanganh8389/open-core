@@ -193,7 +193,9 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
   };
 }
 
-const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())) });
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-04 (mục 4): `disabled` = màn người xem ĐỌC ĐƯỢC nhưng đang ẩn vì module của nó tắt ở đơn vị ⇒ giao diện báo
+//   "phân hệ đang tắt" thay vì "chưa có quyền". Màn người xem không đọc được thì không nêu (không lộ có màn đó). Trường tuỳ chọn: người gọi cũ không đổi.
+const Out = z.object({ screens: z.array(z.record(z.string(), z.unknown())), disabled: z.array(z.object({ key: z.string(), module: z.string() })).optional() });
 /** `core.meta.screens` — GET /api/v1/meta/screens[?key=]: màn người gọi được thấy, nút đã lọc theo quyền. */
 export const screensMetaAction = defineAction({
   id: 'core.meta.screens', title: 'Màn hình', permission: 'public', effect: 'read', idempotency: 'natural',
@@ -201,7 +203,8 @@ export const screensMetaAction = defineAction({
   async handler(ctx, { key }) {
     const off = await disabledGatedModules(ctx.tenant?.id || undefined); // DX-P1: màn của module đã tắt ⇒ không có (như thiếu quyền)
     const list = listScreens().filter((s) => (!key || s.key === key) && !off.has(s.key.split('.')[0]!)).map((s) => anyScreenMeta(s, (p) => ctx.can(p))).filter(Boolean);
-    return { screens: list as Record<string, unknown>[] };
+    const disabled = off.size ? listScreens().filter((s) => (!key || s.key === key) && off.has(s.key.split('.')[0]!) && ctx.can(readPermOf(s))).map((s) => ({ key: s.key, module: s.key.split('.')[0]! })) : [];
+    return { screens: list as Record<string, unknown>[], ...(disabled.length ? { disabled } : {}) };
   },
 });
 
