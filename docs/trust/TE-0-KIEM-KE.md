@@ -35,8 +35,8 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 |---|---|---|---|---|
 | TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T — ☑ **đợt 2** <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 --> (không ném — `buildApp` nạp lại mỗi test; ghi lại + cảnh báo + `DIAGNOSTIC_OVERRIDES`, L-152) |
 | TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T — ☑ **đợt 2** (`ran`, `status`, `reason`, `notRun`; L-139) |
-| TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R |
-| TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R |
+| TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R — ☑ **đợt 3** <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> (tên `oc_luoc_do_*_<worktree>_test`, chặn mọi tên khác) |
+| TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R — ◐ **đợt 3**: `kiem-luoc-do` có test trong `pnpm test` (app mẫu, `--hooks none`); chạy trên repo app thật vẫn là lệnh tay; `ma-tran-app`, `kiem-dem` chưa |
 | TE0-5 | Không test sao lưu / khôi phục / `migrateSites` | khôi phục chưa từng được chứng minh (hard blocker §11.4 ở cổng production) | ca diễn tập trên Postgres thật, đối soát sau khôi phục | R |
 | TE0-6 | `@bizcity/platform` xuất mọi tệp | không có "bề mặt ổn định" để giữ khi thay ruột lõi (§4) | danh sách public + ảnh chụp chữ ký, so khi phát hành | T |
 | TE0-7 | Route health / diagnostics chỉ trong chú thích | không có đường đọc kết quả tự kiểm từ ngoài | gắn route qua `defineAction` (đọc, quyền `conformance:read`) | R |
@@ -60,4 +60,14 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 
 Còn thiếu ở đợt 2 (ghi để không báo dư): kế hoạch và kết quả sửa **chưa lưu bền** (chỉ trả về — chưa audit); chưa có action REST / MCP cho `plan` / `apply`; khoá chống áp chồng chỉ trong một tiến trình (đệm cũng chỉ trong một tiến trình, nên đủ cho recipe này, chưa đủ cho recipe ghi CSDL).
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 3** — DB Doctor trên `kiem-luoc-do` (TE0-3) + diễn tập khôi phục (TE0-5); **đợt 4** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
+## 5. Đợt 3 của TE-1 — DB Doctor: lược đồ theo từng mục <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Ảnh chụp lược đồ theo từng mục (cột kèm kiểu / mặc định, ràng buộc, chỉ mục, trigger, chính sách RLS, cờ RLS / FORCE, view) bằng định nghĩa chuẩn hoá của Postgres; so hai ảnh: chỉ có ở A · chỉ có ở B · cùng tên khác định nghĩa; dấu vân cả ảnh và từng mục | DB-01, DB-02, TE-AT-08 | `db/schema-snapshot.ts`; `schema-snapshot.test.mjs` trên Postgres thật |
+| `kiem-luoc-do` dùng ảnh chụp đó: khác có chủ ý khớp theo dấu vân định nghĩa (§6.4), CSDL thứ ba "lõi trừ migration app hoãn" tách việc còn hoãn khỏi lệch thật, `--json`, `--hooks ketoan\|none`, tên CSDL theo worktree (TE0-3) | DB-02, TE0-3, TE0-4 | `tools/kiem-luoc-do.mjs`; `kiem-luoc-do.test.mjs` 2 / 2 |
+| Chạy thật trên open-ketoan origin/main: 42 bảng lõi · 665 mục · 9 khác có chủ ý · **0 lạ** · 308 mục / 16 bảng chờ (migration app hoãn). Lần đầu bắt được 1 khác chưa ghi (`setting_values_scope_type_check`, có chủ ý theo PHASE-004 Q-P4-4) — công cụ cũ chưa từng thấy | DB-02 | L-153 |
+
+Còn thiếu ở đợt 3: diễn tập sao lưu / khôi phục (TE0-5) **chưa làm** — chuyển sang đợt 4; ảnh chụp chưa có quyền (grant) và thân hàm; chưa có thống kê dùng chỉ mục (DB-08).
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 4** — diễn tập khôi phục (TE0-5) trên Postgres thật (`restoreSite` + đối soát sau khôi phục); **đợt 5** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.

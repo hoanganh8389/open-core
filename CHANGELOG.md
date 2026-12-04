@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 3 — DB Doctor: lược đồ theo từng mục; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> **Ảnh chụp lược đồ** (`db/schema-snapshot.ts`, chỉ đọc catalog): `schemaSnapshot`, `diffSchemas`, `schemaFingerprint`, `itemFingerprint` — so hai CSDL theo từng cột / ràng buộc / chỉ mục / trigger / chính sách RLS / view, nói rõ mục nào lệch.
+  - **`tools/kiem-luoc-do.mjs`** so theo định nghĩa (trước: chỉ tên): khác có chủ ý khớp theo dấu vân, tách migration app hoãn khỏi lệch thật, `--json`, `--hooks none` cho app không phải open-ketoan, chỉ tạo / xoá CSDL tên `oc_*_test` theo worktree. Có test trong `pnpm test`.
+  - **Hành vi đổi cho người chạy công cụ:** khác nhau về mặc định / chỉ mục / chính sách trước đây không bị báo, nay báo KHÔNG ĐẠT. open-ketoan origin/main: ĐẠT (9 khác có chủ ý, gồm `setting_values_scope_type_check` mới ghi — **L-153**).
+
 ### Thêm (Trust Engine TE-1 đợt 2 — vòng SelfCheck → kế hoạch → sửa F1 → kiểm lại độc lập; lane I theo lệnh chủ)
 - 2026-12-03 — <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 2 --> **Sổ recipe sửa** (`inspect/repair.ts`, EXPERIMENTAL tới khi có ADR): mức rủi ro F0…F4 (F4 không khai được; F1 chỉ đổi dữ liệu sinh ra; F2 / F3 chỉ lập kế hoạch), kế hoạch cố định có băm + hạn 15 phút, lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU), áp một lần không thử lại, **kiểm lại độc lập** bằng chính phép kiểm ⇒ VERIFIED / FAILED, áp chồng cùng lúc ⇒ BLOCKED. Recipe đầu `core.modules.refresh-disabled-cache` (F1) cho phép kiểm mới **`MODULES_CACHE_FRESH`** (đệm phân hệ tắt lệch `tenant_modules`, lớp lỗi L-11 / L-119). `inspect-repair.test.mjs` 4 / 4 trên Postgres thật.
   - **Kết quả kiểm có trạng thái chung** (`system/diagnostics.ts`, chỉ thêm): `ran`, `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason`, `notRun` — phép kiểm không chạy được không còn đọc như lỗi dữ liệu (**L-139** đã sửa); `level` giữ nguyên để cổng khoá sổ không đổi.
