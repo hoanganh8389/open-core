@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Thêm (màn "Nhập từ tệp" — S005-F8-3, mockup n1…n7 chủ duyệt 2026-12-03; lane I theo bàn giao #288)
+- 2026-12-04 — <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> **web-shell:** nút **"Nhập…"** trên danh sách (khi màn khai `import`) mở sheet bốn bước ① Chọn tệp · ② Ghép cột · ③ Chạy thử · ④ Ghi (`import-sheet.tsx`, phần thuần `import-model.ts`). Có lỗi thì không ghi dòng nào; tệp hơn 5 000 dòng chuyển sang nhập nền (theo dõi tiến độ, Huỷ việc, tải lỗi .csv, "Ghi" khi chờ ghi); cách ghép cột đã nhớ được ghép sẵn.
+  - **Sửa:** nút "Xuất" không có `onExported` giờ tự tải tệp về (xlsx giải base64) — trước đây bấm không có gì xảy ra (**L-151**).
+  - App mẫu: Sổ tài sản bật `import: true`; gắn `IMPORT_ACTIONS` + `registerJobs(IMPORT_JOBS)`.
+  - Chưa có: chuông `/imports/<id>`, nút khoá khi thiếu quyền (cần lõi gửi `import` kèm `allowed: false`), lọc các dòng vừa nhập.
+
 ### Thêm (S005-F8-3 nhập nền — tệp trên 5 000 dòng chạy thử + ghi ở nền; lane T, phần lõi)
 - 2026-12-03 — <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Mỗi thực thể ghi được (`defineEntity` lớp config / record) có thêm **`<entity>.import-start`** (POST `<path>/import-jobs`): tệp tới **200 000 dòng · 50 MB · 200 cột** (Q-N-5). Lời gọi kiểm ngay tệp, ghép cột, cột bắt buộc, quyền cột nhạy cảm; việc nền `bizcity.platform.import-file` chạy thử mọi dòng rồi ghi. Tệp ≤ 5 000 dòng vẫn đi `<entity>.import` như cũ.
   - **Một bộ kiểm cho hai đường** (`EntityDef.importer`: ghép cột · kiểm từng dòng · ghi theo lô). Kiểm trùng trong CSDL hỏi theo lô 1 000 dòng; câu lỗi giữ như cũ.

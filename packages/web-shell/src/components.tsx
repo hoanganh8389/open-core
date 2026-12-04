@@ -4,6 +4,9 @@
 import { useEffect, useState, type ReactElement } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
+// [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — sheet "Nhập từ tệp" + tải tệp (xuất xlsx base64)
+import { ImportSheet, saveDownload } from './import-sheet.js';
+import { decodeDownload } from './import-model.js';
 import { fieldKind } from './field-kinds.js';
 import { extChanged, extEmpty, extInfo, extInitial, extSaveError, isMasked, sourceLabel, type ExtValues } from './extension-model.js';
 import { currentView, normSearch, SAVED_VIEW_NAME_MAX, savedViewsOf, sharedDeleteState, sharedOverwriteWarning, sharedSameName, sharedViewLine, sharedViewsError, sharedViewsOfResult, sharedViewsOff, viewNameError, withoutView, withView, type SharedView, type SharedViews, type ViewAudience } from './saved-views-model.js';
@@ -27,6 +30,14 @@ function StateBox({ state, error, empty }: { state: ViewState; error?: Err; empt
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — `t` tuỳ chọn để chữ của kiểu (vd Có / Không) theo ngôn ngữ
 const show = (v: unknown, type?: string, scale?: number, t?: ShellT): string => fieldKind(type).display(v, { scale }, t);
 
+// [2026-12-04 10:35 AM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-151 — kết quả nút "Xuất": app tự xử lý (onExported) hoặc màn TỰ tải tệp về (xlsx base64 ⇒ giải đúng).
+//   Trước: ScreenRenderer không truyền onExported ⇒ bấm "Xuất" không có gì xảy ra (kết quả bị bỏ).
+export function exported(r: { filename?: string; contentType?: string; content?: string; encoding?: string } | null | undefined, format: string, screenKey: string,
+  onExported?: ListProps['onExported'], save: (f: { filename: string; type: string; bytes: Uint8Array }) => void = saveDownload): void {
+  if (onExported) { onExported({ ...(r ?? {}), format }); return; }
+  save(decodeDownload(r ?? {}, `${screenKey}.${format}`));
+}
+
 export interface ListProps {
   meta: ScreenMeta; call: Call; search: string; onSearch: (search: string) => void;
   /** Dữ liệu sẵn (render lần đầu / máy chủ); có thì không gọi action ở lần đầu. */
@@ -47,6 +58,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  // [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nút "Nhập…" (n1) mở sheet nhập; ghi xong ⇒ tải lại danh sách (tick), câu "Đã nhập N" trên danh sách
+  const [importOpen, setImportOpen] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [imported, setImported] = useState<number | null>(null);
   // [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 — chủ chốt: "Tải thêm" NỐI trang sau vào danh sách đang xem (liền mạch), không đổi URL
   //   (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải thêm ⇒ khoá nút; lỗi ⇒ câu + nút thử lại, giữ các dòng đã có.
   const [more, setMore] = useState<'idle' | 'busy' | Err>('idle');
@@ -63,12 +78,12 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   const states = meta.detail?.document?.states;
   const key = listUrl(st);
   useEffect(() => {
-    if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
+    if (initial && tick === 0 && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
     setRows(null); setError(null); setMore('idle');
     call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st) }).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
     return () => { live = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!meta.list) return <StateBox state="error" error={{ message: t('list.no_list') }} />;
   const state = viewState({ rows, error });
   const create = meta.actions.find((a) => a.verb === 'create');
@@ -80,9 +95,11 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
           <input className="bz-search" type="search" placeholder={t('list.search_placeholder', { fields: meta.list.search.map((n) => meta.list!.columns.find((c) => c.name === n)?.label ?? n).join(', ').toLowerCase() })}
             defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
         )}
+        {/* [2026-12-04 10:22 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 (bàn giao #288) — app không xử lý ⇒ tự tải tệp về; xlsx là base64 ⇒ giải đúng (trước: kết quả xuất bị bỏ) */}
         {meta.export && meta.export.formats.map((f) => (
-          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
+          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => exported(r, f, meta.key, onExported), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
         ))}
+        {meta.import && <button type="button" className="bz-import" onClick={() => { setImported(null); setImportOpen(true); }}>{t('import.open')}</button>}
         {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
         <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
       </header>
@@ -95,6 +112,8 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
         {/* [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — "★ Bộ lọc của tôi" bên phải hàng chip (mockup f1) */}
         {viewsKey && <SavedViews meta={meta} call={call} viewsKey={viewsKey} search={search} onSearch={onSearch} />}
       </div>
+      {importOpen && <ImportSheet meta={meta} call={call} onClose={() => setImportOpen(false)} onWritten={({ count }) => { setImported(count); setTick((n) => n + 1); }} />}
+      {imported !== null && !importOpen && <div className="bz-state bz-ok" role="status">{t('import.done', { count: imported.toLocaleString('vi-VN'), label: meta.label.toLowerCase() })}</div>}
       {filterOpen && <FilterSheet meta={meta} st={st} onClose={() => setFilterOpen(false)} onApply={(next) => { setFilterOpen(false); onSearch(listUrl(next)); }} />}
       {picked.length > 0 && meta.bulk.length > 0 && (
         <div className="bz-bulk">{t('list.selected', { count: picked.length })}{meta.bulk.map((b) => (
