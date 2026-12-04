@@ -72,6 +72,24 @@ try {
     if (v !== '') throw new Error(`search box still shows "${v}" after the filter was removed`);
     return { value: v };
   });
+  // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-3 / Q-DT-4 — dòng tổng = tổng các ô đang thấy (khi đã tải hết), sắp hai cột bằng Shift + bấm
+  await step('totals-and-multisort', async () => {
+    await go('#/personal.asset/list'); await until(`!!document.querySelector('tfoot .bz-sum-row')`, 'totals row');
+    await until(`!document.querySelector('.bz-more')`, 'all rows loaded', 3000).catch(() => { throw new Error('more than one page: cannot compare the total with visible cells'); });
+    const tot = await js(`(() => { const i = [...document.querySelectorAll('thead th')].findIndex((th) => th.textContent.includes('Giá mua')); const num = (s) => Number(String(s).replace(/[^0-9]/g, '') || 0);
+      const cells = [...document.querySelectorAll('tbody tr')].map((tr) => num(tr.children[i].textContent)); return { shown: num(document.querySelector('tfoot tr').children[i].textContent), sum: cells.reduce((a, b) => a + b, 0), rows: cells.length, label: document.querySelector('tfoot tr').children[0].textContent }; })()`);
+    if (tot.shown !== tot.sum || tot.shown === 0) throw new Error(`total row ${tot.shown} ≠ sum of visible cells ${tot.sum}`);
+    const clickTh = (label, shift) => js(`(() => { const b = [...document.querySelectorAll('thead th button')].find((x) => x.textContent.startsWith(${JSON.stringify(label)})); b.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: ${shift} })); return true; })()`);
+    await clickTh('Nhóm tài sản', false); await until(`decodeURIComponent(location.hash).includes('sort=category')`, 'sorted by group');
+    // the real server reloads the table (loading state, no header) — wait until it is back before the second click
+    await until(`[...document.querySelectorAll('thead th button')].some((b) => b.textContent.startsWith('Ngày mua')) && document.querySelectorAll('tbody tr').length > 1`, 'table back after sorting');
+    await clickTh('Ngày mua', true); await until(`/sort=category,purchased_on/.test(decodeURIComponent(location.hash))`, 'second sort key added');
+    await until(`[...document.querySelectorAll('thead th')].some((th) => /↑2/.test(th.textContent))`, 'sort order shown');
+    const ok = await js(`(() => { const rows = [...document.querySelectorAll('tbody tr')].map((tr) => [tr.children[1].textContent, tr.children[2].textContent.split('/').reverse().join('')]);
+      for (let k = 1; k < rows.length; k++) if (rows[k][0] === rows[k - 1][0] && rows[k][1] < rows[k - 1][1]) return false; return true; })()`);
+    if (!ok) throw new Error('within one group the dates are not ascending');
+    return { total: tot, sortHash: decodeURIComponent(await js('location.hash')), screenshot: await shot('11-totals-sort') };
+  });
   // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ: "nhấn Thêm lọc vẫn bị đẩy xuống" ⇒ mọi sheet là lớp phủ: bảng không dịch, panel cố định bên phải, Esc / bấm nền đóng
   await step('sheets-are-overlays', async () => {
     await go('#/personal.asset/list'); await until(`[...document.querySelectorAll('tbody tr')].length > 1`, 'list');

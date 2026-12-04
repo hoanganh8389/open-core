@@ -1,7 +1,7 @@
 <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — đề xuất chuẩn bảng dữ liệu / sheet / dialog cho web-shell theo phản hồi của chủ 2026-12-04; CHỜ CHỦ CHỐT trước khi viết mã (R-FLOW: đổi API dùng chung) -->
 # 42 · Chuẩn bảng dữ liệu, sheet, dialog của web-shell — đề xuất
 
-> **Trạng thái:** đề xuất. <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> **Q-DT-5 đã chốt hướng** (chủ, 2026-12-04: "chuẩn hoá view framework thành mở sheet"), bước 1 đã làm; Q-DT-1…4, 6, 7 vẫn chờ chốt.
+> **Trạng thái:** <!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT --> **ĐÃ CHỐT** — chủ đồng ý cả bảy khuyến nghị (2026-12-04, sau bản phân tích): Q-DT-1 giữ con trỏ + "Đang xem X / Y" + cỡ trang, không số trang; Q-DT-2 lọc ở tiêu đề cột, cùng tham số URL; Q-DT-3 Shift + bấm sắp nhiều cột; Q-DT-4 dòng tổng theo bộ lọc từ `meta.sums`; Q-DT-5 mọi sheet là lớp phủ, rồi gộp ruột với ui-kit; Q-DT-6 ẩn / hiện cột trên màn trước, xuất theo cột là đề xuất chuẩn riêng (bizcity-platform); Q-DT-7 đóng nhánh `feat/m2-ui-kit` cũ (ui-kit trên main đã đi xa hơn qua #160, #172), làm tiếp theo việc mới của lane I. **Tiến độ:** Q-DT-5 bước 1 (PR #295), Q-DT-3 + Q-DT-4 (PR bước 1); còn Q-DT-1, Q-DT-2, Q-DT-5 bước 2, Q-DT-6.
 > **Thuộc:** PHASE-005 · 40 View Framework.
 > **Chạm:** việc đang giữ chỗ M2 S003-12 ui-kit (lane I; nhánh `feat/m2-ui-kit`, chưa gộp, dừng từ 2026-12-01).
 
@@ -52,3 +52,16 @@ Kiểm trên mã `main` 2026-12-04:
 - Kéo thả đổi thứ tự cột.
 - Nhóm dòng.
 - Biểu đồ trong bảng.
+
+## 4. Thứ tự thực hiện đã chốt
+
+<!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT -->
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Q-DT-5 bước 1 — mọi sheet là lớp phủ | PR #295 |
+| 1 | Q-DT-4 dòng tổng + Q-DT-3 sắp nhiều cột | PR bước 1 — test: `web-shell/test/list-ux.test.mjs`, trình duyệt `totals-and-multisort` |
+| 2 | Q-DT-1 "Đang xem X / Y" + cỡ trang | chưa |
+| 3 | Q-DT-5 bước 2 — gộp ruột sheet với ui-kit | chưa |
+| 4 | Q-DT-2 lọc ở tiêu đề cột | chưa |
+| 5 | Q-DT-6 ẩn / hiện cột trên màn | chưa |
+| 6 | Xuất theo cột đang hiện — đề xuất chuẩn `bizcity_list@1` trước | chưa |
