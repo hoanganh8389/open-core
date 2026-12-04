@@ -11,6 +11,8 @@ const FILES = {
   '/': [path.join(here, 'web', 'index.html'), 'text/html; charset=utf-8'],
   '/pa.mjs': [path.join(here, 'web', 'pa.mjs'), 'text/javascript'],
   '/app.css': [path.join(here, 'web', 'app.css'), 'text/css'],
+  // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — khung trang chung của mọi app mẫu (một nguồn)
+  '/shell.css': [path.join(root, 'examples', 'web', 'app.css'), 'text/css'],
   '/cards.mjs': [path.join(here, 'cards.mjs'), 'text/javascript'],
   '/tokens.css': [path.join(root, 'docs', 'ui', 'mockup-src', 'tokens.css'), 'text/css'],
   '/vendor/react.js': [UMD('react', 'react.development.js'), 'text/javascript'],

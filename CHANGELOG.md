@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
+
 ## [0.8.0-beta.1] — 2026-12-04
 <!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.1 — lane R (người phát hành duy nhất, LANES §1); PHASE-004 · 50 §3: beta.1 = đợt A đánh dấu ngừng dùng, chưa xoá. Chủ chỉ đạo 2026-12-04 ("làm tiếp" sau khi open-ketoan lên 0.7.8). -->
 
