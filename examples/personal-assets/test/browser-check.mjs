@@ -10,7 +10,7 @@
  * detail opens → (app mode) page reload still shows it. Screenshots of each step go to --out. Prints one JSON line with every step and its time.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -60,6 +60,18 @@ try {
   });
   await step('list-rows', async () => { await go('#/personal.asset/list'); const n = await until(`document.querySelectorAll('tbody tr').length`, 'list rows'); return { rows: n, screenshot: await shot('2-list') }; });
   await step('search', async () => { await go('#/personal.asset/list?q=xe'); await until(`[...document.querySelectorAll('tbody tr')].length === 1 && document.querySelector('tbody').innerText.includes('Xe máy')`, 'one search hit'); return { q: 'xe', rows: 1 }; });
+  // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — L-150: rời tìm kiếm (URL không còn q) ⇒ ô tìm phải trống, không giữ chữ cũ
+  await step('search-box-follows-url', async () => {
+    // as a person does it: type in the box, press Enter (URL gets q=…), then leave via the menu / a link without q
+    await go('#/personal.asset/list'); await until(`[...document.querySelectorAll('tbody tr')].length > 1`, 'unfiltered list');
+    await js(`(() => { const el = document.querySelector('.bz-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'xe');
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; })()`);
+    await until(`location.hash.includes('q=xe') && [...document.querySelectorAll('tbody tr')].length === 1`, 'typed search applied');
+    await go('#/personal.asset/list'); await until(`[...document.querySelectorAll('tbody tr')].length > 1`, 'unfiltered list again');
+    const v = await js(`document.querySelector('.bz-search').value`);
+    if (v !== '') throw new Error(`search box still shows "${v}" after the filter was removed`);
+    return { value: v };
+  });
   await step('form-rejects-decimal-price', async () => {
     await go('#/personal.asset/form'); await until(`!!document.getElementById('bz-f-name')`, 'form');
     await fill('name', 'Thử giá lẻ'); await fill('category', 'other'); await fill('purchased_on', '2026-12-01'); await fill('purchase_price', '1.5');
@@ -77,6 +89,51 @@ try {
     await go(`#/personal.asset/list?q=${encodeURIComponent(newName)}`); await send('Page.reload', { ignoreCache: true });
     await until(`document.querySelector('tbody')?.innerText.includes(${JSON.stringify(newName)})`, 'record after reload');
     return { screenshot: await shot('5-after-reload') };
+  });
+  // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — những gì chủ báo trên màn thật: menu dọc, hover rõ, nút chính không nhạt khi rê chuột, chân trang góc dưới phải, xuất tải được tệp
+  const hover = async (sel) => {
+    const r = await js(`(() => { const b = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: r.x, y: r.y });
+    await new Promise((ok) => setTimeout(ok, 150));
+  };
+  // WCAG contrast of an element's text against its own background, plus the resolved colours
+  const colours = (sel) => js(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); const cs = getComputedStyle(el);
+    const rgb = (s) => (s.match(/[\\d.]+/g) || []).slice(0, 3).map(Number); const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const resolve = (name) => { const t = document.createElement('i'); t.style.color = 'var(' + name + ')'; document.body.appendChild(t); const c = getComputedStyle(t).color; t.remove(); return c; };
+    const fg = rgb(cs.color), bg = rgb(cs.backgroundColor); const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    return { color: cs.color, background: cs.backgroundColor, contrast: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, primary: resolve('--primary'), primaryHover: resolve('--primary-hover'), sidebar: resolve('--sidebar') }; })()`);
+  await step('layout-sidebar-footer', async () => {
+    await go('#/personal.asset/list'); await until(`document.querySelectorAll('tbody tr').length`, 'list rows');
+    const g = await js(`(() => { const xs = [...document.querySelectorAll('.vd-nav a')].map((a) => Math.round(a.getBoundingClientRect().x)); const el = document.querySelector('footer.bz-footer small'); const f = el?.getBoundingClientRect();
+      return { navX: xs, ...(f ? { footerRight: Math.round(innerWidth - f.right), footerBottom: Math.round(document.documentElement.scrollHeight - f.bottom), footerText: document.querySelector('footer.bz-footer').innerText.trim() } : {}) }; })()`);
+    if (new Set(g.navX).size !== 1) throw new Error(`menu items not stacked vertically: x = ${g.navX.join(', ')}`);
+    // the version footer is part of the running app (the mockup has no core.meta.about)
+    if (mode === 'app' && g.footerRight === undefined) throw new Error('no version footer in the running app');
+    if (g.footerRight !== undefined && (g.footerRight > 40 || g.footerBottom > 24)) throw new Error(`footer not at the bottom right: ${g.footerRight}px from the right, ${g.footerBottom}px from the bottom`);
+    return { ...g, screenshot: await shot('6-layout') };
+  });
+  await step('hover-visible', async () => {
+    await hover('.vd-nav a:not(.vd-on)');
+    const nav = await colours('.vd-nav a:not(.vd-on)');
+    if (nav.background === nav.sidebar || nav.color !== nav.primary) throw new Error(`menu hover barely visible: ${JSON.stringify(nav)}`);
+    const navShot = await shot('7-hover-menu');
+    await hover('.bz-list .bz-primary');
+    const btn = await colours('.bz-list .bz-primary');
+    if (btn.background !== btn.primaryHover || btn.contrast < 4.5) throw new Error(`primary button on hover: ${JSON.stringify(btn)} (needs --primary-hover and contrast ≥ 4.5)`);
+    return { menu: { background: nav.background, color: nav.color }, primaryButton: { background: btn.background, contrast: btn.contrast }, screenshots: [navShot, await shot('8-hover-primary')] };
+  });
+  if (mode === 'app') await step('export-downloads', async () => {
+    const dl = path.join(out, 'downloads'); mkdirSync(dl, { recursive: true });
+    await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
+    const got = {};
+    for (const f of ['CSV', 'XLSX']) {
+      await click(`Xuất ${f}`);
+      const ext = f.toLowerCase();
+      const end = Date.now() + 10000;
+      for (;;) { const hit = readdirSync(dl).find((x) => x.endsWith(`.${ext}`)); if (hit && statSync(path.join(dl, hit)).size > 0) { got[ext] = { file: hit, bytes: statSync(path.join(dl, hit)).size, head: readFileSync(path.join(dl, hit)).subarray(0, 2).toString('latin1') }; break; } if (Date.now() > end) throw new Error(`no .${ext} downloaded`); await new Promise((r) => setTimeout(r, 150)); }
+    }
+    if (got.xlsx.head !== 'PK') throw new Error('xlsx is not a zip file');
+    return got;
   });
   console.log(JSON.stringify({ ok: true, base, mode, browser: path.basename(browser), totalMs: Math.round(performance.now() - t0), steps, out }));
 } catch (e) {

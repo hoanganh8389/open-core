@@ -3,6 +3,7 @@
 // [2026-11-29 02:00 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 (B-12, Q-P4-6 / 7 / 8) — @bizcity/accounting-contracts = TOÀN BỘ @bizcity/contracts + phần riêng của kế toán.
 //   open-ketoan khi đổi nguồn: alias `@ketoan/contracts` → gói này (không đổi dòng import nào). Nạp gói ⇒ dang-ky.ts đưa nội dung VN vào sổ của lõi.
 //   Chuyển tiếp: open-core phát hành cùng 0.7; giao open-ketoan ở 0.8 (Q-P4-7).
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.1: gói NGỪNG DÙNG (@deprecated) — open-ketoan đã nhận gói này về repo (packages/accounting-contracts, @ketoan/contracts, LOI-0.8 đợt A); lõi thôi phát hành từ 0.8.0-beta.2
 import './dang-ky.js';
 export * from '@bizcity/contracts';
 export * from './vouchers.js';
