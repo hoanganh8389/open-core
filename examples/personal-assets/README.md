@@ -1,0 +1,96 @@
+<!-- [2026-12-03 08:20 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — first-app slice of the OpenSilk DX/AX Foundation spec: one request → mockup → approval → running app → one iteration -->
+# personal-assets: one request → mockup → approval → running app
+
+[Tiếng Việt](README.vi.md)
+
+This sample walks the first-app path end to end on OpenSilk: **one request, one clickable mockup, one approval, one app running on PostgreSQL, then a change without losing data.**
+
+- The request is [request.md](request.md): one sentence.
+- What was understood, assumed and left open is in [scope.json](scope.json).
+- The whole server side of the app is [module.mjs](module.mjs): one `defineEntity` and one `defineScreen`.
+- The tables are [migrations/](migrations/): `9101` (first version) and `9102` (the follow-up change, additive).
+- The approvals (who approved what, with a hash of what they saw) are in [approval.json](approval.json).
+- The measured timings and test results are in [EVIDENCE.md](EVIDENCE.md).
+
+## Try it
+
+Prerequisites: Node ≥ 22.12, pnpm 9, PostgreSQL 16 (Docker is fine). From the repository root:
+
+```bash
+pnpm install && pnpm run build
+
+# 1. Mockup: clickable, fake data, no database needed
+node examples/personal-assets/run.mjs preview            # → http://127.0.0.1:8140/
+
+# 2. Look at it, then approve it (a person's decision: the tool never approves on its own)
+node examples/personal-assets/run.mjs approve --by "<your name>"
+
+# 3. Running app on a development database (created if missing)
+DATABASE_URL=postgres://postgres:dev@127.0.0.1:55600/personal_assets_dev \
+  node examples/personal-assets/run.mjs dev --create-db  # → http://127.0.0.1:8141/
+```
+
+No PostgreSQL yet: `docker run -d --name pa-pg -e POSTGRES_PASSWORD=dev -p 127.0.0.1:55600:5432 postgres:16-alpine`.
+
+On Windows PowerShell, set the variable first: `$env:DATABASE_URL = "postgres://…/personal_assets_dev"`.
+
+`run.mjs status` shows what the mockup contains and whether it is approved.
+
+## What each stage is, and is not
+
+| Stage | What you get | What it does not prove |
+|---|---|---|
+| **Mockup** (`preview`) | The real screens (the same web-shell renderer and the same screen metadata as the app), with search, filters, form validation and detail. Data comes from [fixtures.json](fixtures.json) and stays in memory. A yellow banner says MOCKUP. | No database, no permission check, no isolation between workspaces, nothing is saved. Export and notes are disabled. |
+| **Running demo** (`dev`) | PostgreSQL, the core's REST actions, row-level security per workspace (under a non-superuser role), idempotent writes, activity log, exact totals summed in the database. A green banner says the app is a dev demo. | Not production: the login is one dev key printed into a page served only on 127.0.0.1. Backup, deployment and upgrade rehearsal are not covered. |
+
+`dev` refuses to start when:
+
+- the mockup has never been approved;
+- the mockup changed after the last approval (it prints what changed: fields, filters, scope revision);
+- the database name has no `_dev`, `_demo` or `_test` in it;
+- `NODE_ENV=production`.
+
+It reports *not ready* if the session could bypass row-level security.
+
+## The follow-up change (iteration)
+
+Request 2 was *"Thêm ngày hết hạn bảo hành và bộ lọc tài sản sắp hết bảo hành"* ("add a warranty end date and a filter for assets whose warranty ends soon"). The change touched only:
+
+- `module.mjs`: one optional `warranty_until` date field, plus a filter on it;
+- `migrations/9102_…sql`: `ADD COLUMN … NULL`, with no backfill and no rewrite;
+- `cards.mjs`: a dashboard card listing assets whose warranty ends within 30 days;
+- `scope.json`: revision 2.
+
+The mockup changed, so `dev` refused to start until the change was approved again. After approval, the restart applied `9102`, and the existing assets, the totals and the earlier tests all stayed the same.
+
+## Tests
+
+```bash
+TEST_DATABASE_URL=postgres://octest:octest@127.0.0.1:55499/postgres node --test --test-concurrency=1 "examples/personal-assets/test/*.test.mjs"
+node examples/personal-assets/test/browser-check.mjs http://127.0.0.1:8141/ --out ./shots   # real headless Edge / Chrome; SKIP if none
+```
+
+The suite is also part of `pnpm test`.
+
+| Proposed id | Test |
+|---|---|
+| DX-AT-01 | The mockup is built with no database, writes stay in memory, and validation uses the entity's own schema. |
+| DX-AT-02 | `approve` requires `--by`; `dev` refuses when nothing is approved, when the mockup changed, with a non-dev database name, and under `NODE_ENV=production`. |
+| DX-AT-03 | Readiness reports database, schema and RLS as `pass` over HTTP, and the screens come from the declarations. |
+| DX-AT-04 | Create, update, archive and restore persist. The total is exact and leaves archived assets out. The same idempotency key twice writes one row. A second start does not re-seed. Decimal prices are refused. |
+| DX-AT-05 | Another workspace sees no rows and gets a total of 0. Direct ids from it return 404. A read-only user gets 403 on writes and their screen metadata has no write buttons. Requests with no key or a wrong key get 401. |
+| DX-AT-07 | Revision-1 data survives the revision-2 migration value for value; the new field starts empty; the filter works; the old rules hold. |
+| browser | In a real browser: dashboard → list → search → form refuses a decimal price → form saves → detail → reload keeps the record. |
+
+The DX-AT ids come from the DX/AX Foundation spec, where they are *proposed*, not canon.
+
+## Where this sits in OpenSilk
+
+| Spec item | Existing home | Status here |
+|---|---|---|
+| P0-B request → mockup → approval → app | S007-V-2 golden path (`examples/`), web-shell renderer | done for this sample |
+| P0-C feedback loop | migrations by source (`runMigrations`), additive SQL | done for one change |
+| Totals in the core | `core/list.ts` already had `sums=1`; `defineEntity` now passes `field.money(…, { sum: true })` | core change, with tests |
+| Generic `create / preview / dev / doctor` commands | `@bizcity/cli`, S005-ML-3 (lane R, not started) | **not done**: `run.mjs` is this sample's runner and should be absorbed by the CLI |
+| Template / module drop-in (P1) | `bizcity_module@1`, `module-lifecycle.ts` (S005-ML-2) | **not started** |
+| Deploy, backup, upgrade rehearsal (P3) | `tools/dien-tap/`, open-setup | **not covered** |

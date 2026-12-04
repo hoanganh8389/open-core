@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (DX-P0 — app đầu tiên: một yêu cầu → mockup → duyệt → app chạy; lane I)
+- 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `examples/personal-assets/`: app tài sản cá nhân dựng từ một câu yêu cầu. `run.mjs preview` vẽ mockup bấm được bằng chính web-shell + metadata màn của lõi, dữ liệu giả trong bộ nhớ, **không CSDL**; `approve --by` ghi lần duyệt kèm mã băm thứ đã xem; `dev` từ chối khi chưa duyệt / mockup đã đổi / tên CSDL không phải dev / `NODE_ENV=production`, chạy dưới vai không phải superuser (RLS có hiệu lực), `/api/v1/system/health/ready` báo đúng CSDL · lược đồ · RLS. Vòng sửa: migration 9102 chỉ thêm (hạn bảo hành + lọc sắp hết hạn), dữ liệu cũ giữ nguyên. Kiểm: 6 test trên Postgres thật (DX-AT-01…05, 07 — mã đề xuất), kiểm trình duyệt thật `test/browser-check.mjs` (Edge headless, không thêm phụ thuộc). Số đo: `EVIDENCE.md`.
+- 2026-12-03 — <!-- [2026-12-03 08:25 PM Johnny Chu - Chu Hoàng Anh] DX-P0 --> `defineEntity`: tuỳ chọn `sum` cho trường number / money ⇒ cột danh sách có `sum`, gọi `sums=1` trả `meta.sums` (core/list.ts đã có, cộng numeric ở CSDL). Báo lỗi lúc khai nếu `sum` ở trường không phải số, trường `sensitive` (meta.sums tính trước bước che ⇒ lộ tổng) hoặc `list: false`. Kiểm: `entity-sum.test.mjs`.
+
 ### Thêm (S005-F8-3 nhập nền — tệp trên 5 000 dòng chạy thử + ghi ở nền; lane T, phần lõi)
 - 2026-12-03 — <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Mỗi thực thể ghi được (`defineEntity` lớp config / record) có thêm **`<entity>.import-start`** (POST `<path>/import-jobs`): tệp tới **200 000 dòng · 50 MB · 200 cột** (Q-N-5). Lời gọi kiểm ngay tệp, ghép cột, cột bắt buộc, quyền cột nhạy cảm; việc nền `bizcity.platform.import-file` chạy thử mọi dòng rồi ghi. Tệp ≤ 5 000 dòng vẫn đi `<entity>.import` như cũ.
   - **Một bộ kiểm cho hai đường** (`EntityDef.importer`: ghép cột · kiểm từng dòng · ghi theo lô). Kiểm trùng trong CSDL hỏi theo lô 1 000 dòng; câu lỗi giữ như cũ.

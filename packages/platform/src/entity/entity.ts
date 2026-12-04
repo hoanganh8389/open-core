@@ -48,6 +48,9 @@ export interface FieldDef {
   sort?: boolean;
   /** false ⇒ không có cột trong danh sách / xuất. */
   list?: boolean;
+  // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — tổng cột của danh sách (core/list.ts đã có `sums=1`, numeric chính xác) mở cho trường number / money; trước đây defineEntity không truyền cờ sum
+  /** number / money: danh sách trả tổng cột ở `meta.sums` khi gọi với `sums=1` (cộng ở CSDL theo đúng bộ lọc, không cộng ở trình duyệt). */
+  sum?: boolean;
   /** Tên cột khác được nhận khi nhập (so không phân biệt hoa thường), thêm vào nhãn. */
   aliases?: readonly string[];
   // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — số chữ số lẻ tối đa của number / money (money mặc định 2 = numeric(18,2)); quá ⇒ báo lỗi, không để CSDL làm tròn âm thầm
@@ -229,6 +232,10 @@ export function defineEntity(input: EntityInput): EntityDef {
     // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17)
     if (f.sensitive === true && !input.permissions.write) bad.push(`trường ${n}: sensitive: true cần permissions.write — thực thể chỉ đọc phải nêu tên quyền xem`);
     if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) bad.push(`trường ${n}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
+    // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — sum sai chỗ báo lúc khai, không lặng lẽ bỏ qua
+    if (f.sum && f.kind !== 'number' && f.kind !== 'money') bad.push(`trường ${n}: sum chỉ dùng cho number / money`);
+    if (f.sum && f.sensitive) bad.push(`trường ${n}: sum không dùng cho trường sensitive (tổng sẽ lộ giá trị đã che)`);
+    if (f.sum && f.list === false) bad.push(`trường ${n}: sum cần cột trong danh sách (bỏ list: false)`);
   }
   if (WRITABLE.includes(input.class) && !input.permissions.write) bad.push(`lớp ${input.class} cần permissions.write`);
   // SC-ENT-1: lớp master / replica / document / ledger không có ghi sinh tự động — khai quyền ghi ở đây là nhầm chỗ.
@@ -277,6 +284,8 @@ export function defineEntity(input: EntityInput): EntityDef {
   const columns: ListColumn[] = names.filter((n) => F[n]!.list !== false).map((n) => ({
     field: n, type: colType(F[n]!), label: F[n]!.label, sql: n,
     ...(seeing(n) ? { permission: seeing(n)! } : {}), ...(F[n]!.search ? { search: true } : {}), ...(F[n]!.sort !== false ? { sort: true } : {}),
+    // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — cờ sum (đã kiểm lúc khai: chỉ số / tiền, không nhạy cảm — core/list.ts tính meta.sums trước bước che)
+    ...(F[n]!.sum ? { sum: true } : {}),
   }));
   if (archive) columns.push({ field: 'archived_at', type: 'datetime', label: 'Lưu trữ lúc', sql: 'archived_at', ops: ['null'] });
   const sortField = input.defaultSort ?? names.find((n) => F[n]!.kind === 'code') ?? names[0]!;
