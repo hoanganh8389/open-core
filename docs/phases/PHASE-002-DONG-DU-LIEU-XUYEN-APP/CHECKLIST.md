@@ -17,7 +17,7 @@
 | S002-4d | khung thử hai bản cài / hai CSDL + một luồng chứng từ đi hết (ghi rõ *fixture*) | ☑ #151 (hai tiến trình, hai CSDL thật; *fixture*) · ba bản cài: PR `feat/t18-ba-ban-cai` <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> |
 | S002-4e | đệm, cách ly, biên nhận nghiệp vụ; action phát lại / mở lại có bằng chứng; API đọc cho màn hộp thư | ☑ phần 1 #142 `4afcc61` + phần 2 #143 `f3599da` (hộp thư: xem, mở gói, thử lại, mở lại từ cách ly; quyền module `sync:manage`, `sync:quarantine`) |
 | S002-4f | <!-- [2026-12-03 12:18 AM Johnny Chu - Chu Hoàng Anh] SYNC-PULL --> kéo từ chủ: digest + feed có ký giữa các bản cài, nhật ký thay đổi có xid (migration 0018), chỉ chủ phục vụ — `bizcity_sync@1` §5b | ◐ PR `feat/sync-pull` (`sync-pull.test.mjs` 8 / 8, đột biến 8 / 8); chuẩn bizcity-platform #56 chờ duyệt; còn hạn giữ nhật ký, đối chiếu theo vùng |
-| S002-5 | `core.trace.lookup` | ☐ |
+| S002-5 | `core.trace.lookup` | ◐ <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> PR `feat/trace-lookup`: action lõi chỉ đọc (`documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc) — chuỗi `document_links` hai chiều có trần, phiên bản, gói gửi / nhận, gợi ý app kế, "Không xem được" ngoài phạm vi vai; `trace-lookup.test.mjs` 7 / 7, đột biến 6 / 6. Còn: màn bàn điều tra ở web-shell (lane I, S006-I4-2) gọi lần lượt các bản cài |
 | S002-6 | `tools/kiem-doc-ref.mjs` | ☐ |
 | S002-7 | open-cake dùng đường chung | ☐ |
 | S002-7b | app mẫu khai phát / nhận qua SDK, không tự viết transport <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 --> | ☐ |

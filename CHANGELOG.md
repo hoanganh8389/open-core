@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-5 = S004-W4-4 — `core.trace.lookup` truy nguồn chứng từ; lane T)
+- 2026-12-04 — <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> **`core.trace.lookup`** (`core/trace-lookup.ts`, quyền `documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc; app gắn `TRACE_ACTIONS`): từ **đúng một** trong `docRef` · `traceId` · `requestId` (kiểm ở handler, không `.refine` — L-138) trả chuỗi `document_links` hai chiều **trong CSDL này**, có trần độ sâu / số nút (`truncated`, `truncatedBy`). Mỗi nút: loại, số, trạng thái, đơn vị, phiên bản mới nhất, số tệp, gói đã gửi tới bản cài khác và gói nhận về.
+  - Ngoài phạm vi chi nhánh của vai ⇒ nút "Không xem được" (không doc_ref, không dữ liệu, không duyệt tiếp — Q-DD-4).
+  - Chứng từ không ở đây ⇒ **gợi ý app kế**: bản cài đã gửi gói gắn ref tới đây (`inbox`) hoặc đã nhận gói gắn ref từ đây (`delivery`); không gì gắn ⇒ `known: false` + danh sách bản cài đã nối.
+  - `traceId` / `requestId` ⇒ điểm bắt đầu từ `audit_logs` và gói gửi / nhận cùng trace / yêu cầu.
+  - Kiểm: `trace-lookup.test.mjs` 7 / 7 (Postgres thật); đột biến 6 / 6 bị bắt (lọc phạm vi, duyệt qua nút ẩn, trần độ sâu, gợi ý từ inbox / delivery, sai `via`). Màn bàn điều tra là của lane I (S006-I4-2).
+
 ### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
 

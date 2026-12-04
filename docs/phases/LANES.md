@@ -252,6 +252,19 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 - **Lane T cần biết:** `entity.ts` có `storage.module` + `tableOf` / `onTable` (mọi chỗ đọc / ghi bảng thực thể đi qua đây); `list.ts` có `ListDef.runAs`; `screen.ts` lọc màn / menu của module đã tắt. Thực thể của module chưa nhận `field.ref` (nhãn ref đọc bảng app khác).
 - **Câu hỏi mở cho chuẩn (bizcity-platform):** `bizcity_module@1` không có khoảng bản lõi trong manifest ⇒ bước khám không kiểm được tương thích lõi trước khi nạp mã; open-silk chưa có bảng năng lực để kiểm `requires.capabilities`.
 
+### 2026-12-04 06:50 PM · lane T · `core.trace.lookup` (S002-5 = S004-W4-4) — lõi xong, lane I đặt link từ Bàn soi <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 — lane T bàn giao core.trace.lookup cho Bàn soi (S006-I4-2) -->
+- PR: `feat/trace-lookup` (chưa mở). Tệp chung đã chạm: CHANGELOG (khối riêng), hai dòng checklist PHASE-002 / PHASE-004.
+- **Lane I cần biết** (S006-I4-2 hết ⛔ khi PR vào `main`):
+  - Action `core.trace.lookup`, quyền `documents:read`, đọc, `GET /api/v1/trace`, MCP + trợ lý chỉ đọc. App gắn `mountActions(app, TRACE_ACTIONS)` (`@bizcity/platform/core/trace-lookup`).
+  - Input (query): **đúng một** trong `docRef` · `traceId` (32 hex) · `requestId`; tuỳ chọn `depth` (0–10, mặc định 5), `maxNodes` (1–500, mặc định 100). Không có / hai cái ⇒ `VALIDATION_ERROR`; CSDL không có dấu vết nào ⇒ `NOT_FOUND`.
+  - Output: `{ query: { by, value }, start: key[], nodes[], edges[{ from, to, role, createdAt }], truncated, truncatedBy: 'depth' | 'nodes' | null, limits }`. Cạnh trỏ theo `key` của nút.
+  - Nút: `{ key, docRef, depth, visibility }` + theo `visibility`:
+    - `visible`: `type, docNo, date, title, status, statusGroup, orgUnitCode, archived, hasHeader, latestVersion, versions, attachments, deliveries[{ instance, eventId, type, status, attempts, at, business }], receipts[{ instance, eventId, type, state, reason, at, business }]`.
+    - `hidden`: `key: 'hidden-<n>'`, `docRef: null`, `label: 'Không xem được'` — không dữ liệu, không duyệt tiếp (Q-DD-4).
+    - `external` (CSDL này không giữ): `nextApp { known, instances[{ instance, via: 'inbox' | 'delivery' }], askAny[], note }` ⇒ Bàn soi gọi tiếp `GET /api/v1/trace?docRef=<ref>` ở bản cài `instances[0]` (hoặc lần lượt `askAny` khi `known: false`) bằng vé SSO của người dùng.
+  - Link từ Bàn soi: `doc_ref` ⇒ `/api/v1/trace?docRef=…`; trace / request trong nhật ký ⇒ `?traceId=…` / `?requestId=…`.
+- Việc kế tiếp của lane T: chờ chủ chọn.
+
 ### 2026-12-04 09:48 AM · lane T · màn "Nhập từ tệp" (S005-F8-3) — lõi xong, lane I làm màn <!-- [2026-12-04 09:48 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — lane T bàn giao màn Nhập từ tệp cho lane I (web-shell thuộc lane I, Q-P7-1) -->
 - PR lõi (đã merge): #278 (nhập từ tệp, ghép cột, xem trước, tệp mẫu) · #276 (danh sách xuất xlsx) · #286 (nhập nền, `import_jobs`, migration 0020). Mockup **chủ duyệt 2026-12-03**: [`docs/ui/NHAP-TU-TEP.md`](../ui/NHAP-TU-TEP.md) (n1…n7, Q-N-1…5 đã chốt, Checklist A là việc của lane I).
 - Tệp chung đã chạm: không (bàn giao chỉ ghi ở đây).
