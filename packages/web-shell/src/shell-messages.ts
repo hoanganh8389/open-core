@@ -136,6 +136,7 @@ const vi = {
   'notify.mark_all': 'Đánh dấu đã đọc tất cả',
   // bộ lọc
   'filter.title': 'Tất cả bộ lọc',
+  'filter.null_any': 'tất cả', // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — ô lọc "trống / có giá trị" có lựa chọn đầu không nhãn ⇒ trông như ô hỏng
   'filter.null_empty': 'trống',
   'filter.null_has': 'có giá trị',
   'filter.range_from': '{label} từ',
@@ -582,6 +583,7 @@ const en: Record<ShellMessageKey, string> = {
   'notify.empty': 'No notifications yet',
   'notify.mark_all': 'Mark all as read',
   'filter.title': 'All filters',
+  'filter.null_any': 'any', // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI
   'filter.null_empty': 'empty',
   'filter.null_has': 'has a value',
   'filter.range_from': '{label} from',

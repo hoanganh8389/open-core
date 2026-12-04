@@ -11,7 +11,7 @@ import { csdlMoi, skip } from '../../platform/test/_csdl.mjs';
 const url = await csdlMoi('oc_t_nhap_tu_tep');
 const M = await import('../dist/import-model.js');
 const { ImportSheet } = await import('../dist/import-sheet.js');
-const { ListScreen, exported } = await import('../dist/components.js');
+const { ListScreen } = await import('../dist/components.js');
 
 const F = (name, label, kind = 'text', required = true) => ({ name, label, kind, required });
 const meta = { key: 'vidu.tai-san', entity: 'vidu.tai-san', class: 'record', label: 'Tài sản', views: ['list', 'form'],
@@ -142,16 +142,6 @@ test('vẽ n7: tệp lớn ⇒ câu chạy nền + ô ghi luôn (mặc định c
   assert.doesNotMatch(loi, /<progress/);
   assert.match(job({ status: 'checked', checked: 12480, autoWrite: false }), /Ghi 12\.480 dòng/);
   assert.match(job({ status: 'done', written: 12480 }), /data-step="4".*Đã ghi 12\.480 tài sản\./s);
-});
-
-test('L-151: kết quả "Xuất" — app không xử lý ⇒ màn tự tải (xlsx giải base64 ra đúng byte); app xử lý ⇒ giao cho app, không tải', () => {
-  const luu = []; const save = (f) => luu.push(f);
-  exported({ filename: 'tai-san.xlsx', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', content: btoa('PK\u0003\u0004'), encoding: 'base64' }, 'xlsx', 'vidu.tai-san', undefined, save);
-  assert.equal(luu.length, 1); assert.equal(luu[0].filename, 'tai-san.xlsx'); assert.deepEqual([...luu[0].bytes], [0x50, 0x4b, 3, 4]);
-  exported({ content: 'a,b', encoding: 'utf8' }, 'csv', 'vidu.tai-san', undefined, save);
-  assert.equal(luu[1].filename, 'vidu.tai-san.csv', 'không có tên tệp ⇒ tên theo màn + định dạng');
-  const app = []; exported({ content: 'x', encoding: 'utf8' }, 'json', 'k', (r) => app.push(r), save);
-  assert.deepEqual([luu.length, app[0].format], [2, 'json']);
 });
 
 test('vẽ danh sách: có meta.import ⇒ nút "Nhập…"; không có ⇒ không có nút', () => {

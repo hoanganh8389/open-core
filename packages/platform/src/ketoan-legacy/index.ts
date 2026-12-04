@@ -4,6 +4,7 @@
 //   Mã lõi ngoài thư mục này KHÔNG import vào đây (kiem-ranh-gioi R-CACH-LY) — trừ tệp trỏ ở đường cũ. 0.8: open-ketoan mang cả thư mục về Kernel kế toán, lõi xoá (S004-W2-7).
 import './db-types.js';
 export type { KetoanLegacyTables } from './db-types.js';
+// [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — 0.8.0-beta.1: cả khu ketoan-legacy NGỪNG DÙNG (@deprecated) — open-ketoan đã nhận về gói @ketoan/legacy (LOI-0.8 đợt A, open-ketoan #847); xoá ở beta.2
 export { resolveInstallation } from './pos-installation-auth.js';
 import { sql } from 'kysely';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import { resolveInstallation } from './pos-installation-auth.js';
 /**
  * [2026-11-29 12:55 AM Johnny Chu - Chu Hoàng Anh] S004-W2-9 (ADR-0001 D5, B-15) — nhà cấp cổng MASTERDATA của open-ketoan: ĐÚNG câu SQL lõi dùng trước đây (branches.unit_path 0174, kho → chi nhánh).
  *   0.8: về Kernel kế toán (đọc qua repository của Kernel).
+ * @deprecated 0.8.0-beta.1 (PHASE-004 · 50 đợt A): open-ketoan đã có bản riêng ở gói `@ketoan/legacy`; lõi xoá ở 0.8.0-beta.2.
  */
 export const ketoanMasterdata = (tx: import('../db/client.js').Db, tenantId: string): MasterdataPort => ({
   async orgScopes(ids) {
@@ -41,6 +43,7 @@ export const ketoanMasterdata = (tx: import('../db/client.js').Db, tenantId: str
 });
 
 /** [2026-11-29 01:09 AM Johnny Chu - Chu Hoàng Anh] S004-W2-10 (B-15) — kỳ khoá + bể chờ nạp của open-ketoan cho xem trước / chặn đổi cài đặt: ĐÚNG câu SQL lõi dùng trước đây. */
+/** @deprecated 0.8.0-beta.1 (PHASE-004 · 50 đợt A): open-ketoan đã có bản riêng ở gói `@ketoan/legacy`; lõi xoá ở 0.8.0-beta.2. */
 export const ketoanSettingImpact = {
   async lockedPeriodAt(trx: import('../db/client.js').Db, tenantId: string, date: string, branchId: string | null) {
     const r = await sql<{ year: number; month: number }>`
@@ -60,6 +63,7 @@ let installed = false;
  * open-ketoan gọi một lần lúc khởi động, TRƯỚC buildApp (sau khi đổi nguồn sang lõi 0.7): đăng ký mọi móc của phần chuyển tiếp —
  * vai / quyền (ketoanAuthzPreset, R-1), khoá cài đặt open-pos `okti_` (B-13), cổng MASTERDATA, kỳ khoá + bể chờ cho cài đặt, bảng bắt buộc của bản sao lưu (B-15).
  */
+/** @deprecated 0.8.0-beta.1 (PHASE-004 · 50 đợt A): open-ketoan đã có bản riêng ở gói `@ketoan/legacy`; lõi xoá ở 0.8.0-beta.2. */
 export function installKetoanLegacy(): void {
   if (installed) return;
   installed = true;
@@ -80,9 +84,11 @@ export function installKetoanLegacy(): void {
 // [2026-11-29 12:45 AM Johnny Chu - Chu Hoàng Anh] S004-W1-7a (E-7) — danh sách vai TĨNH của kế toán như core/authz/legacy cũ (lõi nay đọc sổ vai lúc chạy: systemRoleKeys()).
 //   Lõi không giữ danh sách vai cứng (R-VAI) — lõi dùng systemRoleKeys() đọc sổ vai; codemod đổi nguồn trỏ import cũ về đây. 0.8: về open-ketoan.
 // [2026-11-29 10:37 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2a — ROLES đã sang gói kế toán ⇒ liệt kê tại chỗ, đúng thứ tự Object.values(ROLES) cũ (kiểu literal — gán được cho Role của @ketoan/contracts)
+/** @deprecated 0.8.0-beta.1 (PHASE-004 · 50 đợt A): open-ketoan đã có bản riêng ở gói `@ketoan/legacy`; lõi xoá ở 0.8.0-beta.2. */
 export const SYSTEM_ROLES: ('owner' | 'chief_accountant' | 'accountant' | 'viewer' | 'developer' | 'auditor' | 'staff')[] = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'];
 // [2026-11-29 08:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-12 (G-11) — danh sách quyền TĨNH như PERMISSIONS 0.1 của open-ketoan (quyền lõi + quyền kế toán; cùng thứ tự):
 //   app đọc mảng này để biết "quyền nền" (vé iframe, ánh xạ TGS, màn quyền). Lõi không giữ quyền kế toán trong PERMISSIONS (P2b-3) — codemod đổi import sang đây. 0.8: về open-ketoan.
+/** @deprecated 0.8.0-beta.1 (PHASE-004 · 50 đợt A): open-ketoan đã có bản riêng ở gói `@ketoan/legacy`; lõi xoá ở 0.8.0-beta.2. */
 export const KETOAN_PERMISSIONS = [
   'catalog:read', 'catalog:write', 'documents:read', 'documents:write', 'documents:edit-all', 'documents:bypass-date-lock', 'ledger:read', 'reports:read',
   'payments:approve', 'payments:approve-final', 'periods:lock', 'settings:write', 'users:write', 'conformance:read', 'conformance:run', 'conformance:approve',

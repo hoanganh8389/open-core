@@ -113,6 +113,32 @@ export async function disabledModules(tenantId: string, trx: Db = db): Promise<S
   });
 }
 
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine F1) — CHỈ ĐỌC đệm (không nạp, không đếm) cho phép kiểm MODULES_CACHE_FRESH; undefined = chưa có mục
+/** Bản đang nằm trong đệm của đơn vị (không nạp CSDL). undefined ⇒ đệm chưa có mục (lần đọc sau sẽ nạp mới). */
+export function peekDisabledModules(tenantId: string): Set<string> | undefined {
+  return cache.peek(tenantId);
+}
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tắt module chặn MỌI đường vào action, không chỉ route (đặc tả PHASE-005 · 50 dòng 39: route / menu / MCP / màn ẩn).
+//   Trước đây chỉ có moduleGate (preHandler route) và không nơi nào ở lõi gắn ⇒ MCP / gọi trong tiến trình lách được. Chỉ áp cho module ĐÃ ĐĂNG KÝ vòng đời
+//   (registerModules) — action của thực thể / app khác không đổi hành vi, không tốn truy vấn.
+const gated = new Set<string>();
+/** registerModules gọi: action `<key>.…` và màn `<key>.…` của module này theo trạng thái bật / tắt ở đơn vị. */
+export function gateModule(key: string): void { gated.add(key); }
+/** Chỉ cho test. */
+export function resetGatedModules(): void { gated.clear(); }
+/** Module (đã đăng ký vòng đời) đang TẮT ở đơn vị — rỗng khi không có đơn vị hoặc không module nào được gác. */
+export async function disabledGatedModules(tenantId: string | undefined, trx: Db = db): Promise<Set<string>> {
+  if (!tenantId || !gated.size) return new Set();
+  const off = await disabledModules(tenantId, trx);
+  return new Set([...off].filter((k) => gated.has(k)));
+}
+/** Chặn action của module đã tắt ở đơn vị ⇒ MODULE_DISABLED. Mã action dạng `<khoá module>.…` (STD-ACT-6). */
+export async function assertModuleEnabled(actionId: string, tenantId: string | undefined): Promise<void> {
+  const key = actionId.split('.')[0]!;
+  if (!tenantId || !gated.has(key)) return;
+  if ((await disabledModules(tenantId)).has(key)) throw Errors.moduleDisabled(key);
+}
+
 /** Nơi đăng ký việc chạy sau commit — ActionContext có sẵn (`ctx`). */
 interface AfterCommit { afterCommit(fn: () => void | Promise<void>): void }
 
