@@ -174,7 +174,7 @@ Tests: `templates/minimal-app/test/modules.test.mjs`, 4 / 4 on real PostgreSQL (
 - disable gives `MODULE_DISABLED` and the "module off" reason, and keeps the data;
 - a second install changes nothing, and tampered code is skipped.
 
-Known debt: the loader now exists twice, once in each sample. Moving it into `@bizcity/module-sdk` as a dev-only loader touches a shared package (R-FLOW §3), so it needs a design note and the owner's decision first.
+~~Known debt: the loader now exists twice, once in each sample. Moving it into `@bizcity/module-sdk` as a dev-only loader touches a shared package (R-FLOW §3), so it needs a design note and the owner's decision first.~~ <!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER --> Resolved on 2026-12-04 (owner decision): both samples now use the shared `@bizcity/module-sdk/dev-loader` and keep only a thin `modules.mjs`. See PHASE-005 · 50 §7.
 
 ## Not done in this slice
 

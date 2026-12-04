@@ -14,7 +14,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { core, fromCore } from './core.mjs';
+import { fromCore } from './core.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ENV_FILE = path.join(here, '.env');
@@ -64,8 +64,7 @@ async function modules() {
   process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none'; // discover / install never connect
   process.env.OTEL_SDK_DISABLED ??= 'true';
   const sub = positionals[1] ?? 'discover';
-  const M = await import('./modules.mjs');
-  const { inspectModuleDir } = await import(core('module-sdk/dist/index.js'));
+  const { loader: L } = await import('./modules.mjs'); // DX-LOADER: the shared dev loader (@bizcity/module-sdk/dev-loader)
   const { Item } = await import('./module.mjs');
   const appActions = [...Object.values(Item.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
   const show = (r) => {
@@ -75,27 +74,23 @@ async function modules() {
   };
   if (sub === 'discover') {
     const reports = [];
-    for (const d of M.dropFolders()) reports.push(inspectModuleDir(d, await M.discoveryContext(appActions, path.basename(d))));
+    for (const d of L.folders()) reports.push(L.inspect(d, appActions));
     if (opt.json) console.log(JSON.stringify(reports));
-    else { if (!reports.length) console.log(`no module folders in ${M.DROP_DIR}`); reports.forEach(show); }
+    else { if (!reports.length) console.log(`no module folders in ${L.dir}`); reports.forEach(show); }
     if (!reports.every((r) => r.ok)) process.exitCode = 3;
   } else if (sub === 'install') {
     const key = positionals[2];
     if (!key) die(2, 'modules install <key>');
-    const r = inspectModuleDir(path.join(M.DROP_DIR, key), await M.discoveryContext(appActions, key));
+    const r = L.inspect(key, appActions);
     show(r);
     if (!r.ok) die(3, `${key} cannot be installed — fix the errors above (nothing was changed)`);
-    if (r.manifest.key !== key) die(3, `folder "${key}" holds module key "${r.manifest.key}" — rename the folder to match`);
     console.log(`  plan: ${r.plan.action} ${r.manifest.id} ${r.plan.from ? `${r.plan.from} → ` : ''}${r.plan.to} · migrations ${r.plan.migrations.join(', ') || 'none'} · ${r.plan.actions.length} actions`);
-    if (opt['dry-run']) { console.log('  dry run: nothing written'); return; }
-    if (!opt.by?.trim()) die(2, 'install needs --by "<your name>" (who reviewed and installs this code)');
-    const lock = M.readLock();
-    const prev = lock.modules.find((x) => x.key === key);
-    if (prev?.hash === r.hash && prev.version === r.manifest.version) { console.log(`  already installed with this exact code (${prev.installedBy}, ${prev.installedAt})`); return; }
-    lock.modules = [...lock.modules.filter((x) => x.key !== key), { key, id: r.manifest.id, version: r.manifest.version, dir: key, hash: r.hash,
-      installedBy: opt.by.trim(), installedAt: new Date().toISOString(), migrations: r.plan.migrations, ...(prev ? { previous: { version: prev.version, hash: prev.hash } } : {}) }];
-    M.writeLock(lock);
-    console.log(`✓ ${key} recorded in modules.lock.json — restart the app (run.mjs dev) to apply: migrations, actions, screens`);
+    if (!opt['dry-run'] && !opt.by?.trim()) die(2, 'install needs --by "<your name>" (who reviewed and installs this code)');
+    let res;
+    try { res = L.install(key, { by: opt.by, appActionIds: appActions, dryRun: opt['dry-run'] }); } catch (e) { die(3, e.message); }
+    if (res.outcome === 'dry-run') console.log('  dry run: nothing written');
+    else if (res.outcome === 'unchanged') console.log(`  already installed with this exact code (${res.entry.installedBy}, ${res.entry.installedAt})`);
+    else console.log(`✓ ${key} recorded in modules.lock.json — restart the app (run.mjs dev) to apply: migrations, actions, screens`);
   } else if (sub === 'enable' || sub === 'disable') {
     const key = positionals[2];
     if (!key) die(2, `modules ${sub} <key> --note "<reason>"`);
