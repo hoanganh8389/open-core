@@ -82,8 +82,10 @@ test('khai báo: reads sai khuôn bị từ chối; hai đường kéo gắn và
   const routes = [];
   const fake = { get: (p, o) => routes.push([p, o.config.public]) };
   await L.mountSyncPull(fake);
-  assert.deepEqual(routes, [['/api/v1/sync/:axis/digest', true], ['/api/v1/sync/:axis', true]]);
+  // [2026-12-04 10:31 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — thêm đường mã băm từng vùng (§5c)
+  assert.deepEqual(routes, [['/api/v1/sync/:axis/digest', true], ['/api/v1/sync/:axis/digest/buckets', true], ['/api/v1/sync/:axis', true]]);
   assert.deepEqual(L.parsePullUrl('/api/v1/sync/thu_hang/digest?tenant=chu').kind, 'digest');
+  assert.deepEqual(L.parsePullUrl('/api/v1/sync/thu_hang/digest/buckets?tenant=chu&bits=4').kind, 'buckets');
   assert.equal(L.parsePullUrl('/api/v1/sync/a/b/c'), null);
 });
 
