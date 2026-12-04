@@ -3,9 +3,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { coreRoot } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..', '..');
+const root = coreRoot;
 const UMD = (pkg, f) => path.join(root, 'node_modules', '.pnpm', pkg === 'react' ? 'react@18.3.1' : 'react-dom@18.3.1_react@18.3.1', 'node_modules', pkg, 'umd', f);
 const FILES = {
   '/': [path.join(here, 'web', 'index.html'), 'text/html; charset=utf-8'],

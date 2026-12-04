@@ -63,6 +63,11 @@ Bump `version` in the manifest, then add a new migration file. Don't edit an app
 
 When a module is disabled, its screen says so ("Phân hệ … đang tắt") instead of "no permission". The core reports such screens in `core.meta.screens` → `disabled`, but only to people who could read them.
 
+<!-- [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 -->
+## In another app
+
+The same folder works in any app that has the drop-in loader. An app created from the `minimal-app` template has one (see [First template](FIRST-TEMPLATE.md)). Copy `examples/personal-assets/modules/insurance` into its `modules/` folder, then run the same commands there: `node run.mjs modules discover`, `node run.mjs modules install insurance --by "<name>"`, `node run.mjs dev`. The module is not changed, and its code hash stays the same.
+
 ## Known limits
 
 - **Core compatibility.** `requires.core` lives in the code and is checked when the module loads, after install; the manifest standard has no core range.

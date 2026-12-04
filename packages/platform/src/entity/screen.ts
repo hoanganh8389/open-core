@@ -59,6 +59,8 @@ export interface DocumentScreenDef {
 }
 export type AnyScreenDef = ScreenDef | DocumentScreenDef;
 const screens = new Map<string, AnyScreenDef>();
+// [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — sổ khai báo action hàng loạt theo màn (cho entity/bulk.ts)
+const bulkActionDefs = new Map<string, Map<string, AnyActionDef>>();
 let documentMeta: ((s: DocumentScreenDef, can: (p: Permission) => boolean) => unknown) | null = null;
 /** Cho document-screen.ts: đăng ký màn chứng từ + bộ sinh metadata của nó. */
 export function registerScreenDef(def: Omit<DocumentScreenDef, 'kind'> & { kind: 'document' }): DocumentScreenDef {
@@ -109,6 +111,11 @@ export function defineScreen(input: ScreenInput): ScreenDef {
   const columns = input.columns ? must(input.columns, listed, 'cột') : listed.filter((n) => n !== 'archived_at');
   const actions = (input.actions ?? []).map((a) => refOf(e, a, who));
   const bulk = (input.bulk ?? []).map((a) => refOf(e, a, who));
+  // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — nhớ khai báo action của từng nút hàng loạt (ActionRef đi vào metadata nên không mang def) cho core.bulk.run
+  const bulkDefs = new Map((input.bulk ?? []).map((a) => {
+    const d = typeof a === 'string' ? (e.actions as Record<string, AnyActionDef | undefined>)[a]! : a;
+    return [d.id, d] as const;
+  }));
   const writes = new Set(['create', 'update', 'archive']);
   if (actions.some((a) => writes.has(a.verb)) && !input.views.includes('form') && actions.some((a) => a.verb !== 'archive' && writes.has(a.verb))) {
     throw new Error(`${who}: nút thêm / sửa cần views có 'form'`);
@@ -128,13 +135,19 @@ export function defineScreen(input: ScreenInput): ScreenDef {
     ...(input.menu ? { menu: { group: input.menu.group, label: input.menu.label ?? input.label ?? e.label, order: input.menu.order ?? 100 } } : {}),
   };
   screens.set(key, def);
+  bulkActionDefs.set(key, bulkDefs);
   return def;
 }
+
+/** Khai báo action `actionId` mà màn `screenKey` khai trong `bulk`; màn không khai ⇒ undefined. */
+export const screenBulkAction = (screenKey: string, actionId: string): AnyActionDef | undefined => bulkActionDefs.get(screenKey)?.get(actionId);
 
 /** Bí danh tương thích S003-3 (Q-P5-7): khai nhiều màn một lần. */
 export function registerScreens(list: readonly ScreenInput[]): ScreenDef[] { return list.map(defineScreen); }
 export const listScreens = (): AnyScreenDef[] => [...screens.values()];
-export const resetScreens = (): void => { screens.clear(); };
+export const resetScreens = (): void => { screens.clear(); bulkActionDefs.clear(); };
+/** Màn theo khoá (thực thể hoặc chứng từ). */
+export const getScreen = (key: string): AnyScreenDef | undefined => screens.get(key);
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — cờ theo NGƯỜI XEM (máy chủ tính, giao diện không tự kiểm quyền): masked (thiếu quyền xem trường nhạy cảm), readOnly (thiếu quyền ghi / bị che /
 // không xem được thực thể đích của ref); scale cho number / money (tiền đi dây hiện là SỐ JSON, trần 15 chữ số có nghĩa — đổi sang chuỗi chờ ADR-0009; gửi lên dạng số hoặc chuỗi thập phân, máy chủ kiểm bằng checkDecimal); ref: thực thể đích + action danh sách cho ô chọn.

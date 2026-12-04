@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { explainDbError } from './doctor.mjs';
+import { coreRoot, fromCore } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — settings from examples/personal-assets/.env (copy of .env.example, git-ignored): same on Windows / Linux / macOS,
@@ -82,14 +83,13 @@ function describeChange(prev, cur) {
 // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — one place that inspects every drop folder (used by `modules discover` and `doctor`); reads files only
 async function moduleReports() {
   process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none';
-  const M = await import('./modules.mjs');
-  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { loader: L } = await import('./modules.mjs'); // DX-LOADER: the shared dev loader (@bizcity/module-sdk/dev-loader)
   const { Asset } = await import('./module.mjs');
   const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
-  const lock = M.readLock().modules;
+  const lock = L.readLock().modules;
   const out = [];
-  for (const d of M.dropFolders()) {
-    const report = inspectModuleDir(d, await M.discoveryContext(appActions, path.basename(d)));
+  for (const d of L.folders()) {
+    const report = L.inspect(d, appActions);
     out.push({ folder: path.basename(d), report, lock: lock.find((x) => x.key === report.manifest?.key) ?? null });
   }
   return out;
@@ -105,7 +105,7 @@ function printSpec(spec, hash) {
 
 if (cmd === 'preview') {
   const { call, hash, spec } = await mockupSpec();
-  const { Fastify } = await import('../_deps.mjs');
+  const { Fastify } = await import('./deps.mjs');
   const { mountWeb } = await import('./serve.mjs');
   const app = Fastify({ logger: false });
   app.post('/preview/call', async (req) => {
@@ -154,7 +154,7 @@ if (cmd === 'preview') {
   // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — safe restart (spec §7: restart before HMR): Node's own watch mode re-runs `dev` when the app folder or a built
   //   package changes. Each start re-checks approval, applies additive migrations, re-checks module hashes; committed data is never touched.
   const { spawn } = await import('node:child_process');
-  const pkgs = ['contracts', 'platform', 'module-sdk', 'web-shell'].map((p) => path.join(here, '..', '..', 'packages', p, 'dist')).filter((p) => existsSync(p));
+  const pkgs = ['contracts', 'platform', 'module-sdk', 'web-shell'].map((p) => path.join(coreRoot, 'packages', p, 'dist')).filter((p) => existsSync(p));
   const args = process.argv.slice(2).filter((a) => a !== '--watch');
   const child = spawn(process.execPath, [...[here, ...pkgs].flatMap((p) => ['--watch-path', p]), fileURLToPath(import.meta.url), ...args],
     { stdio: 'inherit', env: { ...process.env, PA_WATCH_CHILD: '1' } });
@@ -178,7 +178,7 @@ if (cmd === 'preview') {
   if (opt['create-db']) {
     const { createRequire } = await import('node:module');
     const { pathToFileURL } = await import('node:url');
-    const pg = (await import(pathToFileURL(createRequire(new URL('../../packages/platform/package.json', import.meta.url)).resolve('pg')).href)).default;
+    const pg = (await fromCore('pg')).default;
     const admin = new pg.Client({ connectionString: Object.assign(new URL(url), { pathname: '/postgres' }).toString() });
     // DX-P1B: same explanation + fix as `run.mjs doctor`
     await admin.connect().catch((e) => { const x = explainDbError(e, url); die(2, x.message, x.remedy); });
@@ -211,12 +211,11 @@ if (cmd === 'preview') {
   process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none'; // discover / install never connect
   process.env.OTEL_SDK_DISABLED = 'true';
   const sub = positionals[1] ?? 'discover';
-  const M = await import('./modules.mjs');
-  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { loader: L } = await import('./modules.mjs'); // DX-LOADER: the shared dev loader (@bizcity/module-sdk/dev-loader)
   const { Asset } = await import('./module.mjs');
   const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
   const show = (r) => {
-    const lock = M.readLock().modules.find((x) => x.key === r.manifest?.key);
+    const lock = L.readLock().modules.find((x) => x.key === r.manifest?.key);
     console.log(`${r.ok ? '✓' : '✗'} ${path.relative(here, r.dir)}  ${r.manifest ? `${r.manifest.id}@${r.manifest.version}` : '(no valid manifest)'}${r.plan ? `  → ${r.plan.action}${r.plan.from ? ` from ${r.plan.from}` : ''}` : ''}${lock && r.hash && lock.hash !== r.hash && r.plan?.action === 'unchanged' ? '  ⚠ code changed since install' : ''}`);
     for (const e of r.errors) console.log(`    ✗ ${e}`);
     for (const w of r.warnings) console.log(`    ⚠ ${w}`);
@@ -224,25 +223,20 @@ if (cmd === 'preview') {
   if (sub === 'discover') {
     const reports = (await moduleReports()).map((x) => x.report);
     if (opt.json) console.log(JSON.stringify(reports));
-    else { if (!reports.length) console.log(`no module folders in ${path.relative(process.cwd(), M.DROP_DIR) || M.DROP_DIR}`); reports.forEach(show); console.log(`\nNot checked here: ${reports[0]?.notChecked.join('; ') ?? ''}`); }
+    else { if (!reports.length) console.log(`no module folders in ${path.relative(process.cwd(), L.dir) || L.dir}`); reports.forEach(show); console.log(`\nNot checked here: ${reports[0]?.notChecked.join('; ') ?? ''}`); }
     process.exit(reports.every((r) => r.ok) ? 0 : 3);
   } else if (sub === 'install') {
     const key = positionals[2];
     if (!key) die(2, 'modules install <key>');
-    const dir = path.join(M.DROP_DIR, key);
-    const r = inspectModuleDir(dir, await M.discoveryContext(appActions, key));
+    const r = L.inspect(key, appActions);
     show(r);
     if (!r.ok) die(3, `${key} cannot be installed — fix the errors above (nothing was changed)`);
-    if (r.manifest.key !== key) die(3, `folder "${key}" holds module key "${r.manifest.key}" — rename the folder to match`);
     console.log(`  plan: ${r.plan.action} ${r.manifest.id} ${r.plan.from ? `${r.plan.from} → ` : ''}${r.plan.to} · migrations ${r.plan.migrations.join(', ') || 'none'} · ${r.plan.actions.length} actions · permissions ${r.plan.permissions.join(', ') || 'none'} · code ${r.hash.slice(7, 19)}`);
-    if (opt['dry-run']) { console.log('  dry run: nothing written'); process.exit(0); }
-    if (!opt.by?.trim()) die(2, 'install needs --by "<your name>" (who reviewed and installs this code)');
-    const lock = M.readLock();
-    const prev = lock.modules.find((x) => x.key === key);
-    if (prev?.hash === r.hash && prev.version === r.manifest.version) { console.log(`  already installed with this exact code (${prev.installedBy}, ${prev.installedAt})`); process.exit(0); }
-    lock.modules = [...lock.modules.filter((x) => x.key !== key), { key, id: r.manifest.id, version: r.manifest.version, dir: key, hash: r.hash,
-      installedBy: opt.by.trim(), installedAt: new Date().toISOString(), migrations: r.plan.migrations, ...(prev ? { previous: { version: prev.version, hash: prev.hash } } : {}) }];
-    M.writeLock(lock);
+    if (!opt['dry-run'] && !opt.by?.trim()) die(2, 'install needs --by "<your name>" (who reviewed and installs this code)');
+    let res;
+    try { res = L.install(key, { by: opt.by, appActionIds: appActions, dryRun: opt['dry-run'] }); } catch (e) { die(3, e.message); }
+    if (res.outcome === 'dry-run') { console.log('  dry run: nothing written'); process.exit(0); }
+    if (res.outcome === 'unchanged') { console.log(`  already installed with this exact code (${res.entry.installedBy}, ${res.entry.installedAt})`); process.exit(0); }
     console.log(`✓ ${key} recorded in modules.lock.json — restart the app (run.mjs dev) to apply: migrations, actions, screens`);
   } else if (sub === 'enable' || sub === 'disable') {
     const key = positionals[2];

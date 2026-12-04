@@ -17,7 +17,7 @@ This sample walks the first-app path end to end on OpenSilk: **one request, one 
 Prerequisites: Node ≥ 22.12, pnpm 9, PostgreSQL 16 (Docker is fine). From the repository root:
 
 <!-- [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — .env + doctor first; the same commands work in PowerShell, bash and zsh; step-by-step guides in docs/guides/ -->
-Step by step: [First app](../../docs/guides/FIRST-APP.md) · [First module](../../docs/guides/FIRST-MODULE.md) · [Troubleshooting](../../docs/guides/TROUBLESHOOTING.md). In VS Code the same commands are under *Terminal › Run Task…*.
+Step by step: [First app](../../docs/guides/FIRST-APP.md) · [First module](../../docs/guides/FIRST-MODULE.md) · [First template](../../docs/guides/FIRST-TEMPLATE.md) · [Troubleshooting](../../docs/guides/TROUBLESHOOTING.md). In VS Code the same commands are under *Terminal › Run Task…*.
 
 ```bash
 pnpm install --frozen-lockfile

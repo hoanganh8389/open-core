@@ -80,4 +80,4 @@ node examples/personal-assets/test/browser-check.mjs http://127.0.0.1:8141/   # 
 
 A skipped test is not a passed test.
 
-Next: [First module](FIRST-MODULE.md). If something breaks, see [Troubleshooting](TROUBLESHOOTING.md).
+Next: [First module](FIRST-MODULE.md) · [First template](FIRST-TEMPLATE.md) (start a new app from a local template). If something breaks, see [Troubleshooting](TROUBLESHOOTING.md).

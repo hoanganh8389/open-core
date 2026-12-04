@@ -117,6 +117,9 @@ const vi = {
   'activity.note_placeholder': 'Viết ghi chú…',
   'activity.send': 'Gửi',
   'activity.empty': 'Chưa có hoạt động',
+  'activity.note_hint': '{n} / {max} · Ctrl+Enter để gửi', // DX-UI-DETAIL
+  'activity.actor_system': 'Hệ thống',
+  'activity.actor_user': 'Người dùng #{id}',
   'activity.imported': ' (nhập từ tệp)',
   'activity.kind.create': 'Tạo',
   'activity.kind.update': 'Sửa',
@@ -579,6 +582,9 @@ const en: Record<ShellMessageKey, string> = {
   'activity.note_placeholder': 'Write a note…',
   'activity.send': 'Send',
   'activity.empty': 'No activity yet',
+  'activity.note_hint': '{n} / {max} · Ctrl+Enter to send', // DX-UI-DETAIL
+  'activity.actor_system': 'System',
+  'activity.actor_user': 'User #{id}',
   'activity.imported': ' (imported from file)',
   'activity.kind.create': 'Created',
   'activity.kind.update': 'Edited',
