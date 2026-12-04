@@ -155,7 +155,9 @@ try {
   await step('hover-visible', async () => {
     await hover('.vd-nav a:not(.vd-on)');
     const nav = await colours('.vd-nav a:not(.vd-on)');
-    if (nav.background === nav.sidebar || nav.color !== nav.primary) throw new Error(`menu hover barely visible: ${JSON.stringify(nav)}`);
+    // [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 — hover khác nền menu THẬT (đọc từ .vd-nav), chữ thuộc họ màu chính (theo open-ketoan: primary-hover)
+    const navBg = await js(`getComputedStyle(document.querySelector('.vd-nav')).backgroundColor`);
+    if (nav.background === navBg || ![nav.primary, nav.primaryHover].includes(nav.color)) throw new Error(`menu hover barely visible: ${JSON.stringify({ ...nav, navBg })}`);
     const navShot = await shot('7-hover-menu');
     await hover('.bz-list .bz-primary');
     const btn = await colours('.bz-list .bz-primary');
