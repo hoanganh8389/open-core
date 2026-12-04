@@ -234,6 +234,16 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-03 10:47 PM · lane I · DX-P1B doctor + hướng dẫn <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B -->
+- **Lane R cần biết (S005-BX-2 `bizcity doctor`, S005-ML-3 CLI):** `examples/personal-assets/doctor.mjs` có `CHECKS` (đối tượng thuần `{ id, title, run(ctx) → { status, message, remedy } }`), `explainDbError`, `runDoctor` (exit 0 / 1 / 2, `--json`). Rút lên CLI được nguyên tệp. Hai bài học cho CLI: L-147 (không `process.exit` ngay sau khi đóng socket trên Windows), và biến môi trường rỗng không được che `.env`.
+- **Mọi lane:** `.vscode/tasks.json` / `launch.json` ở gốc repo (mới) — thêm task của mình ở đó, không đổi task của người khác.
+
+
+### 2026-12-03 08:38 PM · lane I · DX-P1 module drop-in — sửa tệp của lane R / T <!-- [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — chủ chốt 2026-12-03: giữ cổng runAction, sửa lõi cho bảng module -->
+- **Lane R cần biết:** `core/actions.ts` gọi `assertModuleEnabled` sau kiểm quyền (chỉ module đã `registerModules`; dùng đệm `core.modules.disabled`); `module-lifecycle.ts` `registerModules` gọi `gateModule`, `resetModules` xoá cả danh sách gác; `db/module-db.ts` cấp `mod_<khoá>_rw` cho `SITE_APP_PARENT_ROLE` + `DB_SET_ROLE` thay chuỗi `ketoan_app`; `module-sdk` thêm `inspectModuleDir` (chỉ thêm xuất). `@bizcity/cli` (S005-ML-3) nên dùng lại `inspectModuleDir` + sổ cài kiểu `modules.lock.json` của app mẫu.
+- **Lane T cần biết:** `entity.ts` có `storage.module` + `tableOf` / `onTable` (mọi chỗ đọc / ghi bảng thực thể đi qua đây); `list.ts` có `ListDef.runAs`; `screen.ts` lọc màn / menu của module đã tắt. Thực thể của module chưa nhận `field.ref` (nhãn ref đọc bảng app khác).
+- **Câu hỏi mở cho chuẩn (bizcity-platform):** `bizcity_module@1` không có khoảng bản lõi trong manifest ⇒ bước khám không kiểm được tương thích lõi trước khi nạp mã; open-silk chưa có bảng năng lực để kiểm `requires.capabilities`.
+
 ### 2026-12-04 09:48 AM · lane T · màn "Nhập từ tệp" (S005-F8-3) — lõi xong, lane I làm màn <!-- [2026-12-04 09:48 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — lane T bàn giao màn Nhập từ tệp cho lane I (web-shell thuộc lane I, Q-P7-1) -->
 - PR lõi (đã merge): #278 (nhập từ tệp, ghép cột, xem trước, tệp mẫu) · #276 (danh sách xuất xlsx) · #286 (nhập nền, `import_jobs`, migration 0020). Mockup **chủ duyệt 2026-12-03**: [`docs/ui/NHAP-TU-TEP.md`](../ui/NHAP-TU-TEP.md) (n1…n7, Q-N-1…5 đã chốt, Checklist A là việc của lane I).
 - Tệp chung đã chạm: không (bàn giao chỉ ghi ở đây).
