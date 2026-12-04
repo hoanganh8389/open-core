@@ -6,8 +6,12 @@ body { margin: 0; background: var(--background); color: var(--foreground); font:
 .vd-sub { color: var(--muted-foreground); font-size: 13px; }
 .vd-nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
 .vd-nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--sidebar-foreground); text-decoration: none; }
-.vd-nav a:hover { background: var(--sidebar-hover); }
-.vd-nav a.vd-on { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+/* [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo hover menu khó nhìn: --sidebar-hover (#e2e8f3) gần như trùng nền --sidebar (#eef2f9). Hover = nền thẻ + chữ màu chính + viền;
+   mục đang mở = nền primary-soft + vạch trái; có vòng focus cho bàn phím. Vẫn chỉ token. */
+.vd-nav a:hover { background: var(--card); color: var(--primary); box-shadow: inset 0 0 0 1px var(--border); }
+.vd-nav a.vd-on { background: var(--primary-soft); color: var(--primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+.vd-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.vd-nav > div { display: grid; gap: 4px; }
 .vd-main { padding: 22px 28px; min-width: 0; }
 .vd-app > footer { grid-column: 1 / -1; }
 /* [2026-12-02 02:22 PM Johnny Chu - Chu Hoàng Anh] S006-I5-3 — khe (vd thanh Bàn soi ở shell:footer:before, bọc trong .bz-slot có display:contents ⇒ trỏ vào khối bên trong) nằm suốt bề ngang, không lọt vào cột menu */
@@ -16,5 +20,6 @@ body { margin: 0; background: var(--background); color: var(--foreground); font:
   /* [2026-11-30 08:39 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-23 lặp lại: cột 1fr giãn theo nội dung ⇒ tràn ngang trên điện thoại; dùng minmax(0,1fr) */
   .vd-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 52px auto 1fr auto; }
   .vd-nav { display: flex; overflow-x: auto; padding: 8px; }
+  .vd-nav > div { display: flex; gap: 4px; } /* DX-UI: nhóm menu nằm ngang trên điện thoại */
   .vd-main { padding: 14px; }
 }
