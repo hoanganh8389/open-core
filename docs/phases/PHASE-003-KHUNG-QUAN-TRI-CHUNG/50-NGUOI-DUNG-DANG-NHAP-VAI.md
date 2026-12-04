@@ -2,7 +2,7 @@
 
 <!-- [2026-12-04 08:56 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — chủ chỉ đạo 2026-12-04: "Bỏ qua SSO, có thể làm sau. Toàn bộ phần quản lý users, đăng nhập, đăng ký; quản lý người dùng: mời, tạo, khoá, mở khoá, đặt lại mật khẩu; quản lý vai theo đơn vị (tạo vai, gán / thu hồi vai, xem lịch sử) dưới dạng action; cơ chế usermeta framework, role, permission; core.auth.*, core.users.*, core.roles.*; test trên Postgres thật; màn quản trị người dùng / vai, duyệt mockup. Lập tài liệu và đưa về core. Không để open-cake, open-ketoan tự tạo." Tài liệu thiết kế trước mã — chưa có dòng mã, chưa giữ số migration. -->
 
-**Mockup — chờ chủ duyệt:** [`docs/ui/mockup-src/nguoi-dung-vai.html`](../../ui/mockup-src/nguoi-dung-vai.html). Mở `#u1` … `#u9` để xem từng khung.
+<!-- [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — chủ DUYỆT mockup u1…u9 và chốt Q-U-1…14 theo đề xuất; thứ tự: chuẩn → lõi → chuyển app --> **Mockup — chủ DUYỆT 2026-12-04:** [`docs/ui/mockup-src/nguoi-dung-vai.html`](../../ui/mockup-src/nguoi-dung-vai.html). Mở `#u1` … `#u9` để xem từng khung.
 Ảnh: [u1 đăng nhập](../../ui/mockup-shots/u1-dang-nhap.png) · [u2 danh sách người dùng](../../ui/mockup-shots/u2-danh-sach-nguoi-dung.png) · [u3 mời / tạo](../../ui/mockup-shots/u3-moi-tao-nguoi-dung.png) · [u4 chi tiết người dùng](../../ui/mockup-shots/u4-chi-tiet-nguoi-dung.png) · [u5 vai theo đơn vị](../../ui/mockup-shots/u5-vai-theo-don-vi.png) · [u6 lịch sử vai](../../ui/mockup-shots/u6-lich-su-vai.png) · [u7 bốn trạng thái](../../ui/mockup-shots/u7-bon-trang-thai.png) · [u8 điện thoại](../../ui/mockup-shots/u8-dien-thoai.png) · [u9 nhận lời mời / đặt lại mật khẩu](../../ui/mockup-shots/u9-nhan-loi-moi-dat-lai.png).
 
 **Người đọc:** chủ (duyệt mockup, trả lời Q-U-1…Q-U-14) · lane T (chuẩn + lõi: migration, action, test) · lane I (màn ở web-shell) · lane R (open-ketoan theo R-FLOW) · người giữ repo open-cake.
@@ -254,20 +254,20 @@ Dùng lại sẵn có: `AUTHZ_LAST_OWNER`, `AUTHZ_SELF_ASSIGN`, `AUTHZ_ROLE_EXCE
 
 | Mã | Câu | Đề xuất |
 |---|---|---|
-| Q-U-1 | Tự đăng ký có không? | **Mặc định tắt.** Cài đặt đơn vị `bizcity.auth.self_signup` = `off` · `request` (tạo "chờ duyệt", quản trị duyệt ở u2) · `open` (vào ngay với vai mặc định `bizcity.auth.self_signup_role`, chỉ vai không có quyền rủi ro cao), kèm danh sách tên miền email được phép. Không bao giờ tự tạo đơn vị mới. |
-| Q-U-2 | Ô "mã đơn vị" ở trang đăng nhập? | Tên miền đã gắn một đơn vị (SITE_MODE single, hoặc multi có tên miền) ⇒ **ẩn**, tự điền; còn lại ⇒ hiện (như open-ketoan). Email chỉ duy nhất trong đơn vị (R-USER-3), nên không đoán đơn vị theo email. |
-| Q-U-3 | Hạn lời mời, hạn mã đặt lại? | Mời **72 giờ**, đặt lại **30 phút**, dùng một lần, mã mới huỷ mã cũ; quản trị "Gửi lại lời mời". Đổi được bằng cài đặt `bizcity.auth.invite_ttl_hours`. |
-| Q-U-4 | Chính sách mật khẩu + phiên? | ≥ 10 ký tự, không trùng email / đơn vị, chặn mật khẩu phổ biến, không bắt ký tự đặc biệt · vé truy cập 30 phút, làm mới 14 ngày không dùng / 30 ngày tuyệt đối · vé làm mới trong cookie HttpOnly khi cùng gốc · sai 5 lần ⇒ tạm khoá 15 phút (tăng dần, tối đa 24 giờ) · đặt lại xong **không** tự đăng nhập (đăng nhập lại bằng mật khẩu mới). |
-| Q-U-5 | Ai được tạo / sửa vai riêng? | Quyền nền mới **`roles:write`**, mặc định chỉ chủ sở hữu (open-cake đang dùng `settings:write`, open-ketoan `users:write` — gom về một quyền riêng cho rõ); gán / thu hồi vai vẫn là `users:write`. |
-| Q-U-6 | Tách quyền xem? | Thêm quyền nền **`users:read`**, **`roles:read`** (xem danh sách / lịch sử mà không sửa — vd kiểm toán); vai hệ thống của app tự quyết vai nào có. |
-| Q-U-7 | 2FA làm ngay không? | **Để sau** — đợt riêng (TOTP + mã dự phòng), sau khi phiên mới chạy ổn; bảng `user_sessions` đã có chỗ ghi "đã qua bước 2". Bắt buộc 2FA cho chủ sở hữu là câu hỏi của đợt đó. |
-| Q-U-8 | Xác thực lại trước gán quyền rủi ro cao? | **Có**, giữ của open-ketoan: nhập lại mật khẩu, có hiệu lực 10 phút (`step_up_minutes`). |
-| Q-U-9 | Quản trị có xem tuỳ chọn cá nhân của người khác? | Chỉ khoá khai `adminVisible` (vd ngôn ngữ); bộ lọc đã lưu, cột, ghi chú riêng thì **không**. |
-| Q-U-10 | Mở danh sách người dùng / vai cho trợ lý AI (MCP chỉ đọc)? | **Không** ở đợt này (danh sách người là dữ liệu cá nhân); xem lại khi có nhu cầu cụ thể. |
-| Q-U-11 | Vai phạm vi chi nhánh khi bộ giải phạm vi (B-15) chưa xong? | Cho **gán và hiện** đúng; màn ghi rõ "có hiệu lực ở màn đã nối phạm vi"; không cấp quyền rộng hơn (không coi dòng chi nhánh là cả đơn vị). |
-| Q-U-12 | Gom khoá API (`core.apikeys.*`) vào đợt này? | **Đợt kế**, cùng khuôn; đợt này đã đủ lớn. |
-| Q-U-13 | Người gửi email lời mời / đặt lại? | Bộ gửi email của đơn vị (kênh `email` đã cấu hình), tên người gửi = tên đơn vị; chưa cấu hình ⇒ chỉ có "mật khẩu tạm" (u3). Không có máy chủ thư chung của nền ở đợt này. |
-| Q-U-14 | Mở rộng chuẩn trước? | **Có** — PR bizcity-platform (`USERS-ROLES` 1.2.0 + `ERRORS`) là bước 1 của Checklist B, trước migration. |
+| Q-U-1 | Tự đăng ký có không? | **Mặc định tắt.** Cài đặt đơn vị `bizcity.auth.self_signup` = `off` · `request` (tạo "chờ duyệt", quản trị duyệt ở u2) · `open` (vào ngay với vai mặc định `bizcity.auth.self_signup_role`, chỉ vai không có quyền rủi ro cao), kèm danh sách tên miền email được phép. Không bao giờ tự tạo đơn vị mới. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-2 | Ô "mã đơn vị" ở trang đăng nhập? | Tên miền đã gắn một đơn vị (SITE_MODE single, hoặc multi có tên miền) ⇒ **ẩn**, tự điền; còn lại ⇒ hiện (như open-ketoan). Email chỉ duy nhất trong đơn vị (R-USER-3), nên không đoán đơn vị theo email. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-3 | Hạn lời mời, hạn mã đặt lại? | Mời **72 giờ**, đặt lại **30 phút**, dùng một lần, mã mới huỷ mã cũ; quản trị "Gửi lại lời mời". Đổi được bằng cài đặt `bizcity.auth.invite_ttl_hours`. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-4 | Chính sách mật khẩu + phiên? | ≥ 10 ký tự, không trùng email / đơn vị, chặn mật khẩu phổ biến, không bắt ký tự đặc biệt · vé truy cập 30 phút, làm mới 14 ngày không dùng / 30 ngày tuyệt đối · vé làm mới trong cookie HttpOnly khi cùng gốc · sai 5 lần ⇒ tạm khoá 15 phút (tăng dần, tối đa 24 giờ) · đặt lại xong **không** tự đăng nhập (đăng nhập lại bằng mật khẩu mới). · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-5 | Ai được tạo / sửa vai riêng? | Quyền nền mới **`roles:write`**, mặc định chỉ chủ sở hữu (open-cake đang dùng `settings:write`, open-ketoan `users:write` — gom về một quyền riêng cho rõ); gán / thu hồi vai vẫn là `users:write`. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-6 | Tách quyền xem? | Thêm quyền nền **`users:read`**, **`roles:read`** (xem danh sách / lịch sử mà không sửa — vd kiểm toán); vai hệ thống của app tự quyết vai nào có. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-7 | 2FA làm ngay không? | **Để sau** — đợt riêng (TOTP + mã dự phòng), sau khi phiên mới chạy ổn; bảng `user_sessions` đã có chỗ ghi "đã qua bước 2". Bắt buộc 2FA cho chủ sở hữu là câu hỏi của đợt đó. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-8 | Xác thực lại trước gán quyền rủi ro cao? | **Có**, giữ của open-ketoan: nhập lại mật khẩu, có hiệu lực 10 phút (`step_up_minutes`). · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-9 | Quản trị có xem tuỳ chọn cá nhân của người khác? | Chỉ khoá khai `adminVisible` (vd ngôn ngữ); bộ lọc đã lưu, cột, ghi chú riêng thì **không**. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-10 | Mở danh sách người dùng / vai cho trợ lý AI (MCP chỉ đọc)? | **Không** ở đợt này (danh sách người là dữ liệu cá nhân); xem lại khi có nhu cầu cụ thể. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-11 | Vai phạm vi chi nhánh khi bộ giải phạm vi (B-15) chưa xong? | Cho **gán và hiện** đúng; màn ghi rõ "có hiệu lực ở màn đã nối phạm vi"; không cấp quyền rộng hơn (không coi dòng chi nhánh là cả đơn vị). · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-12 | Gom khoá API (`core.apikeys.*`) vào đợt này? | **Đợt kế**, cùng khuôn; đợt này đã đủ lớn. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-13 | Người gửi email lời mời / đặt lại? | Bộ gửi email của đơn vị (kênh `email` đã cấu hình), tên người gửi = tên đơn vị; chưa cấu hình ⇒ chỉ có "mật khẩu tạm" (u3). Không có máy chủ thư chung của nền ở đợt này. · ✅ **chốt** (chủ 2026-12-04) |
+| Q-U-14 | Mở rộng chuẩn trước? | **Có** — PR bizcity-platform (`USERS-ROLES` 1.2.0 + `ERRORS`) là bước 1 của Checklist B, trước migration. · ✅ **chốt** (chủ 2026-12-04) |
 
 ## Checklist A — giao diện theo mockup (lane I, sau khi chủ duyệt)
 
