@@ -52,7 +52,7 @@
 | S004-W4-1 | lõi: trục chứng từ, hai cách ghi, vòng đời 6 nhóm, tìm / xuất chứng từ | open-core | ☑ 0.5.0 + #20, #21 |
 | S004-W4-2 | open-cake: `cake.order_request` phản chiếu | open-cake | ☑ `cbe14a0` |
 | S004-W4-3 | open-ketoan: khai `defineDocumentType` (phản chiếu) cho các loại trigger 0156; trigger ghi `document_activities` | open-ketoan | ☐ |
-| S004-W4-4 | `core.trace.lookup` (= S002-5) qua `document_links` hai app | open-core | ☐ |
+| S004-W4-4 | `core.trace.lookup` (= S002-5) qua `document_links` hai app | open-core | ◐ <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S004-W4-4 --> lõi xong (PR `feat/trace-lookup`, `trace-lookup.test.mjs` 7 / 7): tra trong MỘT CSDL + gợi ý bản cài kế; đi qua hai app = bàn điều tra web-shell gọi lần lượt (lane I, S006-I4-2); chưa chạy trên chứng từ thật của open-ketoan (chờ S004-W4-3) |
 | **W5** | **Event / Sync** (nối PHASE-002) | | |
 | S004-W5-1 | envelope `bizcity_event@1` có phiên bản + đăng ký loại sự kiện | open-core | ☐ |
 | S004-W5-2 | hộp vào chung `event_inbox` (idempotency phía nhận) | open-core | ☐ |
