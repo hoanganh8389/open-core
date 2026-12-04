@@ -166,15 +166,24 @@ export const zodIssueTexts = (err: ZodError): string[] => err.issues.map(issueTe
 function issueField(i: Parameters<typeof issueText>[0]): { path: string; message: string } {
   return { path: i.path.map(String).join('.'), message: issueText(i) };
 }
+// [2026-12-04 05:57 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — fastify-type-provider-zod 7 không còn params.issue: mã ở keyword, đường dẫn ở instancePath, phần còn lại của issue ở params
+//   ⇒ dựng lại issue để câu báo vẫn tiếng Việt (trước: rơi về câu tiếng Anh của zod, mất nhãn trường "Tên", "dòng N").
+type VErr = { params?: Record<string, unknown> & { issue?: Parameters<typeof issueText>[0] }; keyword?: string; instancePath?: string; message?: string };
+function issueOf(x: VErr): Parameters<typeof issueText>[0] | undefined {
+  if (x.params?.issue) return x.params.issue;
+  if (!x.keyword) return undefined;
+  const path = (x.instancePath ?? '').split('/').filter(Boolean).map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+  return { ...(x.params ?? {}), code: x.keyword, path, message: x.message ?? '' } as Parameters<typeof issueText>[0];
+}
 function validationFields(v: unknown): { path: string; message: string }[] {
   if (!Array.isArray(v)) return [];
-  return v.map((x: { params?: { issue?: Parameters<typeof issueText>[0] }; instancePath?: string; message?: string }) =>
-    x.params?.issue ? issueField(x.params.issue) : { path: (x.instancePath ?? '').replace(/^\//, '').replace(/\//g, '.'), message: `${x.message ?? 'không hợp lệ'}` });
+  return v.map((x: VErr) => issueOf(x)
+    ? issueField(issueOf(x)!) : { path: (x.instancePath ?? '').replace(/^\//, '').replace(/\//g, '.'), message: `${x.message ?? 'không hợp lệ'}` });
 }
 
 /** Lỗi kiểm tra của fastify-type-provider-zod → danh sách câu tiếng Việt. */
 function validationTexts(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
-  return v.map((x: { params?: { issue?: Parameters<typeof issueText>[0] }; instancePath?: string; message?: string }) =>
-    x.params?.issue ? issueText(x.params.issue) : `${(x.instancePath ?? '').replace(/^\//, '').replace(/\//g, ' › ') || 'dữ liệu'}: ${x.message ?? 'không hợp lệ'}`);
+  return v.map((x: VErr) => issueOf(x)
+    ? issueText(issueOf(x)!) : `${(x.instancePath ?? '').replace(/^\//, '').replace(/\//g, ' › ') || 'dữ liệu'}: ${x.message ?? 'không hợp lệ'}`);
 }

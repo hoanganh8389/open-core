@@ -277,7 +277,9 @@ export function defineEntity(input: EntityInput): EntityDef {
   const shape = (coerce: boolean) => Object.fromEntries(names.map((n) => [n, zodOf(F[n]!, coerce)]));
   const create = z.object(shape(false));
   const createFromText = z.object(shape(true));
-  const patch = create.partial().extend({ id: z.string() });
+  // [2026-12-04 05:48 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — zod 4: .partial() của khuôn có .default() VẪN áp mặc định khi trường vắng ⇒ sửa một trường sẽ ghi đè các trường có mặc định.
+  //   Khuôn sửa dựng lại từ khai báo, bỏ mặc định, mọi trường tuỳ chọn — đúng nghĩa zod 3.
+  const patch = z.object(Object.fromEntries(names.map((n) => [n, zodOf({ ...F[n]!, default: undefined, optional: true }, false)]))).extend({ id: z.string() });
   const outShape: Record<string, z.ZodTypeAny> = { id: z.string() };
   for (const n of names) outShape[n] = z.unknown();
   if (archive) outShape.archived = z.boolean();
