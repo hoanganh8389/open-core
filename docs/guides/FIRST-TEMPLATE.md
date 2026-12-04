@@ -50,7 +50,7 @@ The app finds the core through its own `core.mjs`:
 cd my-notes
 cp .env.example .env            # set DATABASE_URL; the database name must contain _dev, _demo or _test
 node run.mjs dev --create-db
-TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test test/
+TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test --test-concurrency=1 "test/*.test.mjs"
 ```
 
 An app is not "done" until its acceptance tests pass on real PostgreSQL. A skipped test is not a pass.

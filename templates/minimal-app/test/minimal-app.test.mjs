@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
 // [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 — acceptance test of the minimal-app template (bizcity_template@1 R-TPL-8): an app created
 //   from this template must pass it on real PostgreSQL, under a non-superuser role (RLS applies), over real HTTP.
-//   TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test test/
+//   TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test --test-concurrency=1 "test/*.test.mjs"
 //   Outside an open-silk checkout: OPENSILK_CORE=<folder of the open-silk clone>.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

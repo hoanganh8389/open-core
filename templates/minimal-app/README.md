@@ -23,7 +23,7 @@ You need Node 22.12+, PostgreSQL 15+, and a built open-silk checkout (`pnpm inst
 ## Check it
 
 ```bash
-TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test test/
+TEST_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:<port>/postgres node --test --test-concurrency=1 "test/*.test.mjs"
 ```
 
 The acceptance tests create their own throw-away database. They check readiness, RLS, create / search / update / archive, idempotency and the screens.
