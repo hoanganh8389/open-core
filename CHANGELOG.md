@@ -2,6 +2,20 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.1] — 2026-12-04
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.1 — lane R (người phát hành duy nhất, LANES §1); PHASE-004 · 50 §3: beta.1 = đợt A đánh dấu ngừng dùng, chưa xoá. Chủ chỉ đạo 2026-12-04 ("làm tiếp" sau khi open-ketoan lên 0.7.8). -->
+
+> **Bản thử (pre-release).** Gom mọi thay đổi trên `main` từ 0.7.4 (các bản 0.7.5–0.7.8 phát hành từ nhánh bảo trì `release/0.7` đã gộp xuôi vào đây).
+>
+> **Lưu ý khi nâng từ 0.7.x — có phá vỡ**
+> - **Phụ thuộc:** `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20** (SEC-1; vá GHSA-mrhx-c7xc-m3w5 và lỗ hổng SQL đường dẫn JSON của kysely). App dùng `zod` 3 phải nâng cùng lúc — hai bản `zod` trong một app làm hỏng kiểu ở ranh giới `defineAction` / schema route (đo trên open-ketoan: ≈ 51 lỗi kiểu, PHASE-004 · 50 §4a).
+> - **Module tắt đổi hành vi** (DX-P1): module đã `registerModules` mà bị tắt ở đơn vị ⇒ `runAction` trả `MODULE_DISABLED` (REST, MCP, gọi trong tiến trình), `core.meta.menu` / `core.meta.screens` ẩn màn của module — xem khối DX-P1 dưới.
+> - **Migration lõi mới:** 0016 – 0020 (lời mời chuyển chủ, tuỳ chọn cá nhân, nhật ký thay đổi + chỉ mục, việc nhập) — chỉ thêm bảng / cột / chỉ mục.
+> - **Ngừng dùng (PHASE-004 · 50 đợt A), xoá ở 0.8.0-beta.2:** khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán); năm tệp trỏ đường cũ `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`; gói `@bizcity/accounting-contracts`. open-ketoan đã có bản riêng (`@ketoan/legacy`, `@ketoan/contracts` — open-ketoan #847) và không còn import các đường này.
+
+### Ngừng dùng (S004-W2-7 — 0.8 đợt A; lane R)
+- 2026-12-04 — <!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Đánh dấu `@deprecated` toàn khu `ketoan-legacy`, năm tệp trỏ đường cũ và gói `@bizcity/accounting-contracts` (mô tả gói ghi "NGỪNG DÙNG"). Không đổi hành vi. `docs/scoreboard/ranh-gioi.json` giữ các dòng `chuyen_tiep` tới beta.2.
+
 ### Thêm (SYNC-BUCKETS — đối chiếu theo vùng, bizcity_sync@1 0.3.0-draft §5c; lane T)
 - 2026-12-04 — <!-- [2026-12-04 10:40 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS --> Trục lớn hơn 50 000 dòng đối chiếu được: chủ trả số dòng + mã băm của từng vùng, bản chiếu tự tính cùng cách trên sổ nhận và **chỉ kéo digest của vùng lệch**.
   - **Hàm thuần** `core/sync/buckets.ts`: `bucketOf(id, bits)` (bits/4 ký tự hex đầu của sha256(UTF-8(id)), bits ∈ 4 · 8 · 12), `bucketHashes(rows, bits)` (dòng `id \t version \t 0|1` xếp theo **byte UTF-8** của id, nối `\n`, chỉ vùng có dòng). Đặt ở platform, không ở `@bizcity/contracts`: cần sha256 đồng bộ, contracts chạy cả ở trình duyệt nên không import `node:crypto`.
