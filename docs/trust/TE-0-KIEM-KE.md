@@ -37,7 +37,7 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 | TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T — ☑ **đợt 2** (`ran`, `status`, `reason`, `notRun`; L-139) |
 | TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R — ☑ **đợt 3** <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> (tên `oc_luoc_do_*_<worktree>_test`, chặn mọi tên khác) |
 | TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R — ◐ **đợt 3**: `kiem-luoc-do` có test trong `pnpm test` (app mẫu, `--hooks none`); chạy trên repo app thật vẫn là lệnh tay; `ma-tran-app`, `kiem-dem` chưa |
-| TE0-5 | Không test sao lưu / khôi phục / `migrateSites` | khôi phục chưa từng được chứng minh (hard blocker §11.4 ở cổng production) | ca diễn tập trên Postgres thật, đối soát sau khôi phục | R |
+| TE0-5 | Không test sao lưu / khôi phục / `migrateSites` | khôi phục chưa từng được chứng minh (hard blocker §11.4 ở cổng production) | ca diễn tập trên Postgres thật, đối soát sau khôi phục | R — ☑ **đợt 4** <!-- [2026-12-04 09:34 AM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 4 --> (`dien-tap-khoi-phuc.test.mjs`; `migrateSites` chưa; lược đồ điều khiển vẫn ở app — L-154) |
 | TE0-6 | `@bizcity/platform` xuất mọi tệp | không có "bề mặt ổn định" để giữ khi thay ruột lõi (§4) | danh sách public + ảnh chụp chữ ký, so khi phát hành | T |
 | TE0-7 | Route health / diagnostics chỉ trong chú thích | không có đường đọc kết quả tự kiểm từ ngoài | gắn route qua `defineAction` (đọc, quyền `conformance:read`) | R |
 
@@ -70,4 +70,14 @@ Còn thiếu ở đợt 2 (ghi để không báo dư): kế hoạch và kết qu
 
 Còn thiếu ở đợt 3: diễn tập sao lưu / khôi phục (TE0-5) **chưa làm** — chuyển sang đợt 4; ảnh chụp chưa có quyền (grant) và thân hàm; chưa có thống kê dùng chỉ mục (DB-08).
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 4** — diễn tập khôi phục (TE0-5) trên Postgres thật (`restoreSite` + đối soát sau khôi phục); **đợt 5** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
+## 6. Đợt 4 của TE-1 — diễn tập sao lưu → khôi phục <!-- [2026-12-04 09:34 AM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 4 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Diễn tập trên Postgres thật: `backupSite` (pg_dump thật, tự kiểm) → đổi dữ liệu (xoá / sửa / thêm dòng) và lược đồ (thêm cột, bỏ chỉ mục) → `restoreSite` → đối soát: dữ liệu và ảnh chụp lược đồ (§5) trùng bản trước sao lưu từng mục; database cũ giữ đúng trạng thái đã đổi (lùi được); registry ghi `restored_from` / `previous_db`, site về `active` | TE0-5, §11.4, DB-10 | `dien-tap-khoi-phuc.test.mjs` 1 / 1 (≈ 11 giây) |
+| Ca hỏng: tệp sao lưu bị cắt ⇒ từ chối; site giữ nguyên database, dữ liệu và lược đồ đang có; không để lại database tạm | §6.4 | cùng test |
+| pg_dump / pg_restore chạy trong container máy thử (`setPgToolsForTest`); không có container ⇒ SKIP (đã kiểm), không phải PASS | — | `TEST_PG_CONTAINER` (mặc định `oc-test-pg-i`) |
+
+Còn thiếu ở đợt 4: lõi chưa có lược đồ điều khiển của mình (test dùng tệp tối thiểu trích từ open-ketoan — **L-154**, lane R); `migrateSites` chưa có test; chưa đo thời gian khôi phục với dữ liệu lớn (RTO); máy chạy lệnh sao lưu thật cần pg_dump cùng bản với máy chủ.
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 5** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
