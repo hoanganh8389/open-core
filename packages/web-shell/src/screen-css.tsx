@@ -131,6 +131,43 @@ export const SCREEN_CSS = `
 .bz-ref-pop li button{width:100%;text-align:left;border:0;border-radius:6px}
 .bz-ref-pop li[aria-selected=true] button{background:${primarySoft};color:${primary};font-weight:600}
 .bz-slot{display:contents}
+/* [2026-12-04 10:24 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — sheet "Nhập từ tệp" (mockup n1…n7): thanh bốn bước, vùng thả tệp, bảng ghép cột + cột không dùng, ba số, việc nền */
+.bz-imp{max-width:860px}
+.bz-imp-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0 20px 12px}
+.bz-imp-steps li{border-top:4px solid ${border};padding-top:6px;font-size:13px;color:${mfg}}
+.bz-imp-steps li[data-done]{border-color:${primary};color:${fg}}
+.bz-imp-steps li[aria-current=step]{border-color:${primary};color:${primary};font-weight:600}
+.bz-imp-target{margin:0;font-weight:600}
+.bz-imp-drop{display:grid;place-items:center;gap:4px;padding:28px 16px;border:2px dashed ${border};border-radius:12px;background:${muted};cursor:pointer;text-align:center}
+.bz-imp-drop input{margin-top:8px}
+.bz-imp-limits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;margin:0;padding:0}
+.bz-imp-limits li{border:1px solid ${border};border-radius:8px;padding:8px 10px;font-size:13px}
+.bz-imp-map{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;align-items:start}
+.bz-imp-map select{width:100%;height:34px;border:1px solid ${v('input')};border-radius:8px;background:${card};color:${fg};font:inherit}
+.bz-imp-map tr[data-how=missing] td:first-child{color:${bad};font-weight:600}
+.bz-imp .bz-badge[data-how]{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:${muted};color:${mfg}}
+.bz-imp .bz-badge[data-how=auto]{background:${okSoft};color:${ok}}
+.bz-imp .bz-badge[data-how=manual]{background:${primarySoft};color:${primary}}
+.bz-imp .bz-badge[data-how=missing]{background:${badSoft};color:${bad}}
+.bz-imp-unused{border:1px solid ${border};border-radius:8px;padding:10px;font-size:13px}
+.bz-imp-unused ul{margin:6px 0 0;padding-left:18px}
+.bz-req{color:${bad}}
+.bz-imp-bg{display:grid;gap:6px;padding:10px 12px;border-radius:8px;background:${primarySoft}}
+.bz-imp-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bz-imp-nums span{display:grid;border:1px solid ${border};border-radius:8px;padding:8px 12px;color:${mfg};font-size:13px}
+.bz-imp-nums b{font-size:22px;color:${fg}}
+.bz-imp-nums span[data-k=bad] b{color:${bad}}
+.bz-imp-job{display:grid;gap:8px}
+.bz-imp-job progress{width:100%;height:10px;accent-color:${primary}}
+.bz-imp footer .bz-imp-foot{margin-right:auto;align-self:center;font-size:13px}
+.bz-imp-preview{overflow:auto}
+.bz-imp-preview summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+@media (max-width:640px){
+  .bz-imp-map,.bz-imp-limits,.bz-imp-nums{grid-template-columns:1fr}
+  .bz-imp-steps{padding:0 12px 10px}
+  .bz-imp footer{flex-direction:column-reverse}
+  .bz-imp footer button{width:100%}
+}
 @media (max-width:640px){
   .bz-toolbar .bz-search{min-width:0;flex:1 1 100%}
   .bz-table thead{display:none}

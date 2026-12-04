@@ -49,29 +49,29 @@ Luồng có đúng **bốn bước** (R-LEAN-4): ① Chọn tệp · ② Ghép c
 
 | Mục | Khung | Lớp cài đặt | Trạng thái |
 |---|---|---|---|
-| Nút "Nhập…" trên danh sách (có `<entity>.import`; thiếu quyền ghi ⇒ khoá + quyền cần) | n1, n5 | 1 | ☐ |
-| Sheet + thanh bốn bước (bước chưa tới khoá) | n1…n4 | 1 | ☐ |
-| Bước ①: kéo thả / chọn tệp .xlsx .csv · giới hạn · "Tải tệp mẫu" (`<entity>.import-template`) | n1 | 1 | ☐ |
-| Bước ②: bảng trường ⇒ cột, nhãn tự khớp / ghép tay / bỏ qua / thiếu, `*` bắt buộc, "Cột trong tệp không dùng" | n2 | 1 | ☐ |
-| Bước ②: lỗi thiếu cột trong sheet (câu + cách sửa + mã), nút "Tiếp" khoá | n2 | 1 | ☐ |
-| Bước ③: ba số · bảng lỗi theo dòng + trường · tải lỗi .csv · xem trước 20 dòng · nút ghi khoá khi còn lỗi | n3 | 1 | ☐ |
-| Bước ④: "Đã ghi N", danh sách tải lại + lọc dòng vừa tạo, "Nhập tệp khác" | n4 | 1 | ☐ |
-| Bốn trạng thái: đang đọc · tệp hỏng theo `reason` · không có quyền · tệp rỗng | n5 | 1 | ☐ |
-| Điện thoại: sheet đáy từng bước, thẻ ghép cột / lỗi, nút 44 px | n6 | 1 | ☐ |
+| Nút "Nhập…" trên danh sách (có `<entity>.import`; thiếu quyền ghi ⇒ khoá + quyền cần) | n1, n5 | 1 | ◐ <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> nút có khi `meta.import` có; **khoá + quyền cần chưa vẽ được**: thiếu quyền ghi thì lõi bỏ hẳn `import` khỏi metadata màn — nhờ lane T gửi `import` kèm `allowed: false` |
+| Sheet + thanh bốn bước (bước chưa tới khoá) | n1…n4 | 1 | ☑ `import-sheet.tsx` — `nhap-tu-tep.test.mjs` "vẽ n1 / n5" |
+| Bước ①: kéo thả / chọn tệp .xlsx .csv · giới hạn · "Tải tệp mẫu" (`<entity>.import-template`) | n1 | 1 | ☑ kéo thả + chọn tệp, ba giới hạn, "Tải tệp mẫu" (giải base64) — "HTTP: màn có import; tệp mẫu…" |
+| Bước ②: bảng trường ⇒ cột, nhãn tự khớp / ghép tay / bỏ qua / thiếu, `*` bắt buộc, "Cột trong tệp không dùng" | n2 | 1 | ☑ bốn nhãn, `*`, "Cột trong tệp không dùng"; khi lõi chỉ báo thiếu cột, màn đoán cột tự khớp theo luật tên của lõi (bí danh trường thì hiện "(tự khớp khi chạy thử)") — nhờ lane T gửi `columns` trong lỗi thiếu cột — "vẽ n2" |
+| Bước ②: lỗi thiếu cột trong sheet (câu + cách sửa + mã), nút "Tiếp" khoá | n2 | 1 | ☑ lỗi trên bảng (câu + cách sửa + mã), "Tiếp" khoá — "vẽ n2", "HTTP: thiếu cột ⇒ … ghép tay qua" |
+| Bước ③: ba số · bảng lỗi theo dòng + trường · tải lỗi .csv · xem trước 20 dòng · nút ghi khoá khi còn lỗi | n3 | 1 | ☑ — "vẽ n3 / n4"; danh sách lỗi .csv dựng ở trình khách (chống công thức Excel) |
+| Bước ④: "Đã ghi N", danh sách tải lại + lọc dòng vừa tạo, "Nhập tệp khác" | n4 | 1 | ◐ "Đã ghi N", danh sách tải lại, "Nhập tệp khác" ☑; **lọc các dòng vừa tạo (Q-N-4) chưa**: danh sách chưa có bộ lọc ngày tạo / người tạo |
+| Bốn trạng thái: đang đọc · tệp hỏng theo `reason` · không có quyền · tệp rỗng | n5 | 1 | ◐ đang đọc (Huỷ) · tệp hỏng theo `reason` · tệp rỗng ☑; không có quyền: như dòng nút "Nhập…" |
+| Điện thoại: sheet đáy từng bước, thẻ ghép cột / lỗi, nút 44 px | n6 | 1 | ☑ thẻ ghép cột / lỗi, nút chính ở trên, 44 px — ảnh `that-n6-nhap-dien-thoai.png` (520 px: Edge headless không thu dưới ~500 px) |
 | <!-- [2026-12-03 10:46 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4; Q-N-3 = nhập nền ngay ⇒ thêm n7, Q-N-5 --> Bước ①: câu giới hạn mới (≤ 5 000 chạy ngay · lớn hơn chạy nền · trần Q-N-5), không từ chối vì quá 5 000 dòng | n1, n5 | 1 | ☐ |
-| Nhập nền: câu "Tệp lớn … bạn nhận chuông khi xong", nút "Chạy ở nền", tuỳ chọn ghi luôn khi không lỗi, đóng sheet được | n7 | 1 | ☐ |
-| Nhập nền: bốn trạng thái — đang xếp hàng · đang chạy thử (tiến độ, Huỷ việc) · xong có lỗi (tải lỗi .csv, không ghi) · đã ghi N | n7 | 1 | ☐ |
+| Nhập nền: câu "Tệp lớn … bạn nhận chuông khi xong", nút "Chạy ở nền", tuỳ chọn ghi luôn khi không lỗi, đóng sheet được | n7 | 1 | ☑ ô "ghi luôn" mặc định chọn, "Chạy ở nền", đóng sheet được — "vẽ n7" |
+| Nhập nền: bốn trạng thái — đang xếp hàng · đang chạy thử (tiến độ, Huỷ việc) · xong có lỗi (tải lỗi .csv, không ghi) · đã ghi N | n7 | 1 | ☑ đọc lại `core.imports.get` mỗi 2 giây khi còn chạy; Huỷ việc; tải lỗi .csv; "Ghi" khi chờ ghi — "vẽ n7", "HTTP: tệp hơn 5 000 dòng ⇒ chuyển nền …" |
 | Mục chuông của việc nhập: có lỗi (link tải lỗi) · đã ghi N (link danh sách lọc) · đang chạy | n7 | 1 | ☐ |
 
 ## Checklist B — mã
 
 | Mục | Trạng thái |
 |---|---|
-| Phần thuần (`import-model.ts` ở web-shell): đọc tệp thành base64 + `format` theo đuôi, dựng `mapping` từ bảng ghép, trạng thái bước, câu lỗi theo `reason` / mã lõi | ☐ |
+| Phần thuần (`import-model.ts` ở web-shell): đọc tệp thành base64 + `format` theo đuôi, dựng `mapping` từ bảng ghép, trạng thái bước, câu lỗi theo `reason` / mã lõi | ☑ `import-model.ts` — `nhap-tu-tep.test.mjs` ba ca "thuần" |
 | Ghép cột khi lõi báo thiếu cột: lõi trả thêm tiêu đề của tệp trong `details` (hiện chỉ có `details.missing`) để màn dựng ô chọn mà không tự đọc xlsx ở trình duyệt | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> lõi: `details.headers` ở cả `<entity>.import` và `import-start` (thiếu cột / ghép sai) — `import-nen.test.mjs` "trần nhập nền … thiếu cột ⇒ tiêu đề của tệp trong details" |
-| Gọi `<entity>.import` với `dryRun: true` ở bước ②③, `dryRun: false` ở bước ④ (cùng `Idempotency-Key` cho một lần ghi); `<entity>.import-template` cho tệp mẫu | ☐ |
-| Q-N-1: khoá `bizcity.import.mappings` (đăng ký lõi) + đọc / ghi qua `core.me.meta.*` | ◐ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> lõi ☑: khoá đăng ký (`IMPORT_MAPPINGS_KEY`), lõi ghi khi nhập chạy ngay ghi xong / khi bắt đầu nhập nền — `import-nen.test.mjs` "6 000 dòng …", "nhớ cách ghép cột …"; màn đọc + ghép sẵn: ☐ lane I |
-| Test HTTP trên app mẫu: tệp đúng ⇒ ghi N; tệp thiếu cột ⇒ lỗi + ghép tay qua; dòng lỗi ⇒ không ghi; tệp hỏng / rỗng / thiếu quyền ⇒ trạng thái đúng | ☐ |
+| Gọi `<entity>.import` với `dryRun: true` ở bước ②③, `dryRun: false` ở bước ④ (cùng `Idempotency-Key` cho một lần ghi); `<entity>.import-template` cho tệp mẫu | ☑ `runImport` / `startBackground` (mỗi lần bấm một `Idempotency-Key` của action-client) — ba ca "HTTP" |
+| Q-N-1: khoá `bizcity.import.mappings` (đăng ký lõi) + đọc / ghi qua `core.me.meta.*` | ☑ <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> màn đọc (`loadRemembered`) + ghép sẵn; tiêu đề cũ không còn ⇒ tự bỏ, chạy lại một lần — "HTTP: thiếu cột …" · <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> lõi ☑: khoá đăng ký (`IMPORT_MAPPINGS_KEY`), lõi ghi khi nhập chạy ngay ghi xong / khi bắt đầu nhập nền — `import-nen.test.mjs` "6 000 dòng …", "nhớ cách ghép cột …"; màn đọc + ghép sẵn: ☐ lane I |
+| Test HTTP trên app mẫu: tệp đúng ⇒ ghi N; tệp thiếu cột ⇒ lỗi + ghép tay qua; dòng lỗi ⇒ không ghi; tệp hỏng / rỗng / thiếu quyền ⇒ trạng thái đúng | ☑ `nhap-tu-tep.test.mjs` (app mẫu bật `import: true` trên Sổ tài sản + `IMPORT_ACTIONS` / `IMPORT_JOBS`); thiếu quyền: chưa (xem nút "Nhập…") |
 | <!-- [2026-12-03 10:46 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 giao diện — chủ trả lời Q-N-1…4; Q-N-3 = nhập nền ngay ⇒ thêm n7, Q-N-5 --> Nhập nền — lưu tệp đã tải lên cho việc nền (kho tệp của lõi, theo đơn vị, xoá khi việc xong) | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> `documents.attach` loại `import-upload` (≤ 64 MB) + `documents.removeTemporary` — `import-nen.test.mjs` "6 000 dòng …" (tệp có trên ổ khi chờ, xoá khi xong) |
 | Nhập nền — `defineJob` chạy thử rồi ghi theo lô (mỗi lô một giao dịch, chạy lại không nhân đôi; có lỗi ⇒ không ghi lô nào), xếp hàng một việc / người | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> `bizcity.platform.import-file`; ghi theo lô nhưng **mọi lô trong MỘT giao dịch** (chủ chốt: tất cả hoặc không) — "lỗi giữa lúc ghi …", "có lỗi …", "một người một việc chạy …", "6 000 dòng … giao lại không nhân đôi" |
 | Nhập nền — tiến độ (dòng đã kiểm / tổng) đọc được qua action, Huỷ việc | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> `core.imports.get` / `.list` (`checked` / `written` / `total`, ghi bằng giao dịch ngắn riêng mỗi 1 000 dòng), `core.imports.cancel` — "Huỷ việc: khi đang xếp hàng … và khi đang chạy thử …" |
@@ -79,9 +79,11 @@ Luồng có đúng **bốn bước** (R-LEAN-4): ① Chọn tệp · ② Ghép c
 | Nhập nền — báo chuông cho người nhập khi chạy thử xong / ghi xong / lỗi | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> chuông có lỗi · chờ "Ghi" · đã ghi · lỗi; đường dẫn `/imports/<id>` (lane I gắn màn) — "6 000 dòng …", "có lỗi …", "autoWrite = false …", "lỗi giữa lúc ghi …" |
 | Trần nhập nền (Q-N-5): `too_many_rows` / `too_large` theo trần mới thay cho 5 000 dòng / 8 MB khi đi đường nền | ☑ <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> 200 000 dòng · 50 MB · 200 cột, câu "tách thành nhiều tệp" (`details.fix = 'split'`); đường chạy ngay quá 5 000 dòng ⇒ `details.background = true` — "trần nhập nền (Q-N-5) …", "6 000 dòng …" |
 | <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Nhập nền — `autoWrite = false`: chạy thử không lỗi ⇒ chờ người bấm `core.imports.write` (kiểm lại rồi ghi) | ☑ "autoWrite = false …" |
-| `docs/tools/nhap-tu-tep.selfcheck.js` (chỉ đọc): nút "Nhập…" khớp quyền ghi, tệp mẫu tải được, thanh bước đủ bốn; SKIP khi thực thể không có import | ☐ |
+| `docs/tools/nhap-tu-tep.selfcheck.js` (chỉ đọc): nút "Nhập…" khớp quyền ghi, tệp mẫu tải được, thanh bước đủ bốn; SKIP khi thực thể không có import | ☑ viết xong; **chưa chạy trên trình duyệt thật** (SKIP — chờ chủ dán vào Console ở `#/vidu.tai-san/list`) |
 
 ## Bằng chứng
+
+- <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> Màn (lane I): `packages/web-shell/src/import-model.ts`, `import-sheet.tsx`, nút "Nhập…" trong `ListScreen`. `nhap-tu-tep.test.mjs` 11 / 11 (thuần · vẽ n1…n7 · QUA HTTP THẬT trên app mẫu với Postgres). Ảnh màn THẬT để so mockup: [that-n1](mockup-shots/that-n1-nhap-chon-tep.png) · [that-n2](mockup-shots/that-n2-nhap-ghep-cot.png) · [that-n3](mockup-shots/that-n3-nhap-chay-thu.png) · [that-n4](mockup-shots/that-n4-nhap-ket-qua.png) · [that-n5](mockup-shots/that-n5-nhap-tep-hong.png) · [that-n6](mockup-shots/that-n6-nhap-dien-thoai.png) · [that-n7a](mockup-shots/that-n7a-nhap-nen-de-nghi.png) · [that-n7b](mockup-shots/that-n7b-nhap-nen-dang-chay.png) · [that-n7c](mockup-shots/that-n7c-nhap-nen-co-loi.png) (`node packages/web-shell/test/chup/chup-nhap-tu-tep.mjs`). Self-check trình duyệt: `docs/tools/nhap-tu-tep.selfcheck.js` — chưa chạy (SKIP). Còn: chuông `/imports/<id>`, nút khoá khi thiếu quyền, lọc dòng vừa nhập.
 
 - Lõi: #278 — `entity-import-file.test.mjs` 5 / 5 trên Postgres thật; đọc tệp do Excel thật lưu.
 - <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Lõi nhập nền (`feat/import-nen`): `import-nen.test.mjs` 10 / 10 trên Postgres thật, dispatcher thật (`dispatchOnce`); migration 0020 `import_jobs`. Đường dẫn cho màn: `POST <path>/import-jobs` · `GET /api/v1/imports[/:id[/errors]]` · `POST /api/v1/imports/:id/{cancel,write}`; app bật bằng `registerJobs(IMPORT_JOBS)` + `mountActions(app, IMPORT_ACTIONS)`.

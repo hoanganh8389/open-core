@@ -113,6 +113,11 @@ export async function disabledModules(tenantId: string, trx: Db = db): Promise<S
   });
 }
 
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 (Trust Engine F1) — CHỈ ĐỌC đệm (không nạp, không đếm) cho phép kiểm MODULES_CACHE_FRESH; undefined = chưa có mục
+/** Bản đang nằm trong đệm của đơn vị (không nạp CSDL). undefined ⇒ đệm chưa có mục (lần đọc sau sẽ nạp mới). */
+export function peekDisabledModules(tenantId: string): Set<string> | undefined {
+  return cache.peek(tenantId);
+}
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tắt module chặn MỌI đường vào action, không chỉ route (đặc tả PHASE-005 · 50 dòng 39: route / menu / MCP / màn ẩn).
 //   Trước đây chỉ có moduleGate (preHandler route) và không nơi nào ở lõi gắn ⇒ MCP / gọi trong tiến trình lách được. Chỉ áp cho module ĐÃ ĐĂNG KÝ vòng đời
 //   (registerModules) — action của thực thể / app khác không đổi hành vi, không tốn truy vấn.
