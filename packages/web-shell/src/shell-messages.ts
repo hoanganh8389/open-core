@@ -37,6 +37,10 @@ const vi = {
   'list.empty': 'Chưa có {label}',
   'list.select_row': 'Chọn {id}',
   'list.load_more': 'Tải thêm',
+  // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-3 / Q-DT-4 — dòng tổng + sắp nhiều cột
+  'list.sum_row': 'Tổng theo bộ lọc',
+  'list.sum_needs_filter': 'Lọc theo một giá trị để xem tổng (không cộng lẫn các nhóm khác nhau)',
+  'list.sort_hint': 'Bấm để sắp; Shift + bấm để sắp thêm cột này',
   'list.loading_more': 'Đang tải thêm…',
   'list.load_more_failed': 'Không tải thêm được',
   'list.load_more_hint': ' — Cách sửa: bấm "Tải thêm" để thử lại',
@@ -493,6 +497,9 @@ const en: Record<ShellMessageKey, string> = {
   'list.empty': 'No {label} yet',
   'list.select_row': 'Select {id}',
   'list.load_more': 'Load more',
+  'list.sum_row': 'Total for this filter', // DX-UI Q-DT-4
+  'list.sum_needs_filter': 'Filter by a single value to see the total (different groups are not added together)',
+  'list.sort_hint': 'Click to sort; Shift + click to also sort by this column',
   'list.loading_more': 'Loading more…',
   'list.load_more_failed': 'Could not load more',
   'list.load_more_hint': ' — How to fix: click "Load more" to try again',
