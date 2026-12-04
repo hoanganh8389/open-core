@@ -14,9 +14,10 @@ import net from 'node:net';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { coreRoot } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '..', '..');
+const root = coreRoot;
 const DEV_DB = /(^|_)(dev|demo|test)(_|$)/;
 export const PORTS = { preview: 8140, app: 8141 };
 
