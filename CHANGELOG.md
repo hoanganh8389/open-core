@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (HOTFIX-TEST — tên CSDL thử trùng giữa hai tệp; lane T)
+- 2026-12-04 — <!-- [2026-12-04 12:10 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `search.test.mjs` dùng chung tên CSDL thử `oc_t_search` với `document-search.test.mjs` ⇒ chạy song song thì tệp này xoá CSDL tệp kia đang dùng (chập chờn, LOI-DA-GAP L-152). Đổi tên; thêm `ten-csdl-duy-nhat.test.mjs` chặn tên trùng về sau (không cần CSDL; trả tên cũ về thì bộ kiểm hỏng đúng cặp tệp).
+
 ### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
 
