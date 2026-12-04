@@ -4,7 +4,7 @@
   "name": "Minimal app",
   "kind": "app",
   "version": "0.1.0",
-  "description": "Một thực thể (tên + ghi chú): danh sách, form, chi tiết, hoạt động; PostgreSQL thật, RLS theo workspace.",
+  "description": "Một thực thể (tên + ghi chú): danh sách, form, chi tiết, hoạt động; PostgreSQL thật, RLS theo workspace; thả module vào modules/ (cùng vòng đời với personal-assets).",
   "owner": "OpenSilk core (lane I)",
   "license": "GPL-2.0-or-later",
   "provenance": {
@@ -25,9 +25,11 @@
     "core.mjs",
     "deps.mjs",
     "module.mjs",
+    "modules.mjs",
     "app.mjs",
     "run.mjs",
     "migrations",
+    "modules",
     "web",
     "test"
   ],
@@ -47,5 +49,5 @@
     "test/*.test.mjs"
   ],
   "deploy": "local-dev",
-  "digest": "sha256:f9f09e50058c0c9e818bf869a3e51ee315d14cfa9d20fba7e42b62e7e16e475c"
+  "digest": "sha256:02ba9656fae0fa2cc1ba94147227de68a0e5d4b22ddcc833b53287e239eab0ee"
 }

@@ -151,7 +151,30 @@ Not done yet:
 - `kind: module | screen` (Q-TPL-3).
 - Upgrading an app that was created from an older template (Q-TPL-4).
 - Folding the tool into `@bizcity/cli` (lane R).
-- §5.4 item 6: the module framework on a second sample app.
+- ~~§5.4 item 6: the module framework on a second sample app.~~ Done, see below.
+
+<!-- [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 -->
+## P1-A item 6: the same module on a second app, 2026-12-04
+
+The `insurance` module of this app was dropped **unchanged** into an app created from `minimal-app` (same folder, same code hash). `minimal-app` now has the same thin loader (`modules.mjs`: lock + hash check + SDK handed to the module) and the same `run.mjs modules discover | install | enable | disable` commands. Install, gate, own schema and lifecycle are the core's, unchanged.
+
+| Step (app created outside the repo) | Result |
+|---|---|
+| `modules discover` | `personal.insurance@1.0.1 → install`, one warning: no module-specific permissions |
+| `modules install insurance --by …` | one lock entry, code hash recorded |
+| `run.mjs dev` | ready in 3.3 s, `module insurance: loaded`; menu "Mục", "Bảo hiểm" |
+| create a policy in the browser | saved; list shows it with the premium total |
+| `modules disable` / `enable` on the running app | both ok, data kept |
+
+Tests: `templates/minimal-app/test/modules.test.mjs`, 4 / 4 on real PostgreSQL (role `oc_app`). They cover:
+
+- the hash equals the personal-assets copy;
+- dry run writes nothing, and install needs a reviewer;
+- rows go into `mod_insurance` and the app role cannot read them;
+- disable gives `MODULE_DISABLED` and the "module off" reason, and keeps the data;
+- a second install changes nothing, and tampered code is skipped.
+
+Known debt: the loader now exists twice, once in each sample. Moving it into `@bizcity/module-sdk` as a dev-only loader touches a shared package (R-FLOW §3), so it needs a design note and the owner's decision first.
 
 ## Not done in this slice
 
