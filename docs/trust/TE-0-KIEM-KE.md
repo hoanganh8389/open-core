@@ -33,8 +33,8 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 
 | Mã | Điều thấy | Vì sao quan trọng | Đề xuất | Lane |
 |---|---|---|---|---|
-| TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T |
-| TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T |
+| TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T — ☑ **đợt 2** <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 --> (không ném — `buildApp` nạp lại mỗi test; ghi lại + cảnh báo + `DIAGNOSTIC_OVERRIDES`, L-152) |
+| TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T — ☑ **đợt 2** (`ran`, `status`, `reason`, `notRun`; L-139) |
 | TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R |
 | TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R |
 | TE0-5 | Không test sao lưu / khôi phục / `migrateSites` | khôi phục chưa từng được chứng minh (hard blocker §11.4 ở cổng production) | ca diễn tập trên Postgres thật, đối soát sau khôi phục | R |
@@ -49,4 +49,15 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 | Phép kiểm `MIGRATION_CHECKSUM` (L1, chỉ đọc) trong sổ chẩn đoán sẵn có — không lập registry mới | §5, DB-11 | `system/diagnostics.ts`; test chạy qua `runDiagnostics` thật |
 | Engineering Memory có cấu trúc SINH từ sổ: mã có tiền tố phạm vi, vòng đời suy từ bằng chứng (VERIFIED chỉ khi có test / máy kiểm), tìm tất định | §10, TE-AT-29, TE-AT-30 | `tools/kiem-loi-da-gap.mjs --json` / `--tim`; `kiem-loi-da-gap.test.mjs` 7 / 7 |
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): **đợt 2** — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 3** — DB Doctor trên `kiem-luoc-do` (TE0-3) + diễn tập khôi phục (TE0-5); **đợt 4** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
+## 4. Đợt 2 của TE-1 — vòng SelfCheck → kế hoạch → sửa F1 → kiểm lại độc lập <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Trạng thái chung của kết quả kiểm: `ran` + `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason` chỉ ghi mã, báo cáo có `notRun`; `level` giữ nguyên để cổng khoá sổ không đổi hành vi | §5.3, TE-AT-14 | `system/diagnostics.ts` (`CheckStatus`, `checkStatus`); L-139 |
+| Ghi đè phép kiểm không còn im lặng: `replaces`, `diagnosticOverrides()`, phép kiểm L1 `DIAGNOSTIC_OVERRIDES` | §2.1 | L-152 |
+| Phép kiểm L1 `MODULES_CACHE_FRESH`: đệm "phân hệ tắt" lệch `tenant_modules` (lớp lỗi L-11 / L-119) — chỉ đọc đệm, không nạp | §5, F1 | `core/module-registry.ts` `peekDisabledModules` |
+| Sổ recipe sửa (EXPERIMENTAL, chờ ADR): F0 chỉ chẩn đoán · F1 tự động chỉ với dữ liệu sinh ra · F2 / F3 chỉ lập kế hoạch (luồng duyệt chưa có) · F4 không khai được; kế hoạch cố định (băm, hạn 15 phút); lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU); áp một lần, không thử lại; kiểm lại ĐỘC LẬP bằng chính phép kiểm ⇒ VERIFIED / FAILED; áp chồng cùng lúc ⇒ BLOCKED | §9, TE-AT-15…19 | `inspect/repair.ts`, `inspect/repair-recipes.ts` (recipe đầu `core.modules.refresh-disabled-cache`, gắn bài học `core.L-11`, `core.L-119`); `inspect-repair.test.mjs` 4 / 4 trên Postgres thật |
+
+Còn thiếu ở đợt 2 (ghi để không báo dư): kế hoạch và kết quả sửa **chưa lưu bền** (chỉ trả về — chưa audit); chưa có action REST / MCP cho `plan` / `apply`; khoá chống áp chồng chỉ trong một tiến trình (đệm cũng chỉ trong một tiến trình, nên đủ cho recipe này, chưa đủ cho recipe ghi CSDL).
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 3** — DB Doctor trên `kiem-luoc-do` (TE0-3) + diễn tập khôi phục (TE0-5); **đợt 4** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.

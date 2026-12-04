@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 2 — vòng SelfCheck → kế hoạch → sửa F1 → kiểm lại độc lập; lane I theo lệnh chủ)
+- 2026-12-03 — <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 2 --> **Sổ recipe sửa** (`inspect/repair.ts`, EXPERIMENTAL tới khi có ADR): mức rủi ro F0…F4 (F4 không khai được; F1 chỉ đổi dữ liệu sinh ra; F2 / F3 chỉ lập kế hoạch), kế hoạch cố định có băm + hạn 15 phút, lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU), áp một lần không thử lại, **kiểm lại độc lập** bằng chính phép kiểm ⇒ VERIFIED / FAILED, áp chồng cùng lúc ⇒ BLOCKED. Recipe đầu `core.modules.refresh-disabled-cache` (F1) cho phép kiểm mới **`MODULES_CACHE_FRESH`** (đệm phân hệ tắt lệch `tenant_modules`, lớp lỗi L-11 / L-119). `inspect-repair.test.mjs` 4 / 4 trên Postgres thật.
+  - **Kết quả kiểm có trạng thái chung** (`system/diagnostics.ts`, chỉ thêm): `ran`, `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason`, `notRun` — phép kiểm không chạy được không còn đọc như lỗi dữ liệu (**L-139** đã sửa); `level` giữ nguyên để cổng khoá sổ không đổi.
+  - **Ghi đè phép kiểm không còn im lặng:** phép kiểm KHÁC cùng mã ⇒ ghi lại + cảnh báo, khai `replaces` để nêu lý do; phép kiểm `DIAGNOSTIC_OVERRIDES` (**L-152**).
+
 ### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
 
