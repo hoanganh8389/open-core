@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (màn "Nhập từ tệp" — S005-F8-3, mockup n1…n7 chủ duyệt 2026-12-03; lane I theo bàn giao #288)
+- 2026-12-04 — <!-- [2026-12-04 10:38 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 màn nhập (lane I) --> **web-shell:** nút **"Nhập…"** trên danh sách (khi màn khai `import`) mở sheet bốn bước ① Chọn tệp · ② Ghép cột · ③ Chạy thử · ④ Ghi (`import-sheet.tsx`, phần thuần `import-model.ts`). Có lỗi thì không ghi dòng nào; tệp hơn 5 000 dòng chuyển sang nhập nền (theo dõi tiến độ, Huỷ việc, tải lỗi .csv, "Ghi" khi chờ ghi); cách ghép cột đã nhớ được ghép sẵn.
+  - App mẫu: Sổ tài sản bật `import: true`; gắn `IMPORT_ACTIONS` + `registerJobs(IMPORT_JOBS)`.
+  - Chưa có: chuông `/imports/<id>`, nút khoá khi thiếu quyền (cần lõi gửi `import` kèm `allowed: false`), lọc các dòng vừa nhập.
+
 ### Thêm (Trust Engine TE-1 đợt 4 — diễn tập sao lưu → khôi phục; lane I theo lệnh chủ)
 - 2026-12-04 — <!-- [2026-12-04 09:34 AM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 4 --> **Diễn tập khôi phục có test** (`dien-tap-khoi-phuc.test.mjs`, Postgres thật): sao lưu → đổi dữ liệu và lược đồ → khôi phục ⇒ dữ liệu và lược đồ trùng bản trước sao lưu, database cũ giữ để lùi; tệp sao lưu hỏng ⇒ từ chối, site nguyên vẹn. Trước đợt này sao lưu / khôi phục site chưa có test nào.
   - Chỉ thêm test, không đổi mã chạy. Ghi **L-154**: lược đồ điều khiển (`sites`, `site_backups`) vẫn chỉ ở open-ketoan — lõi chưa tự dựng được registry nhiều site.
