@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import { csdlMoi, themDonVi, nguoi, ma, skip } from './_csdl.mjs';
 
-const url = await csdlMoi('oc_t_search');
+// [2026-12-04 12:07 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST — tên CSDL riêng: trước dùng chung 'oc_t_search' với document-search.test.mjs ⇒ chạy song song thì
+//   DROP DATABASE … WITH (FORCE) của tệp này cắt kết nối của tệp kia (chập chờn). Tên CSDL test phải duy nhất (ten-csdl-duy-nhat.test.mjs).
+const url = await csdlMoi('oc_t_search_core');
 if (url) {
   const c0 = new pg.Client({ connectionString: url }); await c0.connect();
   try {
