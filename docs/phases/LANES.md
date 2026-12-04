@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-04 05:50 PM · lane R · 0.8.0-beta.2 (ZOD4-BETA2) <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — bàn giao -->
+- PR: `fix/zod4-beta2` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json`, `packages/*/package.json` (0.8.0-beta.2); `CHANGELOG.md` (khối mới); `packages/platform/src/entity/{entity,replica}.ts` (khuôn sửa — lane T / I dùng `defineEntity`: PATCH không còn đặt lại trường có mặc định)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: viết khuôn zod 4 — tránh `.partial()` trên khuôn có `.default()` cho PATCH; input action không kèm `superRefine` ở gốc. Xoá đợt A dời sang beta.3.
+- Việc kế tiếp của lane: open-ketoan zod 4 trên beta.2 → beta.3 xoá đợt A.
+
 ### 2026-12-04 10:21 AM · lane R · phát hành 0.8.0-beta.1 (S004-W2-7 đợt A bước 2) <!-- [2026-12-04 10:21 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.1 -->
 - PR: `feat/0-8-beta-1` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json`, `packages/*/package.json` — phiên bản 0.8.0-beta.1; `CHANGELOG.md` — tách `[Chưa phát hành]` thành `[0.8.0-beta.1]` (giữ nguyên khối của từng lane) + khối lane R "Ngừng dùng"
