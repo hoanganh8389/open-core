@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
+
 ### Thêm (DX-UI Q-DT-3 / Q-DT-4 — bảng dữ liệu bước 1; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT --> **Dòng tổng theo bộ lọc:** cột khai `sum` (`field.money(…, { sum: true })`) ⇒ metadata màn mang `sum`, `ListScreen` xin `sums=1` và vẽ `<tfoot>` từ `meta.sums`. Tổng do CSDL cộng cho cả bộ lọc, không phải trang đang thấy. Lõi không cộng lẫn (`sumOnlyWith`) ⇒ "—" kèm lời nhắc. **Sắp nhiều cột:** Shift + bấm tiêu đề thêm / đảo cột; tiêu đề hiện thứ tự (↑1 ↑2) và `aria-sort`. Kiểm: `list-ux.test.mjs` 4 / 4; trình duyệt `totals-and-multisort` trên app thật (tổng 151 070 000 = tổng 14 ô; ngày tăng trong từng nhóm).
 
