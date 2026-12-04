@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (TPL-0.1 — khuôn mẫu app / template drop-in; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 --> `tools/opensilk-template.mjs` (tạm, `@bizcity/cli` gom sau) theo `bizcity_template@1` 0.1.0-draft (bizcity-platform #60): `list` / `check` / `digest` / `create --dry-run`. Kiểm TPL-1…7 chỉ đọc tệp, không chạy mã của khuôn. App tạo ra ghi `bizcity.template.lock.json`. Khuôn `templates/minimal-app` (một thực thể, PostgreSQL thật + RLS, 4 test nghiệm thu) và `examples/personal-assets`. personal-assets tìm lõi qua `core.mjs` (`OPENSILK_CORE` hoặc thư mục cha), không còn `../../packages`. Bản clone sạch: tạo app ra ngoài repo, 4/4 + 16/16 test nghiệm thu đạt. Hướng dẫn `docs/guides/FIRST-TEMPLATE.md`. `pnpm test` chạy thêm `templates/*/test`. Test tên CSDL thử (L-155) quét thêm `examples/` và `templates/`.
+
 ### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
 
