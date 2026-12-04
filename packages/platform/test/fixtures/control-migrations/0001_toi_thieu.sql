@@ -1,6 +1,6 @@
 -- [2026-12-04 09:31 AM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 4 (TE0-5, diễn tập khôi phục) — LƯỢC ĐỒ ĐIỀU KHIỂN TỐI THIỂU CHỈ CHO TEST.
 -- Trích các cột mà db/site-backup.ts và db/site-registry.ts đọc / ghi, từ open-ketoan db/control-migrations 0001 · 0002 · 0004 · 0005 (origin/main 10423fa9).
--- Lõi CHƯA mang control-migrations của mình (PHASE-001 R-3 — L-143): tới lúc lõi có, test trỏ sang thư mục thật và xoá tệp này.
+-- Lõi CHƯA mang control-migrations của mình (PHASE-001 R-3 — L-150): tới lúc lõi có, test trỏ sang thư mục thật và xoá tệp này.
 CREATE TABLE IF NOT EXISTS sites (
   id              text PRIMARY KEY,
   slug            text NOT NULL UNIQUE CHECK (slug ~ '^[a-z][a-z0-9-]{2,29}$' AND slug !~ '-$' AND slug !~ '--'),

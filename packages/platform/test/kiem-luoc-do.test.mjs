@@ -1,6 +1,6 @@
 // [2026-12-03 10:51 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 3 (Trust Engine DB Doctor DB-02, TE0-3 / TE0-4, TE-AT-08) — tools/kiem-luoc-do.mjs chạy thật trên Postgres:
 //   app sạch (chỉ thêm bảng riêng) ⇒ ĐẠT; app đổi MẶC ĐỊNH của cột lõi + thêm chỉ mục lên bảng lõi ⇒ KHÔNG ĐẠT, nêu đúng mục, thoát 1; CSDL thử theo worktree (không tên cố định).
-//   Trước TE-1 công cụ không so mặc định / chỉ mục và không có test (TE0-4) — lần chạy thật trên open-ketoan cho thấy nó đã mục: xem L-142.
+//   Trước TE-1 công cụ không so mặc định / chỉ mục và không có test (TE0-4) — lần chạy thật trên open-ketoan cho thấy nó đã mục: xem L-149.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';

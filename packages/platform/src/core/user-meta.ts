@@ -29,6 +29,10 @@ export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef
 //   giá trị là bản đồ theo mã màn — saved-views-model.ts). App không phải tự khai.
 export const SAVED_VIEWS_KEY = 'bizcity.list.saved_views';
 keys.set(SAVED_VIEWS_KEY, { key: SAVED_VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json', app: 'bizcity' });
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — Q-N-1: cách ghép cột đã dùng, theo người + thực thể: { "<entity>": { "<trường>": "<tiêu đề>" } }.
+//   Lõi ghi khi một lần nhập chạy ngay ghi xong hoặc khi bắt đầu nhập nền (entity/entity.ts · entity/import-jobs.ts); màn đọc bằng core.me.meta.list (prefix bizcity.import) để ghép sẵn.
+export const IMPORT_MAPPINGS_KEY = 'bizcity.import.mappings';
+keys.set(IMPORT_MAPPINGS_KEY, { key: IMPORT_MAPPINGS_KEY, label: 'Cách ghép cột khi nhập', type: 'json', app: 'bizcity' });
 export const userMetaKeyOf = (key: string): Registered | undefined => keys.get(key);
 export const listUserMetaKeys = (): Registered[] => [...keys.values()].sort((a, b) => a.key.localeCompare(b.key));
 
@@ -91,5 +95,16 @@ export function userMetaFor(tx: Db, tenantId: string, actor: string): UserMetaAp
       return Number(r.numDeletedRows) > 0;
     },
   };
+}
+
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — Q-N-1: nhớ cách ghép cột (chỉ phần người dùng ghép tay, `""` = bỏ trường) theo thực thể.
+//   Không có ghép tay ⇒ giữ bản cũ. Quá 16 KB ⇒ chỉ giữ thực thể vừa nhập (bỏ các thực thể khác, không làm hỏng lần nhập).
+/** Ghi cách ghép cột của người gọi cho thực thể `entityKey` vào bizcity.import.mappings. */
+export async function rememberImportMapping(me: UserMetaApi, entityKey: string, mapping: Record<string, string> | undefined): Promise<void> {
+  if (!mapping || !Object.keys(mapping).length) return;
+  const cur = await me.get(IMPORT_MAPPINGS_KEY);
+  const base = cur && typeof cur === 'object' && !Array.isArray(cur) ? cur as Record<string, unknown> : {};
+  const next: Record<string, unknown> = { ...base, [entityKey]: mapping };
+  await me.set(IMPORT_MAPPINGS_KEY, Buffer.byteLength(JSON.stringify(next), 'utf8') > USER_META_MAX_BYTES ? { [entityKey]: mapping } : next);
 }
 
