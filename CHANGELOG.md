@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (DX-UI Q-DT-5 — sheet của view framework mở thành lớp phủ; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> web-shell `SheetFrame`: lọc, thêm, sửa mở thành lớp phủ cố định bên phải (điện thoại: từ dưới lên), không còn đẩy bảng xuống (L-152). Esc / bấm nền đóng, không đóng khi đang lưu, khoá cuộn, con trỏ vào ô đầu. Form mở trên danh sách (thêm) hoặc chi tiết (sửa; Huỷ về chi tiết). Ô chọn enum trong lọc có "tất cả". App mẫu nạp `UiKitStyles` ở gốc (token `--overlay`). Kiểm: `ui.test.mjs` thêm bước sheets-are-overlays; web-shell + app mẫu 201 / 201.
+
 ### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
 

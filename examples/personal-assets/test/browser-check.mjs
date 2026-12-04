@@ -72,6 +72,28 @@ try {
     if (v !== '') throw new Error(`search box still shows "${v}" after the filter was removed`);
     return { value: v };
   });
+  // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ: "nhấn Thêm lọc vẫn bị đẩy xuống" ⇒ mọi sheet là lớp phủ: bảng không dịch, panel cố định bên phải, Esc / bấm nền đóng
+  await step('sheets-are-overlays', async () => {
+    await go('#/personal.asset/list'); await until(`[...document.querySelectorAll('tbody tr')].length > 1`, 'list');
+    const tableTop = () => js(`Math.round(document.querySelector('table').getBoundingClientRect().top)`);
+    const before = await tableTop();
+    await js(`(() => { [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Thêm lọc')).click(); return true; })()`);
+    await until(`!!document.querySelector('.bz-sheet-overlay .bz-flt')`, 'filter sheet');
+    const f = await js(`(() => { const o = document.querySelector('.bz-sheet-overlay'), s = o.querySelector('.bz-sheet').getBoundingClientRect(); return { pos: getComputedStyle(o).position, right: Math.round(innerWidth - s.right), top: Math.round(s.top), focus: document.activeElement?.tagName }; })()`);
+    const after = await tableTop();
+    if (after !== before) throw new Error(`table moved ${before} → ${after}px when the filter opened`);
+    if (f.pos !== 'fixed' || f.right > 1 || f.top > 1) throw new Error(`filter is not a fixed right-hand sheet: ${JSON.stringify(f)}`);
+    const shotFilter = await shot('9-filter-sheet');
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await until(`!document.querySelector('.bz-sheet-overlay')`, 'Esc closes the filter sheet');
+    await click('+ Thêm tài sản');
+    await until(`!!document.querySelector('.bz-sheet-overlay #bz-f-name') && document.querySelectorAll('tbody tr').length > 1`, 'form sheet over the list');
+    const shotForm = await shot('10-form-sheet');
+    await js(`(() => { const o = document.querySelector('.bz-sheet-overlay'); o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return true; })()`);
+    await until(`!document.querySelector('.bz-sheet-overlay') && !location.hash.includes('/form')`, 'backdrop click closes the form');
+    return { tableTop: before, filter: f, screenshots: [shotFilter, shotForm] };
+  });
   await step('form-rejects-decimal-price', async () => {
     await go('#/personal.asset/form'); await until(`!!document.getElementById('bz-f-name')`, 'form');
     await fill('name', 'Thử giá lẻ'); await fill('category', 'other'); await fill('purchased_on', '2026-12-01'); await fill('purchase_price', '1.5');

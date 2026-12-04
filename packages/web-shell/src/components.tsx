@@ -1,7 +1,7 @@
 // [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — web-shell lớp hiện (ADR-0005): ListScreen / FormSheet / DetailScreen / ScreenRenderer vẽ từ metadata
 // defineScreen (mockup f1 danh sách, f3 tấm form, f2 chi tiết). Mọi đọc / ghi qua `call(actionId, input)` của app; không fetch, không router riêng — trạng thái
 // danh sách nằm trên URL (`search`, `onSearch`). className tiền tố `bz-` để app gắn CSS / token bizcity_ux@1.
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 // [2026-11-30 06:50 PM Johnny Chu - Chu Hoàng Anh] S007-V-6 — khe mở rộng công khai trên màn danh sách / form / chi tiết (slots.tsx)
 import { Slot, slotId } from './slots.js';
 import { fieldKind } from './field-kinds.js';
@@ -35,6 +35,27 @@ export interface ListProps {
   // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
   viewsKey?: string;
 }
+// [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — chủ chốt 2026-12-04: "nhấn Thêm lọc vẫn bị đẩy xuống, chuẩn hoá view framework thành MỞ SHEET". Trước đây FormSheet / FilterSheet
+//   là khối nằm trong dòng trang (đẩy bảng xuống, form thay cả danh sách). Một khung chung cho MỌI sheet của view framework: lớp phủ cố định, panel bên phải (điện thoại: từ dưới lên),
+//   Esc ở bất kỳ đâu + bấm nền để đóng (không đóng khi đang lưu), khoá cuộn trang, đưa con trỏ vào ô đầu, aria-modal. Ruột sheet giữ nguyên (bz-sheet, bz-f-*), như ui-kit Sheet về hành vi;
+//   gộp hẳn mã vẽ với ui-kit Sheet là bước sau của Q-DT-5 (PHASE-005 · 42).
+/** Khung lớp phủ cho một sheet: đặt `<aside className="bz-sheet">` vào trong. */
+export function SheetFrame({ onClose, busy, children }: { onClose: () => void; busy?: boolean; children?: ReactNode }): ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose, busy]);
+  useEffect(() => {
+    const first = ref.current?.querySelector<HTMLElement>('.bz-sheet input:not([type=hidden]):not([disabled]), .bz-sheet select, .bz-sheet textarea');
+    first?.focus();
+  }, []);
+  return <div ref={ref} className="bz-sheet-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>{children}</div>;
+}
+
 // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo "xuất xlsx / csv / json chưa dùng được": ListScreen chỉ đưa kết quả cho onExported, app mẫu không truyền ⇒ bấm không có gì.
 //   App không tự xử lý ⇒ trình duyệt TẢI TỆP về (csv / json / ndjson: chữ; xlsx: base64 ⇒ byte). App vẫn có thể truyền onExported để tự làm.
 /** Tải tệp xuất của lõi (`<entity>.export`) về máy người dùng. Không có `document` (SSR / test) ⇒ không làm gì. */
@@ -265,7 +286,8 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
     call(action.id, mode === 'edit' ? { ...input, id } : input).then((r) => saveExt(r ?? {}), (e) => { setBusy(false); setErrors(serverErrors(e ?? {}, t)); });
   };
   return (
-    <aside className="bz-sheet" role="dialog" aria-label={title} onKeyDown={(e) => { if (e.key === 'Escape') onClose?.(); }}>
+    <SheetFrame onClose={() => onClose?.()} busy={busy}>
+    <aside className="bz-sheet" role="dialog" aria-modal="true" aria-label={title}>
       <header><h2>{title}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
       {!action && <div className="bz-state bz-forbidden" role="alert">{t(mode === 'create' ? 'form.forbidden_create' : 'form.forbidden_edit')}</div>}
       {errors._form && <div className="bz-state bz-error" role="alert">{errors._form}</div>}
@@ -292,6 +314,7 @@ export function FormSheet({ meta, call, mode, id, initialValues, onDone, onClose
       <Slot name={slotId('form', meta.key, 'after-fields')} ctx={{ call, screen: meta, record: values }} />
       <footer><button type="button" onClick={() => onClose?.()}>{t('common.cancel')}</button><button type="button" className="bz-primary" disabled={busy || !action} onClick={submit}>{title}</button></footer>
     </aside>
+    </SheetFrame>
   );
 }
 
@@ -361,17 +384,23 @@ export interface ScreenRoute { view: 'list' | 'form' | 'detail'; id?: string; se
 // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — viewsKey chuyển xuống ListScreen (bộ lọc đã lưu theo người)
 export function ScreenRenderer({ meta, call, route, onRoute, viewsKey }: { meta: ScreenMeta; call: Call; route: ScreenRoute; onRoute: (r: ScreenRoute) => void; viewsKey?: string }): ReactElement {
   const back = () => onRoute({ view: 'list', search: route.search ?? '' });
+  const list = () => <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
+    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} />;
   if (route.view === 'form' && meta.form) {
     const done = (r: Record<string, unknown>) => onRoute({ view: 'detail', id: String(r.id ?? route.id), search: route.search });
+    // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — form mở thành SHEET trên màn đang xem: thêm ⇒ danh sách ở dưới; sửa ⇒ chi tiết ở dưới, Huỷ quay về chi tiết
+    const edit = !!(route.id && meta.detail);
+    const toDetail = () => onRoute({ view: 'detail', id: route.id!, search: route.search });
     // [2026-11-30 10:26 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-37 — form SỬA phải nạp bản ghi trước (trước: mở form trống ⇒ phải gõ lại mọi trường bắt buộc)
-    if (route.id && meta.detail) return <EditForm meta={meta} call={call} id={route.id} onClose={back} onDone={done} />;
-    return <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={done} />;
+    const sheet = edit ? <EditForm meta={meta} call={call} id={route.id!} onClose={toDetail} onDone={done} />
+      : <FormSheet meta={meta} call={call} mode={route.id ? 'edit' : 'create'} id={route.id} onClose={back} onDone={done} />;
+    const under = edit ? <DetailScreen meta={meta} call={call} id={route.id!} onEdit={() => undefined} /> : meta.list ? list() : null;
+    return <>{under}{sheet}</>;
   }
   if (route.view === 'detail' && meta.detail?.document && route.id) return <DocumentDetail meta={meta} call={call} docRef={route.id} />;
   if (route.view === 'detail' && meta.detail && route.id) return <DetailScreen meta={meta} call={call} id={route.id} onEdit={() => onRoute({ view: 'form', id: route.id, search: route.search })} />;
   // [2026-12-02 04:16 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-115 — ScreenRoute.search KHÔNG có "?" đầu (listUrl trả "?…"); trước đây app ghép thêm "?" ⇒ "??…" ⇒ mọi tìm / lọc / sắp bị rơi khi đọc lại URL
-  return <ListScreen meta={meta} call={call} search={route.search ?? ''} onSearch={(s) => onRoute({ view: 'list', search: s.replace(/^\?/, '') })}
-    onOpen={meta.detail ? (id) => onRoute({ view: 'detail', id, search: route.search }) : undefined} onCreate={() => onRoute({ view: 'form', search: route.search })} {...(viewsKey ? { viewsKey } : {})} />;
+  return list();
 }
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -578,7 +607,7 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
         <label key={v}><input type="checkbox" checked={on.has(v)} onChange={(e) => { const n = new Set(on); if (e.target.checked) n.add(v); else n.delete(v); set(i, { value: r.values!.filter((x) => n.has(x)).join(',') }); }} />{labelOf(v, r.valueLabels)}</label>
       ))}</span>;
     }
-    if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" />{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
+    if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option>{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
     if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
     const typ = r.type === 'date' ? 'date' : 'text';
     if (r.op === 'between') {
@@ -589,7 +618,8 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
     return <input id={id} type={typ} inputMode={['number', 'money', 'qty'].includes(r.type) ? 'decimal' : undefined} value={r.value} onChange={(e) => set(i, { value: e.target.value })} />;
   };
   return (
-    <aside className="bz-sheet bz-flt" role="dialog" aria-label={t('filter.title')} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+    <SheetFrame onClose={onClose}>
+    <aside className="bz-sheet bz-flt" role="dialog" aria-modal="true" aria-label={t('filter.title')}>
       <header><h2>{t('filter.title')}</h2><span className="bz-hint">{t('common.esc_hint')}</span></header>
       <div className="bz-fields">{rows.map((r, i) => (
         <div key={r.name} className="bz-field">
@@ -602,6 +632,7 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
       ))}</div>
       <footer><button type="button" onClick={() => onApply(applyFilterDraft(st, rows.map((r) => ({ ...r, value: '' }))))}>{t('filter.clear_all')}</button><button type="button" onClick={onClose}>{t('common.cancel')}</button><button type="button" className="bz-primary" onClick={() => onApply(applyFilterDraft(st, rows))}>{t('filter.apply')}</button></footer>
     </aside>
+    </SheetFrame>
   );
 }
 
