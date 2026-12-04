@@ -234,6 +234,22 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-04 09:48 AM · lane T · màn "Nhập từ tệp" (S005-F8-3) — lõi xong, lane I làm màn <!-- [2026-12-04 09:48 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — lane T bàn giao màn Nhập từ tệp cho lane I (web-shell thuộc lane I, Q-P7-1) -->
+- PR lõi (đã merge): #278 (nhập từ tệp, ghép cột, xem trước, tệp mẫu) · #276 (danh sách xuất xlsx) · #286 (nhập nền, `import_jobs`, migration 0020). Mockup **chủ duyệt 2026-12-03**: [`docs/ui/NHAP-TU-TEP.md`](../ui/NHAP-TU-TEP.md) (n1…n7, Q-N-1…5 đã chốt, Checklist A là việc của lane I).
+- Tệp chung đã chạm: không (bàn giao chỉ ghi ở đây).
+- **Lane I cần biết** (mọi action dưới đây `mcp: false`, `ai: 'deny'`; quyền = quyền ghi của thực thể, trừ `core.imports.*` chỉ thấy việc của chính mình):
+  - Nút **"Nhập…"** chỉ hiện khi thực thể có `<entity>.import` (metadata màn `import: true`).
+  - n1 tệp mẫu: `GET <path>/import-template` ⇒ `{ filename, contentType, content (base64), encoding: 'base64', columns[{ field, label, required }] }`; cột bắt buộc có `*` trong tệp, điền xong nhập lại tự khớp.
+  - n1 → n4, tệp ≤ 5 000 dòng: `POST <path>/import` `{ file: { format: 'csv' | 'xlsx', content }, mapping?: { trường: tiêu đề | '' }, dryRun }` (xlsx = base64, csv = chữ UTF-8). Kết quả `{ ok, errors[{ row, field, message }], written, columns[{ field, label, header, source: mapping | auto | none, required }], unmatched[], preview[≤ 20] }`. Có lỗi ⇒ `written: false`, không ghi dòng nào. Gọi chạy thử (`dryRun: true`) ở bước ③, ghi (`dryRun: false`) ở bước ④.
+  - n2: thiếu cột bắt buộc / ghép sai ⇒ `VALIDATION_ERROR` có `details.missing` và **`details.headers`** (dòng tiêu đề của tệp) ⇒ đổ vào ô chọn cột, không cần đọc tệp ở trình duyệt.
+  - n2 Q-N-1: cách ghép cột đã nhớ ở user meta `bizcity.import.mappings` (json `{ <entityKey>: mapping }`, đọc qua `core.me.meta.*`); lõi tự ghi khi nhập ghi xong hoặc bắt đầu nhập nền.
+  - n5 tệp hỏng: `VALIDATION_ERROR` `details.reason` ∈ `not_zip` · `encrypted` · `too_large` · `too_many_rows` · `too_many_cols` (câu đã có cách sửa).
+  - n7 tệp **trên 5 000 dòng**: `<path>/import` trả `VALIDATION_ERROR` với `details.background = true` + tên action nhập nền ⇒ màn chuyển sang n7. `POST <path>/import-jobs` `{ file, fileName?, mapping?, autoWrite = true }` ⇒ việc `{ id, status, total, checked, written, error_count, … }`. Trần 200 000 dòng · 50 MB · 200 cột (vượt ⇒ `fix: 'split'`).
+  - n7 theo dõi: `GET /api/v1/imports` (của tôi) · `GET /api/v1/imports/:id` (+ 100 lỗi đầu) · `GET /api/v1/imports/:id/errors` (.csv) · `POST …/:id/cancel` · `POST …/:id/write` (khi `autoWrite: false`, chạy thử xong không lỗi). Trạng thái: `queued` · `checking` · `checked` · `writing` · `done` · `failed` · `cancelled`. Mỗi người một việc chạy, việc sau `queued`.
+  - Chuông: lõi gửi thông báo trong ứng dụng với `link: /imports/<id>` — **lane I gắn đường này** vào màn (mở lại sheet n7 của việc đó).
+  - Danh sách xuất xlsx: `<entity>.export` có `format: 'xlsx'` ⇒ `content` base64 + `encoding: 'base64'` (các dạng khác `utf8`) — nút tải phải giải base64.
+- Việc kế tiếp của lane T: chờ chủ chọn (đối chiếu theo vùng · PDF dựng ở máy chủ khi chủ chọn phông · các yêu cầu lõi lane I gửi khi làm màn).
+
 ### 2026-12-02 07:12 PM · lane T · màn Kết nối (k1 · k3) + Chủ dữ liệu (c3) — phần lõi <!-- [2026-12-02 07:12 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 k1 · k2 · c3 — lane T bàn giao màn Kết nối + Chủ dữ liệu -->
 - PR: #214 (`delivery` ở `core.authority.get` / `list`, đã merge) · #217 (`core.sync.peers.list`) · #218 (`core.sync.peers.pause` / `resume`) · #229 (`core.sync.peers.test`) · bizcity-platform #54 (`bizcity_sync@1` 0.1.1-draft, gói thử, đã merge). #217 → #218 → #229 merge theo thứ tự, mỗi PR một lượt `pnpm test` đầy đủ.
 - Tệp chung đã chạm: CHANGELOG (khối riêng của #229), `docs/ui/KHUNG-DASHBOARD-CHAN-TRANG.md` (một ô: tên action Thử kết nối), `docs/ui/CHU-DU-LIEU.md` §4 (dòng c3).
