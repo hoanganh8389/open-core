@@ -4,12 +4,13 @@ body { margin: 0; background: var(--background); color: var(--foreground); font:
 .vd-app { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: 52px 1fr auto; }
 .vd-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--border); }
 .vd-sub { color: var(--muted-foreground); font-size: 13px; }
-.vd-nav { background: var(--sidebar); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
-.vd-nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--sidebar-foreground); text-decoration: none; }
-/* [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo hover menu khó nhìn: --sidebar-hover (#e2e8f3) gần như trùng nền --sidebar (#eef2f9). Hover = nền thẻ + chữ màu chính + viền;
-   mục đang mở = nền primary-soft + vạch trái; có vòng focus cho bàn phím. Vẫn chỉ token. */
-.vd-nav a:hover { background: var(--card); color: var(--primary); box-shadow: inset 0 0 0 1px var(--border); }
-.vd-nav a.vd-on { background: var(--primary-soft); color: var(--primary); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+/* [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 — menu trái theo open-ketoan "Sáng" (giao-dien-xanh.css html.gd-xanh.gd-sang): nền trắng + viền phải; hover nền nhạt + chữ màu chính đậm;
+   mục đang mở nền primary-soft + chữ màu chính đậm + vạch trái 3 px. Chỉ token chuẩn (bizcity_ux@1 0.3.0), không còn --sidebar* của tệp mockup. */
+.vd-nav { background: var(--card); border-right: 1px solid var(--border); padding: 14px 10px; display: grid; align-content: start; gap: 4px; }
+.vd-nav a { display: block; padding: 8px 12px; border-radius: 8px; color: var(--foreground); text-decoration: none; }
+/* [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — hover / mục đang mở phải đủ khác nền; có vòng focus cho bàn phím. */
+.vd-nav a:hover { background: var(--muted); color: var(--primary-hover); }
+.vd-nav a.vd-on { background: var(--primary-soft); color: var(--primary-hover); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
 .vd-nav a:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .vd-nav > div { display: grid; gap: 4px; }
 .vd-main { padding: 22px 28px; min-width: 0; }

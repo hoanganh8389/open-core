@@ -7,6 +7,13 @@
 
 > **Bản thử (pre-release).** Bản vá zod 4 của lõi (khối ZOD4-BETA2) + các khối lane I / T đã merge sau beta.1 (dưới). Nâng từ beta.1: không migration mới, không đổi phụ thuộc.
 
+### Thêm (Trust Engine TE-1 đợt 5 — Trust Foundation Scoreboard máy sinh; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 06:52 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 5 --> **`tools/trust-scoreboard.mjs`** + thước đo `docs/trust/trust-rubric.json` (Trust-100, 0.1-draft, trọng số chờ ADR): chạy test / máy kiểm thật làm bằng chứng, chấm điểm bảo thủ (chỉ PASS có điểm; bỏ qua / chưa chạy / bằng chứng cũ không bao giờ thành PASS), độ phủ, blocker, "tạm"; lõi và app tính riêng. Bản đọc: `docs/trust/TRUST-SCOREBOARD.md`.
+  - Lần đo đầu: lõi 87,0 / 100 (độ phủ 87 %, 3 blocker — ba trụ cột chưa có bằng chứng), app personal-assets 32,0 / 100 (6 trụ cột chưa có phép kiểm cho app). Cả hai TẠM.
+
+### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
+
 ### Sửa (ZOD4-BETA2 — ba chỗ lõi đổi nghĩa khi lên zod 4; lane R)
 - 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **`manual_journal` bị từ chối mọi lần:** khuôn khai `invoice: z.undefined()` — zod 4 coi là trường bắt buộc ⇒ "invoice: thiếu". Nay `z.undefined().optional()` (vẫn từ chối khi gửi `invoice`).
 - 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **Sửa thực thể ghi đè trường có mặc định:** `defineEntity` dựng khuôn sửa bằng `.partial()` của khuôn tạo; zod 4 vẫn áp `.default()` cho trường vắng ⇒ PATCH một trường đặt lại các trường có mặc định. Nay khuôn sửa dựng từ khai báo, bỏ mặc định. `replicaProjector` dùng cùng khuôn (không áp mặc định cho cột vắng trong feed).

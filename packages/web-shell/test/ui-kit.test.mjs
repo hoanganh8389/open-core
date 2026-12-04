@@ -21,7 +21,7 @@ test('SC-UX-1: mã màu chỉ ở ui-kit-tokens.ts; thành phần và CSS chỉ 
 });
 
 test('token: giá trị đã duyệt + brand Open Silk; màu nhấn theo data-accent', () => {
-  assert.match(ui.TOKENS_CSS, /--primary:#1f6bf2/);
+  assert.match(ui.TOKENS_CSS, /--primary:#235da7/);
   assert.match(ui.TOKENS_CSS, /--brand:#E6040E;--brand-ink:#13171A/);
   for (const a of ui.ACCENTS.filter((x) => x !== 'blue')) assert.match(ui.TOKENS_CSS, new RegExp(`data-accent="${a}"`));
   assert.ok(!/data-theme="dark"/.test(ui.TOKENS_CSS), 'chế độ tối chưa có giá trị duyệt (Q-UX-3) — không tự chọn');
@@ -67,7 +67,7 @@ test('Sheet: tiêu đề, lỗi trong sheet, đang lưu khoá nút đóng; Pager
   assert.match(r(h(ui.Tabs, { items: [{ id: 'a', label: 'Tất cả', count: 4 }], value: 'a', onChange() {} })), /role="tab" aria-selected="true">Tất cả<span class="bz-n">4/);
   assert.match(r(h(ui.Chip, { on: true }, 'Khách sỉ')), /aria-pressed="true"/);
   const styles = r(h(ui.UiKitStyles, {}));
-  assert.match(styles, /--primary:#1f6bf2.*\.bz-btn\{/s);
+  assert.match(styles, /--primary:#235da7.*\.bz-btn\{/s);
   assert.ok(styles.includes('"Segoe UI"') && !styles.includes('&quot;'), 'CSS không bị thoát ký tự (font-family hỏng ⇒ chữ có chân)');
   assert.ok(!r(h(ui.UiKitStyles, { tokens: false })).includes('--primary:#'), 'app đã có tokens.css ⇒ chỉ gắn CSS thành phần');
 });
