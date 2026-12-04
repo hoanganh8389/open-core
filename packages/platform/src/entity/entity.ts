@@ -24,6 +24,9 @@ import { xlsxWorkbook } from '../core/xlsx.js';
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — vòng import có chủ ý: import-jobs.ts dùng getEntity lúc CHẠY việc, entity.ts dùng startImportJob lúc gọi action; không mô-đun nào dùng mô-đun kia ở cấp nạp
 import { ImportJobSchema, sheetError, startImportJob } from './import-jobs.js';
 import { notifyMentions } from './mentions.js';
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — bảng của module ở schema mod_<khoá>; SQL trên bảng đó chạy bằng vai mod_<khoá>_rw (ADR-0011 D4)
+import { asModuleRole, moduleRoles } from '../db/module-db.js';
+import type { Db } from '../db/client.js';
 
 // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — 'ref': trường tham chiếu tới bản ghi của một thực thể khác (lưu id); ô chọn ở giao diện gọi đúng <to>.list (tải lười, phân trang, theo quyền)
 export type FieldKind = 'text' | 'code' | 'number' | 'money' | 'bool' | 'enum' | 'date' | 'ref';
@@ -48,6 +51,9 @@ export interface FieldDef {
   sort?: boolean;
   /** false ⇒ không có cột trong danh sách / xuất. */
   list?: boolean;
+  // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — tổng cột của danh sách (core/list.ts đã có `sums=1`, numeric chính xác) mở cho trường number / money; trước đây defineEntity không truyền cờ sum
+  /** number / money: danh sách trả tổng cột ở `meta.sums` khi gọi với `sums=1` (cộng ở CSDL theo đúng bộ lọc, không cộng ở trình duyệt). */
+  sum?: boolean;
   /** Tên cột khác được nhận khi nhập (so không phân biệt hoa thường), thêm vào nhãn. */
   aliases?: readonly string[];
   // [2026-11-29 09:48 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — số chữ số lẻ tối đa của number / money (money mặc định 2 = numeric(18,2)); quá ⇒ báo lỗi, không để CSDL làm tròn âm thầm
@@ -87,7 +93,8 @@ export interface EntityInput {
   key: string;
   label: string;
   class: EntityClass;
-  storage: { table: string };
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — module: bảng ở schema mod_<module> (migration của module, runModuleMigrations), đọc / ghi bằng vai mod_<module>_rw
+  storage: { table: string; module?: string };
   fields: Record<string, FieldDef>;
   permissions: { read: Permission; write?: Permission };
   lifecycle?: 'archive';
@@ -130,6 +137,13 @@ export interface EntityImporter {
 const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
 const COL_RE = /^[a-z][a-z0-9_]{0,62}$/;
 const registry = new Map<string, EntityDef>();
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — tên bảng SQL + cách chạy SQL trên bảng của một thực thể (mọi chỗ đọc / ghi bảng thực thể đi qua đây)
+/** Tên bảng dùng trong SQL: `mod_<khoá>.<bảng>` cho thực thể của module, không thì tên bảng như khai. */
+export const tableOf = (e: { storage: { table: string; module?: string } }): string =>
+  (e.storage.module ? `${moduleRoles(e.storage.module).schema}.${e.storage.table}` : e.storage.table);
+/** Chạy `fn` trên bảng của thực thể: bảng module ⇒ trong vai mod_<khoá>_rw rồi trả vai cũ (nhật ký, sự kiện vẫn chạy bằng vai app); không thì chạy thẳng. */
+export const onTable = <T>(e: { storage: { module?: string } }, tx: unknown, fn: (tx: unknown) => Promise<T>): Promise<T> =>
+  (e.storage.module ? asModuleRole(tx as Db, e.storage.module, fn as (tx: Db) => Promise<T>) : fn(tx));
 
 function zodOf(f: FieldDef, coerce: boolean): z.ZodTypeAny {
   let s: z.ZodTypeAny;
@@ -205,6 +219,12 @@ export function defineEntity(input: EntityInput): EntityDef {
   const bad: string[] = [];
   if (!KEY_RE.test(input.key)) bad.push(`key "${input.key}" phải dạng <module>.<thực-thể>`);
   if (!ENTITY_CLASSES.includes(input.class)) bad.push(`class "${input.class}" lạ`);
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — thực thể của module: khoá dạng <module>.<thực thể>; chưa nhận trường ref (nhãn / kiểm ref đọc bảng của app khác, vai module không có quyền)
+  if (input.storage.module !== undefined) {
+    if (!/^[a-z][a-z0-9-]{1,31}$/.test(input.storage.module)) bad.push(`storage.module "${input.storage.module}" sai khuôn khoá module`);
+    else if (!input.key.startsWith(`${input.storage.module}.`)) bad.push(`thực thể ${input.key} không thuộc module ${input.storage.module} (khoá phải dạng "${input.storage.module}.<thực thể>")`);
+    for (const [n, f] of Object.entries(input.fields)) if (f.kind === 'ref') bad.push(`trường ${n}: ref chưa dùng được với storage.module (bản này)`);
+  }
   if (!COL_RE.test(input.storage.table)) bad.push(`bảng "${input.storage.table}" không phải định danh SQL`);
   const names = Object.keys(input.fields);
   if (!names.length) bad.push('cần ít nhất một trường');
@@ -229,6 +249,10 @@ export function defineEntity(input: EntityInput): EntityDef {
     // [2026-11-29 06:53 PM Johnny Chu - Chu Hoàng Anh] S005-F4-1 — che trường sensitive (TP-17)
     if (f.sensitive === true && !input.permissions.write) bad.push(`trường ${n}: sensitive: true cần permissions.write — thực thể chỉ đọc phải nêu tên quyền xem`);
     if (typeof f.sensitive === 'string' && !isKnownPermission(f.sensitive)) bad.push(`trường ${n}: quyền sensitive "${f.sensitive}" chưa đăng ký`);
+    // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — sum sai chỗ báo lúc khai, không lặng lẽ bỏ qua
+    if (f.sum && f.kind !== 'number' && f.kind !== 'money') bad.push(`trường ${n}: sum chỉ dùng cho number / money`);
+    if (f.sum && f.sensitive) bad.push(`trường ${n}: sum không dùng cho trường sensitive (tổng sẽ lộ giá trị đã che)`);
+    if (f.sum && f.list === false) bad.push(`trường ${n}: sum cần cột trong danh sách (bỏ list: false)`);
   }
   if (WRITABLE.includes(input.class) && !input.permissions.write) bad.push(`lớp ${input.class} cần permissions.write`);
   // SC-ENT-1: lớp master / replica / document / ledger không có ghi sinh tự động — khai quyền ghi ở đây là nhầm chỗ.
@@ -246,7 +270,8 @@ export function defineEntity(input: EntityInput): EntityDef {
   const [mod, ent] = input.key.split('.') as [string, string];
   const owner = mod; // app chủ của thực thể: validator của app này chạy trong ghi sinh ra (S005-F1-2)
   const path = input.path ?? `/api/v1/${mod}/${ent}`;
-  const table = input.storage.table;
+  const table = tableOf(input); // DX-P1: bảng module ⇒ mod_<khoá>.<bảng>
+  const run = <T>(tx: unknown, fn: (tx: unknown) => Promise<T>) => onTable(input, tx, fn);
   const archive = input.lifecycle === 'archive';
   const F = input.fields;
   const shape = (coerce: boolean) => Object.fromEntries(names.map((n) => [n, zodOf(F[n]!, coerce)]));
@@ -277,6 +302,8 @@ export function defineEntity(input: EntityInput): EntityDef {
   const columns: ListColumn[] = names.filter((n) => F[n]!.list !== false).map((n) => ({
     field: n, type: colType(F[n]!), label: F[n]!.label, sql: n,
     ...(seeing(n) ? { permission: seeing(n)! } : {}), ...(F[n]!.search ? { search: true } : {}), ...(F[n]!.sort !== false ? { sort: true } : {}),
+    // [2026-12-03 07:38 PM Johnny Chu - Chu Hoàng Anh] DX-P0 — cờ sum (đã kiểm lúc khai: chỉ số / tiền, không nhạy cảm — core/list.ts tính meta.sums trước bước che)
+    ...(F[n]!.sum ? { sum: true } : {}),
   }));
   if (archive) columns.push({ field: 'archived_at', type: 'datetime', label: 'Lưu trữ lúc', sql: 'archived_at', ops: ['null'] });
   const sortField = input.defaultSort ?? names.find((n) => F[n]!.kind === 'code') ?? names[0]!;
@@ -292,14 +319,14 @@ export function defineEntity(input: EntityInput): EntityDef {
       const ids = [...new Set(rows.map((r) => r[n]).filter((v) => v !== null && v !== undefined && v !== '').map(String))];
       const label = new Map<string, unknown>();
       if (!blocked && ids.length) {
-        const got = await any(tx).selectFrom(t!.storage.table).select(['id', disp === 'id' ? 'id as __d' : `${disp} as __d`]).where('tenant_id', '=', tenantId).where('id', 'in', ids).execute();
+        const got = await onTable(t!, tx, (tx) => any(tx).selectFrom(tableOf(t!)).select(['id', disp === 'id' ? 'id as __d' : `${disp} as __d`]).where('tenant_id', '=', tenantId).where('id', 'in', ids).execute());
         for (const g of got as { id: unknown; __d: unknown }[]) label.set(String(g.id), g.__d);
       }
       for (const r of rows) r[key] = blocked || r[n] === null || r[n] === undefined ? null : label.get(String(r[n])) ?? null;
     }
   } : undefined;
   const listed = defineListAction({
-    id: `${input.key}.list`, label: input.label, permission: input.permissions.read, exportPermission: input.permissions.read, from: table, columns,
+    id: `${input.key}.list`, label: input.label, permission: input.permissions.read, exportPermission: input.permissions.read, from: table, columns, ...(input.storage.module ? { runAs: run as NonNullable<ListDef['runAs']> } : {}),
     defaultSort: [{ field: sortField, dir: 'asc' }], ...(archive ? { defaultWhere: [{ unlessField: 'archived_at', sql: 'archived_at IS NULL' }] } : {}), http: { path },
     ...(decorate ? { decorate } : {}),
   });
@@ -315,7 +342,7 @@ export function defineEntity(input: EntityInput): EntityDef {
   }
 
   async function findById(tx: unknown, tenantId: string, id: string) {
-    const r = await any(tx).selectFrom(table).select(COLS).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
+    const r = await run(tx, (tx) => any(tx).selectFrom(table).select(COLS).where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst());
     if (!r) throw Errors.notFound(`${input.label.toLowerCase()} ${id}`);
     return r as Record<string, unknown>;
   }
@@ -324,7 +351,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     for (const n of names.filter((k) => F[k]!.unique && values[k] !== undefined)) {
       let q = any(tx).selectFrom(table).select('id').where('tenant_id', '=', tenantId).where(n, '=', values[n]);
       if (exceptId) q = q.where('id', '<>', exceptId);
-      if (await q.executeTakeFirst()) throw Errors.conflict(`${F[n]!.label} ${String(values[n])} đã có — chọn giá trị khác`, { field: n });
+      if (await run(tx, () => q.executeTakeFirst())) throw Errors.conflict(`${F[n]!.label} ${String(values[n])} đã có — chọn giá trị khác`, { field: n });
     }
   }
 
@@ -340,8 +367,8 @@ export function defineEntity(input: EntityInput): EntityDef {
       const t = registry.get(f.to!);
       if (!t) throw Errors.validation(`${f.label}: thực thể ${f.to} chưa khai — app chủ của ${f.to} phải nạp trước`, { field: n });
       if (!can(t.permissions.read)) throw Errors.forbidden(`Chưa có quyền xem ${t.label.toLowerCase()} — không gắn được vào ${f.label.toLowerCase()}`);
-      const r = await any(tx).selectFrom(t.storage.table).select(t.lifecycle === 'archive' ? ['id', 'archived_at'] : ['id'])
-        .where('tenant_id', '=', tenantId).where('id', '=', String(id)).executeTakeFirst() as { archived_at?: unknown } | undefined;
+      const r = await onTable(t, tx, (tx) => any(tx).selectFrom(tableOf(t)).select(t.lifecycle === 'archive' ? ['id', 'archived_at'] : ['id'])
+        .where('tenant_id', '=', tenantId).where('id', '=', String(id)).executeTakeFirst()) as { archived_at?: unknown } | undefined;
       if (!r) throw Errors.validation(`${f.label}: không có ${t.label.toLowerCase()} ${String(id)} — chọn lại trong danh sách`, { field: n });
       if (r.archived_at) throw Errors.validation(`${f.label}: ${t.label.toLowerCase()} ${String(id)} đã lưu trữ — khôi phục hoặc chọn bản ghi khác`, { field: n });
     }
@@ -373,7 +400,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     const changed = (ctx: { events: { emit: (t: string, d: Record<string, unknown>, o: { subject: string }) => Promise<unknown> } }, id: string, op: string) =>
       ctx.events.emit(`${input.key}.changed`, { id, op }, { subject: `${input.key}:${id}` });
     const insert = async (tx: unknown, tenantId: string, actor: string, v: Record<string, unknown>) =>
-      (await any(tx).insertInto(table).values({ tenant_id: tenantId, ...v, created_by: actor }).returning(COLS).executeTakeFirstOrThrow()) as Record<string, unknown>;
+      (await run(tx, (tx) => any(tx).insertInto(table).values({ tenant_id: tenantId, ...v, created_by: actor }).returning(COLS).executeTakeFirstOrThrow())) as Record<string, unknown>;
 
     actions.create = defineAction({
       id: `${input.key}.create`, title: `Thêm ${input.label.toLowerCase()}`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'], dryRun: true,
@@ -402,8 +429,8 @@ export function defineEntity(input: EntityInput): EntityDef {
         await assertUnique(ctx.data.tx, ctx.tenant.id, v, id);
         await assertRefs(ctx.data.tx, ctx.tenant.id, v, ctx.can);
         await runValidators(input.key, owner, { ...toOut(cur), ...v }, { tenantId: ctx.tenant.id, op: 'update', tx: ctx.data.tx });
-        const r = await any(ctx.data.tx).updateTable(table).set({ ...v, updated_at: sql`now()` }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id)
-          .returning(COLS).executeTakeFirstOrThrow();
+        const r = await run(ctx.data.tx, (tx) => any(tx).updateTable(table).set({ ...v, updated_at: sql`now()` }).where('tenant_id', '=', ctx.tenant.id).where('id', '=', id)
+          .returning(COLS).executeTakeFirstOrThrow());
         await changed(ctx, id, 'update');
         const changedFields = diff(toOut(cur), toOut(r as Record<string, unknown>), names);
         for (const n of sensitiveNames) if (changedFields[n]) changedFields[n] = ['•••', '•••']; // nhật ký ai cũng đọc được: chỉ ghi "đã đổi", không ghi giá trị
@@ -417,8 +444,8 @@ export function defineEntity(input: EntityInput): EntityDef {
         input: z.object({ id: z.string(), restore: z.boolean().default(false) }), output, expose: { http: { method: 'POST', path: `${path}/:id/archive` }, mcp: true },
         async handler(ctx, { id, restore }) {
           await findById(ctx.data.tx, ctx.tenant.id, id);
-          const r = await any(ctx.data.tx).updateTable(table).set({ archived_at: restore ? null : sql`now()`, updated_at: sql`now()` })
-            .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returning(COLS).executeTakeFirstOrThrow();
+          const r = await run(ctx.data.tx, (tx) => any(tx).updateTable(table).set({ archived_at: restore ? null : sql`now()`, updated_at: sql`now()` })
+            .where('tenant_id', '=', ctx.tenant.id).where('id', '=', id).returning(COLS).executeTakeFirstOrThrow());
           await changed(ctx, id, restore ? 'restore' : 'archive');
           await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, restore ? 'restore' : 'archive', ctx.actor.id);
           return toOut(r as Record<string, unknown>);
@@ -502,7 +529,8 @@ export function defineEntity(input: EntityInput): EntityDef {
             taken[n] = new Set();
             const vals = [...new Set(parsed.map((x) => x.v[n]).filter((v) => v !== undefined && v !== null).map(String))];
             if (!vals.length) continue;
-            const got = await any(tx).selectFrom(table).select(n).where('tenant_id', '=', tenantId).where(n, 'in', vals).execute();
+            // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — nhập theo lô (S005-F8-3, gộp từ main) cũng đi onTable: bảng module ⇒ vai mod_<khoá>_rw
+            const got = await run(tx, (tx) => any(tx).selectFrom(table).select(n).where('tenant_id', '=', tenantId).where(n, 'in', vals).execute());
             for (const g of got as Record<string, unknown>[]) taken[n]!.add(String(g[n]));
           }
           for (const { r, v } of parsed) {
@@ -533,7 +561,7 @@ export function defineEntity(input: EntityInput): EntityDef {
         const per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150;
         for (let i = 0; i < good.length; i += per) {
           const part = good.slice(i, i + per);
-          const ids = await any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute() as { id: unknown }[];
+          const ids = await run(tx, (tx) => any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute()) as { id: unknown }[]; // DX-P1: bảng module ⇒ vai module
           await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
           if (onBatch) await onBatch(i + part.length);
         }
@@ -740,7 +768,7 @@ function extFor(key: string, app: string, who: string): { e: EntityDef; x: Exten
   return { e, x };
 }
 async function assertRecord(tx: unknown, tenantId: string, e: EntityDef, entityId: string): Promise<void> {
-  const r = await any(tx).selectFrom(e.storage.table).select('id').where('tenant_id', '=', tenantId).where('id', '=', entityId).executeTakeFirst();
+  const r = await onTable(e, tx, (tx) => any(tx).selectFrom(tableOf(e)).select('id').where('tenant_id', '=', tenantId).where('id', '=', entityId).executeTakeFirst()); // DX-P1
   if (!r) throw Errors.notFound(`${e.label.toLowerCase()} ${entityId}`);
 }
 
