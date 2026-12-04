@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.2] — 2026-12-04
+<!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.2 — lane R; bản vá zod 4 phát hiện khi open-ketoan chạy thử trên beta.1. Xoá đợt A dời sang beta.3 (PHASE-004 · 50 §3: điều kiện "open-ketoan lên beta.N đạt" chưa xong). -->
+
+> **Bản thử (pre-release).** Bản vá zod 4 của lõi (khối ZOD4-BETA2) + các khối lane I / T đã merge sau beta.1 (dưới). Nâng từ beta.1: không migration mới, không đổi phụ thuộc.
+
+### Sửa (ZOD4-BETA2 — ba chỗ lõi đổi nghĩa khi lên zod 4; lane R)
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **`manual_journal` bị từ chối mọi lần:** khuôn khai `invoice: z.undefined()` — zod 4 coi là trường bắt buộc ⇒ "invoice: thiếu". Nay `z.undefined().optional()` (vẫn từ chối khi gửi `invoice`).
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> **Sửa thực thể ghi đè trường có mặc định:** `defineEntity` dựng khuôn sửa bằng `.partial()` của khuôn tạo; zod 4 vẫn áp `.default()` cho trường vắng ⇒ PATCH một trường đặt lại các trường có mặc định. Nay khuôn sửa dựng từ khai báo, bỏ mặc định. `replicaProjector` dùng cùng khuôn (không áp mặc định cho cột vắng trong feed).
+- 2026-12-04 — <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 --> Test hồi quy `packages/platform/test/zod4-hoi-quy.test.mjs` (hỏng 2 / 2 trên beta.1, đạt trên beta.2).
+- **Lưu ý cho app khi lên zod 4** (đo trên open-ketoan): `z.record(v)` một đối số bị bỏ; `z.record(z.enum(...), v)` nay bắt buộc ĐỦ mọi khoá (dùng `z.partialRecord`); `.default({...})` của object không còn chạy khuôn con (dùng `.prefault`); `.partial()` của khuôn có mặc định vẫn áp mặc định; `.omit()` cấm trên object có refine (`mountActions` gọi `.omit()` ⇒ input của action không được kèm `superRefine` ở gốc).
+
 ### Thêm (DX-UI Q-DT-3 / Q-DT-4 — bảng dữ liệu bước 1; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT --> **Dòng tổng theo bộ lọc:** cột khai `sum` (`field.money(…, { sum: true })`) ⇒ metadata màn mang `sum`, `ListScreen` xin `sums=1` và vẽ `<tfoot>` từ `meta.sums`. Tổng do CSDL cộng cho cả bộ lọc, không phải trang đang thấy. Lõi không cộng lẫn (`sumOnlyWith`) ⇒ "—" kèm lời nhắc. **Sắp nhiều cột:** Shift + bấm tiêu đề thêm / đảo cột; tiêu đề hiện thứ tự (↑1 ↑2) và `aria-sort`. Kiểm: `list-ux.test.mjs` 4 / 4; trình duyệt `totals-and-multisort` trên app thật (tổng 151 070 000 = tổng 14 ô; ngày tăng trong từng nhóm).
 
