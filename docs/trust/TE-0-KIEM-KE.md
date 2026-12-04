@@ -80,4 +80,16 @@ Còn thiếu ở đợt 3: diễn tập sao lưu / khôi phục (TE0-5) **chưa 
 
 Còn thiếu ở đợt 4: lõi chưa có lược đồ điều khiển của mình (test dùng tệp tối thiểu trích từ open-ketoan — **L-154**, lane R); `migrateSites` chưa có test; chưa đo thời gian khôi phục với dữ liệu lớn (RTO); máy chạy lệnh sao lưu thật cần pg_dump cùng bản với máy chủ.
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; **đợt 5** — Trust scoreboard máy sinh (độ phủ, blocker) trên app mẫu personal-assets khi #275 vào main.
+## 7. Đợt 5 của TE-1 — Trust Foundation Scoreboard máy sinh <!-- [2026-12-04 06:52 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 5 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Thước đo Trust-100 `docs/trust/trust-rubric.json` (0.1-draft, trọng số chờ ADR): 9 trụ cột T01…T09, mỗi phép kiểm có phạm vi · bắt buộc · trọng số · bằng chứng (tệp test / tên ca / lệnh máy kiểm); trụ cột chưa có bằng chứng khai `missing` kèm lý do | §11.2, §11.3 | 26 phép kiểm lõi + 4 phép kiểm app personal-assets, đều dùng lại test / máy kiểm sẵn có |
+| Bộ sinh `tools/trust-scoreboard.mjs`: `--run` CHẠY bằng chứng (TAP từng ca, sha256 từng tệp, commit); điểm bảo thủ, độ phủ, blocker, "tạm"; bằng chứng cũ (tệp đổi sau lần đo) ⇒ UNKNOWN; trụ cột trống ⇒ phép kiểm ảo UNKNOWN; N/A cần lý do; mỗi phạm vi tính riêng; `--check` bắt sửa tay | §11.3, §11.4 | `trust-scoreboard.test.mjs` 5 / 5 |
+| Lần đo đầu (Postgres thật): lõi **87,0 / 100 · độ phủ 87 % · 3 blocker · TẠM**; app personal-assets **32,0 / 100 · độ phủ 32 % · 6 blocker · TẠM** | §11.5 | `docs/trust/TRUST-SCOREBOARD.md`, `docs/trust/trust-evidence.json` |
+
+Đọc kết quả: lõi mất điểm đúng ở ba chỗ CHƯA CÓ bằng chứng (bề mặt công khai TE0-6, DB Lean-100, ma trận tương thích với app thật TE0-4) — không phải test trượt. App personal-assets có bằng chứng ở T01 · T05 · T07; sáu trụ cột còn lại chưa có phép kiểm cho phạm vi app nên tính UNKNOWN (không mượn điểm của lõi).
+
+Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên bản (tái phát, thời gian chẩn đoán, RTO); bộ sinh chưa nằm trong `pnpm test` (lane R quyết, `package.json`); chưa có ADR cho trọng số.
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); **đợt 6** — gỡ blocker của lõi: bề mặt công khai (TE0-6, với lane T) hoặc ma trận tương thích chạy trong lượt đo (TE0-4).
