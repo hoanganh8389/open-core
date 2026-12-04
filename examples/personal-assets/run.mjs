@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { explainDbError } from './doctor.mjs';
+import { core, coreRoot, fromCore } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — settings from examples/personal-assets/.env (copy of .env.example, git-ignored): same on Windows / Linux / macOS,
@@ -83,7 +84,7 @@ function describeChange(prev, cur) {
 async function moduleReports() {
   process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none';
   const M = await import('./modules.mjs');
-  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { inspectModuleDir } = await import(core('module-sdk/dist/index.js'));
   const { Asset } = await import('./module.mjs');
   const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
   const lock = M.readLock().modules;
@@ -105,7 +106,7 @@ function printSpec(spec, hash) {
 
 if (cmd === 'preview') {
   const { call, hash, spec } = await mockupSpec();
-  const { Fastify } = await import('../_deps.mjs');
+  const { Fastify } = await import('./deps.mjs');
   const { mountWeb } = await import('./serve.mjs');
   const app = Fastify({ logger: false });
   app.post('/preview/call', async (req) => {
@@ -154,7 +155,7 @@ if (cmd === 'preview') {
   // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — safe restart (spec §7: restart before HMR): Node's own watch mode re-runs `dev` when the app folder or a built
   //   package changes. Each start re-checks approval, applies additive migrations, re-checks module hashes; committed data is never touched.
   const { spawn } = await import('node:child_process');
-  const pkgs = ['contracts', 'platform', 'module-sdk', 'web-shell'].map((p) => path.join(here, '..', '..', 'packages', p, 'dist')).filter((p) => existsSync(p));
+  const pkgs = ['contracts', 'platform', 'module-sdk', 'web-shell'].map((p) => path.join(coreRoot, 'packages', p, 'dist')).filter((p) => existsSync(p));
   const args = process.argv.slice(2).filter((a) => a !== '--watch');
   const child = spawn(process.execPath, [...[here, ...pkgs].flatMap((p) => ['--watch-path', p]), fileURLToPath(import.meta.url), ...args],
     { stdio: 'inherit', env: { ...process.env, PA_WATCH_CHILD: '1' } });
@@ -178,7 +179,7 @@ if (cmd === 'preview') {
   if (opt['create-db']) {
     const { createRequire } = await import('node:module');
     const { pathToFileURL } = await import('node:url');
-    const pg = (await import(pathToFileURL(createRequire(new URL('../../packages/platform/package.json', import.meta.url)).resolve('pg')).href)).default;
+    const pg = (await fromCore('pg')).default;
     const admin = new pg.Client({ connectionString: Object.assign(new URL(url), { pathname: '/postgres' }).toString() });
     // DX-P1B: same explanation + fix as `run.mjs doctor`
     await admin.connect().catch((e) => { const x = explainDbError(e, url); die(2, x.message, x.remedy); });
@@ -212,7 +213,7 @@ if (cmd === 'preview') {
   process.env.OTEL_SDK_DISABLED = 'true';
   const sub = positionals[1] ?? 'discover';
   const M = await import('./modules.mjs');
-  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { inspectModuleDir } = await import(core('module-sdk/dist/index.js'));
   const { Asset } = await import('./module.mjs');
   const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
   const show = (r) => {

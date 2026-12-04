@@ -9,8 +9,9 @@
  * The same declarations drive the mockup (preview.mjs, in-memory, no database) and the running app (app.mjs, PostgreSQL),
  * so what the user approves is what gets built.
  */
-import { defineEntity, field } from '../../packages/platform/dist/entity/entity.js';
-import { defineScreen } from '../../packages/platform/dist/entity/screen.js';
+import { core } from './core.mjs'; // TPL-5: the core is located by core.mjs
+const { defineEntity, field } = await import(core('platform/dist/entity/entity.js'));
+const { defineScreen } = await import(core('platform/dist/entity/screen.js'));
 
 export const CATEGORIES = ['electronics', 'vehicle', 'furniture', 'jewelry', 'other'];
 export const STATUSES = ['in-use', 'stored', 'broken', 'sold'];

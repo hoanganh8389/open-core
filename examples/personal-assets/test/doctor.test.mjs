@@ -8,7 +8,8 @@ import { spawnSync } from 'node:child_process';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { base, csdlTrong, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { core } from '../core.mjs'; // TPL-5: the core is located by core.mjs
+const { base, csdlTrong, skip } = await import(core('platform/test/_csdl.mjs'));
 
 const RUN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'run.mjs');
 const doctor = (env) => {

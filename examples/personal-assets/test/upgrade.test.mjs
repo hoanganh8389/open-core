@@ -8,7 +8,8 @@ import { cpSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { csdlMoi, themDonVi, nguoi, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { core, fromCore } from '../core.mjs'; // TPL-5: the core is located by core.mjs
+const { csdlMoi, themDonVi, nguoi, skip } = await import(core('platform/test/_csdl.mjs'));
 
 process.env.DB_SET_ROLE = 'oc_app';
 const url = await csdlMoi('oc_t_personal_assets_up');
@@ -18,8 +19,8 @@ let db;
 after(async () => { await db?.destroy(); });
 
 test('DX-AT-07 additive change keeps existing data; new filter works; old rules unchanged', { skip }, async () => {
-  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
-  const { runMigrations } = await import('../../../packages/platform/dist/db/migrate.js');
+  const pg = (await fromCore('pg')).default;
+  const { runMigrations } = await import(core('platform/dist/db/migrate.js'));
   const admin = async (q, p) => { const c = new pg.Client({ connectionString: url }); await c.connect(); try { return (await c.query(q, p)).rows; } finally { await c.end(); } };
   const grant = () => admin('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oc_app; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO oc_app');
 
@@ -42,8 +43,8 @@ test('DX-AT-07 additive change keeps existing data; new filter works; old rules 
   assert.equal((await admin("SELECT count(*)::int AS n FROM schema_migrations WHERE source = 'personal-assets'"))[0].n, 2, 'each migration once');
 
   const { Asset } = await import('../module.mjs');
-  const { runAction } = await import('../../../packages/platform/dist/core/actions.js');
-  ({ db } = await import('../../../packages/platform/dist/db/client.js'));
+  const { runAction } = await import(core('platform/dist/core/actions.js'));
+  ({ db } = await import(core('platform/dist/db/client.js')));
   const { expiringSoon } = await import('../cards.mjs');
   const auth = nguoi(t, 1, 'documents:read', 'documents:write');
   let n = 0;
