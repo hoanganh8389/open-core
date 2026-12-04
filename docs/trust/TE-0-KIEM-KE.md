@@ -33,7 +33,7 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 
 | Mã | Điều thấy | Vì sao quan trọng | Đề xuất | Lane |
 |---|---|---|---|---|
-| TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T — ☑ **đợt 2** <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 --> (không ném — `buildApp` nạp lại mỗi test; ghi lại + cảnh báo + `DIAGNOSTIC_OVERRIDES`, L-148) |
+| TE0-1 | `registerDiagnostics` cùng mã ⇒ **thay** im lặng | app ghi đè phép kiểm lõi mà không ai biết (§2.1 "không override im lặng") | trùng mã khác đối tượng ⇒ ném lỗi, trừ khi khai `replaces` có lý do | R/T — ☑ **đợt 2** <!-- [2026-12-03 10:35 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 2 --> (không ném — `buildApp` nạp lại mỗi test; ghi lại + cảnh báo + `DIAGNOSTIC_OVERRIDES`, L-152) |
 | TE0-2 | Phép kiểm không chạy được ⇒ `level: 'error'`, `count: 1` | báo CSDL hỏng khi thật ra mất kết nối / thiếu quyền (TE-AT-14) | thêm trường `ran: false` + mức `unknown` / `blocked`, màn và báo cáo tách riêng | R/T — ☑ **đợt 2** (`ran`, `status`, `reason`, `notRun`; L-139) |
 | TE0-3 | `kiem-luoc-do` dùng tên CSDL cố định, `DROP DATABASE` không chặn tên | chạy song song / trỏ nhầm URL là xoá CSDL khác (§6.4) | tên theo worktree như `_csdl.mjs`, chỉ nhận tên có hậu tố thử | R — ☑ **đợt 3** <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> (tên `oc_luoc_do_*_<worktree>_test`, chặn mọi tên khác) |
 | TE0-4 | `ma-tran-app`, `kiem-luoc-do`, `kiem-dem` (repo thật) không trong `pnpm test` | không chặn được hồi quy tương thích / lược đồ | đưa vào `pnpm test` hoặc lệnh phát hành bắt buộc | R — ◐ **đợt 3**: `kiem-luoc-do` có test trong `pnpm test` (app mẫu, `--hooks none`); chạy trên repo app thật vẫn là lệnh tay; `ma-tran-app`, `kiem-dem` chưa |
@@ -54,7 +54,7 @@ Trạng thái: `RELEASED` (có trong `v0.7.8`) · `MAIN_ONLY` · `PARTIAL` · `P
 | Việc | Mã đặc tả | Kết quả |
 |---|---|---|
 | Trạng thái chung của kết quả kiểm: `ran` + `status` (PASS · FAIL · WARN · NOT_APPLICABLE · UNKNOWN · BLOCKED · SKIPPED), `reason` chỉ ghi mã, báo cáo có `notRun`; `level` giữ nguyên để cổng khoá sổ không đổi hành vi | §5.3, TE-AT-14 | `system/diagnostics.ts` (`CheckStatus`, `checkStatus`); L-139 |
-| Ghi đè phép kiểm không còn im lặng: `replaces`, `diagnosticOverrides()`, phép kiểm L1 `DIAGNOSTIC_OVERRIDES` | §2.1 | L-148 |
+| Ghi đè phép kiểm không còn im lặng: `replaces`, `diagnosticOverrides()`, phép kiểm L1 `DIAGNOSTIC_OVERRIDES` | §2.1 | L-152 |
 | Phép kiểm L1 `MODULES_CACHE_FRESH`: đệm "phân hệ tắt" lệch `tenant_modules` (lớp lỗi L-11 / L-119) — chỉ đọc đệm, không nạp | §5, F1 | `core/module-registry.ts` `peekDisabledModules` |
 | Sổ recipe sửa (EXPERIMENTAL, chờ ADR): F0 chỉ chẩn đoán · F1 tự động chỉ với dữ liệu sinh ra · F2 / F3 chỉ lập kế hoạch (luồng duyệt chưa có) · F4 không khai được; kế hoạch cố định (băm, hạn 15 phút); lúc áp kiểm lại băm · hạn · phiên bản recipe · quyền · lỗi còn y như lúc lập (chống TOCTOU); áp một lần, không thử lại; kiểm lại ĐỘC LẬP bằng chính phép kiểm ⇒ VERIFIED / FAILED; áp chồng cùng lúc ⇒ BLOCKED | §9, TE-AT-15…19 | `inspect/repair.ts`, `inspect/repair-recipes.ts` (recipe đầu `core.modules.refresh-disabled-cache`, gắn bài học `core.L-11`, `core.L-119`); `inspect-repair.test.mjs` 4 / 4 trên Postgres thật |
 
@@ -66,7 +66,7 @@ Còn thiếu ở đợt 2 (ghi để không báo dư): kế hoạch và kết qu
 |---|---|---|
 | Ảnh chụp lược đồ theo từng mục (cột kèm kiểu / mặc định, ràng buộc, chỉ mục, trigger, chính sách RLS, cờ RLS / FORCE, view) bằng định nghĩa chuẩn hoá của Postgres; so hai ảnh: chỉ có ở A · chỉ có ở B · cùng tên khác định nghĩa; dấu vân cả ảnh và từng mục | DB-01, DB-02, TE-AT-08 | `db/schema-snapshot.ts`; `schema-snapshot.test.mjs` trên Postgres thật |
 | `kiem-luoc-do` dùng ảnh chụp đó: khác có chủ ý khớp theo dấu vân định nghĩa (§6.4), CSDL thứ ba "lõi trừ migration app hoãn" tách việc còn hoãn khỏi lệch thật, `--json`, `--hooks ketoan\|none`, tên CSDL theo worktree (TE0-3) | DB-02, TE0-3, TE0-4 | `tools/kiem-luoc-do.mjs`; `kiem-luoc-do.test.mjs` 2 / 2 |
-| Chạy thật trên open-ketoan origin/main: 42 bảng lõi · 665 mục · 9 khác có chủ ý · **0 lạ** · 308 mục / 16 bảng chờ (migration app hoãn). Lần đầu bắt được 1 khác chưa ghi (`setting_values_scope_type_check`, có chủ ý theo PHASE-004 Q-P4-4) — công cụ cũ chưa từng thấy | DB-02 | L-149 |
+| Chạy thật trên open-ketoan origin/main: 42 bảng lõi · 665 mục · 9 khác có chủ ý · **0 lạ** · 308 mục / 16 bảng chờ (migration app hoãn). Lần đầu bắt được 1 khác chưa ghi (`setting_values_scope_type_check`, có chủ ý theo PHASE-004 Q-P4-4) — công cụ cũ chưa từng thấy | DB-02 | L-153 |
 
 Còn thiếu ở đợt 3: diễn tập sao lưu / khôi phục (TE0-5) **chưa làm** — chuyển sang đợt 4; ảnh chụp chưa có quyền (grant) và thân hàm; chưa có thống kê dùng chỉ mục (DB-08).
 

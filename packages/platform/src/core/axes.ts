@@ -32,7 +32,10 @@ export interface AxisDef {
 
 /** Phía chủ của trục: digest để đối chiếu, feed theo con trỏ. `version` = epoch ms của updated_at ở chủ. */
 export interface AxisServe {
-  digest(tx: Db, tenantId: string): Promise<{ id: string; version: number; deleted: boolean }[]>;
+  // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — §5c: digest của MỘT vùng (`bucket` 1–3 hex) + mã băm từng vùng (tuỳ chọn; thiếu ⇒ đường /digest/buckets trả 404)
+  digest(tx: Db, tenantId: string, opts?: { bucket?: string }): Promise<{ id: string; version: number; deleted: boolean }[]>;
+  /** Mã băm từng vùng (BIZCITY-SYNC §5c), tính trong CSDL. Có hàm này mới phục vụ /digest/buckets và /digest?bucket=. */
+  buckets?(tx: Db, tenantId: string, bits: 4 | 8 | 12): Promise<{ bucket: string; count: number; hash: string }[]>;
   changes(tx: Db, tenantId: string, page: { since: string | null; limit: number }): Promise<{ rows: ChangeRow[]; cursor: string; hasMore: boolean }>;
 }
 

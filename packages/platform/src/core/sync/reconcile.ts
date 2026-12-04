@@ -14,7 +14,8 @@
  * "Khớp" chỉ nói digest hai bên bằng nhau tại lúc chạy; feed còn gói chưa kéo thì lần sau có thể lệch lại (ADR-P5 §11: mốc chung là việc 0.2).
  */
 import { diffDigest, type DigestDiff, type DigestRow } from '@bizcity/contracts';
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
+import { BUCKET_RE, bucketExpr, bucketOf, bucketsQuery, type BucketHash } from './buckets.js';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 
@@ -31,7 +32,10 @@ export interface DigestSourceDef {
   peer: string;
   axis: string;
   /** Lấy digest của chủ cho đơn vị này. Trả mảng `{ id, version, deleted? }` hoặc `{ data: [...] }`. Ném lỗi ⇒ `stage: 'fetch'`. */
-  digest(ctx: { tenantId: string; tenantCode: string }): Promise<unknown>;
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — §5c: digest một vùng (`opts.bucket`) + mã băm từng vùng (tuỳ chọn). Có `buckets` ⇒ đối chiếu theo vùng.
+  digest(ctx: { tenantId: string; tenantCode: string }, opts?: { bucket?: string }): Promise<unknown>;
+  /** Mã băm từng vùng của chủ: `{ data: [{ bucket, count, hash }], meta: { bits } }` (DigestBuckets) hoặc mảng. Ném lỗi ⇒ `stage: 'fetch'`. */
+  buckets?(ctx: { tenantId: string; tenantCode: string }, bits: 4 | 8 | 12): Promise<unknown>;
 }
 const sources = new Map<string, DigestSourceDef>();
 const keyOf = (peer: string, axis: string) => `${peer}|${axis}`;
@@ -96,6 +100,8 @@ export interface ReconcileResult {
   cursor: string | null;
   at: string;
   durationMs: number;
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — đối chiếu theo vùng: số bit, số vùng (hợp hai bên), vùng lệch, số digest vùng đã kéo; null = đối chiếu cả trục
+  buckets: { bits: 4 | 8 | 12; total: number; mismatched: number; fetched: number } | null;
 }
 
 const emptyDiff = (): DigestDiff => ({ missing: [], extra: [], stale: [], ahead: [], deletedMismatch: [] });
@@ -122,9 +128,8 @@ export async function reconcileAxis(tx: Db, a: { tenantId: string; tenantCode: s
   if (!src) return null;
   const t0 = performance.now();
   const at = new Date().toISOString();
-  const local = (await any(tx).selectFrom('sync_inbox').select(['remote_id', 'version', 'deleted'])
-    .where('tenant_id', '=', a.tenantId).where('peer_instance', '=', a.peer).where('axis', '=', a.axis).execute())
-    .map((r): DigestRow => ({ id: String(r.remote_id), version: Number(r.version), deleted: Boolean(r.deleted) }));
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — nguồn có `buckets` ⇒ không nạp cả sổ nhận vào JS: đếm trước, dòng chỉ đọc theo vùng lệch
+  const localCount = await localTotal(tx, a);
   const side = await any(tx).selectFrom('sync_inbox').select((eb: any) => eb.fn.countAll().as('n'))
     .where('tenant_id', '=', a.tenantId).where('peer_instance', '=', a.peer).where('axis', '=', a.axis).where('owner_unverified', '=', true).executeTakeFirst();
   const q = await any(tx).selectFrom('sync_quarantine').select((eb: any) => eb.fn.countAll().as('n'))
@@ -133,30 +138,106 @@ export async function reconcileAxis(tx: Db, a: { tenantId: string; tenantCode: s
     .where('tenant_id', '=', a.tenantId).where('peer_instance', '=', a.peer).where('axis', '=', a.axis).executeTakeFirst();
   const base = {
     peer: a.peer, axis: a.axis, check: `RC-SPINE-${a.axis}`, quarantinedOpen: Number((q as { n?: unknown } | undefined)?.n ?? 0), ownerUnverified: Number((side as { n?: unknown } | undefined)?.n ?? 0),
-    cursor: cur ? String(cur.cursor) : null, at,
+    cursor: cur ? String(cur.cursor) : null, at, buckets: null as ReconcileResult['buckets'],
   };
   const fail = (stage: ReconcileStage, reason: string, message: string): ReconcileResult => ({
-    ...base, status: 'error', stage, reason, message, counts: { local: local.length, remote: 0, ...countOf(emptyDiff()) }, samples: emptyDiff(),
+    ...base, status: 'error', stage, reason, message, counts: { local: localCount, remote: 0, ...countOf(emptyDiff()) }, samples: emptyDiff(),
     durationMs: Math.round(performance.now() - t0),
   });
+  const fetchFail = (err: unknown): ReconcileResult => {
+    // DigestFetchError (httpDigest) hoặc PullError (peerDigestSource) — cả hai mang `reason` đọc được
+    const e = err as { name?: unknown; reason?: unknown; message?: unknown };
+    if (err instanceof DigestFetchError || (e?.name === 'PullError' && typeof e.reason === 'string')) {
+      const reason = String(e.reason);
+      return fail(reason === 'too_large' || reason === 'SYNC_TOO_LARGE' ? 'too_large' : reason === 'shape' ? 'shape' : 'fetch', reason, String(e.message));
+    }
+    return fail('fetch', 'source_error', 'Không lấy được digest của chủ');
+  };
+  const done = (diff: DigestDiff, remoteCount: number, buckets: ReconcileResult['buckets']): ReconcileResult => {
+    const c = countOf(diff);
+    const lech = c.missing + c.extra + c.stale + c.ahead + c.deletedMismatch;
+    return {
+      ...base, buckets, status: lech ? 'mismatch' : 'match', stage: 'done', reason: lech ? 'DIGEST_MISMATCH' : null,
+      message: lech ? mismatchMessage(c) : `Khớp: ${remoteCount} dòng, bản chiếu và chủ cùng phiên bản`,
+      counts: { local: localCount, remote: remoteCount, ...c }, samples: sampleOf(diff), durationMs: Math.round(performance.now() - t0),
+    };
+  };
+
+  // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — §5c: mã băm vùng hai bên (bits 8; vùng nào > trần ⇒ 12; vẫn quá ⇒ too_large),
+  //   chỉ kéo digest của vùng lệch (vùng chỉ bên chủ có ⇒ kéo; chỉ bản chiếu có ⇒ dòng bên này, không kéo), so từng dòng bằng diffDigest
+  //   chủ chưa mở /digest/buckets (bản 0.2, hoặc trục không có `buckets`) ⇒ 404 ở lần hỏi đầu ⇒ lùi về đối chiếu cả trục
+  theoVung: if (src.buckets) {
+    let bits: 8 | 12 = 8;
+    let remoteB: BucketHash[] = [];
+    for (;;) {
+      let rawB: unknown;
+      try { rawB = await src.buckets({ tenantId: a.tenantId, tenantCode: a.tenantCode }, bits); } catch (err) {
+        if (bits === 8 && (err as { httpStatus?: unknown } | null)?.httpStatus === 404) break theoVung;
+        return fetchFail(err);
+      }
+      const arrB = Array.isArray(rawB) ? rawB : (rawB as { data?: unknown } | null)?.data;
+      const metaBits = Array.isArray(rawB) ? undefined : (rawB as { meta?: { bits?: unknown } } | null)?.meta?.bits;
+      const pb = bucketRows.safeParse(arrB);
+      if (!pb.success || (metaBits !== undefined && metaBits !== bits) || pb.data.some((x) => x.bucket.length !== bits / 4)) {
+        return fail('shape', 'shape', 'Mã băm vùng của chủ sai khuôn (cần { data: [{ bucket, count, hash }], meta: { bits } })');
+      }
+      remoteB = pb.data;
+      if (!remoteB.some((x) => x.count > DIGEST_MAX_ROWS)) break;
+      if (bits === 12) return fail('too_large', 'too_large', `Có vùng vượt ${DIGEST_MAX_ROWS} dòng ngay cả khi chia 4 096 vùng`);
+      bits = 12;
+    }
+    const localB = (await bucketsQuery(inboxFrom(a), bits).execute(tx)).rows.map((x) => ({ bucket: x.bucket, count: Number(x.count), hash: x.hash }));
+    const R = new Map(remoteB.map((x) => [x.bucket, x]));
+    const L = new Map(localB.map((x) => [x.bucket, x]));
+    const all = [...new Set([...R.keys(), ...L.keys()])].sort();
+    const lechB = all.filter((b) => R.get(b)?.hash !== L.get(b)?.hash);
+    const diff = emptyDiff();
+    let fetched = 0;
+    for (const b of lechB) {
+      let remote: DigestRow[] = [];
+      if (R.has(b)) {
+        let raw: unknown;
+        try { raw = await src.digest({ tenantId: a.tenantId, tenantCode: a.tenantCode }, { bucket: b }); } catch (err) { return fetchFail(err); }
+        fetched++;
+        const arr = Array.isArray(raw) ? raw : (raw as { data?: unknown } | null)?.data;
+        if (Array.isArray(arr) && arr.length > DIGEST_MAX_ROWS) return fail('too_large', 'too_large', `Vùng ${b} vượt ${DIGEST_MAX_ROWS} dòng`);
+        const parsed = digestRows.safeParse(arr);
+        if (!parsed.success) return fail('shape', 'shape', 'Digest của chủ sai khuôn (cần mảng { id, version, deleted })');
+        remote = parsed.data.map((r) => ({ id: r.id, version: r.version, deleted: r.deleted ?? false }));
+        if (remote.some((r) => bucketOf(r.id, bits) !== b)) return fail('shape', 'shape', `Digest vùng ${b} của chủ lẫn dòng của vùng khác`);
+      }
+      const mine = L.has(b) ? await localRows(tx, a, b) : [];
+      const d = diffDigest(mine, remote);
+      for (const k of Object.keys(diff) as (keyof DigestDiff)[]) diff[k].push(...d[k]);
+    }
+    for (const k of Object.keys(diff) as (keyof DigestDiff)[]) diff[k].sort();
+    const remoteCount = remoteB.reduce((s, x) => s + x.count, 0);
+    return done(diff, remoteCount, { bits, total: all.length, mismatched: lechB.length, fetched });
+  }
 
   let raw: unknown;
   try { raw = await src.digest({ tenantId: a.tenantId, tenantCode: a.tenantCode }); }
-  catch (err) {
-    if (err instanceof DigestFetchError) return fail(err.reason === 'too_large' ? 'too_large' : err.reason === 'shape' ? 'shape' : 'fetch', err.reason, err.message);
-    return fail('fetch', 'source_error', 'Không lấy được digest của chủ');
-  }
+  catch (err) { return fetchFail(err); }
   const arr = Array.isArray(raw) ? raw : (raw as { data?: unknown } | null)?.data;
-  if (Array.isArray(arr) && arr.length > DIGEST_MAX_ROWS) return fail('too_large', 'too_large', `Digest vượt ${DIGEST_MAX_ROWS} dòng: cần đối chiếu theo vùng (chưa có)`);
+  if (Array.isArray(arr) && arr.length > DIGEST_MAX_ROWS) return fail('too_large', 'too_large', `Digest vượt ${DIGEST_MAX_ROWS} dòng: chủ cần mở đối chiếu theo vùng (/digest/buckets)`);
   const parsed = digestRows.safeParse(arr);
   if (!parsed.success) return fail('shape', 'shape', 'Digest của chủ sai khuôn (cần mảng { id, version, deleted })');
   const remote: DigestRow[] = parsed.data.map((r) => ({ id: r.id, version: r.version, deleted: r.deleted ?? false }));
-  const diff = diffDigest(local, remote);
-  const c = countOf(diff);
-  const lech = c.missing + c.extra + c.stale + c.ahead + c.deletedMismatch;
-  return {
-    ...base, status: lech ? 'mismatch' : 'match', stage: 'done', reason: lech ? 'DIGEST_MISMATCH' : null,
-    message: lech ? mismatchMessage(c) : `Khớp: ${remote.length} dòng, bản chiếu và chủ cùng phiên bản`,
-    counts: { local: local.length, remote: remote.length, ...c }, samples: sampleOf(diff), durationMs: Math.round(performance.now() - t0),
-  };
+  const local = await localRows(tx, a, null);
+  return done(diffDigest(local, remote), remote.length, null);
+}
+
+// [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — phía bản chiếu: digest sổ nhận (toàn trục hoặc một vùng) + số dòng, cùng phép tính vùng với chủ
+type Pair = { tenantId: string; peer: string; axis: string };
+const bucketRows = z.array(z.object({ bucket: z.string().regex(BUCKET_RE), count: z.number().int().min(1), hash: z.string().regex(/^sha256:[0-9a-f]{64}$/) }).passthrough());
+const inboxFrom = (a: Pair) => sql`SELECT remote_id AS _id, version::text AS _v, deleted AS _d FROM sync_inbox WHERE tenant_id = ${a.tenantId} AND peer_instance = ${a.peer} AND axis = ${a.axis}`;
+async function localRows(tx: Db, a: Pair, bucket: string | null): Promise<DigestRow[]> {
+  const r = await sql<{ id: string; v: string; d: boolean }>`SELECT remote_id AS id, version::text AS v, deleted AS d FROM sync_inbox
+     WHERE tenant_id = ${a.tenantId} AND peer_instance = ${a.peer} AND axis = ${a.axis}
+     ${bucket !== null ? sql`AND ${bucketExpr(sql`remote_id`, bucket.length * 4)} = ${bucket}` : sql``}`.execute(tx);
+  return r.rows.map((x) => ({ id: String(x.id), version: Number(x.v), deleted: Boolean(x.d) }));
+}
+async function localTotal(tx: Db, a: Pair): Promise<number> {
+  const r = await sql<{ n: number }>`SELECT count(*)::int AS n FROM sync_inbox WHERE tenant_id = ${a.tenantId} AND peer_instance = ${a.peer} AND axis = ${a.axis}`.execute(tx);
+  return Number(r.rows[0]?.n ?? 0);
 }

@@ -14,7 +14,8 @@
  *   pullAxis({ … })                kéo feed theo con trỏ, mỗi trang một giao dịch syncReceiver.applyPage; lỗi mạng / chủ từ chối ⇒ trả stage + lý do, không ném.
  *
  * Giới hạn đã biết: hai lần sửa cùng một mili giây cùng version (bên nhận bỏ lần sau là DUPLICATE) — app tăng updated_at mỗi lần sửa.
- * Chưa có: dọn nhật ký theo hạn giữ (con trỏ cũ hơn hạn ⇒ SYNC_CURSOR_EXPIRED), đối chiếu theo vùng.
+ * [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — đối chiếu theo vùng (§5c): `GET /api/v1/sync/:axis/digest/buckets?tenant=&bits=` ⇒ DigestBuckets;
+ *   `GET /api/v1/sync/:axis/digest?tenant=&bucket=<hex>` ⇒ DigestPage của một vùng. tableAxisServe tính cả hai trong SQL; peerDigestSource gọi cả hai có ký.
  */
 import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
@@ -29,6 +30,7 @@ import { currentRequest, withRequestContext } from '../request-context.js';
 import { peerSourceOf } from '../sync-inbound.js';
 import { signHmac, verifySignature } from '../sync-wire.js';
 import { DIGEST_MAX_ROWS, registerDigestSource } from './reconcile.js';
+import { BUCKET_RE, bucketExpr, bucketOf, bucketsQuery, type BucketBits } from './buckets.js';
 import { syncReceiver, type ApplyPageResult, type OnApply } from './receiver.js';
 import { z } from 'zod';
 import { defineAction, type AnyActionDef } from '../actions.js';
@@ -45,20 +47,22 @@ const fail = (code: ErrorCode, reason: string, message: string, extra: Record<st
 
 export interface PullRequest { headers: Record<string, string | string[] | undefined>; /** đường dẫn + query đúng như gửi */ url: string; now?: number; requestId?: string }
 export interface DigestPage { data: { id: string; version: number; deleted: boolean }[]; meta: { as_of: string; count: number; owner: { instance: string; epoch: number } } }
+export interface DigestBuckets { data: { bucket: string; count: number; hash: string }[]; meta: { as_of: string; bits: BucketBits; count: number; owner: { instance: string; epoch: number } } }
 export interface FeedPage { data: ChangeRow[]; meta: { cursor: string; as_of: string; has_more: boolean; owner: { instance: string; epoch: number } } }
 
 const h = (headers: PullRequest['headers'], k: string) => { const v = headers[k]; return Array.isArray(v) ? v[0] : v; };
 
-/** Tách `/api/v1/sync/<axis>[/digest]?…` ⇒ loại + trục + query. Không khớp ⇒ null. */
-export function parsePullUrl(url: string): { kind: 'digest' | 'feed'; axis: string; query: URLSearchParams } | null {
+/** Tách `/api/v1/sync/<axis>[/digest[/buckets]]?…` ⇒ loại + trục + query. Không khớp ⇒ null. */
+// [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — thêm loại 'buckets' (/digest/buckets)
+export function parsePullUrl(url: string): { kind: 'digest' | 'buckets' | 'feed'; axis: string; query: URLSearchParams } | null {
   const u = new URL(url, 'http://x');
-  const m = /^\/api\/v1\/sync\/([^/]+)(\/digest)?$/.exec(u.pathname);
+  const m = /^\/api\/v1\/sync\/([^/]+)(\/digest(\/buckets)?)?$/.exec(u.pathname);
   if (!m) return null;
-  return { kind: m[2] ? 'digest' : 'feed', axis: decodeURIComponent(m[1]!), query: u.searchParams };
+  return { kind: m[3] ? 'buckets' : m[2] ? 'digest' : 'feed', axis: decodeURIComponent(m[1]!), query: u.searchParams };
 }
 
-/** Phục vụ một lần kéo. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §5b / §6). */
-export async function servePull(req: PullRequest): Promise<DigestPage | FeedPage> {
+/** Phục vụ một lần kéo. Lỗi kiểm ⇒ ném AppError (code + details.reason theo BIZCITY-SYNC §5b / §5c / §6). */
+export async function servePull(req: PullRequest): Promise<DigestPage | DigestBuckets | FeedPage> {
   // ① chữ ký trên `GET <đường dẫn + query>`; nguồn lạ cũng trả SYNC_SIGNATURE_INVALID (không cho biết bản cài nào có ở đây)
   const from = h(req.headers, 'bizcity-source-instance') ?? '';
   const src = peerSourceOf(from);
@@ -78,6 +82,23 @@ export async function servePull(req: PullRequest): Promise<DigestPage | FeedPage
   if (!t) throw fail(ERROR_CODES.NOT_FOUND, 'SYNC_TARGET_UNKNOWN', 'Đơn vị không có ở đây');
   let since: string | null = null;
   let limit = FEED_LIMIT_DEFAULT;
+  // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — bits (4 | 8 | 12, mặc định 8) cho /digest/buckets; bucket (1–3 hex thường) cho /digest;
+  //   trục không có `buckets` ⇒ không phục vụ theo vùng (404) — không lặng lẽ trả cả trục thay cho một vùng
+  let bits: BucketBits = 8;
+  let bucket: string | null = null;
+  if (p.kind === 'buckets') {
+    if (!serve.buckets) throw fail(ERROR_CODES.NOT_FOUND, 'SYNC_TARGET_UNKNOWN', 'Trục này không phục vụ đối chiếu theo vùng');
+    const b = p.query.get('bits');
+    if (b !== null) {
+      if (b !== '4' && b !== '8' && b !== '12') throw Errors.validation('bits phải là 4, 8 hoặc 12', { field: 'bits' });
+      bits = Number(b) as BucketBits;
+    }
+  }
+  if (p.kind === 'digest' && p.query.has('bucket')) {
+    bucket = p.query.get('bucket')!;
+    if (!BUCKET_RE.test(bucket)) throw Errors.validation('bucket phải là 1 tới 3 ký tự hex thường', { field: 'bucket' });
+    if (!serve.buckets) throw fail(ERROR_CODES.NOT_FOUND, 'SYNC_TARGET_UNKNOWN', 'Trục này không phục vụ đối chiếu theo vùng');
+  }
   if (p.kind === 'feed') {
     since = p.query.get('since') || null;
     if (since !== null && !/^[^\x00-\x1f\x7f]{1,200}$/.test(since)) throw Errors.validation('Con trỏ không phải con trỏ do bản cài này cấp', { field: 'since' });
@@ -98,9 +119,17 @@ export async function servePull(req: PullRequest): Promise<DigestPage | FeedPage
       }
       const owner = { instance: me, epoch: a.epoch };
       const asOf = new Date().toISOString();
+      // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — mã băm từng vùng; digest một vùng (lọc lại bằng bucketOf: serve tự viết bỏ qua opts vẫn không trả dòng vùng khác)
+      if (p.kind === 'buckets') {
+        const data = await serve.buckets!(trx, tenantId, bits);
+        return { data: data.map((b) => ({ bucket: b.bucket, count: Number(b.count), hash: b.hash })), meta: { as_of: asOf, bits, count: data.reduce((s, b) => s + Number(b.count), 0), owner } };
+      }
       if (p.kind === 'digest') {
-        const rows = await serve.digest(trx, tenantId);
-        if (rows.length > DIGEST_MAX_ROWS) throw fail(ERROR_CODES.VALIDATION, 'SYNC_TOO_LARGE', `Trục quá ${DIGEST_MAX_ROWS} dòng — đối chiếu theo vùng chưa có`);
+        const all = await serve.digest(trx, tenantId, bucket !== null ? { bucket } : undefined);
+        const rows = bucket !== null ? all.filter((r) => bucketOf(r.id, bucket!.length * 4) === bucket) : all;
+        if (rows.length > DIGEST_MAX_ROWS) {
+          throw fail(ERROR_CODES.VALIDATION, 'SYNC_TOO_LARGE', bucket !== null ? `Vùng ${bucket} quá ${DIGEST_MAX_ROWS} dòng — dùng bits lớn hơn` : `Trục quá ${DIGEST_MAX_ROWS} dòng — đối chiếu theo vùng (/digest/buckets)`);
+        }
         return { data: rows.map((r) => ({ id: r.id, version: r.version, deleted: r.deleted })), meta: { as_of: asOf, count: rows.length, owner } };
       }
       const c = await serve.changes(trx, tenantId, { since, limit });
@@ -112,7 +141,9 @@ export async function servePull(req: PullRequest): Promise<DigestPage | FeedPage
 export async function mountSyncPull(app: FastifyInstance): Promise<void> {
   const handle = async (req: { headers: PullRequest['headers']; url: string; id: unknown }) => servePull({ headers: req.headers, url: req.url, requestId: String(req.id) });
   app.get('/api/v1/sync/:axis/digest', { config: { public: true } }, async (req, reply) => reply.send(await handle(req)));
-  app.get('/api/v1/sync/:axis', { config: { public: true } }, async (req, reply) => reply.send(await handle(req)));
+  // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — đường mã băm từng vùng (§5c)
+  app.get('/api/v1/sync/:axis/digest/buckets', { config: { public: true } }, async (req, reply) => reply.send(await handle(req)));
+  app.get('/api/v1/sync/:axis',{ config: { public: true } }, async (req, reply) => reply.send(await handle(req)));
 }
 
 // ── dựng serve cho trục trong một bảng ─────────────────────────────────────────────────────────────────────────────────────
@@ -196,9 +227,17 @@ export function tableAxisServe(o: TableAxisServeOpts): AxisServe {
     return posCmp(top, mark) >= 0 ? top : mark;
   };
   return {
-    async digest(tx, tenantId) {
-      const r = await sql<{ id: string; v: string; d: boolean }>`SELECT ${ID}::text AS id, ${VER} AS v, ${DEL} AS d FROM ${T} WHERE tenant_id = ${tenantId} ORDER BY ${ID}`.execute(tx);
+    // [2026-12-04 10:23 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — digest một vùng (lọc trong SQL) + mã băm từng vùng tính trong SQL (không nạp dòng vào JS)
+    async digest(tx, tenantId, opts) {
+      const b = opts?.bucket;
+      if (b !== undefined && !BUCKET_RE.test(b)) throw Errors.validation('bucket phải là 1 tới 3 ký tự hex thường', { field: 'bucket' });
+      const r = await sql<{ id: string; v: string; d: boolean }>`SELECT ${ID}::text AS id, ${VER} AS v, ${DEL} AS d FROM ${T} WHERE tenant_id = ${tenantId}
+        ${b !== undefined ? sql`AND ${bucketExpr(sql`${ID}::text`, b.length * 4)} = ${b}` : sql``} ORDER BY ${ID}`.execute(tx);
       return r.rows.map((x) => ({ id: x.id, version: Number(x.v), deleted: !!x.d }));
+    },
+    async buckets(tx, tenantId, bits) {
+      const r = await bucketsQuery(sql`SELECT ${ID}::text AS _id, ${VER} AS _v, ${DEL} AS _d FROM ${T} WHERE tenant_id = ${tenantId}`, bits).execute(tx);
+      return r.rows.map((x) => ({ bucket: x.bucket, count: Number(x.count), hash: x.hash }));
     },
     async changes(tx, tenantId, page) {
       if (page.since !== null && OLD_RE.test(page.since)) throw cursorExpired('Con trỏ của bản trước (theo id nhật ký) — kéo lại từ đầu');
@@ -303,7 +342,9 @@ export async function pullGet(peer: string, tenantId: string, path: (remoteTenan
 export function peerDigestSource(peer: string, axis: string): void {
   registerDigestSource({
     peer, axis,
-    digest: ({ tenantId, tenantCode }) => pullGet(peer, tenantId, (rt) => `/api/v1/sync/${axis}/digest?tenant=${encodeURIComponent(rt)}`, { tenantCode }),
+    // [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] SYNC-BUCKETS — digest một vùng + mã băm từng vùng, cùng chữ ký GET <đường dẫn + query> (query gồm bits / bucket)
+    digest: ({ tenantId, tenantCode }, opts) => pullGet(peer, tenantId, (rt) => `/api/v1/sync/${axis}/digest?tenant=${encodeURIComponent(rt)}${opts?.bucket ? `&bucket=${encodeURIComponent(opts.bucket)}` : ''}`, { tenantCode }),
+    buckets: ({ tenantId, tenantCode }, bits) => pullGet(peer, tenantId, (rt) => `/api/v1/sync/${axis}/digest/buckets?tenant=${encodeURIComponent(rt)}&bits=${bits}`, { tenantCode }),
   });
 }
 

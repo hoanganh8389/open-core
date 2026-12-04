@@ -35,6 +35,18 @@ export interface ListProps {
   // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
   viewsKey?: string;
 }
+// [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo "xuất xlsx / csv / json chưa dùng được": ListScreen chỉ đưa kết quả cho onExported, app mẫu không truyền ⇒ bấm không có gì.
+//   App không tự xử lý ⇒ trình duyệt TẢI TỆP về (csv / json / ndjson: chữ; xlsx: base64 ⇒ byte). App vẫn có thể truyền onExported để tự làm.
+/** Tải tệp xuất của lõi (`<entity>.export`) về máy người dùng. Không có `document` (SSR / test) ⇒ không làm gì. */
+export function downloadExport(file: { filename?: string; content?: string; contentType?: string; encoding?: string; format: string }): void {
+  if (typeof document === 'undefined' || !file.content) return;
+  const body = file.encoding === 'base64' ? Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0)) : file.content;
+  const url = URL.createObjectURL(new Blob([body], { type: file.contentType ?? 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = file.filename ?? `export.${file.format}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCreate, onExported, viewsKey }: ListProps): ReactElement {
   const { t } = useT();
   const st = parseListUrl(search, meta);
@@ -77,11 +89,12 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
       <header className="bz-toolbar">
         <h1>{meta.label}</h1>
         {meta.list.search.length > 0 && (
+          // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — ô tìm không điều khiển (defaultValue) giữ chữ cũ khi URL bỏ q ⇒ key theo q để vẽ lại đúng giá trị đang lọc
           <input className="bz-search" type="search" placeholder={t('list.search_placeholder', { fields: meta.list.search.map((n) => meta.list!.columns.find((c) => c.name === n)?.label ?? n).join(', ').toLowerCase() })}
-            defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
+            key={st.q} defaultValue={st.q} onKeyDown={(e) => { if (e.key === 'Enter') onSearch(listUrl({ ...st, q: (e.target as HTMLInputElement).value, cursor: '' })); }} />
         )}
         {meta.export && meta.export.formats.map((f) => (
-          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => onExported?.({ ...r, format: f }), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
+          <button key={f} type="button" className="bz-export" onClick={() => call(meta.export!.action, { ...meta.list?.fixed, ...listInput(st), format: f }).then((r) => (onExported ?? downloadExport)({ ...r, format: f }), setError)}>{t('list.export', { format: f.toUpperCase() })}</button>
         ))}
         {create && <button type="button" className="bz-primary" onClick={() => onCreate?.()}>+ {create.label}</button>}
         <Slot name={slotId('list', meta.key, 'toolbar-trailing')} ctx={{ call, screen: meta }} />
@@ -558,7 +571,7 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
   const set = (i: number, patch: Partial<FilterDraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const valueInput = (r: FilterDraftRow, i: number): ReactElement => {
     const id = `bz-flt-${r.name}`;
-    if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" /><option value="true">{t('filter.null_empty')}</option><option value="false">{t('filter.null_has')}</option></select>;
+    if (r.op === 'null') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('filter.null_empty')}</option><option value="false">{t('filter.null_has')}</option></select>;
     if (r.values && (r.op === 'in' || r.op === 'nin')) {
       const on = new Set(r.value ? r.value.split(',') : []);
       return <span className="bz-flt-checks" role="group" aria-labelledby={`${id}-l`}>{r.values.map((v) => (
@@ -566,7 +579,7 @@ export function FilterSheet({ meta, st, onApply, onClose }: { meta: ScreenMeta; 
       ))}</span>;
     }
     if (r.values) return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" />{r.values.map((v) => <option key={v} value={v}>{labelOf(v, r.valueLabels)}</option>)}</select>;
-    if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="" /><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
+    if (r.type === 'bool') return <select id={id} value={r.value} onChange={(e) => set(i, { value: e.target.value })}><option value="">{t('filter.null_any')}</option><option value="true">{t('common.yes')}</option><option value="false">{t('common.no')}</option></select>;
     const typ = r.type === 'date' ? 'date' : 'text';
     if (r.op === 'between') {
       const [a = '', b = ''] = r.value.split('..');
