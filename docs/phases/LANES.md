@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-04 10:21 AM · lane R · phát hành 0.8.0-beta.1 (S004-W2-7 đợt A bước 2) <!-- [2026-12-04 10:21 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.1 -->
+- PR: `feat/0-8-beta-1` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json`, `packages/*/package.json` — phiên bản 0.8.0-beta.1; `CHANGELOG.md` — tách `[Chưa phát hành]` thành `[0.8.0-beta.1]` (giữ nguyên khối của từng lane) + khối lane R "Ngừng dùng"
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: khối CHANGELOG mới ghi dưới `[Chưa phát hành]` (đã để trống). Không dùng thêm `ketoan-legacy`, 5 tệp trỏ, `@bizcity/accounting-contracts` — xoá ở beta.2.
+- Việc kế tiếp của lane: open-ketoan nâng `zod` 4 trên beta.1 (≈ 51 lỗi kiểu, R-FLOW bên open-ketoan) → beta.2 xoá đợt A → đợt B (`ledger-port`).
+
 ### 2026-12-03 10:47 PM · lane I · DX-P1B doctor + hướng dẫn <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B -->
 - **Lane R cần biết (S005-BX-2 `bizcity doctor`, S005-ML-3 CLI):** `examples/personal-assets/doctor.mjs` có `CHECKS` (đối tượng thuần `{ id, title, run(ctx) → { status, message, remedy } }`), `explainDbError`, `runDoctor` (exit 0 / 1 / 2, `--json`). Rút lên CLI được nguyên tệp. Hai bài học cho CLI: L-147 (không `process.exit` ngay sau khi đóng socket trên Windows), và biến môi trường rỗng không được che `.env`.
 - **Mọi lane:** `.vscode/tasks.json` / `launch.json` ở gốc repo (mới) — thêm task của mình ở đó, không đổi task của người khác.
