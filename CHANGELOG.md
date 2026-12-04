@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 4 — diễn tập sao lưu → khôi phục; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 09:34 AM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 4 --> **Diễn tập khôi phục có test** (`dien-tap-khoi-phuc.test.mjs`, Postgres thật): sao lưu → đổi dữ liệu và lược đồ → khôi phục ⇒ dữ liệu và lược đồ trùng bản trước sao lưu, database cũ giữ để lùi; tệp sao lưu hỏng ⇒ từ chối, site nguyên vẹn. Trước đợt này sao lưu / khôi phục site chưa có test nào.
+  - Chỉ thêm test, không đổi mã chạy. Ghi **L-143**: lược đồ điều khiển (`sites`, `site_backups`) vẫn chỉ ở open-ketoan — lõi chưa tự dựng được registry nhiều site.
+
 ### Thêm (Trust Engine TE-1 đợt 3 — DB Doctor: lược đồ theo từng mục; lane I theo lệnh chủ)
 - 2026-12-03 — <!-- [2026-12-03 10:54 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 3 --> **Ảnh chụp lược đồ** (`db/schema-snapshot.ts`, chỉ đọc catalog): `schemaSnapshot`, `diffSchemas`, `schemaFingerprint`, `itemFingerprint` — so hai CSDL theo từng cột / ràng buộc / chỉ mục / trigger / chính sách RLS / view, nói rõ mục nào lệch.
   - **`tools/kiem-luoc-do.mjs`** so theo định nghĩa (trước: chỉ tên): khác có chủ ý khớp theo dấu vân, tách migration app hoãn khỏi lệch thật, `--json`, `--hooks none` cho app không phải open-ketoan, chỉ tạo / xoá CSDL tên `oc_*_test` theo worktree. Có test trong `pnpm test`.
