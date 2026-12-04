@@ -28,7 +28,11 @@ export function testDbNames(root = PKGS) {
 }
 
 test('mỗi tên CSDL thử chỉ một tệp dùng (tránh tệp này xoá CSDL tệp kia đang chạy)', () => {
+  // [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 — quét cả app mẫu (examples/*/test) và khuôn (templates/*/test): pnpm test chạy chúng cùng lượt
   const names = testDbNames();
+  for (const extra of ['../../../examples/', '../../../templates/']) {
+    for (const [n, files] of testDbNames(fileURLToPath(new URL(extra, import.meta.url)))) names.set(n, [...(names.get(n) ?? []), ...files]);
+  }
   assert.ok(names.size > 20, `đọc được ${names.size} tên — quá ít, bộ quét hỏng?`);
   const dup = [...names].filter(([, files]) => new Set(files).size > 1).map(([n, files]) => `${n}: ${[...new Set(files)].join(', ')}`);
   assert.deepEqual(dup, [], `tên CSDL dùng chung giữa nhiều tệp — đổi tên cho riêng:\n${dup.join('\n')}`);

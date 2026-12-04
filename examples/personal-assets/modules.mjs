@@ -12,11 +12,12 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { core } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DROP_DIR = process.env.PA_MODULES_DIR ? path.resolve(process.env.PA_MODULES_DIR) : path.join(here, 'modules'); // tests: a temporary drop folder
 export const LOCK_FILE = process.env.PA_MODULES_LOCK ?? path.join(here, 'modules.lock.json');
-const P = (f) => new URL(`../../packages/${f}`, import.meta.url).href;
+const P = (f) => core(`${f}`);
 
 export const readLock = () => (existsSync(LOCK_FILE) ? JSON.parse(readFileSync(LOCK_FILE, 'utf8')) : { modules: [] });
 export const writeLock = (lock) => writeFileSync(LOCK_FILE, `${JSON.stringify({ ...lock, modules: [...lock.modules].sort((a, b) => a.key.localeCompare(b.key)) }, null, 2)}\n`);

@@ -8,7 +8,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { csdlMoi, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { core, fromCore } from '../core.mjs'; // TPL-5: the core is located by core.mjs
+const { csdlMoi, skip } = await import(core('platform/test/_csdl.mjs'));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUN = path.join(here, '..', 'run.mjs');
@@ -36,7 +37,7 @@ test('module upgrade 1.0.1 → 1.1.0 keeps data; additive migration applied once
   const r1 = spawnSync(process.execPath, [first], { env: process.env, encoding: 'utf8', timeout: 120000 });
   assert.equal(r1.status, 0, r1.stderr);
   assert.deepEqual(JSON.parse(r1.stdout.trim().split('\n').at(-1)).installed, ['insurance']);
-  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
+  const pg = (await fromCore('pg')).default;
   const q = async (sql) => { const c = new pg.Client({ connectionString: url }); await c.connect(); try { return (await c.query(sql)).rows; } finally { await c.end(); } };
   const before = await q('SELECT id, tenant_id, provider, policy_no, premium::text, created_by, created_at::text FROM mod_insurance.policies ORDER BY id');
   assert.equal(before.length, 2);

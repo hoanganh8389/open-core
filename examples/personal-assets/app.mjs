@@ -18,12 +18,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { core, fromCore } from './core.mjs'; // TPL-5: the core is located by core.mjs
 
 process.env.DATA_DIR ??= path.join(tmpdir(), 'opensilk-personal-assets');
 const here = path.dirname(fileURLToPath(import.meta.url));
-const P = (f) => new URL(`../../packages/platform/dist/${f}`, import.meta.url).href;
-const { Fastify, serializerCompiler, validatorCompiler, sql } = await import('../_deps.mjs');
-const pg = (await import(pathToFileURL(createRequire(new URL('../../packages/platform/package.json', import.meta.url)).resolve('pg')).href)).default;
+const P = (f) => core(`platform/dist/${f}`);
+const { Fastify, serializerCompiler, validatorCompiler, sql } = await import('./deps.mjs');
+const pg = (await fromCore('pg')).default;
 const { runMigrations } = await import(P('db/migrate.js'));
 const { PLATFORM_MIGRATIONS_DIR } = await import(P('db/paths.js'));
 const { db } = await import(P('db/client.js'));
