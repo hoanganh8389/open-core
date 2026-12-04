@@ -6,6 +6,7 @@
  *   xlsx  `content` base64; trang tính ĐẦU TIÊN; ô số giữ đúng chuỗi trong tệp (số mũ như 1E-3 đổi thành thập phân bằng phép dịch chuỗi, không qua Number);
  *         ô chữ (bảng chuỗi chung / inlineStr), true/false; ô công thức lấy giá trị đã tính đã lưu; ô ngày của Excel là số sê-ri (giữ nguyên số — app tự đổi nếu cần).
  * Lỗi tệp ⇒ SheetReadError có lý do đọc được (không mang nội dung tệp). Trần: 5 001 dòng, 200 cột, 8 MB.
+ * [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — trần dòng / byte đổi được bằng `limits` (nhập nền: 200 001 dòng · 50 MB); 200 cột giữ nguyên.
  */
 import { inflateRawSync } from 'node:zlib';
 
@@ -13,13 +14,23 @@ export const SHEET_MAX_ROWS = 5001;
 export const SHEET_MAX_COLS = 200;
 export const SHEET_MAX_BYTES = 8 * 1024 * 1024;
 export type SheetFormat = 'csv' | 'xlsx';
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — trần đọc truyền vào được (nhập nền: 200 001 dòng · 50 MB, entity/import-jobs.ts); mặc định giữ trần chạy ngay
+/** Trần đọc: số dòng tối đa (kể cả dòng tiêu đề) và số byte tối đa của tệp. Thiếu ⇒ trần chạy ngay (SHEET_MAX_ROWS / SHEET_MAX_BYTES). */
+export interface SheetLimits { maxRows?: number; maxBytes?: number }
+/** Trần nhập nền (Q-N-5, chủ chốt 2026-12-03): 200 000 dòng dữ liệu (+ dòng tiêu đề), 50 MB; cột vẫn SHEET_MAX_COLS. */
+export const SHEET_BG_MAX_ROWS = 200_001;
+export const SHEET_BG_MAX_BYTES = 50 * 1024 * 1024;
+const rowsOf = (l?: SheetLimits) => l?.maxRows ?? SHEET_MAX_ROWS;
+const bytesOf = (l?: SheetLimits) => l?.maxBytes ?? SHEET_MAX_BYTES;
+const mb = (b: number) => `${b / 1024 / 1024} MB`;
 
 export class SheetReadError extends Error {
   constructor(readonly reason: 'too_large' | 'not_zip' | 'no_sheet' | 'bad_xml' | 'too_many_rows' | 'too_many_cols' | 'encrypted', message: string) { super(message); this.name = 'SheetReadError'; }
 }
 
 /** Đọc CSV. Dấu phân cách: chấm phẩy nếu dòng đầu có nhiều `;` hơn `,` (Excel tiếng Việt hay xuất `;`). */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, limits?: SheetLimits): string[][] {
+  const maxRows = rowsOf(limits);
   const s = text.replace(/^﻿/, '');
   const first = s.slice(0, s.search(/\r?\n|$/));
   const sep = (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? ';' : ',';
@@ -34,23 +45,23 @@ export function parseCsv(text: string): string[][] {
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && s[i + 1] === '\n') i++;
       row.push(cell); rows.push(row); row = []; cell = '';
-      if (rows.length > SHEET_MAX_ROWS) throw new SheetReadError('too_many_rows', `Tệp quá ${SHEET_MAX_ROWS - 1} dòng dữ liệu`);
+      if (rows.length > maxRows) throw new SheetReadError('too_many_rows', `Tệp quá ${maxRows - 1} dòng dữ liệu`);
     } else cell += ch;
   }
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return trimRows(rows);
+  return trimRows(rows, maxRows);
 }
 
 /** Bỏ dòng trống ở cuối; kiểm số cột. */
-function trimRows(rows: string[][]): string[][] {
+function trimRows(rows: string[][], maxRows: number): string[][] {
   while (rows.length && rows[rows.length - 1]!.every((c) => c.trim() === '')) rows.pop();
-  if (rows.length > SHEET_MAX_ROWS) throw new SheetReadError('too_many_rows', `Tệp quá ${SHEET_MAX_ROWS - 1} dòng dữ liệu`);
+  if (rows.length > maxRows) throw new SheetReadError('too_many_rows', `Tệp quá ${maxRows - 1} dòng dữ liệu`);
   if (rows.some((r) => r.length > SHEET_MAX_COLS)) throw new SheetReadError('too_many_cols', `Tệp quá ${SHEET_MAX_COLS} cột`);
   return rows;
 }
 
 // ── zip (chỉ đọc) ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-function unzipEntries(buf: Buffer): Map<string, Buffer> {
+function unzipEntries(buf: Buffer, maxBytes: number): Map<string, Buffer> {
   const sig = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
   const eocd = buf.lastIndexOf(sig);
   if (buf.length < 22 || buf.readUInt32LE(0) !== 0x04034b50 || eocd < 0) {
@@ -69,7 +80,7 @@ function unzipEntries(buf: Buffer): Map<string, Buffer> {
     const lnl = buf.readUInt16LE(off + 26); const lel = buf.readUInt16LE(off + 28);
     const raw = buf.subarray(off + 30 + lnl + lel, off + 30 + lnl + lel + csize);
     if (/^(xl\/(workbook\.xml|sharedStrings\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml))$/.test(name)) {
-      const data = method === 8 ? inflateRawSync(raw, { maxOutputLength: SHEET_MAX_BYTES * 4 }) : method === 0 ? raw : null;
+      const data = method === 8 ? inflateRawSync(raw, { maxOutputLength: maxBytes * 4 }) : method === 0 ? raw : null;
       if (!data) throw new SheetReadError('not_zip', 'Tệp .xlsx nén kiểu lạ');
       out.set(name, data);
     }
@@ -123,9 +134,10 @@ export function excel15(s: string): string {
 const colIndex = (ref: string) => { let n = 0; for (const ch of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
 
 /** Đọc trang tính đầu tiên của một tệp .xlsx (base64 hoặc Buffer). */
-export function readXlsx(input: Buffer): string[][] {
-  if (input.length > SHEET_MAX_BYTES) throw new SheetReadError('too_large', `Tệp quá ${SHEET_MAX_BYTES / 1024 / 1024} MB`);
-  const files = unzipEntries(input);
+export function readXlsx(input: Buffer, limits?: SheetLimits): string[][] {
+  const maxRows = rowsOf(limits); const maxBytes = bytesOf(limits);
+  if (input.length > maxBytes) throw new SheetReadError('too_large', `Tệp quá ${mb(maxBytes)}`);
+  const files = unzipEntries(input, maxBytes);
   const wb = files.get('xl/workbook.xml')?.toString('utf8');
   const rels = files.get('xl/_rels/workbook.xml.rels')?.toString('utf8');
   if (!wb) throw new SheetReadError('no_sheet', 'Tệp .xlsx không có sổ làm việc');
@@ -138,7 +150,7 @@ export function readXlsx(input: Buffer): string[][] {
   const rows: string[][] = [];
   for (const rm of sheet.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>|<row\b([^>]*)\/>/g)) {
     const r = Number(/\br="(\d+)"/.exec(rm[1] ?? rm[3] ?? '')?.[1] ?? rows.length + 1) - 1;
-    if (r >= SHEET_MAX_ROWS) throw new SheetReadError('too_many_rows', `Tệp quá ${SHEET_MAX_ROWS - 1} dòng dữ liệu`);
+    if (r >= maxRows) throw new SheetReadError('too_many_rows', `Tệp quá ${maxRows - 1} dòng dữ liệu`);
     const cells: string[] = [];
     let next = 0;
     for (const cm of (rm[2] ?? '').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
@@ -161,15 +173,17 @@ export function readXlsx(input: Buffer): string[][] {
     while (rows.length < r) rows.push([]);
     rows[r] = cells;
   }
-  const width = Math.max(0, ...rows.map((r) => r.length));
-  return trimRows(rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')));
+  // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — không trải 200 000 dòng làm tham số Math.max(...) (quá ngăn xếp)
+  let width = 0;
+  for (const r of rows) if (r.length > width) width = r.length;
+  return trimRows(rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? '')), maxRows);
 }
 
 /** Đọc tệp theo định dạng. `content`: csv = chữ UTF-8, xlsx = base64. */
-export function readSheet(a: { format: SheetFormat; content: string }): string[][] {
+export function readSheet(a: { format: SheetFormat; content: string }, limits?: SheetLimits): string[][] {
   if (a.format === 'csv') {
-    if (Buffer.byteLength(a.content, 'utf8') > SHEET_MAX_BYTES) throw new SheetReadError('too_large', `Tệp quá ${SHEET_MAX_BYTES / 1024 / 1024} MB`);
-    return parseCsv(a.content);
+    if (Buffer.byteLength(a.content, 'utf8') > bytesOf(limits)) throw new SheetReadError('too_large', `Tệp quá ${mb(bytesOf(limits))}`);
+    return parseCsv(a.content, limits);
   }
-  return readXlsx(Buffer.from(a.content, 'base64'));
+  return readXlsx(Buffer.from(a.content, 'base64'), limits);
 }
