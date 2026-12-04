@@ -56,8 +56,14 @@ This applies per workspace. While the module is disabled:
 
 Bump `version` in the manifest, then add a new migration file. Don't edit an applied one; keep changes additive. Run `discover` (it says "upgrade from x"), then `install`, then restart. The core records `install → upgrade` in the module registry and keeps every row.
 
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — action sinh không liệt kê; màn của module tắt báo đúng lý do -->
+## What to list in the manifest
+
+`actions[]` lists only the actions the module writes itself with `defineAction`. Actions the core generates for an entity you pass in `entities` (`list`, `get`, `create`, `import`…) count as declared (`bizcity_module@1` 1.7.0-draft). The core can add generated actions in a new release without breaking your module.
+
+When a module is disabled, its screen says so ("Phân hệ … đang tắt") instead of "no permission". The core reports such screens in `core.meta.screens` → `disabled`, but only to people who could read them.
+
 ## Known limits
 
 - **Core compatibility.** `requires.core` lives in the code and is checked when the module loads, after install; the manifest standard has no core range.
-- **Generated actions.** The manifest lists every action, including the ones the core generates for an entity. When the core adds one (it happened with `import-template`), the module must list it and be installed again.
 - **References.** A module entity cannot reference app records (`field.ref`) yet.

@@ -19,8 +19,8 @@ Start with `node examples/personal-assets/run.mjs doctor`. It checks everything 
 | Blank page, browser console shows 404 for `/web-shell/i18n-core.js` | a static whitelist without digits (L-141, fixed) | update to this branch |
 | Module skipped: `code changed since install` | the module folder changed after `modules install` | review the change, then `run.mjs modules install <key> --by "<name>"` |
 | Module skipped: `folder x, installed y` | a new version was dropped in | `modules install <key> --dry-run`, then `--by "<name>"` |
-| Module skipped: `… chưa khai trong manifest.actions (STD-MOD-2)` | the core generates a new entity action that the manifest does not list (L-143) | add it to `actions`, bump the version, install again |
+| Module skipped: `… chưa khai trong manifest.actions (STD-MOD-2)` | a hand-written action (`defineAction`) is missing from `actions`. Core-generated entity actions no longer need listing (L-143, `bizcity_module@1` 1.7.0-draft); if one of those is named, the entity is not passed in `entities` | add the action to `actions`, or pass the entity in `entities`, then install again |
 | `MODULE_DISABLED` from a module route, MCP tool or action | the module is switched off for this workspace (by design, L-142) | `run.mjs modules enable <key> --note "<reason>"` |
-| A disabled module's screen says "Bạn chưa có quyền xem màn này" | the core metadata returns nothing for both "disabled" and "forbidden" | known gap; enable the module |
+| A screen says "Phân hệ … đang tắt cho workspace này" | the module is disabled; data is kept (the core reports it in `core.meta.screens` → `disabled`) | `run.mjs modules enable <key> --note "<reason>"` |
 | Tests print `skipped` | no `TEST_DATABASE_URL` (database tests), or no Edge / Chrome (browser check) | set it / install a browser. A skip is not a pass. |
 | Vietnamese text arrives as `B?o Vi?t` when sent with `curl` from Git Bash on Windows | the command line is not UTF-8 | send a JSON body from a file or from Node, or use the browser |

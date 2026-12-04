@@ -75,9 +75,17 @@ Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-141 … L-145. Since 
 <!-- [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — L-143 -->
 After the next merge of `main`, the core generates one more entity action (`import-template`), so the sample module stopped loading (L-143). The app skipped the module with the reason and kept running. The sample is now **1.0.1**, but the committed `modules.lock.json` still records 1.0.0. `modules discover` shows "upgrade from 1.0.0", and the module stays skipped until a person reviews and runs `modules install insurance --by "<name>"`.
 
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — chủ chốt 2026-12-04 -->
+On 2026-12-04 the owner decided three things:
+
+- **Module 1.0.1:** approved, and re-installed under the owner's name (lock: 1.0.0 → 1.0.1, code hash 85a95d1c7dec).
+- **Generated actions (item 3):** they count as declared (`bizcity_module@1` 1.7.0-draft, bizcity-platform #58). The same day `main` added `import-start`, and the 1.0.1 manifest, which doesn't list it, still loads. Core compatibility stays checked at load; capabilities wait for P2.
+- **Disabled-module message (item 4):** a disabled module's screen now says "Phân hệ … đang tắt" instead of "no permission".
+
+The merge of `main` also brought bulk import. Its duplicate check and insert now run under the module role too, with a test importing into `mod_insurance`.
+
 Follow-ups, not done:
 
-- A disabled module's screen says "Bạn chưa có quyền xem màn này" ("you don't have permission"). The page cannot tell *disabled* from *forbidden*, because the core metadata returns nothing in both cases.
 - Module entities can't have `field.ref` yet.
 - No template drop-in.
 - No second app using the module framework (§5.4 item 6).
