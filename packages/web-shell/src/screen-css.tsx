@@ -18,6 +18,7 @@ const bad = v('destructive'), badSoft = v('destructive-soft'), ok = v('success')
 
 // [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — lớp do ui-kit làm chủ (bz-search · bz-chip · bz-badge · bz-state · bz-btn) KHÔNG định kiểu trần ở đây: nạp cùng UiKitStyles thì hai định nghĩa đè nhau theo thứ tự thẻ <style>.
 //   Mỗi lớp đó được định kiểu trong phạm vi màn (tổ tiên / lớp kèm) và tự đặt lại display · padding · viền, nên kết quả như nhau dù có ui-kit hay không.
+// [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — .bz-sheet-overlay: mọi sheet của view framework mở thành lớp phủ (panel phải; điện thoại từ dưới lên). Màu nền phủ = token --overlay (ui-kit).
 // [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo nút chính "+ Thêm …" nhạt khi rê chuột: `.bz-list button:hover` (0,2,1) mạnh hơn `.bz-list .bz-primary` (0,2,0) ⇒ nền
 //   muted + chữ trắng. Hover chung bỏ qua .bz-primary; nút chính hover = --primary-hover (mọi app dùng web-shell).
 export const SCREEN_CSS = `
@@ -107,6 +108,12 @@ export const SCREEN_CSS = `
 .bz-info dt{font-size:12px;color:${mfg}}
 .bz-info dd{margin:2px 0 0;font-weight:600}
 .bz-sheet{max-width:640px;background:${card};border:1px solid ${border};border-radius:12px;box-shadow:${v('shadow')};display:grid}
+.bz-sheet-overlay{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end;background:${v('overlay')}}
+.bz-sheet-overlay>.bz-sheet{width:min(640px,100%);max-width:none;height:100%;margin:0;border-radius:0;border-width:0 0 0 1px;display:flex;flex-direction:column;overflow-y:auto;box-sizing:border-box}
+.bz-sheet-overlay>.bz-sheet>footer{margin-top:auto;position:sticky;bottom:0;background:${card}}
+@media (prefers-reduced-motion:no-preference){.bz-sheet-overlay>.bz-sheet{animation:bz-sheet-in .16s ease-out}}
+@keyframes bz-sheet-in{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (max-width:640px){.bz-sheet-overlay{align-items:flex-end}.bz-sheet-overlay>.bz-sheet{width:100%;height:auto;max-height:92vh;border-radius:16px 16px 0 0;border-width:1px 0 0}}
 .bz-sheet>header{display:flex;align-items:baseline;gap:10px;padding:16px 20px;border-bottom:1px solid ${border}}
 .bz-sheet h2{margin:0;font-size:19px;flex:1}
 .bz-fields{padding:16px 20px;display:grid;gap:14px}

@@ -1,7 +1,7 @@
 <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — đề xuất chuẩn bảng dữ liệu / sheet / dialog cho web-shell theo phản hồi của chủ 2026-12-04; CHỜ CHỦ CHỐT trước khi viết mã (R-FLOW: đổi API dùng chung) -->
 # 42 · Chuẩn bảng dữ liệu, sheet, dialog của web-shell — đề xuất
 
-> **Trạng thái:** đề xuất, chờ chủ chốt.
+> **Trạng thái:** đề xuất. <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> **Q-DT-5 đã chốt hướng** (chủ, 2026-12-04: "chuẩn hoá view framework thành mở sheet"), bước 1 đã làm; Q-DT-1…4, 6, 7 vẫn chờ chốt.
 > **Thuộc:** PHASE-005 · 40 View Framework.
 > **Chạm:** việc đang giữ chỗ M2 S003-12 ui-kit (lane I; nhánh `feat/m2-ui-kit`, chưa gộp, dừng từ 2026-12-01).
 
@@ -33,6 +33,7 @@ Kiểm trên mã `main` 2026-12-04:
 | Q-DT-3 | Sắp nhiều cột? | **Có:** bấm để sắp một cột; Shift + bấm để thêm cột; số thứ tự sắp hiện ở tiêu đề. | Hợp đồng đã hỗ trợ. |
 | Q-DT-4 | Dòng tổng? | **Có:** cột khai `sum` có dòng tổng ở chân bảng, tính theo **đúng bộ lọc**, lấy từ `meta.sums`. Không cộng ở trình duyệt (R-MONEY). | Dữ liệu đã có sẵn. |
 | Q-DT-5 | Một chuẩn sheet / dialog | **Sheet** (khung trượt bên phải) cho form, lọc, chi tiết phụ. **Dialog** (giữa màn) chỉ để xác nhận (ui-kit `Confirm`, gõ lại khi nguy hiểm). Dời `FormSheet` / `FilterSheet` / nút của màn danh sách sang ui-kit `Sheet` / `Btn`. Giữ tên lớp `bz-*` để app cũ không vỡ. | Hết hai bộ song song; lỗi kiểu L-148 không lặp ở bộ thứ hai. |
+| ↳ Q-DT-5 · chốt | <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> Chủ chốt 2026-12-04: mọi sheet của view framework mở thành **lớp phủ**. | **Bước 1 xong:** `SheetFrame` (web-shell) — lớp phủ cố định, panel phải (điện thoại: từ dưới lên), Esc ở bất kỳ đâu + bấm nền để đóng (không đóng khi đang lưu), khoá cuộn, đưa con trỏ vào ô đầu, `aria-modal`; `FilterSheet`, `FormSheet`, `EditForm` dùng chung; form mở **trên** danh sách (thêm) hoặc chi tiết (sửa, Huỷ về chi tiết). **Bước 2 còn lại:** gộp mã vẽ ruột sheet với ui-kit `Sheet` / `Btn`. | Kiểm trình duyệt `sheets-are-overlays` (`examples/personal-assets/test/ui.test.mjs`): bảng không dịch khi mở lọc; panel cố định sát mép phải; Esc / bấm nền đóng. |
 | Q-DT-6 | Ẩn / hiện cột | **Có, bậc sau:** chọn cột, lưu theo người (`user_meta`, như bộ lọc đã lưu). Áp cho cả xuất. | Cần cho bảng nhiều cột; không gấp bằng Q-DT-1…5. |
 | Q-DT-7 | Ai làm? | Gộp vào **M2 S003-12 ui-kit**: nhận lại việc đang dừng, gộp nhánh `feat/m2-ui-kit` với `main` trước, rồi làm Q-DT-1…5 theo thứ tự trên. | Tránh một bộ thứ ba; đúng lane I. |
 

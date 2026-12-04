@@ -72,8 +72,11 @@ test('L-37: form sửa điền sẵn giá trị của bản ghi; ScreenRenderer 
   const out = renderToStaticMarkup(h(W.EditForm, { meta, call: async () => ({}), id: '7', initial: { id: '7', code: 'TS-0007', gia: 450000000, archived_at: null } }));
   assert.match(out, /id="bz-f-code" type="text" value="TS-0007"/);
   assert.match(out, /id="bz-f-gia" type="text" inputMode="decimal"[^>]*value="450000000"/);
-  const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../src/components.tsx', import.meta.url), 'utf8'), /if \(route\.id && meta\.detail\) return <EditForm/);
+  // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — trước: so CHUỖI mã nguồn (gãy khi viết lại câu dù hành vi không đổi). Nay kiểm HÀNH VI: route sửa ⇒ EditForm đọc bản ghi
+  //   (đang tải), KHÔNG mở FormSheet trống; form nằm trong lớp phủ sheet (chi tiết ở dưới).
+  const route = renderToStaticMarkup(h(W.ScreenRenderer, { meta, call: () => new Promise(() => {}), route: { view: 'form', id: '7' }, onRoute() {} }));
+  assert.doesNotMatch(route, /id="bz-f-code"[^>]*value=""/, 'never an empty edit form');
+  assert.match(route, /bz-loading/);
   // chưa đọc xong ⇒ trạng thái đang tải, không phải form trống
   assert.match(renderToStaticMarkup(h(W.EditForm, { meta, call: () => new Promise(() => {}), id: '7' })), /bz-loading/);
 });

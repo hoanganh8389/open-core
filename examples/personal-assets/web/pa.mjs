@@ -8,6 +8,8 @@ import { ScreenRenderer } from '@bizcity/web-shell/components.js';
 import { ScreenStyles } from '@bizcity/web-shell/screen-css.js';
 import { DashboardScreen } from '@bizcity/web-shell/dashboard.js';
 import { DashboardStyles } from '@bizcity/web-shell/dashboard-css.js';
+// [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — token một nguồn (bizcity_ux@1, có --overlay cho lớp phủ sheet) + kiểu ui-kit
+import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 import { CARDS, DASHBOARD } from '/cards.mjs';
 
@@ -50,7 +52,7 @@ function App({ call }) {
     if (r.view === 'list' && loc.route.view === 'list' && loc.screen === screen) history.replaceState(null, '', next); else history.pushState(null, '', next);
     setLoc(parseHash());
   };
-  return h('div', { className: 'vd-app' }, h(ScreenStyles), h(DashboardStyles), h(Banner),
+  return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(DashboardStyles), h(Banner),
     h('header', { className: 'vd-top' }, h('b', null, 'Tài sản cá nhân'), h('span', { className: 'vd-sub' }, 'một yêu cầu → một app · OpenSilk')),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${DASHBOARD}`, className: screen === DASHBOARD ? 'vd-on' : undefined }, 'Tổng quan'),

@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (DX-UI Q-DT-5 — sheet của view framework mở thành lớp phủ; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> web-shell `SheetFrame`: lọc, thêm, sửa mở thành lớp phủ cố định bên phải (điện thoại: từ dưới lên), không còn đẩy bảng xuống (L-156). Esc / bấm nền đóng, không đóng khi đang lưu, khoá cuộn, con trỏ vào ô đầu. Form mở trên danh sách (thêm) hoặc chi tiết (sửa; Huỷ về chi tiết). Ô chọn enum trong lọc có "tất cả". App mẫu nạp `UiKitStyles` ở gốc (token `--overlay`). Kiểm: `ui.test.mjs` thêm bước sheets-are-overlays; web-shell + app mẫu 201 / 201.
+
 ### Sửa (HOTFIX-TEST — tên CSDL thử trùng giữa hai tệp; lane T)
 - 2026-12-04 — <!-- [2026-12-04 12:10 PM Johnny Chu - Chu Hoàng Anh] HOTFIX-TEST --> `search.test.mjs` dùng chung tên CSDL thử `oc_t_search` với `document-search.test.mjs` ⇒ chạy song song thì tệp này xoá CSDL tệp kia đang dùng (chập chờn, LOI-DA-GAP L-152). Đổi tên; thêm `ten-csdl-duy-nhat.test.mjs` chặn tên trùng về sau (không cần CSDL; trả tên cũ về thì bộ kiểm hỏng đúng cặp tệp).
 

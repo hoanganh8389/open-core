@@ -30,7 +30,7 @@ test('mockup in a real browser: layout, hover contrast, search box, form flows',
     const res = JSON.parse(r.stdout);
     assert.equal(res.ok, true, `${res.error}\n${JSON.stringify(res.steps.filter((s) => !s.ok))}`);
     const names = res.steps.map((s) => s.name);
-    for (const n of ['search-box-follows-url', 'layout-sidebar-footer', 'hover-visible']) assert.ok(names.includes(n), `step ${n} ran`);
+    for (const n of ['search-box-follows-url', 'sheets-are-overlays', 'layout-sidebar-footer', 'hover-visible']) assert.ok(names.includes(n), `step ${n} ran`);
     assert.ok(res.steps.find((s) => s.name === 'hover-visible').detail.primaryButton.contrast >= 4.5);
   } finally { srv.kill(); }
 });
