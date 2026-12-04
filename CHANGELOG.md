@@ -2,6 +2,20 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.1] — 2026-12-04
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.1 — lane R (người phát hành duy nhất, LANES §1); PHASE-004 · 50 §3: beta.1 = đợt A đánh dấu ngừng dùng, chưa xoá. Chủ chỉ đạo 2026-12-04 ("làm tiếp" sau khi open-ketoan lên 0.7.8). -->
+
+> **Bản thử (pre-release).** Gom mọi thay đổi trên `main` từ 0.7.4 (các bản 0.7.5–0.7.8 phát hành từ nhánh bảo trì `release/0.7` đã gộp xuôi vào đây).
+>
+> **Lưu ý khi nâng từ 0.7.x — có phá vỡ**
+> - **Phụ thuộc:** `zod` 3.25 → **4.6.7**, `fastify-type-provider-zod` 4 → **7.0.0**, `kysely` 0.27 → **0.28.20** (SEC-1; vá GHSA-mrhx-c7xc-m3w5 và lỗ hổng SQL đường dẫn JSON của kysely). App dùng `zod` 3 phải nâng cùng lúc — hai bản `zod` trong một app làm hỏng kiểu ở ranh giới `defineAction` / schema route (đo trên open-ketoan: ≈ 51 lỗi kiểu, PHASE-004 · 50 §4a).
+> - **Migration lõi mới:** 0016 – 0020 (lời mời chuyển chủ, tuỳ chọn cá nhân, nhật ký thay đổi + chỉ mục, việc nhập) — chỉ thêm bảng / cột / chỉ mục.
+> - **Ngừng dùng (PHASE-004 · 50 đợt A), xoá ở 0.8.0-beta.2:** khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán); năm tệp trỏ đường cũ `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`; gói `@bizcity/accounting-contracts`. open-ketoan đã có bản riêng (`@ketoan/legacy`, `@ketoan/contracts` — open-ketoan #847) và không còn import các đường này.
+
+### Ngừng dùng (S004-W2-7 — 0.8 đợt A; lane R)
+- 2026-12-04 — <!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Đánh dấu `@deprecated` toàn khu `ketoan-legacy`, năm tệp trỏ đường cũ và gói `@bizcity/accounting-contracts` (mô tả gói ghi "NGỪNG DÙNG"). Không đổi hành vi. `docs/scoreboard/ranh-gioi.json` giữ các dòng `chuyen_tiep` tới beta.2.
+
+
 ### Thêm (S005-F8-3 nhập nền — tệp trên 5 000 dòng chạy thử + ghi ở nền; lane T, phần lõi)
 - 2026-12-03 — <!-- [2026-12-03 11:10 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền --> Mỗi thực thể ghi được (`defineEntity` lớp config / record) có thêm **`<entity>.import-start`** (POST `<path>/import-jobs`): tệp tới **200 000 dòng · 50 MB · 200 cột** (Q-N-5). Lời gọi kiểm ngay tệp, ghép cột, cột bắt buộc, quyền cột nhạy cảm; việc nền `bizcity.platform.import-file` chạy thử mọi dòng rồi ghi. Tệp ≤ 5 000 dòng vẫn đi `<entity>.import` như cũ.
   - **Một bộ kiểm cho hai đường** (`EntityDef.importer`: ghép cột · kiểm từng dòng · ghi theo lô). Kiểm trùng trong CSDL hỏi theo lô 1 000 dòng; câu lỗi giữ như cũ.
