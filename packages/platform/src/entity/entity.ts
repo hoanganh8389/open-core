@@ -18,8 +18,11 @@ import { isKnownPermission, type Permission } from '../core/auth.js';
 import { Errors } from '../core/errors.js';
 import { defineListAction, maskValue, type ColType, type ListColumn, type ListDef } from '../core/list.js';
 import { registerSearchSource } from '../core/search.js';
-import { readSheet, SheetReadError, SHEET_MAX_BYTES, SHEET_MAX_ROWS } from '../core/sheet-read.js';
+import { readSheet, SheetReadError, SHEET_BG_MAX_BYTES, SHEET_BG_MAX_ROWS, SHEET_MAX_BYTES, SHEET_MAX_ROWS } from '../core/sheet-read.js';
+import { rememberImportMapping } from '../core/user-meta.js';
 import { xlsxWorkbook } from '../core/xlsx.js';
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — vòng import có chủ ý: import-jobs.ts dùng getEntity lúc CHẠY việc, entity.ts dùng startImportJob lúc gọi action; không mô-đun nào dùng mô-đun kia ở cấp nạp
+import { ImportJobSchema, sheetError, startImportJob } from './import-jobs.js';
 import { notifyMentions } from './mentions.js';
 // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — bảng của module ở schema mod_<khoá>; SQL trên bảng đó chạy bằng vai mod_<khoá>_rw (ADR-0011 D4)
 import { asModuleRole, moduleRoles } from '../db/module-db.js';
@@ -108,7 +111,27 @@ export const REPLICA_SYSTEM_COLUMNS = ['peer_instance', 'remote_id', 'version', 
 export interface EntityDef extends EntityInput {
   schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
   listDef: ListDef;
-  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import' | 'importTemplate', AnyActionDef>>;
+  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import' | 'importStart' | 'importTemplate', AnyActionDef>>;
+  /** [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — bộ kiểm + ghi dùng chung của nhập chạy ngay và nhập nền (chỉ lớp config / record). */
+  importer?: EntityImporter;
+}
+
+// [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — một bộ kiểm cho hai đường nhập (không chép luật)
+export interface ImportError { row: number; field: string; message: string }
+export interface ImportColumn { field: string; label: string; header: string | null; source: 'mapping' | 'auto' | 'none'; required: boolean }
+export interface ImportPlan { col: Record<string, number>; columns: ImportColumn[]; unmatched: string[] }
+/** Số dòng mỗi lô khi kiểm (một câu hỏi trùng / trường / lô; báo tiến độ sau mỗi lô). */
+export const IMPORT_CHUNK = 1000;
+export interface EntityImporter {
+  /** Ghép cột theo dòng tiêu đề. Thiếu cột bắt buộc / ghép sai ⇒ VALIDATION (details.headers = tiêu đề của tệp); cột nhạy cảm thiếu quyền ⇒ FORBIDDEN. */
+  plan(header: readonly string[], mapping: Record<string, string> | undefined, can: (p: Permission) => boolean): ImportPlan;
+  /** Các quyền bộ kiểm có hỏi cho cách ghép này (quyền ghi, quyền xem cột nhạy cảm, quyền xem thực thể được tham chiếu). */
+  neededPermissions(plan: ImportPlan): Permission[];
+  /** Kiểm mọi dòng (từ dòng 2) — như "thêm": khuôn, trùng trong tệp, trùng trong CSDL, tham chiếu, validator. Không ghi gì. `onChunk(dòng cuối đã kiểm)` sau mỗi lô. */
+  check(tx: unknown, tenantId: string, rows: readonly (readonly string[])[], plan: ImportPlan, can: (p: Permission) => boolean, onChunk?: (lastRow: number) => Promise<void>):
+    Promise<{ good: Record<string, unknown>[]; errors: ImportError[]; total: number }>;
+  /** Ghi các dòng đã kiểm (theo lô, trong giao dịch `tx` của người gọi) + dòng hoạt động "create" (nguồn import). Sự kiện <key>.imported do người gọi phát. */
+  insert(tx: unknown, tenantId: string, actor: string, good: readonly Record<string, unknown>[], onBatch?: (written: number) => Promise<void>): Promise<void>;
 }
 
 const KEY_RE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*$/;
@@ -335,9 +358,11 @@ export function defineEntity(input: EntityInput): EntityDef {
   // [2026-11-30 07:00 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2 — tham chiếu phải trỏ tới bản ghi có thật, cùng đơn vị, chưa lưu trữ; người ghi phải có quyền xem thực thể đích (không dò được bản ghi mình không được thấy)
   const refNames = names.filter((n) => F[n]!.kind === 'ref');
   async function assertRefs(tx: unknown, tenantId: string, values: Record<string, unknown>, can: (p: Permission) => boolean) {
-    for (const n of refNames) {
-      const id = values[n];
-      if (id === undefined || id === null) continue;
+    for (const n of refNames) if (values[n] !== undefined && values[n] !== null) await assertRef(tx, tenantId, n, values[n], can);
+  }
+  // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — kiểm MỘT trường ref (tách khỏi assertRefs để bộ kiểm nhập nhớ kết quả theo (trường, id))
+  async function assertRef(tx: unknown, tenantId: string, n: string, id: unknown, can: (p: Permission) => boolean) {
+    {
       const f = F[n]!;
       const t = registry.get(f.to!);
       if (!t) throw Errors.validation(`${f.label}: thực thể ${f.to} chưa khai — app chủ của ${f.to} phải nạp trước`, { field: n });
@@ -368,6 +393,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     async handler(ctx, { id, body }) { await findById(ctx.data.tx, ctx.tenant.id, id); await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'note', ctx.actor.id, { body }); await notifyMentions(ctx.data.tx, ctx.tenant.id, `${input.key}:${id}`, body, ctx.actor.id, `${input.label} ${id}`); return { ok: true }; }, // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — @nhắc ⇒ thông báo
   });
   const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, get, activities, note };
+  let importer: EntityImporter | undefined; // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — chỉ lớp có ghi sinh ra (config / record)
 
   if (WRITABLE.includes(input.class)) {
     const write = input.permissions.write!;
@@ -431,6 +457,116 @@ export function defineEntity(input: EntityInput): EntityDef {
     // [2026-12-03 08:51 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — nhận tệp CSV / XLSX (core/sheet-read.ts) ngoài mảng chuỗi; ghép cột tay (mapping: trường ⇒ tiêu đề trong tệp,
     //   "" = bỏ trường); trả cách đã ghép + tiêu đề không dùng + 20 dòng đầu đã đọc (xem trước) để màn hiện trước khi ghi. Lỗi đọc tệp ⇒ VALIDATION có lý do.
     const ImportCol = z.object({ field: z.string(), label: z.string(), header: z.string().nullable(), source: z.enum(['mapping', 'auto', 'none']), required: z.boolean() });
+    // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — MỘT bộ kiểm cho cả nhập chạy ngay (<entity>.import) và nhập nền (entity/import-jobs.ts):
+    //   plan (ghép cột, thiếu cột ⇒ lỗi kèm tiêu đề của tệp), check (từng dòng: khuôn, trùng trong tệp, trùng trong CSDL, tham chiếu, validator), insert (theo lô).
+    //   Trùng trong CSDL hỏi theo lô 1 000 dòng cho trường chữ (một câu / trường / lô thay vì một câu / dòng); tham chiếu nhớ theo (trường, id) trong một lần kiểm.
+    const required = (n: string) => !F[n]!.optional && F[n]!.default === undefined;
+    const batchUnique = names.filter((n) => F[n]!.unique && ['text', 'code', 'enum', 'ref'].includes(F[n]!.kind));
+    const rowUnique = names.filter((n) => F[n]!.unique && !batchUnique.includes(n));
+    importer = {
+      plan(headerRow, mapping, can) {
+        const headers = headerRow.map((h) => h.trim());
+        // [2026-12-03 08:54 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — bỏ dấu "*" (cột bắt buộc trong tệp mẫu) khi ghép, để tệp mẫu điền xong nhập lại ngay được
+        const header = headers.map((h) => h.replace(/\s*\*$/, '').toLowerCase());
+        const col: Record<string, number> = {};
+        const how: Record<string, 'mapping' | 'auto'> = {};
+        // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — lỗi ghép cột trả kèm tiêu đề của tệp (details.headers) để màn dựng ô chọn mà không tự đọc tệp ở trình duyệt
+        for (const n of Object.keys(mapping ?? {})) if (!names.includes(n)) throw Errors.validation(`Ghép cột: "${n}" không phải trường của ${input.label.toLowerCase()}`, { field: 'mapping', headers });
+        for (const n of names) {
+          const want = mapping?.[n];
+          if (want !== undefined) {
+            if (want.trim() === '') continue;
+            const i = header.indexOf(want.trim().toLowerCase());
+            if (i < 0) throw Errors.validation(`Ghép cột: tệp không có cột "${want}" (cho ${F[n]!.label})`, { field: 'mapping', headers });
+            col[n] = i; how[n] = 'mapping';
+            continue;
+          }
+          const i = header.findIndex((h) => [F[n]!.label, n, ...(F[n]!.aliases ?? [])].some((a) => a.toLowerCase() === h));
+          if (i >= 0) { col[n] = i; how[n] = 'auto'; }
+        }
+        const used = new Set(Object.values(col));
+        const columns = names.map((n) => ({ field: n, label: F[n]!.label, header: col[n] !== undefined ? headers[col[n]!]! : null, source: how[n] ?? 'none' as const, required: required(n) }));
+        const unmatched = headers.filter((h, i) => h !== '' && !used.has(i));
+        for (const n of sensitiveNames) if (col[n] !== undefined && !can(seeing(n)!)) throw Errors.forbidden(`Chưa có quyền nhập cột ${F[n]!.label.toLowerCase()} (trường nhạy cảm)`);
+        const missing = names.filter((n) => col[n] === undefined && required(n));
+        if (missing.length) throw Errors.validation(`Tệp thiếu cột: ${missing.map((n) => F[n]!.label).join(', ')} — đổi tiêu đề cột trong tệp hoặc ghép cột tay`, { field: 'mapping', missing, headers });
+        return { col, columns, unmatched };
+      },
+      neededPermissions(plan) {
+        const out = new Set<Permission>([write]);
+        for (const n of Object.keys(plan.col)) {
+          if (seeing(n)) out.add(seeing(n)!);
+          const t = F[n]!.kind === 'ref' ? registry.get(F[n]!.to!) : undefined;
+          if (t) out.add(t.permissions.read);
+        }
+        return [...out];
+      },
+      async check(tx, tenantId, rows, plan, can, onChunk) {
+        const errors: ImportError[] = [];
+        const good: Record<string, unknown>[] = [];
+        const seen: Record<string, Set<unknown>> = {};
+        const refSeen = new Map<string, Error | null>();
+        let dataRows = 0;
+        for (let start = 1; start < rows.length; start += IMPORT_CHUNK) {
+          const end = Math.min(rows.length, start + IMPORT_CHUNK);
+          const from = errors.length;
+          const parsed: { r: number; v: Record<string, unknown> }[] = [];
+          for (let r = start; r < end; r++) {
+            const raw = Object.fromEntries(Object.entries(plan.col).map(([n, i]) => [n, rows[r]![i] ?? '']));
+            // [2026-12-03 08:52 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — dòng trống giữa tệp (Excel hay có) bỏ qua, không báo lỗi
+            if (Object.values(raw).every((v) => String(v).trim() === '')) continue;
+            dataRows += 1;
+            const p = createFromText.safeParse(raw);
+            if (!p.success) { for (const e of p.error.issues) errors.push({ row: r + 1, field: String(e.path[0] ?? ''), message: e.message }); continue; }
+            const dup = names.find((n) => F[n]!.unique && (seen[n] ??= new Set()).has(p.data[n]));
+            if (dup) { errors.push({ row: r + 1, field: dup, message: `${F[dup]!.label} ${String(p.data[dup])} lặp trong tệp` }); continue; }
+            for (const n of names) if (F[n]!.unique) seen[n]!.add(p.data[n]);
+            parsed.push({ r, v: p.data });
+          }
+          // trùng trong CSDL (TP-22): cùng câu báo với assertUnique; trường chữ hỏi một lần cho cả lô
+          const taken: Record<string, Set<string>> = {};
+          for (const n of batchUnique) {
+            taken[n] = new Set();
+            const vals = [...new Set(parsed.map((x) => x.v[n]).filter((v) => v !== undefined && v !== null).map(String))];
+            if (!vals.length) continue;
+            const got = await any(tx).selectFrom(table).select(n).where('tenant_id', '=', tenantId).where(n, 'in', vals).execute();
+            for (const g of got as Record<string, unknown>[]) taken[n]!.add(String(g[n]));
+          }
+          for (const { r, v } of parsed) {
+            try {
+              for (const n of batchUnique) if (v[n] !== undefined && v[n] !== null && taken[n]!.has(String(v[n]))) throw Errors.conflict(`${F[n]!.label} ${String(v[n])} đã có — chọn giá trị khác`, { field: n });
+              if (rowUnique.length) await assertUnique(tx, tenantId, Object.fromEntries(rowUnique.map((n) => [n, v[n]])));
+              for (const n of refNames) {
+                if (v[n] === undefined || v[n] === null) continue;
+                const k = `${n}\u0000${String(v[n])}`;
+                if (!refSeen.has(k)) refSeen.set(k, await assertRef(tx, tenantId, n, v[n], can).then(() => null, (e: Error) => e));
+                const bad = refSeen.get(k);
+                if (bad) throw bad;
+              }
+              await runValidators(input.key, owner, v, { tenantId, op: 'import', tx });
+              good.push(v);
+            } catch (e) {
+              errors.push({ row: r + 1, field: String((e as { details?: { field?: string } }).details?.field ?? ''), message: (e as Error).message });
+            }
+          }
+          // lỗi khuôn / trùng trong tệp ghi trước lỗi CSDL của cùng lô ⇒ sắp lại theo dòng (như kiểm từng dòng trước đây; sort ổn định giữ thứ tự trong một dòng)
+          errors.push(...errors.splice(from).sort((a, b) => a.row - b.row));
+          if (onChunk) await onChunk(end - 1);
+        }
+        return { good, errors, total: dataRows };
+      },
+      async insert(tx, tenantId, actor, good, onBatch) {
+        // tham số một câu ≤ 65 535: lô nhỏ lại khi thực thể nhiều trường
+        const per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150;
+        for (let i = 0; i < good.length; i += per) {
+          const part = good.slice(i, i + per);
+          const ids = await any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute() as { id: unknown }[];
+          await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
+          if (onBatch) await onBatch(i + part.length);
+        }
+      },
+    };
+    const imp = importer;
     actions.import = defineAction({
       id: `${input.key}.import`, title: `Nhập ${input.label.toLowerCase()}`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
       input: z.object({
@@ -445,62 +581,41 @@ export function defineEntity(input: EntityInput): EntityDef {
         // [2026-12-03 09:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — kiểm "rows HOẶC file" trong handler: .refine() trên input làm actions.ts (.omit khi gắn HTTP) ném lỗi ⇒ mọi app gắn thực thể qua HTTP hỏng
         if ((given === undefined) === (file === undefined)) throw Errors.validation('Gửi rows HOẶC file (một trong hai)', { field: 'file' });
         let rows: string[][];
-        try { rows = given ?? readSheet(file!); }
-        catch (e) { if (e instanceof SheetReadError) throw Errors.validation(e.message, { field: 'file', reason: e.reason }); throw e; }
+        // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — đọc tới trần nhập nền để báo đúng: quá 5 000 dòng (hoặc quá 8 MB) mà còn dưới trần nền ⇒
+        //   lỗi có details.background = true + tên action nhập nền; quá cả trần nền ⇒ lỗi "tách tệp". Đường chạy ngay vẫn chỉ ghi ≤ 5 000 dòng.
+        try { rows = given ?? readSheet(file!, { maxRows: SHEET_BG_MAX_ROWS }); }
+        catch (e) { if (e instanceof SheetReadError) throw sheetError(e, `${input.key}.import-start`, { tooLargeForSync: true }); throw e; }
+        if (rows.length > SHEET_MAX_ROWS) {
+          throw Errors.validation(`Tệp có ${rows.length - 1} dòng, quá ${SHEET_MAX_ROWS - 1} dòng chạy ngay — nhập ở nền (${input.key}.import-start)`,
+            { field: 'file', reason: 'too_many_rows', rows: rows.length - 1, background: true, action: `${input.key}.import-start` });
+        }
         if (rows.length < 2) throw Errors.validation('Tệp không có dòng dữ liệu nào dưới dòng tiêu đề', { field: 'file' });
-        // [2026-12-03 08:54 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — bỏ dấu "*" (cột bắt buộc trong tệp mẫu) khi ghép, để tệp mẫu điền xong nhập lại ngay được
-        const header = rows[0]!.map((h) => h.trim().replace(/\s*\*$/, '').toLowerCase());
-        const col: Record<string, number> = {};
-        const how: Record<string, 'mapping' | 'auto'> = {};
-        for (const n of Object.keys(mapping ?? {})) if (!names.includes(n)) throw Errors.validation(`Ghép cột: "${n}" không phải trường của ${input.label.toLowerCase()}`, { field: 'mapping' });
-        for (const n of names) {
-          const want = mapping?.[n];
-          if (want !== undefined) {
-            if (want.trim() === '') continue;
-            const i = header.indexOf(want.trim().toLowerCase());
-            if (i < 0) throw Errors.validation(`Ghép cột: tệp không có cột "${want}" (cho ${F[n]!.label})`, { field: 'mapping' });
-            col[n] = i; how[n] = 'mapping';
-            continue;
-          }
-          const i = header.findIndex((h) => [F[n]!.label, n, ...(F[n]!.aliases ?? [])].some((a) => a.toLowerCase() === h));
-          if (i >= 0) { col[n] = i; how[n] = 'auto'; }
-        }
-        const used = new Set(Object.values(col));
-        const columns = names.map((n) => ({ field: n, label: F[n]!.label, header: col[n] !== undefined ? rows[0]![col[n]!]!.trim() : null, source: how[n] ?? 'none' as const, required: !F[n]!.optional && F[n]!.default === undefined }));
-        const unmatched = rows[0]!.map((h) => h.trim()).filter((h, i) => h !== '' && !used.has(i));
-        for (const n of sensitiveNames) if (col[n] !== undefined && !ctx.can(seeing(n)!)) throw Errors.forbidden(`Chưa có quyền nhập cột ${F[n]!.label.toLowerCase()} (trường nhạy cảm)`);
-        const missing = names.filter((n) => col[n] === undefined && !F[n]!.optional && F[n]!.default === undefined);
-        if (missing.length) throw Errors.validation(`Tệp thiếu cột: ${missing.map((n) => F[n]!.label).join(', ')} — đổi tiêu đề cột trong tệp hoặc ghép cột tay`, { field: 'mapping', missing });
-        const errors: z.infer<typeof ImportErr>[] = [];
-        const good: Record<string, unknown>[] = [];
-        const seen: Record<string, Set<unknown>> = {};
-        for (let r = 1; r < rows.length; r++) {
-          const raw = Object.fromEntries(Object.entries(col).map(([n, i]) => [n, rows[r]![i] ?? '']));
-          // [2026-12-03 08:52 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — dòng trống giữa tệp (Excel hay có) bỏ qua, không báo lỗi
-          if (Object.values(raw).every((v) => String(v).trim() === '')) continue;
-          const p = createFromText.safeParse(raw);
-          if (!p.success) { for (const e of p.error.issues) errors.push({ row: r + 1, field: String(e.path[0] ?? ''), message: e.message }); continue; }
-          const dup = names.find((n) => F[n]!.unique && (seen[n] ??= new Set()).has(p.data[n]));
-          if (dup) { errors.push({ row: r + 1, field: dup, message: `${F[dup]!.label} ${String(p.data[dup])} lặp trong tệp` }); continue; }
-          for (const n of names) if (F[n]!.unique) seen[n]!.add(p.data[n]);
-          try {
-            await assertUnique(ctx.data.tx, ctx.tenant.id, p.data);
-            await assertRefs(ctx.data.tx, ctx.tenant.id, p.data, ctx.can);
-            await runValidators(input.key, owner, p.data, { tenantId: ctx.tenant.id, op: 'import', tx: ctx.data.tx });
-            good.push(p.data);
-          } catch (e) {
-            errors.push({ row: r + 1, field: String((e as { details?: { field?: string } }).details?.field ?? ''), message: (e as Error).message });
-          }
-        }
+        const { col, columns, unmatched } = imp.plan(rows[0]!, mapping, ctx.can);
+        const { good, errors } = await imp.check(ctx.data.tx, ctx.tenant.id, rows, { col, columns, unmatched }, ctx.can);
         const preview = JSON.parse(JSON.stringify(good.slice(0, 20))) as Record<string, unknown>[];
         if (dryRun || errors.length) return { ok: good.length, errors, written: false, columns, unmatched, preview };
-        for (const v of good) {
-          const row = await insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, v);
-          await logActivity(ctx.data.tx, ctx.tenant.id, input.key, String(row.id), 'create', ctx.actor.id, { data: { source: 'import' } });
-        }
+        await imp.insert(ctx.data.tx, ctx.tenant.id, ctx.actor.id, good);
         await ctx.events.emit(`${input.key}.imported`, { count: good.length }, { subject: `${input.key}:*` });
+        // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — Q-N-1: ghi xong ⇒ nhớ cách ghép cột của người này cho thực thể này
+        //   trong SAVEPOINT (ctx.data.item): nhớ không được (người không có dòng users…) thì bỏ qua, không làm hỏng lần nhập đã ghi
+        if (ctx.actor.kind === 'user') await ctx.data.item(() => rememberImportMapping(ctx.userMeta, input.key, mapping));
         return { ok: good.length, errors, written: true, columns, unmatched, preview };
       },
+    });
+    // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — <entity>.import-start: tệp tới 200 000 dòng · 50 MB chạy thử + ghi ở nền (entity/import-jobs.ts).
+    //   Kiểm ngay trong lời gọi: đọc được tệp, ghép cột, đủ cột bắt buộc, quyền cột nhạy cảm (lỗi trả về liền, kèm tiêu đề của tệp); kiểm từng dòng ở nền.
+    //   Không mở cho trợ lý / MCP (tệp của người dùng, ghi hàng loạt).
+    actions.importStart = defineAction({
+      id: `${input.key}.import-start`, title: `Nhập ${input.label.toLowerCase()} ở nền`, permission: write, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
+      input: z.object({
+        file: z.object({ format: z.enum(['csv', 'xlsx']), content: z.string().min(1).max(Math.ceil(SHEET_BG_MAX_BYTES * 4 / 3) + 4) }),
+        fileName: z.string().trim().min(1).max(200).optional(),
+        mapping: z.record(z.string(), z.string().max(200)).optional(),
+        autoWrite: z.boolean().default(true),
+      }),
+      output: ImportJobSchema,
+      expose: { http: { method: 'POST', path: `${path}/import-jobs`, bodyLimit: Math.ceil(SHEET_BG_MAX_BYTES * 4 / 3) + 64 * 1024 }, mcp: false, ai: 'deny' },
+      handler: (ctx, i) => startImportJob(ctx, { key: input.key, label: input.label, importer: imp }, i),
     });
     // [2026-12-03 08:52 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập — tệp mẫu .xlsx: dòng tiêu đề = nhãn các trường người gọi được nhập (trường nhạy cảm chỉ khi có quyền xem)
     actions.importTemplate = defineAction({
@@ -516,7 +631,7 @@ export function defineEntity(input: EntityInput): EntityDef {
     });
   }
 
-  const def: EntityDef = { ...input, schemas: { create, patch, output }, listDef: listed.def, actions };
+  const def: EntityDef = { ...input, schemas: { create, patch, output }, listDef: listed.def, actions, ...(importer ? { importer } : {}) };
   registry.set(input.key, def);
   return def;
 }
