@@ -9,7 +9,8 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { csdlMoi, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { core, fromCore } from '../core.mjs'; // TPL-5: the core is located by core.mjs
+const { csdlMoi, skip } = await import(core('platform/test/_csdl.mjs'));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUN = path.join(here, '..', 'run.mjs');
@@ -26,7 +27,7 @@ const url = await csdlMoi('oc_t_pa_modules');
 const run = (...args) => spawnSync(process.execPath, [RUN, ...args], { env: process.env, encoding: 'utf8', timeout: 60000 });
 
 test('DX-AT-11 discovery reads files only and refuses bad folders with a reason', async (t) => {
-  const { inspectModuleDir } = await import('../../../packages/module-sdk/dist/index.js');
+  const { inspectModuleDir } = await import(core('module-sdk/dist/index.js'));
   const root = mkdtempSync(path.join(tmpdir(), 'pa-bad-'));
   const good = JSON.parse(readFileSync(path.join(drop, 'insurance', 'bizcity.module.json'), 'utf8'));
   const mk = (name, manifest, files = {}) => {
@@ -111,7 +112,7 @@ test('DX-AT-10b after restart the module runs on its own schema: screens, menu, 
   assert.equal((await owner('POST', '/api/v1/m/insurance/policies', P1)).json().error.code, 'CONFLICT', 'unique policy number (checked under the module role)');
   const l = (await owner('GET', '/api/v1/m/insurance/policies?sums=1&count=exact')).json().data;
   assert.equal(l.meta.total, 2); assert.equal(l.meta.sums.premium, 2000000);
-  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
+  const pg = (await fromCore('pg')).default;
   const cli = new pg.Client({ connectionString: url }); await cli.connect();
   try {
     assert.equal((await cli.query("SELECT count(*)::int AS n FROM mod_insurance.policies")).rows[0].n, 2, 'rows live in the module schema');
@@ -132,8 +133,8 @@ test('DX-AT-10b after restart the module runs on its own schema: screens, menu, 
 test('DX-AT-12 disable blocks REST, in-process / MCP calls and the menu; data stays; enable restores', { skip }, async () => {
   await ensureBuilt();
   const owner = H(built.key);
-  const { runAction } = await import('../../../packages/platform/dist/core/actions.js');
-  const { registeredModules } = await import('../../../packages/platform/dist/core/module-lifecycle.js');
+  const { runAction } = await import(core('platform/dist/core/actions.js'));
+  const { registeredModules } = await import(core('platform/dist/core/module-lifecycle.js'));
   const act = (id) => registeredModules().find((x) => x.manifest.key === 'insurance').actions.find((a) => a.id === id);
   const Policy = { actions: { list: act('insurance.policy.list'), create: act('insurance.policy.create') } };
   const auth = A.ownerAuth(built.tenantId, built.ownerId);
@@ -157,10 +158,10 @@ test('DX-AT-12 disable blocks REST, in-process / MCP calls and the menu; data st
 
 test('DX-AT-13 a second start installs nothing twice; tampered code is not loaded and the app still runs', { skip }, async () => {
   await ensureBuilt();
-  const { installModules, registeredModules } = await import('../../../packages/platform/dist/core/module-lifecycle.js');
+  const { installModules, registeredModules } = await import(core('platform/dist/core/module-lifecycle.js'));
   const again = await installModules(registeredModules(), { by: 'restart', connectionString: url });
   assert.deepEqual([again.installed, again.upgraded, again.unchanged, again.errors], [[], [], ['insurance'], []]);
-  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
+  const pg = (await fromCore('pg')).default;
   const cli = new pg.Client({ connectionString: url }); await cli.connect();
   try {
     assert.equal((await cli.query("SELECT count(*)::int AS n FROM schema_migrations WHERE module = 'insurance'")).rows[0].n, 1);

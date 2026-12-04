@@ -9,7 +9,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { csdlMoi, skip } from '../../../packages/platform/test/_csdl.mjs';
+import { core, fromCore } from '../core.mjs'; // TPL-5: the core is located by core.mjs
+const { csdlMoi, skip } = await import(core('platform/test/_csdl.mjs'));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RUN = path.join(here, '..', 'run.mjs');
@@ -122,7 +123,7 @@ test('DX-AT-04 data is real: create / update / archive persist in PostgreSQL; to
   assert.equal((await owner('GET', '/api/v1/personal/assets?q=B%C3%A0n%20%E1%BB%A7i&count=exact')).json().data.meta.total, 1);
 
   // persisted: read back through a NEW connection (as after a restart), and a second start does not seed again
-  const pg = (await import('../../../packages/platform/node_modules/pg/lib/index.js')).default;
+  const pg = (await fromCore('pg')).default;
   const cli = new pg.Client({ connectionString: url }); await cli.connect();
   try {
     const row = (await cli.query('SELECT name, status, purchase_price::text AS p, archived_at FROM pa_assets WHERE id = $1', [id])).rows[0];

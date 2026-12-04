@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (TPL-0.1 — khuôn mẫu app / template drop-in; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 --> `tools/opensilk-template.mjs` (tạm, `@bizcity/cli` gom sau) theo `bizcity_template@1` 0.1.0-draft (bizcity-platform #60): `list` / `check` / `digest` / `create --dry-run`. Kiểm TPL-1…7 chỉ đọc tệp, không chạy mã của khuôn. App tạo ra ghi `bizcity.template.lock.json`. Khuôn `templates/minimal-app` (một thực thể, PostgreSQL thật + RLS, 4 test nghiệm thu) và `examples/personal-assets`. personal-assets tìm lõi qua `core.mjs` (`OPENSILK_CORE` hoặc thư mục cha), không còn `../../packages`. Bản clone sạch: tạo app ra ngoài repo, 4/4 + 16/16 test nghiệm thu đạt. Hướng dẫn `docs/guides/FIRST-TEMPLATE.md`. `pnpm test` chạy thêm `templates/*/test`. Test tên CSDL thử (L-155) quét thêm `examples/` và `templates/`.
+
 ### Thêm (S002-5 = S004-W4-4 — `core.trace.lookup` truy nguồn chứng từ; lane T)
 - 2026-12-04 — <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> **`core.trace.lookup`** (`core/trace-lookup.ts`, quyền `documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc; app gắn `TRACE_ACTIONS`): từ **đúng một** trong `docRef` · `traceId` · `requestId` (kiểm ở handler, không `.refine` — L-138) trả chuỗi `document_links` hai chiều **trong CSDL này**, có trần độ sâu / số nút (`truncated`, `truncatedBy`). Mỗi nút: loại, số, trạng thái, đơn vị, phiên bản mới nhất, số tệp, gói đã gửi tới bản cài khác và gói nhận về.
   - Ngoài phạm vi chi nhánh của vai ⇒ nút "Không xem được" (không doc_ref, không dữ liệu, không duyệt tiếp — Q-DD-4).

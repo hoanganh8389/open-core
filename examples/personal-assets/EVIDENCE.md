@@ -116,10 +116,47 @@ Also measured:
 - Three restarts in a row leave 1–2 database connections; they drop to 0 when idle, so there is no leak. On Windows, Node's watch mode kills the old process outright, without the graceful shutdown handler. Committed data is safe, but an in-flight request is dropped.
 - Code hashes are the same in the clone and in the worktree: `.gitattributes` forces LF, so `core.autocrlf` does not change them.
 
+<!-- [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 -->
+## P1-A: template drop-in, 2026-12-04
+
+The owner decided on 2026-12-04: a new contract `bizcity_template@1` (bizcity-platform #60, 0.1.0-draft), a temporary tool in `tools/` until `@bizcity/cli` takes it over, and two templates (`minimal-app`, `personal-assets`).
+
+To work as a template, this app had to stop reaching the core with `../../packages/…` (about 25 places, tests included). It now goes through one file, `core.mjs`: `OPENSILK_CORE`, or the nearest parent folder that holds `packages/platform`. `approval.json`, `modules.lock.json` and this file are not part of the template, so a new app starts unapproved and with no module installed.
+
+Clean clone of the branch, same machine, warm pnpm store; the apps are created **outside** the clone (`OPENSILK_CORE` set):
+
+| Step | Result | Time |
+|---|---|---|
+| `git clone` | ok | 1.0 s |
+| `pnpm install --frozen-lockfile` | ok | 8.7 s |
+| `pnpm run build` | ok | 34.6 s |
+| `templates list` | `minimal-app` and `personal-assets` 0.1.0, both match core 0.8.0-beta.1 | 1.8 s |
+| `create my-notes --template minimal-app` | 14 files + lock, name filled in | 2.0 s |
+| `create my-assets --template personal-assets` | 32 files + lock | 2.0 s |
+| acceptance tests of `my-notes` (real PostgreSQL) | 4 / 4 | 5.0 s |
+| acceptance tests of `my-assets` (real PostgreSQL) | 16 / 16 | 91.6 s |
+| `git status` of the clone | 0 files changed | — |
+
+From an empty folder to an app that passes its acceptance tests: about 53 s of machine time for `minimal-app`. The template steps alone (list, create, test) take about 9 s.
+
+The first two clean-clone runs failed, both on real mistakes:
+
+- **Stale digest.** The README of this app gained a link after its digest was written. `list` and `create` refused it with TPL-4, as designed.
+- **Wrong test command.** The documented `node --test test/` does not run on Node 24: it treats `test/` as a file. It is now `node --test --test-concurrency=1 "test/*.test.mjs"`.
+
+Tool tests (`packages/platform/test/khuon-mau.test.mjs`, no database): 5 pass, 1 skipped. The skipped case is the escaping symlink: this Windows machine cannot create symlinks, and it does not count as a pass. Eight mutants of the checks were each caught by a failing test: no TPL-5, no R-TPL-6, dry-run writes, overwrite allowed, no digest, no compat, `..` allowed, unknown field allowed. A template whose code writes a file when imported was listed, checked and copied, and the file never appeared: R-TPL-1, nothing from the template runs.
+
+Not done yet:
+
+- `kind: module | screen` (Q-TPL-3).
+- Upgrading an app that was created from an older template (Q-TPL-4).
+- Folding the tool into `@bizcity/cli` (lane R).
+- §5.4 item 6: the module framework on a second sample app.
+
 ## Not done in this slice
 
 - No generic CLI. `run.mjs` is this sample's runner; `@bizcity/cli` (S005-ML-3) should absorb it.
-- No template or module drop-in (spec P1).
+- ~~No template or module drop-in (spec P1).~~ Module drop-in: see P1 above. Template drop-in: see P1-A above (2026-12-04).
 - No production profile (backup, restore, deploy, upgrade rehearsal).
 - Login is a dev key.
 - The browser check is not in `pnpm test`, because it needs Edge or Chrome on the machine.

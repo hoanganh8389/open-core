@@ -15,8 +15,9 @@
  *     Uniqueness, references, RLS and permissions are NOT simulated: the mockup shows screens and flows, it proves no business rule (spec §2.2).
  *   - Unknown action ⇒ NOT_FOUND, same as the HTTP client; nothing is guessed.
  */
-import { parseListQuery } from '../../packages/platform/dist/core/list-query.js';
-import { screensMetaAction, menuMetaAction } from '../../packages/platform/dist/entity/screen.js';
+import { core } from './core.mjs'; // TPL-5: the core is located by core.mjs
+const { parseListQuery } = await import(core('platform/dist/core/list-query.js'));
+const { screensMetaAction, menuMetaAction } = await import(core('platform/dist/entity/screen.js'));
 
 const fail = (code, message, details) => Object.assign(new Error(message), { code, ...(details ? { details } : {}), status: code === 'NOT_FOUND' ? 404 : 400 });
 const allow = { can: () => true };

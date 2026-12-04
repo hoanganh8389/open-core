@@ -1,0 +1,51 @@
+{
+  "contract": "bizcity_template@1",
+  "id": "minimal-app",
+  "name": "Minimal app",
+  "kind": "app",
+  "version": "0.1.0",
+  "description": "Một thực thể (tên + ghi chú): danh sách, form, chi tiết, hoạt động; PostgreSQL thật, RLS theo workspace.",
+  "owner": "OpenSilk core (lane I)",
+  "license": "GPL-2.0-or-later",
+  "provenance": {
+    "source": "hoanganh8389/open-silk",
+    "path": "templates/minimal-app"
+  },
+  "compat": {
+    "core": "^0.8.0",
+    "tested": "0.8.0-beta.1"
+  },
+  "requires": {
+    "node": ">=22.12",
+    "postgres": ">=15"
+  },
+  "files": [
+    ".env.example",
+    "README.md",
+    "core.mjs",
+    "deps.mjs",
+    "module.mjs",
+    "app.mjs",
+    "run.mjs",
+    "migrations",
+    "web",
+    "test"
+  ],
+  "params": [
+    {
+      "name": "appName",
+      "label": "Tên app",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+    }
+  ],
+  "render": [
+    "README.md",
+    "web/index.html",
+    "web/main.mjs"
+  ],
+  "acceptance": [
+    "test/*.test.mjs"
+  ],
+  "deploy": "local-dev",
+  "digest": "sha256:f9f09e50058c0c9e818bf869a3e51ee315d14cfa9d20fba7e42b62e7e16e475c"
+}
