@@ -439,10 +439,10 @@ export function ScreenRenderer({ meta, call, route, onRoute, viewsKey }: { meta:
 // NGƯỜI GỌI được phép (máy chủ tính bằng workflow.allowed), lý do nhập ngay trên màn (không window.prompt), Thông tin, Chuỗi chứng từ, Hoạt động + ghi chú.
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export interface DocumentDetailData {
-  header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; archived: boolean };
+  header: { docRef: string; docNo: string; date: string | null; title: string; partnerRef: string; status: string; version: number; total: number; currency: string; createdBy: string; createdByName?: string | null; archived: boolean };
   statusLabel: string;
   transitions: { verb: string; title: string; requiresReason: boolean }[];
-  activities: { kind: string; from: string | null; to: string | null; reason: string; body: string; actor: string; at: string }[];
+  activities: { kind: string; from: string | null; to: string | null; reason: string; body: string; actor: string; actorName?: string | null; at: string }[];
   chain: { from: string; to: string; role: string }[];
   canNote: boolean;
 }
@@ -454,7 +454,6 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
   const [error, setError] = useState<Err>(initial && 'error' in initial ? initial.error : null);
   const [asking, setAsking] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [note, setNote] = useState('');
   const doc = meta.detail!.document!;
   const label = (s: string | null) => (s ? doc.states[s]?.label ?? s : '');
   const load = () => call(meta.detail!.action, { docRef }).then((r) => { setD(r); setError(null); }, setError);
@@ -489,7 +488,7 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
         <div><dt>{t('doc.title')}</dt><dd>{h.title}</dd></div>
         <div><dt>{t('doc.partner')}</dt><dd>{h.partnerRef}</dd></div>
         <div><dt>{t('doc.total')}</dt><dd>{show(h.total, 'money')} {h.currency}</dd></div>
-        <div><dt>{t('doc.created_by')}</dt><dd>{h.createdBy}</dd></div>
+        <div><dt>{t('doc.created_by')}</dt><dd>{actorLabel(h.createdBy, h.createdByName ?? null, t)}</dd></div>
       </dl>
       <section className="bz-chain" aria-label={t('doc.chain')}>
         <h2>{t('doc.chain')}</h2>
@@ -497,22 +496,13 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
           : <ol>{d!.chain.map((l, i) => <li key={i}><span className={l.from === docRef ? 'bz-current' : undefined}>{l.from}</span> <span className="bz-role">{l.role} →</span> <span className={l.to === docRef ? 'bz-current' : undefined}>{l.to}</span></li>)}</ol>}
       </section>
       {meta.detail!.activities && (
-        <aside className="bz-activities" aria-label={t('activity.title')}>
-          <h2>{t('activity.title')}</h2>
-          {d!.canNote && (
-            <div className="bz-note">
-              <textarea aria-label={t('activity.note_aria')} placeholder={t('activity.note_placeholder')} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-              <button type="button" disabled={!note.trim()} onClick={() => void call(doc.note, { docRef, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>{t('activity.send')}</button>
-            </div>
-          )}
-          <ol>{[...d!.activities].reverse().map((a, i) => (
-            <li key={i} className={`bz-act bz-act-${a.kind}`}>
-              <strong>{ACT_KINDS.has(a.kind) ? t(`doc.act.${a.kind}`) : a.kind}</strong>
-              {a.kind === 'transition' ? ` ${label(a.from)} ⇒ ${label(a.to)}` : ''}{a.body ? `: ${a.body}` : ''}{a.reason ? t('doc.reason_suffix', { reason: a.reason }) : ''}
-              <span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span>
-            </li>
-          ))}</ol>
-        </aside>
+        <ActivityFeed
+          items={d!.activities.map((a) => ({
+            kind: a.kind, title: ACT_KINDS.has(a.kind) ? t(`doc.act.${a.kind}`) : a.kind, actor: a.actor, actorName: a.actorName ?? null, at: a.at,
+            text: `${a.kind === 'transition' ? ` ${label(a.from)} ⇒ ${label(a.to)}` : ''}${a.body ? `: ${a.body}` : ''}${a.reason ? t('doc.reason_suffix', { reason: a.reason }) : ''}`,
+          }))}
+          canNote={d!.canNote} error={null}
+          onNote={(body) => call(doc.note, { docRef, body }).then(() => load())} />
       )}
     </section>
   );
@@ -520,7 +510,7 @@ export function DocumentDetail({ meta, call, docRef, initial }: { meta: ScreenMe
 
 // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — khối Hoạt động cho mọi thực thể (entity_activities): tạo / sửa (trường đổi trước ⇒ sau) /
 // lưu trữ / khôi phục / ghi chú; ô ghi chú chỉ khi metadata có action note (máy chủ đã lọc quyền).
-export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; at: string }
+export interface EntityActivity { kind: string; body: string; data: Record<string, unknown>; actor: string; actorName?: string | null; at: string }
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — tên loại hoạt động là khoá `activity.kind.*`; taskLine nhận `t` tuỳ chọn (mặc định tiếng Việt)
 const ENT_KINDS = new Set(['create', 'update', 'archive', 'restore', 'note', 'system']);
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — dòng việc trong Hoạt động (ảnh: "Việc: Gọi xác nhận địa chỉ giao — giao Hùng · hạn 29/11")
@@ -530,11 +520,68 @@ export function taskLine(d: Record<string, unknown>, t: ShellT = shellT): string
   if (d.event === 'task.cancelled') return t('task.line_cancelled', { title: String(d.title) });
   return '';
 }
+// [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL — chủ báo 2026-12-04 "View framework có vẻ chưa chuẩn hoá" (ảnh khối Hoạt động: ô ghi chú thô, nút lệch,
+//   danh sách đánh số, "user:1", giờ UTC). MỘT khối ActivityFeed cho chi tiết bản ghi + chứng từ: thẻ có viền như .bz-info, ô ghi chú kiểu ô nhập chuẩn + nút Gửi
+//   (màu chính, Ctrl+Enter) bên phải + đếm ký tự, dòng thời gian (chấm theo loại, không số thứ tự), tên người (actorName của lõi) và giờ ĐỊA PHƯƠNG dd/mm/yyyy HH:mm.
+export function activityTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  // vi-VN của Intl in "18:15 04/12/2026" (giờ trước) ⇒ lấy từng phần theo giờ máy người xem rồi ghép một dạng cố định cho cả hai ngôn ngữ
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+export function actorLabel(actor: string, name: string | null, t: ShellT = shellT): string {
+  if (name) return name;
+  if (actor === 'system') return t('activity.actor_system');
+  if (/^user:\d+$/.test(actor)) return t('activity.actor_user', { id: actor.slice(5) });
+  return actor;
+}
+export interface ActivityItem { kind: string; title: string; text: string; actor: string; actorName: string | null; at: string }
+const NOTE_MAX = 2000;
+export function ActivityFeed({ items, canNote, onNote, error, loading }: { items: ActivityItem[] | null; canNote: boolean; onNote: (body: string) => Promise<unknown>; error: Err; loading?: boolean }): ReactElement {
+  const { t } = useT();
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sendError, setSendError] = useState<Err>(null);
+  const send = () => {
+    const body = note.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    void onNote(body).then(() => { setNote(''); setSendError(null); }, setSendError).finally(() => setBusy(false));
+  };
+  const err = sendError ?? error;
+  return (
+    <aside className="bz-activities" aria-label={t('activity.title')}>
+      <h2>{t('activity.title')}{items && items.length > 0 ? <span className="bz-count">{items.length}</span> : null}</h2>
+      {canNote && (
+        <form className="bz-note" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <textarea aria-label={t('activity.note_aria')} placeholder={t('activity.note_placeholder')} value={note} maxLength={NOTE_MAX} rows={3}
+            onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }} />
+          <div className="bz-note-bar">
+            <span className="bz-hint">{t('activity.note_hint', { n: note.length, max: NOTE_MAX })}</span>
+            <button type="submit" className="bz-primary" disabled={!note.trim() || busy}>{t('activity.send')}</button>
+          </div>
+        </form>
+      )}
+      {err && <div className="bz-state bz-error" role="alert">{err.message}</div>}
+      {items === null || loading ? <div className="bz-state bz-loading" role="status">{t('state.loading')}</div>
+        : items.length === 0 ? <p className="bz-empty">{t('activity.empty')}</p>
+        : <ul className="bz-timeline">{[...items].reverse().map((a, i) => (
+          <li key={i} className={`bz-act bz-act-${a.kind}`}>
+            <span className="bz-act-dot" aria-hidden="true" />
+            <div className="bz-act-body">
+              <div className="bz-act-line"><strong>{a.title}</strong>{a.text}</div>
+              <div className="bz-meta"><span className="bz-act-who">{actorLabel(a.actor, a.actorName, t)}</span> · <time dateTime={a.at} title={a.at}>{activityTime(a.at)}</time></div>
+            </div>
+          </li>
+        ))}</ul>}
+    </aside>
+  );
+}
 export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta; call: Call; id: string; initial?: EntityActivity[] }): ReactElement {
   const { t } = useT();
   const [list, setList] = useState<EntityActivity[] | null>(initial ?? null);
   const [error, setError] = useState<Err>(null);
-  const [note, setNote] = useState('');
   const load = () => call(meta.detail!.activityList!, { id }).then((r) => setList(r?.activities ?? []), setError);
   useEffect(() => { if (!initial) void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const label = (f: string) => meta.form?.fields.find((x) => x.name === f)?.label ?? meta.list?.columns.find((c) => c.name === f)?.label ?? f;
@@ -545,23 +592,9 @@ export function EntityActivities({ meta, call, id, initial }: { meta: ScreenMeta
     if (a.kind === 'system') return taskLine(a.data, t);
     return a.data.source === 'import' ? t('activity.imported') : '';
   };
-  return (
-    <aside className="bz-activities" aria-label={t('activity.title')}>
-      <h2>{t('activity.title')}</h2>
-      {meta.detail!.note && (
-        <div className="bz-note">
-          <textarea aria-label={t('activity.note_aria')} placeholder={t('activity.note_placeholder')} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-          <button type="button" disabled={!note.trim()} onClick={() => void call(meta.detail!.note!, { id, body: note.trim() }).then(() => { setNote(''); return load(); }, setError)}>{t('activity.send')}</button>
-        </div>
-      )}
-      {error && <div className="bz-state bz-error" role="alert">{error.message}</div>}
-      {list === null ? <div className="bz-state bz-loading" role="status">{t('state.loading')}</div>
-        : list.length === 0 ? <p className="bz-empty">{t('activity.empty')}</p>
-        : <ol>{[...list].reverse().map((a, i) => (
-          <li key={i} className={`bz-act bz-act-${a.kind}`}><strong>{ENT_KINDS.has(a.kind) ? t(`activity.kind.${a.kind}`) : a.kind}</strong>{line(a)}<span className="bz-meta"> · {a.actor} · {a.at.slice(0, 16).replace('T', ' ')}</span></li>
-        ))}</ol>}
-    </aside>
-  );
+  const items = list === null ? null
+    : list.map((a) => ({ kind: a.kind, title: ENT_KINDS.has(a.kind) ? t(`activity.kind.${a.kind}`) : a.kind, text: line(a), actor: a.actor, actorName: a.actorName ?? null, at: a.at }));
+  return <ActivityFeed items={items} canNote={!!meta.detail!.note} error={error} onNote={(body) => call(meta.detail!.note!, { id, body }).then(() => load())} />;
 }
 
 // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — "Việc của tôi" (core.task.mine): quá hạn lên đầu, nút Xong (core.task.complete), mở bản ghi theo ref.

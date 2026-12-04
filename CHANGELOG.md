@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (DX-UI-DETAIL — khối Hoạt động của màn chi tiết theo chuẩn view framework; chủ báo 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 06:09 PM Johnny Chu - Chu Hoàng Anh] DX-UI-DETAIL --> `@bizcity/web-shell`: một khối `ActivityFeed` dùng chung cho chi tiết bản ghi (`EntityActivities`) và chứng từ (`DocumentDetail`) — thẻ có viền như phần Thông tin, ô ghi chú kiểu ô nhập chuẩn (viền, vòng focus), nút **Gửi** màu chính bên phải + đếm ký tự + Ctrl+Enter, dòng thời gian không đánh số (chấm theo loại), giờ **địa phương** `dd/mm/yyyy HH:mm` (trước: cắt chuỗi UTC). Ô Thông tin trống hiện "—". Lõi `@bizcity/platform`: `<key>.activities` và `core.document.detail` trả thêm `actorName` / `createdByName` (`users.full_name` **cùng đơn vị**; người đơn vị khác / tác nhân không phải người ⇒ `null`, giao diện hiện "Người dùng #<số>" / "Hệ thống") — thôi hiện mã thô `user:1`. Kiểm: `entity-activities.test.mjs` (tên cùng đơn vị, không lộ tên đơn vị khác), `web-shell.test.mjs`, trình duyệt thật bước `detail-activities` (13 / 13 bước trên app chạy thật). LOI-DA-GAP L-157.
+
 ### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
 
