@@ -346,7 +346,7 @@ export type ManualJournalLine = z.infer<typeof manualJournalLineSchema>;
 export const manualJournalDocumentSchema = z.object({
   ...baseDocument,
   docType: z.literal('manual_journal'),
-  invoice: z.undefined(),
+  invoice: z.undefined().optional(), // [2026-12-04 05:48 PM Johnny Chu - Chu Hoàng Anh] ZOD4-BETA2 — zod 4: z.undefined() không kèm .optional() là trường BẮT BUỘC ⇒ mọi manual_journal bị từ chối "invoice: thiếu"
   lines: z.array(manualJournalLineSchema).min(1).max(500),
   totals: z.object({ total: money.positive() }),
 }).strict();
