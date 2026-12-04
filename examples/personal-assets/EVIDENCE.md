@@ -75,12 +75,46 @@ Found along the way, recorded in `docs/LOI-DA-GAP.md` as L-141 … L-145. Since 
 <!-- [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — L-143 -->
 After the next merge of `main`, the core generates one more entity action (`import-template`), so the sample module stopped loading (L-143). The app skipped the module with the reason and kept running. The sample is now **1.0.1**, but the committed `modules.lock.json` still records 1.0.0. `modules discover` shows "upgrade from 1.0.0", and the module stays skipped until a person reviews and runs `modules install insurance --by "<name>"`.
 
+<!-- [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — chủ chốt 2026-12-04 -->
+On 2026-12-04 the owner decided three things:
+
+- **Module 1.0.1:** approved, and re-installed under the owner's name (lock: 1.0.0 → 1.0.1, code hash 85a95d1c7dec).
+- **Generated actions (item 3):** they count as declared (`bizcity_module@1` 1.7.0-draft, bizcity-platform #58). The same day `main` added `import-start`, and the 1.0.1 manifest, which doesn't list it, still loads. Core compatibility stays checked at load; capabilities wait for P2.
+- **Disabled-module message (item 4):** a disabled module's screen now says "Phân hệ … đang tắt" instead of "no permission".
+
+The merge of `main` also brought bulk import. Its duplicate check and insert now run under the module role too, with a test importing into `mod_insurance`.
+
 Follow-ups, not done:
 
-- A disabled module's screen says "Bạn chưa có quyền xem màn này" ("you don't have permission"). The page cannot tell *disabled* from *forbidden*, because the core metadata returns nothing in both cases.
 - Module entities can't have `field.ref` yet.
 - No template drop-in.
 - No second app using the module framework (§5.4 item 6).
+
+<!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B -->
+## P1-B: from a clean clone, following the README only
+
+Exit gate (spec §10): someone else runs it from a clean clone, following the README, without touching the framework. Run on 2026-12-03, branch `feat/dx-p1b-doctor`, same machine, a new database:
+
+| Step (README order) | Result | Time |
+|---|---|---|
+| `git clone` | ok | 0.8 s |
+| `pnpm install --frozen-lockfile` | ok (warm pnpm store) | 6.3 s |
+| `pnpm run build` | ok | 26.4 s |
+| `cp .env.example .env` + set `DATABASE_URL` | the only edit | — |
+| `run.mjs doctor` | exit 0: 8 pass · 2 warn (database missing ⇒ `--create-db`; module folder 1.0.1 vs lock 1.0.0) · 2 skip | 2.6 s |
+| `run.mjs preview` | ready | 3.4 s |
+| browser check on the mockup | 5 / 5 steps | 1.1 s |
+| `run.mjs dev --create-db` | database created, migrations, 7 demo assets, ready (database · schema · rls pass) | 3.6 s |
+| browser check on the running app | 6 / 6 steps, including reload | 1.3 s |
+| `git status` of the clone | clean: framework untouched | — |
+
+Machine time is 45 s, excluding reading and the approval, which this branch already carries. The first clean-clone run found one real problem: an exported but **empty** `DATABASE_URL` hid the value in `.env`. Empty variables no longer count as set.
+
+Also measured:
+
+- `dev --watch` restarts and is ready again **4.4 s** after a save, with data kept and nothing re-seeded.
+- Three restarts in a row leave 1–2 database connections; they drop to 0 when idle, so there is no leak. On Windows, Node's watch mode kills the old process outright, without the graceful shutdown handler. Committed data is safe, but an in-flight request is dropped.
+- Code hashes are the same in the clone and in the worktree: `.gitattributes` forces LF, so `core.autocrlf` does not change them.
 
 ## Not done in this slice
 

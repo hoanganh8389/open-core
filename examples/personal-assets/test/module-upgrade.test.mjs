@@ -16,6 +16,7 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'pa-up-'));
 const drop = path.join(tmp, 'modules'); mkdirSync(drop);
 cpSync(path.join(here, '..', 'modules', 'insurance'), path.join(drop, 'insurance'), { recursive: true });
 process.env.DB_SET_ROLE = 'oc_app';
+process.env.PA_NO_ENV_FILE = '1'; // a developer's local .env must not change the test
 process.env.PA_MODULES_DIR = drop;
 process.env.PA_MODULES_LOCK = path.join(tmp, 'modules.lock.json');
 const url = await csdlMoi('oc_t_pa_module_up');

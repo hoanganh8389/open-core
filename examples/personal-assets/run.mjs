@@ -16,13 +16,24 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { explainDbError } from './doctor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — settings from examples/personal-assets/.env (copy of .env.example, git-ignored): same on Windows / Linux / macOS,
+//   no shell-specific `VAR=x cmd` syntax. A variable already set in the environment wins. PA_NO_ENV_FILE=1 (tests) ignores the file.
+const ENV_FILE = path.join(here, '.env');
+if (existsSync(ENV_FILE) && process.env.PA_NO_ENV_FILE !== '1') {
+  // an EMPTY variable (exported but blank) does not count as set — it must not silently hide the value in .env (found in the clean-clone run)
+  const keep = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
+  process.loadEnvFile(ENV_FILE);
+  Object.assign(process.env, keep);
+  process.env.PA_ENV_FILE = 'examples/personal-assets/.env';
+}
 // PA_APPROVALS: tests point the gate at a temporary file; the committed record stays untouched
 const APPROVALS = process.env.PA_APPROVALS ?? path.join(here, 'approval.json');
 const { positionals, values: opt } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string' }, by: { type: 'string' }, note: { type: 'string' }, 'create-db': { type: 'boolean' }, json: { type: 'boolean' }, evidence: { type: 'string' },
-  'dry-run': { type: 'boolean' }, url: { type: 'string' },
+  'dry-run': { type: 'boolean' }, url: { type: 'string' }, watch: { type: 'boolean' },
 } });
 const cmd = positionals[0] ?? 'help';
 const t0 = performance.now();
@@ -44,6 +55,20 @@ async function mockupSpec() {
   const spec = { scope, screens, menu };
   return { spec, call, hash: createHash('sha256').update(JSON.stringify(spec)).digest('hex') };
 }
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — L-146: what an approval covers = what the APP declares and the person decided (scope, screens, columns, search,
+//   filters, action verbs, form fields with type / label / required / allowed values / scale / limits, menu). NOT presentation the core generates (export formats,
+//   ref list routes …): a core release adding "xlsx" to every export must not invalidate every app's approval. Compared against the spec stored in approval.json.
+const approvedView = (spec) => ({
+  scope: spec.scope,
+  menu: (spec.menu ?? []).map((g) => ({ group: g.group, items: g.items.map(({ screen, label }) => ({ screen, label })) })),
+  screens: (spec.screens ?? []).map((s) => ({
+    key: s.key, label: s.label, views: s.views,
+    list: s.list && { columns: s.list.columns.map(({ name, label, type, valueLabels }) => ({ name, label, type, valueLabels })), search: s.list.search, filters: s.list.filters.map(({ name, label }) => ({ name, label })) },
+    form: s.form && { fields: s.form.fields.map(({ name, kind, label, required, values, valueLabels, scale, min, max, default: d }) => ({ name, kind, label, required, values, valueLabels, scale, min, max, default: d })) },
+    actions: (s.actions ?? []).map((a) => a.verb), export: !!s.export,
+  })),
+});
+const isApproved = (last, spec) => !!last?.spec && JSON.stringify(approvedView(last.spec)) === JSON.stringify(approvedView(spec));
 const readApprovals = () => (existsSync(APPROVALS) ? JSON.parse(readFileSync(APPROVALS, 'utf8')) : { approvals: [] });
 const fieldsOf = (spec) => spec.screens.flatMap((s) => (s.form?.fields ?? []).map((f) => `${s.key}.${f.name}`));
 const filtersOf = (spec) => spec.screens.flatMap((s) => (s.list?.filters ?? []).map((f) => `${s.key}.filter:${f.name}`));
@@ -54,6 +79,22 @@ function describeChange(prev, cur) {
   if (prev.scope.revision !== cur.scope.revision) out.unshift(`scope revision ${prev.scope.revision} → ${cur.scope.revision}`);
   return out.length ? out : ['labels / options / assumptions changed (no field added or removed)'];
 }
+// [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — one place that inspects every drop folder (used by `modules discover` and `doctor`); reads files only
+async function moduleReports() {
+  process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none';
+  const M = await import('./modules.mjs');
+  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { Asset } = await import('./module.mjs');
+  const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
+  const lock = M.readLock().modules;
+  const out = [];
+  for (const d of M.dropFolders()) {
+    const report = inspectModuleDir(d, await M.discoveryContext(appActions, path.basename(d)));
+    out.push({ folder: path.basename(d), report, lock: lock.find((x) => x.key === report.manifest?.key) ?? null });
+  }
+  return out;
+}
+
 function printSpec(spec, hash) {
   console.log(`App: ${spec.scope.app} · scope revision ${spec.scope.revision} · mockup hash ${hash.slice(0, 12)}`);
   console.log(`Screens: Tổng quan (dashboard) + ${spec.screens.map((s) => `${s.label} [${s.views.join(' · ')}]`).join(', ')}`);
@@ -80,20 +121,47 @@ if (cmd === 'preview') {
 } else if (cmd === 'status') {
   const { spec, hash } = await mockupSpec();
   const last = readApprovals().approvals.at(-1);
-  if (opt.json) { console.log(JSON.stringify({ hash, revision: spec.scope.revision, approved: last?.specHash === hash, lastApproval: last ?? null })); process.exit(0); }
+  if (opt.json) { console.log(JSON.stringify({ hash, revision: spec.scope.revision, approved: isApproved(last, spec), lastApproval: last ?? null })); process.exit(0); }
   printSpec(spec, hash);
-  console.log(last?.specHash === hash ? `\n✓ approved by ${last.approvedBy} at ${last.approvedAt}` : `\n✗ not approved${last ? ` (changed since ${last.approvedAt}):\n  ${describeChange(last.spec, spec).join('\n  ')}` : ''}`);
+  console.log(isApproved(last, spec) ? `\n✓ approved by ${last.approvedBy} at ${last.approvedAt}` : `\n✗ not approved${last ? ` (changed since ${last.approvedAt}):\n  ${describeChange(last.spec, spec).join('\n  ')}` : ''}`);
 } else if (cmd === 'approve') {
   if (!opt.by?.trim()) die(2, 'approve needs --by "<your name>": an approval is a person\'s decision, this tool never records one on its own');
   const { spec, hash } = await mockupSpec();
   const book = readApprovals();
   const last = book.approvals.at(-1);
-  if (last?.specHash === hash) { console.log(`✓ already approved by ${last.approvedBy} at ${last.approvedAt} (hash ${hash.slice(0, 12)})`); process.exit(0); }
+  if (isApproved(last, spec)) { console.log(`✓ already approved by ${last.approvedBy} at ${last.approvedAt} (hash ${hash.slice(0, 12)})`); process.exit(0); }
   const change = describeChange(last?.spec, spec);
   book.approvals.push({ revision: spec.scope.revision, specHash: hash, approvedBy: opt.by.trim(), approvedAt: new Date().toISOString(), ...(opt.note ? { note: opt.note } : {}), changes: change, spec });
   writeFileSync(APPROVALS, `${JSON.stringify(book, null, 2)}\n`);
   printSpec(spec, hash);
   console.log(`\n✓ approval recorded in approval.json (revision ${spec.scope.revision}):\n  ${change.join('\n  ')}`);
+} else if (cmd === 'doctor') {
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — read-only health check of the dev setup; --json = one JSON object on stdout; exit 0 / 1 (fail) / 2 (usage)
+  const { runDoctor, printDoctor } = await import('./doctor.mjs');
+  const env = { ...process.env };
+  process.env.OTEL_SDK_DISABLED = 'true';
+  const rep = await runDoctor({
+    env,
+    status: async () => { const { spec, hash } = await mockupSpec(); const last = readApprovals().approvals.at(-1); return { revision: spec.scope.revision, approved: isApproved(last, spec), lastApproval: last ?? null }; },
+    modules: async () => (await moduleReports()).map(({ folder, report, lock }) => ({ folder, ok: report.ok, errors: report.errors,
+      pending: !lock ? 'found, not installed' : lock.version !== report.manifest?.version ? `folder ${report.manifest?.version}, installed ${lock.version} — not loaded until installed again`
+        : lock.hash !== report.hash ? 'code changed since install — not loaded until installed again' : null })),
+  });
+  if (opt.json) process.stdout.write(`${JSON.stringify(rep)}\n`); else printDoctor(rep);
+  // exitCode, not exit(): on Windows process.exit() while sockets are still closing aborts in libuv (exit 127 instead of the documented code)
+  process.exitCode = rep.ok ? 0 : 1;
+} else if (cmd === 'dev' && opt.watch && process.env.PA_WATCH_CHILD !== '1') {
+  // [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — safe restart (spec §7: restart before HMR): Node's own watch mode re-runs `dev` when the app folder or a built
+  //   package changes. Each start re-checks approval, applies additive migrations, re-checks module hashes; committed data is never touched.
+  const { spawn } = await import('node:child_process');
+  const pkgs = ['contracts', 'platform', 'module-sdk', 'web-shell'].map((p) => path.join(here, '..', '..', 'packages', p, 'dist')).filter((p) => existsSync(p));
+  const args = process.argv.slice(2).filter((a) => a !== '--watch');
+  const child = spawn(process.execPath, [...[here, ...pkgs].flatMap((p) => ['--watch-path', p]), fileURLToPath(import.meta.url), ...args],
+    { stdio: 'inherit', env: { ...process.env, PA_WATCH_CHILD: '1' } });
+  console.log(`watching ${path.relative(process.cwd(), here) || '.'} + packages/*/dist — save a file to restart; Ctrl+C to stop`);
+  const stop = () => child.kill('SIGTERM');
+  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  child.on('exit', (code) => process.exit(code ?? 0));
 } else if (cmd === 'dev') {
   if (process.env.NODE_ENV === 'production') die(2, 'dev refuses NODE_ENV=production: this is a development server');
   // BEFORE any core module loads (the core reads env at load): the app session runs as a non-superuser role so RLS applies
@@ -102,7 +170,7 @@ if (cmd === 'preview') {
   const { spec, hash } = await mockupSpec().finally(() => { if (process.env.DATABASE_URL?.includes('preview.invalid')) delete process.env.DATABASE_URL; });
   const last = readApprovals().approvals.at(-1);
   if (!last) die(3, 'the mockup has not been approved yet', 'run `run.mjs preview`, look at it, then `run.mjs approve --by "<your name>"`');
-  if (last.specHash !== hash) die(3, `the mockup changed after the last approval (${last.approvedAt}):\n  ${describeChange(last.spec, spec).join('\n  ')}`, 'review it with `run.mjs preview`, then approve again');
+  if (!isApproved(last, spec)) die(3, `the mockup changed after the last approval (${last.approvedAt}):\n  ${describeChange(last.spec, spec).join('\n  ')}`, 'review it with `run.mjs preview`, then approve again');
   const url = process.env.DATABASE_URL;
   if (!url) die(2, 'DATABASE_URL is not set', 'start PostgreSQL, e.g. docker run -d --name pa-pg -e POSTGRES_PASSWORD=dev -p 127.0.0.1:55600:5432 postgres:16-alpine, then DATABASE_URL=postgres://postgres:dev@127.0.0.1:55600/personal_assets_dev');
   const dbName = new URL(url).pathname.slice(1);
@@ -112,7 +180,8 @@ if (cmd === 'preview') {
     const { pathToFileURL } = await import('node:url');
     const pg = (await import(pathToFileURL(createRequire(new URL('../../packages/platform/package.json', import.meta.url)).resolve('pg')).href)).default;
     const admin = new pg.Client({ connectionString: Object.assign(new URL(url), { pathname: '/postgres' }).toString() });
-    await admin.connect().catch((e) => die(2, `cannot reach PostgreSQL: ${e.code ?? e.message}`, 'is the database server running? check host / port / password in DATABASE_URL'));
+    // DX-P1B: same explanation + fix as `run.mjs doctor`
+    await admin.connect().catch((e) => { const x = explainDbError(e, url); die(2, x.message, x.remedy); });
     const exists = (await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName])).rowCount > 0;
     if (!exists) await admin.query(`CREATE DATABASE "${dbName.replace(/"/g, '')}"`);
     await admin.end();
@@ -122,7 +191,7 @@ if (cmd === 'preview') {
   const { buildPersonalAssetsApp, readiness } = await import('./app.mjs').catch((e) => die(2, `cannot load the app: ${e.code ?? e.message}`, 'run `pnpm install && pnpm run build` at the repo root first'));
   let migrated = 0;
   const built = await buildPersonalAssetsApp({ web: true, log: () => { migrated += 1; } })
-    .catch((e) => die(5, `start failed: ${e.code ?? ''} ${e.message}`, e.code === 'ECONNREFUSED' ? 'PostgreSQL is not reachable at DATABASE_URL' : e.code === '3D000' ? 'the database does not exist — add --create-db' : 'see the message above; nothing was changed after the failing step'));
+    .catch((e) => { const x = explainDbError(e, url); die(5, `start failed — ${x.message}`, `${x.remedy}\n  → full check: node examples/personal-assets/run.mjs doctor`); });
   marks.migratedSeededMs = ms();
   const port = Number(opt.port ?? 8141);
   await built.app.listen({ host: '127.0.0.1', port }).catch((e) => die(4, `port ${port}: ${e.code ?? e.message}`, 'free the port or pass --port <n>'));
@@ -153,8 +222,7 @@ if (cmd === 'preview') {
     for (const w of r.warnings) console.log(`    ⚠ ${w}`);
   };
   if (sub === 'discover') {
-    const reports = [];
-    for (const d of M.dropFolders()) reports.push(inspectModuleDir(d, await M.discoveryContext(appActions, path.basename(d))));
+    const reports = (await moduleReports()).map((x) => x.report);
     if (opt.json) console.log(JSON.stringify(reports));
     else { if (!reports.length) console.log(`no module folders in ${path.relative(process.cwd(), M.DROP_DIR) || M.DROP_DIR}`); reports.forEach(show); console.log(`\nNot checked here: ${reports[0]?.notChecked.join('; ') ?? ''}`); }
     process.exit(reports.every((r) => r.ok) ? 0 : 3);
@@ -189,6 +257,6 @@ if (cmd === 'preview') {
     console.log(`✓ ${key} ${res.data.enabled ? 'enabled' : 'disabled'} for workspace "demo" (data kept)`);
   } else die(2, `unknown: modules ${sub}`, 'modules discover | install <key> [--dry-run] --by "<name>" | enable <key> | disable <key>');
 } else {
-  console.log('usage: node examples/personal-assets/run.mjs <preview | status | approve --by "<name>" | dev [--create-db] | modules discover | modules install <key> [--dry-run] --by "<name>" | modules enable|disable <key>>');
+  console.log('usage: node examples/personal-assets/run.mjs <doctor [--json] | preview | status | approve --by "<name>" | dev [--create-db] [--watch] | modules discover | modules install <key> [--dry-run] --by "<name>" | modules enable|disable <key>>');
   process.exit(cmd === 'help' ? 0 : 2);
 }

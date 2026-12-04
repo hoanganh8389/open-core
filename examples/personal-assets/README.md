@@ -16,8 +16,16 @@ This sample walks the first-app path end to end on OpenSilk: **one request, one 
 
 Prerequisites: Node ≥ 22.12, pnpm 9, PostgreSQL 16 (Docker is fine). From the repository root:
 
+<!-- [2026-12-03 10:32 PM Johnny Chu - Chu Hoàng Anh] DX-P1B — .env + doctor first; the same commands work in PowerShell, bash and zsh; step-by-step guides in docs/guides/ -->
+Step by step: [First app](../../docs/guides/FIRST-APP.md) · [First module](../../docs/guides/FIRST-MODULE.md) · [Troubleshooting](../../docs/guides/TROUBLESHOOTING.md). In VS Code the same commands are under *Terminal › Run Task…*.
+
 ```bash
-pnpm install && pnpm run build
+pnpm install --frozen-lockfile
+pnpm run build
+cp examples/personal-assets/.env.example examples/personal-assets/.env    # set DATABASE_URL in it (a *_dev database)
+
+# 0. Check the setup: every problem comes with the command that fixes it (exit 0 = OK, 1 = something to fix; --json for tools)
+node examples/personal-assets/run.mjs doctor
 
 # 1. Mockup: clickable, fake data, no database needed
 node examples/personal-assets/run.mjs preview            # → http://127.0.0.1:8140/
@@ -25,16 +33,13 @@ node examples/personal-assets/run.mjs preview            # → http://127.0.0.1:
 # 2. Look at it, then approve it (a person's decision: the tool never approves on its own)
 node examples/personal-assets/run.mjs approve --by "<your name>"
 
-# 3. Running app on a development database (created if missing)
-DATABASE_URL=postgres://postgres:dev@127.0.0.1:55600/personal_assets_dev \
-  node examples/personal-assets/run.mjs dev --create-db  # → http://127.0.0.1:8141/
+# 3. Running app on the development database (created if missing); add --watch to restart on save
+node examples/personal-assets/run.mjs dev --create-db    # → http://127.0.0.1:8141/
 ```
 
-No PostgreSQL yet: `docker run -d --name pa-pg -e POSTGRES_PASSWORD=dev -p 127.0.0.1:55600:5432 postgres:16-alpine`.
+No PostgreSQL yet: `docker run -d --name pa-pg -e POSTGRES_PASSWORD=dev -p 127.0.0.1:55600:5432 postgres:16-alpine` matches the `.env.example` default. A variable already set in your shell wins over `.env`.
 
-On Windows PowerShell, set the variable first: `$env:DATABASE_URL = "postgres://…/personal_assets_dev"`.
-
-`run.mjs status` shows what the mockup contains and whether it is approved.
+`run.mjs status` shows what the mockup contains and whether it is approved. Approval covers what the app declares (fields, screens, filters, actions, scope), not presentation the core adds later, such as a new export format.
 
 ## What each stage is, and is not
 
