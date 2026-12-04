@@ -5,6 +5,10 @@
 ### Tài liệu (USERS-CORE — người dùng, đăng nhập, vai theo đơn vị về lõi; chờ chủ duyệt; lane T · I)
 - 2026-12-04 — <!-- [2026-12-04 09:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE --> Thiết kế [PHASE-003 · 50](docs/phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/50-NGUOI-DUNG-DANG-NHAP-VAI.md) + mockup u1…u9 (`docs/ui/mockup-src/nguoi-dung-vai.html`, ảnh `docs/ui/mockup-shots/u*`), **chờ chủ duyệt**, chưa có mã: `core.auth.*` (đăng nhập mật khẩu, làm mới phiên, đăng xuất, quên / đặt lại, nhận lời mời, tự đăng ký theo cài đặt), `core.users.*` (mời, tạo mật khẩu tạm, khoá / mở khoá, đặt lại, thu hồi phiên), `core.roles.*` (vai theo đơn vị, gán / thu hồi có bằng chứng, lịch sử); đề xuất migration 0021 / 0022 (chưa giữ số); bước đầu là mở rộng chuẩn `bizcity_users@1` 1.2.0 + `BIZCITY-ERRORS`. SSO để sau.
 
+### Thêm (chuông thông báo + mở lại việc nhập nền — S005-F8-3 đợt 2; lane I)
+- 2026-12-04 — <!-- [2026-12-04 07:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 (chuông, lane I) --> **web-shell `NotificationBell`:** 🔔 với số chưa đọc, bảng thông báo (chấm chưa đọc, giờ, "Đánh dấu đã đọc"), đọc lại mỗi 60 giây; máy chủ chưa gắn `core.notify.*` thì không vẽ. Bấm thông báo `/imports/<id>` ⇒ `ImportJobView` mở lại sheet của việc nhập nền (đang chạy · có lỗi · chờ ghi · đã ghi).
+  - App mẫu: gắn `core.notify.mine` / `core.notify.read`, 🔔 trên thanh trên, đường `#/imports/<id>`.
+
 ### Đổi (DX-LOADER — bộ nạp module drop-in dùng chung; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER --> `@bizcity/module-sdk/dev-loader` (đường vào riêng, mặt tiền của module không xuất): `createDropInLoader({ dir, lockFile })` với `inspect` / `install` / `load`, theo PHASE-005 · 50 §7 (L-1…L-7). Hành vi giữ nguyên: lock, băm mã trước khi import, người duyệt, dry-run. Chặn khi `NODE_ENV=production`. Lõi không đổi. personal-assets và minimal-app bỏ hai bản bộ nạp riêng, chỉ giữ `modules.mjs` mỏng; hai khuôn lên 0.2.0. Test `packages/platform/test/dev-loader.test.mjs` (không cần CSDL) 6/6, 7 đột biến đều bị bắt; test vòng đời trên CSDL của hai app vẫn đạt.
 

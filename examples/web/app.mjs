@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { createHttpCall } from '@bizcity/web-shell/action-client.js';
 import { ScreenRenderer } from '@bizcity/web-shell/components.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
+// [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — 🔔 chuông trên thanh trên; đường dẫn chuông /imports/<id> ⇒ #/imports/<id> mở lại sheet của việc nhập nền
+import { NotificationBell, ImportJobView, importLink } from '@bizcity/web-shell/notify-bell.js';
 // [2026-11-30 08:37 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-30 — kiểu các màn lấy từ web-shell
 import { ScreenStyles } from '@bizcity/web-shell/screen-css.js';
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — thanh Bàn soi cắm vào khe shell:footer:before; chỉ đăng ký khi máy chủ có gắn core.inspect.* (Bàn soi bật)
@@ -66,7 +68,8 @@ function App({ call, ketNoi, caiDat }) {
   };
   // [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 — UiKitStyles ở gốc: token --overlay cho lớp phủ sheet của view framework
   return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(InspectorStyles), h(DashboardStyles),
-    h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử')),
+    h('header', { className: 'vd-top' }, h('b', null, 'App mẫu'), h('span', { className: 'vd-sub' }, 'viết bằng khung OpenSilk · dữ liệu thử'),
+      h('span', { style: { flex: 1 } }), h(NotificationBell, { call, onOpenLink: (l) => { if (importLink(l)) location.hash = `#${l}`; } })),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${TONG_QUAN}`, className: screen === TONG_QUAN ? 'vd-on' : undefined }, 'Tổng quan'),
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
@@ -78,6 +81,7 @@ function App({ call, ketNoi, caiDat }) {
       caiDat && h('div', { key: 'cai-dat' }, h('a', { href: '#/cai-dat', className: screen === 'cai-dat' ? 'vd-on' : undefined }, 'Cài đặt'))),
     h('main', { className: 'vd-main' },
       err ? h(Loi, { e: err })
+        : screen === 'imports' && rawHash().parts[1] ? h(ImportJobView, { key: rawHash().parts[1], call, id: rawHash().parts[1], onClose: () => { if (history.length > 1) history.back(); else location.hash = `#/${TONG_QUAN}`; } })
         : screen === TONG_QUAN ? h(DashboardScreen, { title: 'Tổng quan', cards: CARDS, call })
         : screen === 'cai-dat' ? (caiDat ? h('div', null, h(UiKitStyles), h(SettingsStyles), h(SettingsScreen, { call, view: new URLSearchParams(rawHash().search).get('bac') === 'user' ? 'user' : 'tenant',
             onView: (v) => { history.replaceState(null, '', v === 'tenant' ? '#/cai-dat' : `#/cai-dat?bac=${v}`); setLoc(parseHash()); } }))

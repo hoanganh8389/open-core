@@ -471,6 +471,15 @@ const vi = {
   'import.hint.mapping': 'chọn lại cột ở bảng dưới',
   'import.hint.empty': 'thêm dữ liệu dưới dòng tiêu đề rồi chọn lại tệp',
   'import.hint.forbidden': 'nhờ quản trị cấp quyền ghi cho sổ này',
+  // [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — chuông thông báo + mở lại việc nhập nền
+  'bell.title': 'Thông báo',
+  'bell.button': 'Thông báo — {count} chưa đọc',
+  'bell.mark_read': 'Đánh dấu đã đọc',
+  'bell.empty': 'Chưa có thông báo.',
+  'bell.load_failed': 'Không đọc được thông báo.',
+  'import.job.loading': 'Đang mở việc nhập…',
+  'import.job.gone': 'Việc nhập này không còn — kết quả và danh sách lỗi chỉ giữ 7 ngày. Nhập lại tệp nếu cần.',
+  'import.job.no_screen': 'Không mở được màn nhập của sổ này — bạn chưa có quyền ghi, hoặc app không khai nhập trên màn.',
 } as const;
 
 export type ShellMessageKey = keyof typeof vi;
@@ -917,6 +926,15 @@ const en: Record<ShellMessageKey, string> = {
   'import.hint.mapping': 'pick the columns again in the table below',
   'import.hint.empty': 'add data under the header row and choose the file again',
   'import.hint.forbidden': 'ask an administrator for write permission on this book',
+  // [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 part 2 — notification bell + reopen a background import
+  'bell.title': 'Notifications',
+  'bell.button': 'Notifications — {count} unread',
+  'bell.mark_read': 'Mark as read',
+  'bell.empty': 'No notifications yet.',
+  'bell.load_failed': 'Could not load notifications.',
+  'import.job.loading': 'Opening the import…',
+  'import.job.gone': 'This import is gone — results and error lists are kept for 7 days only. Import the file again if needed.',
+  'import.job.no_screen': 'Cannot open the import screen of this book — you lack write permission, or the app does not declare import on the screen.',
 };
 
 /** Bộ chuỗi `shell` theo ngôn ngữ. */

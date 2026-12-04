@@ -39,6 +39,21 @@
   const jobs = await get('/api/v1/imports' + (entity ? `?entity=${encodeURIComponent(entity)}` : ''));
   add('3. Việc nhập nền của tôi', jobs.ok ? 'PASS' : jobs.status === 404 ? 'SKIP' : 'FAIL', '/api/v1/imports', jobs.ok ? `${(jobs.data?.items ?? []).length} việc · trạng thái: ${[...new Set((jobs.data?.items ?? []).map((j) => j.status))].join(', ') || '—'}` : jobs.status === 404 ? 'app chưa gắn IMPORT_ACTIONS' : `HTTP ${jobs.status}`);
 
+  // [2026-12-04 07:22 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — chuông: số chưa đọc trên nút khớp máy chủ; mục /imports/<id> phải là việc của tôi
+  const bell = await get('/api/v1/notifications');
+  const bellBtn = document.querySelector('.bz-bell .bz-bell-btn');
+  if (bell.status === 404) add('3b. Chuông thông báo', 'SKIP', '/api/v1/notifications', 'app chưa gắn core.notify.*');
+  else if (!bell.ok) add('3b. Chuông thông báo', 'FAIL', '/api/v1/notifications', `HTTP ${bell.status}`);
+  else {
+    const shown = Number(bellBtn?.querySelector('.bz-bell-n')?.textContent?.replace('+', '') || 0);
+    const want = Math.min(bell.data?.unread ?? 0, 99);
+    add('3b. Chuông thông báo', !bellBtn ? 'FAIL' : shown === want ? 'PASS' : 'FAIL', '/api/v1/notifications', bellBtn ? `máy chủ ${bell.data?.unread ?? 0} chưa đọc · nút hiện ${shown} (đọc lại mỗi 60 giây — lệch ngay sau khi có việc mới thì chạy lại)` : 'không thấy nút 🔔 trên thanh trên');
+    const ids = (bell.data?.items ?? []).map((i) => /^\/imports\/(\d+)$/.exec(i.link ?? '')?.[1]).filter(Boolean);
+    const mine = new Set((jobs.data?.items ?? []).map((j) => String(j.id)));
+    add('3c. Mục chuông /imports/<id> là việc của tôi', !ids.length ? 'SKIP' : !jobs.ok ? 'SKIP' : ids.every((x) => mine.has(x)) ? 'PASS' : 'FAIL', '/api/v1/notifications ⇄ /api/v1/imports',
+      ids.length ? `${ids.length} mục chuông nhập · ${ids.filter((x) => mine.has(x)).length} khớp việc của tôi (việc quá 7 ngày đã dọn ⇒ không khớp)` : 'chưa có thông báo nhập nền');
+  }
+
   const btn = document.querySelector('.bz-list .bz-import');
   if (view !== 'list') add('4. Nút "Nhập…" trên danh sách', 'SKIP', '.bz-import', 'mở màn danh sách');
   else add('4. Nút "Nhập…" trên danh sách', !!btn === !!imp ? 'PASS' : 'FAIL', '.bz-import', `meta.import ${imp ? 'có' : 'không'} · nút ${btn ? 'có' : 'không'}`);

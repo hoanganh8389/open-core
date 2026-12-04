@@ -41,8 +41,10 @@ registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', t
 const { IMPORT_ACTIONS, IMPORT_JOBS } = await import(P('entity/import-jobs.js'));
 const { registerJobs } = await import(P('core/jobs.js'));
 registerJobs(IMPORT_JOBS);
+// [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — chuông thông báo của khung (core.notify.mine / .read): việc nhập nền báo chuông với /imports/<id>
+const { notifyMineAction, notifyReadAction } = await import(P('core/notify-rules.js'));
 
-export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS, ...KT_ACTIONS, ...IMPORT_ACTIONS];
+export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS, ...KT_ACTIONS, ...IMPORT_ACTIONS, notifyMineAction, notifyReadAction];
 
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
