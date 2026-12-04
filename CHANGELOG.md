@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Đổi (DX-LOADER — bộ nạp module drop-in dùng chung; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER --> `@bizcity/module-sdk/dev-loader` (đường vào riêng, mặt tiền của module không xuất): `createDropInLoader({ dir, lockFile })` với `inspect` / `install` / `load`, theo PHASE-005 · 50 §7 (L-1…L-7). Hành vi giữ nguyên: lock, băm mã trước khi import, người duyệt, dry-run. Chặn khi `NODE_ENV=production`. Lõi không đổi. personal-assets và minimal-app bỏ hai bản bộ nạp riêng, chỉ giữ `modules.mjs` mỏng; hai khuôn lên 0.2.0. Test `packages/platform/test/dev-loader.test.mjs` (không cần CSDL) 6/6, 7 đột biến đều bị bắt; test vòng đời trên CSDL của hai app vẫn đạt.
+
 ### Thêm (S005-F8-2 — thao tác hàng loạt chạy ở máy chủ; lane T)
 - 2026-12-04 — <!-- [2026-12-04 07:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 --> **`core.bulk.run`** (`POST /api/v1/bulk`, `@bizcity/platform/entity/bulk`, app gắn `mountActions(app, BULK_ACTIONS)`): `{ screen, action, ids (1–500, không trùng), input? }` ⇒ `{ action, total, done, failed, results[{ id, ok, code?, message?, remedy?, data? }] }`. Chỉ chạy action **đã khai** ở `bulk` của màn và người gọi thấy trong metadata màn (thiếu quyền ⇒ FORBIDDEN; chưa khai / action đọc ⇒ VALIDATION_ERROR kèm `remedy`); không có UPDATE hàng loạt bằng SQL.
   - Mỗi dòng là một lần `runAction` của action đích với đúng ngữ cảnh người gọi (quyền, phạm vi chi nhánh, kiểm input, bằng chứng, sự kiện), giao dịch riêng: dòng lỗi không huỷ dòng đã xong, không chặn dòng sau. Khoá dòng = `<Idempotency-Key>:<id>` (dài quá 128 ⇒ băm) ⇒ gửi lại lượt hỏng giữa chừng không làm đôi dòng đã xong; gửi lặp cùng khoá ⇒ phản hồi lần đầu.

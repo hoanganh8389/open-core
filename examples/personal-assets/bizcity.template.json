@@ -3,7 +3,7 @@
   "id": "personal-assets",
   "name": "Personal assets",
   "kind": "app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Sổ tài sản cá nhân: một yêu cầu → mockup → duyệt → app chạy trên PostgreSQL thật; tổng giá mua, bảo hành, module drop-in mẫu (bảo hiểm).",
   "owner": "OpenSilk core (lane I)",
   "license": "GPL-2.0-or-later",
@@ -50,5 +50,5 @@
   ],
   "seed": "fixtures.json",
   "deploy": "local-dev",
-  "digest": "sha256:875fe31b769f76adaa8afa2b108ad50063b12c194706062278cb1c3ca5aea83f"
+  "digest": "sha256:9277457f23729344e334eec509eb1d7ab7cc4b40b7c5d08b2d978fb92b0c6999"
 }

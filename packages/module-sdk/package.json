@@ -16,6 +16,10 @@
       "types": "./dist/web.d.ts",
       "import": "./dist/web.js"
     },
+    "./dev-loader": {
+      "types": "./dist/dev-loader.d.ts",
+      "import": "./dist/dev-loader.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

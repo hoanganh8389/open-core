@@ -211,3 +211,20 @@ Phân hệ hiện có không viết lại một lần. Theo thứ tự:
 | Bản ghi theo mã có chi nhánh | `defineAction({ …, branchOf: (ctx, input) => ctx.data.module(async (tx) => /* SELECT branch_code … WHERE id = input.id */) })` — runtime so với phạm vi người gọi trước handler |
 | Danh sách theo chi nhánh | đọc `ctx.branchScope` (`null` = mọi chi nhánh) để lọc, hoặc nhận tham số `branchCodes` (lớp phân quyền ép về phạm vi) |
 | Ẩn nút trên màn | `useCan()(permission)` của `@bizcity/ui-kit` với quyền của thao tác |
+
+## Bộ nạp module drop-in khi dev — `@bizcity/module-sdk/dev-loader` <!-- [2026-12-04 08:18 PM Johnny Chu - Chu Hoàng Anh] DX-LOADER -->
+
+Chỉ dành cho **app** khi dev, không dành cho module: mặt tiền `@bizcity/module-sdk` không xuất nó. Thiết kế: PHASE-005 · 50 §7.
+
+```js
+import { createDropInLoader } from '@bizcity/module-sdk/dev-loader';
+const L = createDropInLoader({ dir: './modules', lockFile: './modules.lock.json' });
+L.inspect('insurance', appActionIds);                          // chỉ đọc tệp
+L.install('insurance', { by: 'Tên người duyệt', appActionIds }); // 'written' | 'dry-run' | 'unchanged'
+const { loaded, skipped } = await L.load({ log });            // → registerModules(loaded); installModules(loaded, …)
+```
+
+- `install` cần người duyệt (`by`). `dryRun` không ghi gì. Cài lại cùng bản và cùng băm thì không ghi lại.
+- `load` chỉ nạp thư mục có trong lock và nằm trong `dir`, với băm khớp **trước** khi import. Hỏng thì bỏ qua module đó kèm lý do, không ném lỗi.
+- Module nhận `DROP_IN_SDK` (`defineEntity, field, defineScreen, defineModule, defineAction, z, Errors`).
+- `NODE_ENV=production` ⇒ `install` và `load` ném `FORBIDDEN`.
