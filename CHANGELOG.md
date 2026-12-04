@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S002-5 = S004-W4-4 — `core.trace.lookup` truy nguồn chứng từ; lane T)
+- 2026-12-04 — <!-- [2026-12-04 06:50 PM Johnny Chu - Chu Hoàng Anh] S002-5 --> **`core.trace.lookup`** (`core/trace-lookup.ts`, quyền `documents:read`, `GET /api/v1/trace`, MCP / trợ lý chỉ đọc; app gắn `TRACE_ACTIONS`): từ **đúng một** trong `docRef` · `traceId` · `requestId` (kiểm ở handler, không `.refine` — L-138) trả chuỗi `document_links` hai chiều **trong CSDL này**, có trần độ sâu / số nút (`truncated`, `truncatedBy`). Mỗi nút: loại, số, trạng thái, đơn vị, phiên bản mới nhất, số tệp, gói đã gửi tới bản cài khác và gói nhận về.
+  - Ngoài phạm vi chi nhánh của vai ⇒ nút "Không xem được" (không doc_ref, không dữ liệu, không duyệt tiếp — Q-DD-4).
+  - Chứng từ không ở đây ⇒ **gợi ý app kế**: bản cài đã gửi gói gắn ref tới đây (`inbox`) hoặc đã nhận gói gắn ref từ đây (`delivery`); không gì gắn ⇒ `known: false` + danh sách bản cài đã nối.
+  - `traceId` / `requestId` ⇒ điểm bắt đầu từ `audit_logs` và gói gửi / nhận cùng trace / yêu cầu.
+  - Kiểm: `trace-lookup.test.mjs` 7 / 7 (Postgres thật); đột biến 6 / 6 bị bắt (lọc phạm vi, duyệt qua nút ẩn, trần độ sâu, gợi ý từ inbox / delivery, sai `via`). Màn bàn điều tra là của lane I (S006-I4-2).
+
 ## [0.8.0-beta.2] — 2026-12-04
 <!-- [2026-12-04 05:50 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.2 — lane R; bản vá zod 4 phát hiện khi open-ketoan chạy thử trên beta.1. Xoá đợt A dời sang beta.3 (PHASE-004 · 50 §3: điều kiện "open-ketoan lên beta.N đạt" chưa xong). -->
 
