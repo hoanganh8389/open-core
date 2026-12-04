@@ -69,6 +69,9 @@ export interface ActionContext {
   readonly actor: { id: string; name: string; kind: AuthContext['kind'] };
   readonly tenant: { id: string };
   readonly requestId: string;
+  // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá Idempotency-Key của lời gọi cho action cần dẫn khoá con ổn định (core.bulk.run: một khoá mỗi dòng)
+  /** Idempotency-Key của lời gọi này (action ghi chạy thật, có gửi khoá); khác ⇒ undefined. Chỉ dùng để dẫn khoá con ổn định khi action gọi lại runAction. */
+  readonly idempotencyKey?: string;
   readonly dryRun: boolean;
   /** Người gọi có quyền này không (quyền phụ trong handler, vd duyệt cấp 2). */
   can(permission: Permission): boolean;
@@ -523,6 +526,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
         actor: { id: auth?.actor ?? 'public', name: auth?.actorName ?? '', kind: auth?.kind ?? 'user' },
         tenant: { id: tenantId },
         requestId: call.requestId,
+        ...(key ? { idempotencyKey: key } : {}), // [2026-12-04 07:21 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — khoá của lời gọi cho khoá con theo dòng
         dryRun,
         can: (p) => !!auth?.permissions.has(p),
         branchScope: auth?.branchScope ?? null, // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: phạm vi chi nhánh do lớp phân quyền đặt

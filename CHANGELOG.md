@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Thêm (S005-F8-2 — thao tác hàng loạt chạy ở máy chủ; lane T)
+- 2026-12-04 — <!-- [2026-12-04 07:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 --> **`core.bulk.run`** (`POST /api/v1/bulk`, `@bizcity/platform/entity/bulk`, app gắn `mountActions(app, BULK_ACTIONS)`): `{ screen, action, ids (1–500, không trùng), input? }` ⇒ `{ action, total, done, failed, results[{ id, ok, code?, message?, remedy?, data? }] }`. Chỉ chạy action **đã khai** ở `bulk` của màn và người gọi thấy trong metadata màn (thiếu quyền ⇒ FORBIDDEN; chưa khai / action đọc ⇒ VALIDATION_ERROR kèm `remedy`); không có UPDATE hàng loạt bằng SQL.
+  - Mỗi dòng là một lần `runAction` của action đích với đúng ngữ cảnh người gọi (quyền, phạm vi chi nhánh, kiểm input, bằng chứng, sự kiện), giao dịch riêng: dòng lỗi không huỷ dòng đã xong, không chặn dòng sau. Khoá dòng = `<Idempotency-Key>:<id>` (dài quá 128 ⇒ băm) ⇒ gửi lại lượt hỏng giữa chừng không làm đôi dòng đã xong; gửi lặp cùng khoá ⇒ phản hồi lần đầu.
+  - Tối đa 2 lượt cùng lúc mỗi tiến trình (lượt giữ một kết nối suốt lúc chạy, mỗi dòng mượn thêm) — lượt vượt bị từ chối ngay `RATE_LIMITED`, gửi lại cùng khoá sau đó. Không mở cho trợ lý AI / MCP.
+  - `ActionContext.idempotencyKey` (chỉ thêm): khoá của lời gọi, để action dẫn khoá con ổn định. `screen.ts` thêm `getScreen`, `screenBulkAction`.
+  - Kiểm: `bulk-run.test.mjs` 7 / 7 trên Postgres thật (5 ID: 1 không có + 1 đơn vị khác ⇒ 3 xong / 2 NOT_FOUND; dòng ghi rồi ném chỉ huỷ phần nó; phạm vi chi nhánh theo dòng; gửi lặp; khoá dòng; giới hạn đồng thời; `.omit` — L-138). Đột biến: bỏ kiểm "đã khai" · dừng ở dòng lỗi · ném lỗi dòng ra ngoài · bỏ kiểm quyền metadata · một khoá cho mọi dòng · bỏ giới hạn đồng thời ⇒ đều có test hỏng. Màn web-shell vẫn gọi từng ID (`runBulk`) — lane I chuyển (LANES §8).
+
 ### Thêm (Trust Engine TE-1 đợt 5 — Trust Foundation Scoreboard máy sinh; lane I theo lệnh chủ)
 - 2026-12-04 — <!-- [2026-12-04 06:52 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 5 --> **`tools/trust-scoreboard.mjs`** + thước đo `docs/trust/trust-rubric.json` (Trust-100, 0.1-draft, trọng số chờ ADR): chạy test / máy kiểm thật làm bằng chứng, chấm điểm bảo thủ (chỉ PASS có điểm; bỏ qua / chưa chạy / bằng chứng cũ không bao giờ thành PASS), độ phủ, blocker, "tạm"; lõi và app tính riêng. Bản đọc: `docs/trust/TRUST-SCOREBOARD.md`.
   - Lần đo đầu: lõi 87,0 / 100 (độ phủ 87 %, 3 blocker — ba trụ cột chưa có bằng chứng), app personal-assets 32,0 / 100 (6 trụ cột chưa có phép kiểm cho app). Cả hai TẠM.

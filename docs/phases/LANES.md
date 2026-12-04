@@ -234,6 +234,16 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-04 07:30 PM · lane T · thao tác hàng loạt ở máy chủ (S005-F8-2) — lõi xong, lane I chuyển màn <!-- [2026-12-04 07:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — bàn giao core.bulk.run cho lane I -->
+- PR: `feat/bulk-run` (chưa mở). Tệp chung đã chạm: `CHANGELOG.md` (khối riêng), `core/actions.ts` (chỉ thêm `ActionContext.idempotencyKey`), `entity/screen.ts` (thêm `getScreen`, `screenBulkAction`; metadata không đổi).
+- **Lane I cần biết** (thay `runBulk` trong `packages/web-shell/src/model.ts` — hiện gọi action từng ID từ trình duyệt):
+  - App gắn `mountActions(app, BULK_ACTIONS)` (`@bizcity/platform/entity/bulk`); app mẫu chưa gắn — lane I gắn cùng lúc đổi màn.
+  - `POST /api/v1/bulk`, header **`Idempotency-Key` bắt buộc** (một khoá cho một lần bấm; gửi lại dùng đúng khoá), thân `{ screen: <khoá màn>, action: <id trong meta.bulk[].id>, ids: string[1..500, không trùng], input?: {…} }` (input chung, không có `id`). `mcp: false`, `ai: 'deny'`.
+  - Trả `{ action, total, done, failed, results[{ id, ok, code?, message?, remedy?, data? }] }`, giữ thứ tự `ids` ⇒ `bulkSummary` dùng thẳng `results` (đã cùng khuôn `BulkResult` + thêm `remedy`, `data`).
+  - Cả lượt bị từ chối (không dòng nào chạy): `NOT_FOUND` (màn lạ / không đọc được) · `VALIDATION_ERROR` (action chưa khai ở `bulk` — `details.declared`; action đọc; ID trùng — `details.duplicates`; > 500 ID) · `FORBIDDEN` (không thấy nút trong metadata) · `MODULE_DISABLED` · **`RATE_LIMITED`** (đã 2 lượt chạy cùng lúc ở tiến trình — chờ vài giây, gửi lại **cùng khoá**). Lỗi có `details.remedy` (`{ steps[{ text }] }`).
+  - Hơn 500 ID đã chọn: chia lượt ở màn (mỗi lượt một khoá).
+- Việc kế tiếp của lane T: saved views (phần còn lại của S005-F8-2) khi chủ chọn.
+
 ### 2026-12-04 10:21 AM · lane R · phát hành 0.8.0-beta.1 (S004-W2-7 đợt A bước 2) <!-- [2026-12-04 10:21 AM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.1 -->
 - PR: `feat/0-8-beta-1` (trạng thái: mở)
 - Tệp chung đã chạm: `package.json`, `packages/*/package.json` — phiên bản 0.8.0-beta.1; `CHANGELOG.md` — tách `[Chưa phát hành]` thành `[0.8.0-beta.1]` (giữ nguyên khối của từng lane) + khối lane R "Ngừng dùng"
