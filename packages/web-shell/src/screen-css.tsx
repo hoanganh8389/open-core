@@ -164,6 +164,22 @@ export const SCREEN_CSS = `
 .bz-imp footer .bz-imp-foot{margin-right:auto;align-self:center;font-size:13px}
 .bz-imp-preview{overflow:auto}
 .bz-imp-preview summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+/* [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — chuông thông báo (mockup n7 khung chuông) */
+.bz-bell{position:relative;display:inline-flex;align-items:center;align-self:center;height:auto}
+.bz-bell .bz-bell-btn{position:relative;height:36px;min-width:40px;padding:0 10px;border:1px solid ${border};border-radius:8px;background:${card};color:${fg};font:inherit;cursor:pointer}
+.bz-bell .bz-bell-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:${bad};color:${card};font-size:11px;line-height:18px}
+.bz-bell-pop{position:absolute;z-index:30;right:0;top:calc(100% + 6px);width:360px;max-height:70vh;overflow:auto;background:${card};color:${fg};border:1px solid ${border};border-radius:12px;box-shadow:${v('shadow')}}
+.bz-bell-pop header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid ${border}}
+.bz-bell-pop header b{flex:1}
+.bz-bell-pop .bz-bell-all{height:30px;padding:0 10px;border:0;background:none;color:${primary};font:inherit;cursor:pointer}
+.bz-bell-pop ul{list-style:none;margin:0;padding:0}
+.bz-bell-pop li button{display:flex;gap:10px;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid ${border};background:none;color:${fg};font:inherit;cursor:pointer}
+.bz-bell-pop li button:hover{background:${muted}}
+.bz-bell-pop li small{display:block}
+.bz-bell-pop p{margin:0;padding:12px 14px}
+.bz-bell-dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:${primary}}
+.bz-bell-dot.bz-off{background:${border}}
+@media (max-width:640px){.bz-bell-pop{position:fixed;left:8px;right:8px;top:56px;width:auto}}
 @media (max-width:640px){
   .bz-imp-map,.bz-imp-limits,.bz-imp-nums{grid-template-columns:1fr}
   .bz-imp-steps{padding:0 12px 10px}

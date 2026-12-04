@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (chuông thông báo + mở lại việc nhập nền — S005-F8-3 đợt 2; lane I)
+- 2026-12-04 — <!-- [2026-12-04 07:23 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 (chuông, lane I) --> **web-shell `NotificationBell`:** 🔔 với số chưa đọc, bảng thông báo (chấm chưa đọc, giờ, "Đánh dấu đã đọc"), đọc lại mỗi 60 giây; máy chủ chưa gắn `core.notify.*` thì không vẽ. Bấm thông báo `/imports/<id>` ⇒ `ImportJobView` mở lại sheet của việc nhập nền (đang chạy · có lỗi · chờ ghi · đã ghi).
+  - App mẫu: gắn `core.notify.mine` / `core.notify.read`, 🔔 trên thanh trên, đường `#/imports/<id>`.
+
 ### Đổi (UX-0.3 — bộ màu theo open-ketoan "Sáng"; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 05:36 PM Johnny Chu - Chu Hoàng Anh] UX-0.3 --> `@bizcity/web-shell` `ui-kit-tokens.ts` (token một nguồn của `bizcity_ux@1`, bizcity-platform #59 0.3.0-draft): **màu** đổi sang bộ "Sáng" của open-ketoan — `--primary #235da7` / hover `#1f5293` / soft `#dce5f1`, nền `#e9edf4`, viền `#c9d1de`, chữ `#1c273b` / `#5a6574`, trạng thái theo `theme.css` của open-ketoan. Tên token, phông, bán kính, khoảng cách không đổi ⇒ app đè giá trị không vỡ. Khung trang app mẫu: menu trái nền trắng + viền phải, mục đang mở nền xanh nhạt + vạch trái (như `html.gd-xanh.gd-sang`). Tương phản WCAG: chữ trắng / màu chính 6,57, hover 7,82. Kiểm: `ui-kit.test.mjs`, trình duyệt 12 / 12 bước trên app thật.
 

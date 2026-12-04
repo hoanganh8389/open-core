@@ -58,4 +58,11 @@ for (const [ten, initial] of KHUNG) {
 const fm = path.join(out, 'that-n6.html');
 writeFileSync(fm, trang(renderToStaticMarkup(h(ImportSheet, { meta, call: async () => ({}), onClose: () => {}, initial: KHUNG[1][1] }))).replace('.bz-imp{width:860px}', '.wrap{padding:0}.bz-imp{width:100%}'));
 if (edge && spawnSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${path.join(out, 'p')}`, '--window-size=520,1400', `--screenshot=${path.join(shots, 'that-n6-nhap-dien-thoai.png')}`, pathToFileURL(fm).href]).status === 0) chup++;
-console.log(edge ? `ĐẠT: chụp ${chup} / ${KHUNG.length + 1} ảnh vào docs/ui/mockup-shots/that-n*-nhap-*.png (HTML tạm: ${out})` : `SKIP: không có Edge (đặt EDGE=…) — HTML ở ${out}`);
+// [2026-12-04 07:19 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 đợt 2 — chuông (mockup n7 khung chuông): bảng mở, hai mục chưa đọc + một mục đã đọc
+const { NotificationBell } = await import('../../dist/notify-bell.js');
+const fb = path.join(out, 'that-n7d.html');
+const it = (id, title, read, body) => ({ id, source: 'bizcity', title, body, link: `/imports/${id}`, createdAt: '2026-12-04T22:58:00', read });
+writeFileSync(fb, trang(`<div style="position:relative;width:420px;height:420px;display:flex;justify-content:flex-end">${renderToStaticMarkup(h(NotificationBell, { call: async () => ({}), initialOpen: true,
+  initial: { unread: 2, items: [it('43', 'Nhập tài sản: chạy thử xong, 17 dòng lỗi', false, 'tai-san-ca-nam.xlsx · không ghi dòng nào'), it('44', 'Nhập tài sản: đã ghi 12 480 dòng', false, 'tai-san-ca-nam-sua.xlsx'), it('42', 'Nhập tài sản: đang chạy thử 6 200 / 12 480', true, 'mở lại để xem tiến độ')] } }))}</div>`));
+if (edge && spawnSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${path.join(out, 'p')}`, '--window-size=1000,520', `--screenshot=${path.join(shots, 'that-n7d-nhap-chuong.png')}`, pathToFileURL(fb).href]).status === 0) chup++;
+console.log(edge ? `ĐẠT: chụp ${chup} / ${KHUNG.length + 2} ảnh vào docs/ui/mockup-shots/that-n*-nhap-*.png (HTML tạm: ${out})` : `SKIP: không có Edge (đặt EDGE=…) — HTML ở ${out}`);
