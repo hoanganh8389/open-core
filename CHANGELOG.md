@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (DX-P1A-6 — khung module trên app mẫu thứ hai; đặc tả DX/AX §5.4 mục 6; lane I)
+- 2026-12-04 — <!-- [2026-12-04 07:40 PM Johnny Chu - Chu Hoàng Anh] DX-P1A-6 --> `templates/minimal-app` có thư mục `modules/`, bộ nạp `modules.mjs` và lệnh `run.mjs modules discover | install | enable | disable`, cùng vòng đời với personal-assets. Module `insurance` của personal-assets thả **nguyên xi** (cùng băm mã) chạy được trong app tạo từ minimal-app: lược đồ riêng `mod_insurance`, tắt / bật giữ dữ liệu, cài lại không trùng, mã bị sửa thì bị bỏ qua. Test `templates/minimal-app/test/modules.test.mjs` 4/4. Nợ: bộ nạp đang có hai bản (đề xuất gom vào `@bizcity/module-sdk`, cần chốt thiết kế).
+
 ### Thêm (TPL-0.1 — khuôn mẫu app / template drop-in; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 06:40 PM Johnny Chu - Chu Hoàng Anh] TPL-0.1 --> `tools/opensilk-template.mjs` (tạm, `@bizcity/cli` gom sau) theo `bizcity_template@1` 0.1.0-draft (bizcity-platform #60): `list` / `check` / `digest` / `create --dry-run`. Kiểm TPL-1…7 chỉ đọc tệp, không chạy mã của khuôn. App tạo ra ghi `bizcity.template.lock.json`. Khuôn `templates/minimal-app` (một thực thể, PostgreSQL thật + RLS, 4 test nghiệm thu) và `examples/personal-assets`. personal-assets tìm lõi qua `core.mjs` (`OPENSILK_CORE` hoặc thư mục cha), không còn `../../packages`. Bản clone sạch: tạo app ra ngoài repo, 4/4 + 16/16 test nghiệm thu đạt. Hướng dẫn `docs/guides/FIRST-TEMPLATE.md`. `pnpm test` chạy thêm `templates/*/test`. Test tên CSDL thử (L-155) quét thêm `examples/` và `templates/`.
 
