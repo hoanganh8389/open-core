@@ -529,7 +529,8 @@ export function defineEntity(input: EntityInput): EntityDef {
             taken[n] = new Set();
             const vals = [...new Set(parsed.map((x) => x.v[n]).filter((v) => v !== undefined && v !== null).map(String))];
             if (!vals.length) continue;
-            const got = await any(tx).selectFrom(table).select(n).where('tenant_id', '=', tenantId).where(n, 'in', vals).execute();
+            // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — nhập theo lô (S005-F8-3, gộp từ main) cũng đi onTable: bảng module ⇒ vai mod_<khoá>_rw
+            const got = await run(tx, (tx) => any(tx).selectFrom(table).select(n).where('tenant_id', '=', tenantId).where(n, 'in', vals).execute());
             for (const g of got as Record<string, unknown>[]) taken[n]!.add(String(g[n]));
           }
           for (const { r, v } of parsed) {
@@ -560,7 +561,7 @@ export function defineEntity(input: EntityInput): EntityDef {
         const per = names.length <= 20 ? 1000 : names.length <= 60 ? 300 : 150;
         for (let i = 0; i < good.length; i += per) {
           const part = good.slice(i, i + per);
-          const ids = await any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute() as { id: unknown }[];
+          const ids = await run(tx, (tx) => any(tx).insertInto(table).values(part.map((v) => ({ tenant_id: tenantId, ...v, created_by: actor }))).returning('id').execute()) as { id: unknown }[]; // DX-P1: bảng module ⇒ vai module
           await any(tx).insertInto('entity_activities').values(ids.map((x) => ({ tenant_id: tenantId, entity_type: input.key, entity_id: String(x.id), kind: 'create', body: '', data: JSON.stringify({ source: 'import' }), actor }))).execute();
           if (onBatch) await onBatch(i + part.length);
         }

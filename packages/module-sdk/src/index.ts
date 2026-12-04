@@ -118,7 +118,10 @@ export function defineModule(def: { manifest: ModuleManifestLike; actions?: AnyA
   if (m.kind !== 'module') bad.push(`kind "${m.kind}" (defineModule chỉ cho module)`);
   const today = new Date().toISOString().slice(0, 10);
   const waived = new Set((m.waivers ?? []).filter((w) => w.expires && w.expires >= today).map((w) => w.rule));
-  const declared = new Set(m.actions ?? []);
+  // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] MOD-1.7 — chủ chốt 2026-12-04 (bizcity_module@1 1.7.0-draft, bizcity-platform #58): action Core SINH cho thực thể module khai trong `entities`
+  //   coi là đã khai — manifest.actions chỉ liệt kê action module tự viết. Trước đây Core thêm action sinh (import-template, import-start) ⇒ mọi module có thực thể không nạp được (open-silk L-143).
+  const generated = (def.entities ?? []).flatMap((e) => Object.values((e as { actions?: Record<string, { id: string } | undefined> }).actions ?? {}).filter((a): a is { id: string } => !!a).map((a) => a.id));
+  const declared = new Set([...(m.actions ?? []), ...generated]);
   for (const a of def.actions ?? []) {
     if (!a.id.startsWith(`${m.key}.`) && !waived.has('STD-ACT-6')) bad.push(`action ${a.id} phải bắt đầu "${m.key}." (STD-ACT-6)`);
     if (!declared.has(a.id)) bad.push(`action ${a.id} chưa khai trong manifest.actions (STD-MOD-2)`);

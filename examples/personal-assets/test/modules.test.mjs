@@ -119,6 +119,13 @@ test('DX-AT-10b after restart the module runs on its own schema: screens, menu, 
   } finally { await cli.end(); }
   assert.equal((await other('GET', '/api/v1/m/insurance/policies?count=exact')).json().data.meta.total, 0, 'another workspace sees none');
   assert.equal((await other('GET', `/api/v1/m/insurance/policies/${c.json().data.id}`)).statusCode, 404);
+  // [2026-12-04 10:20 AM Johnny Chu - Chu Hoàng Anh] DX-P1 — nhập theo lô (S005-F8-3 từ main) trên thực thể của module: kiểm trùng + ghi chạy bằng vai mod_insurance_rw
+  const rows = [['Công ty bảo hiểm', 'Số hợp đồng', 'Tài sản được bảo hiểm', 'Hiệu lực từ', 'Hết hiệu lực', 'Phí bảo hiểm (VND)'], ['MIC', 'MIC-9', 'Laptop', '2026-02-01', '2027-01-31', '650000']];
+  const dup = (await owner('POST', '/api/v1/m/insurance/policies/import', { rows: [rows[0], ['X', 'PTI-77', 'Y', '2026-01-01', '2026-12-31', '1']], dryRun: false })).json().data;
+  assert.deepEqual([dup.written, dup.errors.map((e) => e.field)], [false, ['policy_no']], 'duplicate number found in the module table');
+  const im = await owner('POST', '/api/v1/m/insurance/policies/import', { rows, dryRun: false });
+  assert.equal(im.statusCode, 200, im.body); assert.equal(im.json().data.written, true);
+  assert.equal((await owner('GET', '/api/v1/m/insurance/policies?count=exact')).json().data.meta.total, 3, 'imported into mod_insurance');
 });
 
 test('DX-AT-12 disable blocks REST, in-process / MCP calls and the menu; data stays; enable restores', { skip }, async () => {
@@ -137,12 +144,14 @@ test('DX-AT-12 disable blocks REST, in-process / MCP calls and the menu; data st
   await assert.rejects(runAction(Policy.actions.create, P1, { auth, requestId: 'in-1', idempotencyKey: 'in-process-0001' }), (e) => e.code === 'MODULE_DISABLED');
   const menu = (await owner('GET', '/api/v1/meta/menu')).json().data.groups.flatMap((g) => g.items.map((i) => i.label));
   assert.deepEqual(menu, ['Tài sản'], 'menu hides the disabled module');
-  assert.deepEqual((await owner('GET', '/api/v1/meta/screens?key=insurance.policy')).json().data.screens, []);
+  const sm = (await owner('GET', '/api/v1/meta/screens?key=insurance.policy')).json().data;
+  assert.deepEqual(sm.screens, []);
+  assert.deepEqual(sm.disabled, [{ key: 'insurance.policy', module: 'insurance' }], 'the page can say "module disabled", not "no permission" (owner decision 2026-12-04, item 4)');
   assert.equal((await owner('GET', '/api/v1/personal/assets?count=exact')).json().data.meta.total, 7, 'the rest of the app keeps working');
   assert.equal((await other('GET', '/api/v1/m/insurance/policies?count=exact')).statusCode, 200, 'disable is per workspace: the other workspace still has it');
   const on = await owner('POST', '/api/v1/modules/insurance/enable', { reason: 'test: bật lại' });
   assert.equal(on.statusCode, 200, on.body);
-  assert.equal((await owner('GET', '/api/v1/m/insurance/policies?count=exact')).json().data.meta.total, 2, 'data kept across disable / enable');
+  assert.equal((await owner('GET', '/api/v1/m/insurance/policies?count=exact')).json().data.meta.total, 3, 'data kept across disable / enable');
 });
 
 test('DX-AT-13 a second start installs nothing twice; tampered code is not loaded and the app still runs', { skip }, async () => {
