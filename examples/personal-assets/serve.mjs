@@ -19,7 +19,8 @@ const FILES = {
   '/vendor/jsx-runtime.mjs': [path.join(root, 'examples', 'web', 'vendor', 'jsx-runtime.mjs'), 'text/javascript'],
   '/vendor/react-dom-client.mjs': [path.join(root, 'examples', 'web', 'vendor', 'react-dom-client.mjs'), 'text/javascript'],
 };
-const WS = /^[a-z][a-z-]*\.js$/;
+// [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-141 — digits allowed (web-shell i18n-core.js, i18n.js); still no dot / slash ⇒ no path escape
+export const WS = /^[a-z][a-z0-9-]*\.js$/;
 
 /** Mount the page on a Fastify app. mode 'preview' | 'app'; `key` = dev-only API key put into the page (app mode only). */
 export function mountWeb(app, { mode, key = '' }) {

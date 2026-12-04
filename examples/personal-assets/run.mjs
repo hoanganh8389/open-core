@@ -22,6 +22,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const APPROVALS = process.env.PA_APPROVALS ?? path.join(here, 'approval.json');
 const { positionals, values: opt } = parseArgs({ allowPositionals: true, options: {
   port: { type: 'string' }, by: { type: 'string' }, note: { type: 'string' }, 'create-db': { type: 'boolean' }, json: { type: 'boolean' }, evidence: { type: 'string' },
+  'dry-run': { type: 'boolean' }, url: { type: 'string' },
 } });
 const cmd = positionals[0] ?? 'help';
 const t0 = performance.now();
@@ -136,7 +137,58 @@ if (cmd === 'preview') {
   console.log(`\nRUNNING APP (dev) in ${marks.listeningMs} ms: http://127.0.0.1:${port}/   ·   Ctrl+C to stop`);
   const stop = async () => { await built.app.close(); await built.db.destroy(); process.exit(0); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
+} else if (cmd === 'modules') {
+  // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — drop-in modules: discover (read-only) → install (lock entry) → restart; enable / disable on the running app
+  process.env.DATABASE_URL ??= 'postgres://no-database@modules.invalid/none'; // discover / install never connect
+  process.env.OTEL_SDK_DISABLED = 'true';
+  const sub = positionals[1] ?? 'discover';
+  const M = await import('./modules.mjs');
+  const { inspectModuleDir } = await import('../../packages/module-sdk/dist/index.js');
+  const { Asset } = await import('./module.mjs');
+  const appActions = [...Object.values(Asset.actions).map((a) => a.id), 'core.meta.screens', 'core.meta.menu', 'core.meta.about'];
+  const show = (r) => {
+    const lock = M.readLock().modules.find((x) => x.key === r.manifest?.key);
+    console.log(`${r.ok ? '✓' : '✗'} ${path.relative(here, r.dir)}  ${r.manifest ? `${r.manifest.id}@${r.manifest.version}` : '(no valid manifest)'}${r.plan ? `  → ${r.plan.action}${r.plan.from ? ` from ${r.plan.from}` : ''}` : ''}${lock && r.hash && lock.hash !== r.hash && r.plan?.action === 'unchanged' ? '  ⚠ code changed since install' : ''}`);
+    for (const e of r.errors) console.log(`    ✗ ${e}`);
+    for (const w of r.warnings) console.log(`    ⚠ ${w}`);
+  };
+  if (sub === 'discover') {
+    const reports = [];
+    for (const d of M.dropFolders()) reports.push(inspectModuleDir(d, await M.discoveryContext(appActions, path.basename(d))));
+    if (opt.json) console.log(JSON.stringify(reports));
+    else { if (!reports.length) console.log(`no module folders in ${path.relative(process.cwd(), M.DROP_DIR) || M.DROP_DIR}`); reports.forEach(show); console.log(`\nNot checked here: ${reports[0]?.notChecked.join('; ') ?? ''}`); }
+    process.exit(reports.every((r) => r.ok) ? 0 : 3);
+  } else if (sub === 'install') {
+    const key = positionals[2];
+    if (!key) die(2, 'modules install <key>');
+    const dir = path.join(M.DROP_DIR, key);
+    const r = inspectModuleDir(dir, await M.discoveryContext(appActions, key));
+    show(r);
+    if (!r.ok) die(3, `${key} cannot be installed — fix the errors above (nothing was changed)`);
+    if (r.manifest.key !== key) die(3, `folder "${key}" holds module key "${r.manifest.key}" — rename the folder to match`);
+    console.log(`  plan: ${r.plan.action} ${r.manifest.id} ${r.plan.from ? `${r.plan.from} → ` : ''}${r.plan.to} · migrations ${r.plan.migrations.join(', ') || 'none'} · ${r.plan.actions.length} actions · permissions ${r.plan.permissions.join(', ') || 'none'} · code ${r.hash.slice(7, 19)}`);
+    if (opt['dry-run']) { console.log('  dry run: nothing written'); process.exit(0); }
+    if (!opt.by?.trim()) die(2, 'install needs --by "<your name>" (who reviewed and installs this code)');
+    const lock = M.readLock();
+    const prev = lock.modules.find((x) => x.key === key);
+    if (prev?.hash === r.hash && prev.version === r.manifest.version) { console.log(`  already installed with this exact code (${prev.installedBy}, ${prev.installedAt})`); process.exit(0); }
+    lock.modules = [...lock.modules.filter((x) => x.key !== key), { key, id: r.manifest.id, version: r.manifest.version, dir: key, hash: r.hash,
+      installedBy: opt.by.trim(), installedAt: new Date().toISOString(), migrations: r.plan.migrations, ...(prev ? { previous: { version: prev.version, hash: prev.hash } } : {}) }];
+    M.writeLock(lock);
+    console.log(`✓ ${key} recorded in modules.lock.json — restart the app (run.mjs dev) to apply: migrations, actions, screens`);
+  } else if (sub === 'enable' || sub === 'disable') {
+    const key = positionals[2];
+    if (!key) die(2, `modules ${sub} <key> --note "<reason>"`);
+    const base = (opt.url ?? 'http://127.0.0.1:8141').replace(/\/$/, '');
+    const page = await fetch(`${base}/`).then((x) => x.text()).catch(() => die(2, `no running app at ${base}`, 'start it with run.mjs dev, or pass --url'));
+    const devKey = /name="pa-key" content="(pa_[0-9a-f]+)"/.exec(page)?.[1];
+    if (!devKey) die(2, 'could not read the dev key from the page (is this the personal-assets dev server?)');
+    const res = await fetch(`${base}/api/v1/modules/${encodeURIComponent(key)}/${sub}`, { method: 'POST', headers: { 'x-api-key': devKey, 'content-type': 'application/json', 'idempotency-key': `cli-${sub}-${Date.now()}` },
+      body: JSON.stringify({ reason: opt.note ?? `${sub} from run.mjs` }) }).then((x) => x.json());
+    if (!res.ok) die(3, `${res.error.code}: ${res.error.message}`);
+    console.log(`✓ ${key} ${res.data.enabled ? 'enabled' : 'disabled'} for workspace "demo" (data kept)`);
+  } else die(2, `unknown: modules ${sub}`, 'modules discover | install <key> [--dry-run] --by "<name>" | enable <key> | disable <key>');
 } else {
-  console.log('usage: node examples/personal-assets/run.mjs <preview | status | approve --by "<name>" | dev [--create-db]>');
+  console.log('usage: node examples/personal-assets/run.mjs <preview | status | approve --by "<name>" | dev [--create-db] | modules discover | modules install <key> [--dry-run] --by "<name>" | modules enable|disable <key>>');
   process.exit(cmd === 'help' ? 0 : 2);
 }
