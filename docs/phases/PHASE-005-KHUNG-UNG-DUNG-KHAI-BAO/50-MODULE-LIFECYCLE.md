@@ -108,6 +108,6 @@ Cài đặt hệ thống › **Phân hệ**: danh sách module là một `define
 | L-4 | **Không lọt vào production.** `load()` và `install()` từ chối khi `NODE_ENV=production` (lỗi có mã, kèm cách sửa). Cài và nạp module ở production đi đường vòng đời của lõi (`installModules`, `module_registry`) với module đã khai trong mã đã build (ADR-0011 D3), không qua thư mục thả. |
 | L-5 | Lõi không đổi: bộ nạp chỉ dùng thứ đã có (`inspectModuleDir`, `hashModuleDir`, `defineEntity`, `defineScreen`, `defineModule`). Cài, cổng module, lược đồ `mod_<key>`, bật / tắt vẫn là của lõi. |
 | L-6 | App mẫu giữ một tệp mỏng `modules.mjs`: chọn thư mục / tệp lock (biến môi trường cho test) rồi gọi `createDropInLoader`. Lệnh `run.mjs modules …` chỉ còn phần in ra. Khuôn `minimal-app` lên 0.2.0 (đổi tệp ⇒ digest mới); `personal-assets` lên 0.2.0. |
-| L-7 | Test của bộ nạp nằm ở `packages/module-sdk` và không cần CSDL: lock, băm, dry-run, người duyệt, mã bị sửa, thư mục thoát ra ngoài, chặn production. Test vòng đời đầy đủ trên CSDL vẫn là test của hai app mẫu. |
+| L-7 | Test của bộ nạp nằm ở `packages/platform/test/dev-loader.test.mjs` (nơi `pnpm test` chạy test của SDK, như `module-sdk.test.mjs`) và không cần CSDL: lock, băm, dry-run, người duyệt, mã bị sửa, thư mục thoát ra ngoài, chặn production. Test vòng đời đầy đủ trên CSDL vẫn là test của hai app mẫu. |
 
 Gom vào `@bizcity/cli` (lane R) về sau: lệnh `bizcity module discover | install` gọi đúng bộ nạp này, không viết lại.
