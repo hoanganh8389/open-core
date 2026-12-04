@@ -37,7 +37,12 @@ const { USER_META_ACTIONS } = await import(P('core/user-meta-actions.js'));
 export const VIEWS_KEY = 'vidu.bo_loc';
 registerUserMetaKeys('vidu', [{ key: VIEWS_KEY, label: 'Bộ lọc đã lưu', type: 'json' }]);
 
-export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS, ...KT_ACTIONS];
+// [2026-12-04 10:25 AM Johnny Chu - Chu Hoàng Anh] S005-F8-3 — nhập nền (n7): việc của lõi + action core.imports.* (theo dõi / huỷ / ghi / tải lỗi)
+const { IMPORT_ACTIONS, IMPORT_JOBS } = await import(P('entity/import-jobs.js'));
+const { registerJobs } = await import(P('core/jobs.js'));
+registerJobs(IMPORT_JOBS);
+
+export const ACTIONS = [...Object.values(NhanVien.actions), ...Object.values(TaiSan.actions), ...Object.values(DonNghi.actions), duyetDonNghi, screensMetaAction, menuMetaAction, aboutMetaAction, ...USER_META_ACTIONS, ...KT_ACTIONS, ...IMPORT_ACTIONS];
 
 // [2026-12-01 05:51 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 — `extraActions`: test gắn thêm action của lõi (vd AUTHORITY_ACTIONS) đúng như app thật, không sửa ACTIONS của mẫu
 // [2026-12-02 02:18 PM Johnny Chu - Chu Hoàng Anh] S006-I5-2 / S007-I-4 — Bàn soi trên app mẫu (chỗ thử chung của lane I, chủ chốt Q-L-2): INSPECTOR=dev | sampled ⇒ bật tracing + gắn INSPECTOR_ACTIONS.
