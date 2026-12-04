@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (DX-UI Q-DT-3 / Q-DT-4 — bảng dữ liệu bước 1; chủ chốt 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT --> **Dòng tổng theo bộ lọc:** cột khai `sum` (`field.money(…, { sum: true })`) ⇒ metadata màn mang `sum`, `ListScreen` xin `sums=1` và vẽ `<tfoot>` từ `meta.sums`. Tổng do CSDL cộng cho cả bộ lọc, không phải trang đang thấy. Lõi không cộng lẫn (`sumOnlyWith`) ⇒ "—" kèm lời nhắc. **Sắp nhiều cột:** Shift + bấm tiêu đề thêm / đảo cột; tiêu đề hiện thứ tự (↑1 ↑2) và `aria-sort`. Kiểm: `list-ux.test.mjs` 4 / 4; trình duyệt `totals-and-multisort` trên app thật (tổng 151 070 000 = tổng 14 ô; ngày tăng trong từng nhóm).
+
 ### Sửa (DX-UI Q-DT-5 — sheet của view framework mở thành lớp phủ; chủ chốt 2026-12-04; lane I)
 - 2026-12-04 — <!-- [2026-12-04 12:11 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-5 --> web-shell `SheetFrame`: lọc, thêm, sửa mở thành lớp phủ cố định bên phải (điện thoại: từ dưới lên), không còn đẩy bảng xuống (L-152). Esc / bấm nền đóng, không đóng khi đang lưu, khoá cuộn, con trỏ vào ô đầu. Form mở trên danh sách (thêm) hoặc chi tiết (sửa; Huỷ về chi tiết). Ô chọn enum trong lọc có "tất cả". App mẫu nạp `UiKitStyles` ở gốc (token `--overlay`). Kiểm: `ui.test.mjs` thêm bước sheets-are-overlays; web-shell + app mẫu 201 / 201.
 

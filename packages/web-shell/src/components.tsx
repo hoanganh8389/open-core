@@ -30,7 +30,7 @@ const show = (v: unknown, type?: string, scale?: number, t?: ShellT): string => 
 export interface ListProps {
   meta: ScreenMeta; call: Call; search: string; onSearch: (search: string) => void;
   /** Dữ liệu sẵn (render lần đầu / máy chủ); có thì không gọi action ở lần đầu. */
-  initial?: { rows: Record<string, unknown>[]; next?: string | null; total?: number } | { error: Err };
+  initial?: { rows: Record<string, unknown>[]; next?: string | null; total?: number; sums?: Record<string, number> } | { error: Err };
   onOpen?: (id: string) => void; onCreate?: () => void; onExported?: (file: { filename?: string; content?: string; format: string }) => void;
   // [2026-12-02 06:42 PM Johnny Chu - Chu Hoàng Anh] S007-V-3 — khoá tuỳ chọn cá nhân (json) app đã khai cho bộ lọc đã lưu; không truyền ⇒ không có "★ Bộ lọc của tôi"
   viewsKey?: string;
@@ -83,6 +83,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   // [2026-12-02 07:35 PM Johnny Chu - Chu Hoàng Anh] S007-V2-6 — chủ chốt: "Tải thêm" NỐI trang sau vào danh sách đang xem (liền mạch), không đổi URL
   //   (bộ lọc / sắp vẫn trên URL; F5 về trang đầu của cùng bộ lọc). Đang tải thêm ⇒ khoá nút; lỗi ⇒ câu + nút thử lại, giữ các dòng đã có.
   const [more, setMore] = useState<'idle' | 'busy' | Err>('idle');
+  // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 (chủ chốt 2026-12-04) — dòng tổng: chỉ xin `sums=1` khi màn có cột khai sum; tổng do CSDL cộng theo ĐÚNG bộ lọc
+  //   (cả các trang chưa tải), lấy từ trang đầu; "Tải thêm" không đổi tổng. Lõi không cộng lẫn (sumOnlyWith) ⇒ cột vắng trong meta.sums ⇒ "—" kèm lời nhắc lọc.
+  const wantSums = !!meta.list?.columns.some((c) => c.sum);
+  const [sums, setSums] = useState<Record<string, number> | null>(first?.sums ?? null);
   const loadMore = () => {
     if (!next || more === 'busy') return;
     setMore('busy');
@@ -98,8 +102,10 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
   useEffect(() => {
     if (initial && key === listUrl(parseListUrl(search, meta))) return; // lần đầu đã có dữ liệu
     let live = true;
-    setRows(null); setError(null); setMore('idle');
-    call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st) }).then((r) => { if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); } }, (e) => { if (live) setError(e); });
+    setRows(null); setError(null); setMore('idle'); setSums(null);
+    call(meta.list!.action, { ...meta.list!.fixed, ...listInput(st), ...(wantSums ? { sums: '1' } : {}) }).then((r) => {
+      if (live) { setRows(r?.data ?? []); setNext(r?.meta?.nextCursor ?? null); setSums((r?.meta?.sums as Record<string, number> | undefined) ?? null); }
+    }, (e) => { if (live) setError(e); });
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!meta.list) return <StateBox state="error" error={{ message: t('list.no_list') }} />;
@@ -152,8 +158,16 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
             {meta.bulk.length > 0 && <th />}
             {meta.list.columns.map((c) => {
               const s = st.sort.find((x) => x.field === c.name);
-              return <th key={c.name}>{c.sort
-                ? <button type="button" onClick={() => onSearch(listUrl({ ...st, cursor: '', sort: [{ field: c.name, dir: s?.dir === 'asc' ? 'desc' : 'asc' }] }))}>{c.label}{s ? (s.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+              // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-3 (chủ chốt 2026-12-04) — bấm: sắp theo cột này; Shift + bấm: thêm / đảo chiều cột này trong danh sách sắp
+              //   (bizcity_list@1 nhận nhiều khoá, con trỏ đã theo nhiều khoá). Nhiều cột ⇒ tiêu đề hiện thứ tự ưu tiên.
+              const sortBy = (shift: boolean) => {
+                const dir: 'asc' | 'desc' = s?.dir === 'asc' ? 'desc' : 'asc';
+                const sort = shift ? (s ? st.sort.map((x) => (x.field === c.name ? { ...x, dir } : x)) : [...st.sort, { field: c.name, dir: 'asc' as const }]) : [{ field: c.name, dir }];
+                onSearch(listUrl({ ...st, cursor: '', sort }));
+              };
+              const mark = s ? `${s.dir === 'asc' ? ' ↑' : ' ↓'}${st.sort.length > 1 ? st.sort.indexOf(s) + 1 : ''}` : '';
+              return <th key={c.name} aria-sort={s ? (s.dir === 'asc' ? 'ascending' : 'descending') : undefined}>{c.sort
+                ? <button type="button" title={t('list.sort_hint')} onClick={(e) => sortBy(e.shiftKey)}>{c.label}{mark}</button>
                 : c.label}</th>;
             })}
           </tr></thead>
@@ -166,6 +180,13 @@ export function ListScreen({ meta, call, search, onSearch, initial, onOpen, onCr
               {meta.list!.columns.map((c) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.label}>{/* [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — đọc row[ref.field] (#144) */}{c.ref ? String(r[c.ref.field ?? `${c.name}__display`] || show(r[c.name], c.type)) : c.valueLabels ? labelOf(r[c.name], c.valueLabels) : c.type === 'status' && states?.[String(r[c.name])] ? states[String(r[c.name])]!.label : show(r[c.name], c.type, scaleOf[c.name], t)}</td>)}
             </tr>;
           })}</tbody>
+          {/* [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — dòng tổng theo bộ lọc (không phải tổng trang đang thấy) */}
+          {wantSums && rows!.length > 0 && <tfoot><tr className="bz-sum-row">
+            {meta.bulk.length > 0 && <td />}
+            {meta.list.columns.map((c, i) => <td key={c.name} className={`bz-col-${c.type}`} data-l={c.sum ? c.label : undefined}>{c.sum
+              ? (sums && sums[c.name] !== undefined ? show(sums[c.name], c.type, scaleOf[c.name], t) : <span className="bz-hint" title={t('list.sum_needs_filter')}>—</span>)
+              : i === 0 ? t('list.sum_row') : ''}</td>)}
+          </tr></tfoot>}
         </table>
       )}
       {more !== 'idle' && more !== 'busy' && <div className="bz-state bz-error" role="alert">{more?.message ?? t('list.load_more_failed')}{t('list.load_more_hint')}{more?.code ? <code className="bz-code"> {more.code}</code> : null}</div>}

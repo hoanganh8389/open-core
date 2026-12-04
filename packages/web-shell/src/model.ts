@@ -28,7 +28,8 @@ export interface ScreenMeta {
     // [2026-11-30 09:12 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-13 — nhãn giá trị enum (lõi #133); thiếu nhãn ⇒ hiện mã
     // [2026-11-30 10:35 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — cột tham chiếu: lõi trả nhãn trong dòng (<trường>__display, hợp đồng lane T)
     // [2026-11-30 11:03 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-36 — theo #144: ref.field là khoá nhãn trong dòng (null ⇒ hiện id)
-    columns: { name: string; label: string; type: string; sort?: boolean; valueLabels?: Record<string, string>; ref?: { entity: string; display: string; field?: string } }[];
+    // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — sum: cột có tổng (lõi cộng theo bộ lọc khi gọi sums=1)
+    columns: { name: string; label: string; type: string; sort?: boolean; sum?: boolean; valueLabels?: Record<string, string>; ref?: { entity: string; display: string; field?: string } }[];
     search: string[];
     filters: { name: string; label: string; type: string; ops: string[]; values?: string[]; valueLabels?: Record<string, string> }[];
     defaultSort: { field: string; dir: 'asc' | 'desc' }[];

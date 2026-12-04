@@ -170,7 +170,8 @@ export function screenMeta(s: ScreenDef, can: (p: Permission) => boolean) {
     list: s.views.includes('list') ? {
       action: e.actions.list.id,
       // [2026-11-30 08:08 PM Johnny Chu - Chu Hoàng Anh] S005-F1-2c — cột / bộ lọc enum mang nhãn giá trị
-      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}),
+      // [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — cột khai `sum` mang cờ sum ⇒ màn danh sách xin `sums=1` và vẽ dòng tổng theo bộ lọc (tổng do CSDL cộng)
+      columns: s.columns.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ...(col(n).sort ? { sort: true } : {}), ...(col(n).sum ? { sum: true } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}),
         // [2026-11-30 10:36 PM Johnny Chu - Chu Hoàng Anh] L-36 — cột tham chiếu: nhãn nằm sẵn trong dòng ở `field`
         ...(e.fields[n]?.kind === 'ref' ? { ref: { entity: e.fields[n]!.to!, display: refDisplayOf(e.fields[n]!), field: `${n}__display` } } : {}) })),
       search: s.search, filters: s.filters.map((n) => ({ name: n, label: col(n).label, type: col(n).type, ops: col(n).filter, ...(e.fields[n]?.values ? { values: e.fields[n]!.values } : {}), ...(e.fields[n]?.valueLabels ? { valueLabels: e.fields[n]!.valueLabels } : {}) })),

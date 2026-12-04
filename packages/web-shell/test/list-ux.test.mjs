@@ -31,3 +31,20 @@ test('downloadExport: text formats as text, xlsx decoded from base64, file name 
 test('the "empty / has a value" filter has a labelled first option', () => {
   assert.equal(shellT('filter.null_any'), 'tất cả');
 });
+
+// [2026-12-04 02:46 PM Johnny Chu - Chu Hoàng Anh] DX-UI Q-DT-4 — dòng tổng theo bộ lọc: lấy meta.sums của lõi, không cộng ở trình duyệt; lõi không cộng (sumOnlyWith) ⇒ "—" kèm lời nhắc
+test('totals row: shows the core total for sum columns, "—" with a hint when the core did not add them', async () => {
+  const { createElement: h } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { ListScreen } = await import('../dist/components.js');
+  const meta = { key: 'x.y', entity: 'x.y', class: 'record', label: 'Mục', views: ['list'],
+    list: { action: 'x.y.list', columns: [{ name: 'name', label: 'Tên', type: 'text' }, { name: 'amount', label: 'Tiền', type: 'money', sum: true }], search: [], filters: [], defaultSort: [], archived: false },
+    form: { fields: [{ name: 'amount', kind: 'money', label: 'Tiền', scale: 0 }] }, detail: null, actions: [], bulk: [], import: null, export: null };
+  const rows = [{ id: '1', name: 'a', amount: 1000 }, { id: '2', name: 'b', amount: 2500 }];
+  const html = renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch() {}, initial: { rows, sums: { amount: 123456789 } } }));
+  assert.match(html, /<tfoot><tr class="bz-sum-row"><td[^>]*>Tổng theo bộ lọc<\/td><td[^>]*>123\.456\.789<\/td>/, 'the total of the whole filter, not of the visible rows (3 500)');
+  const none = renderToStaticMarkup(h(ListScreen, { meta, call: async () => ({}), search: '', onSearch() {}, initial: { rows } }));
+  assert.match(none, /<tfoot>.*title="Lọc theo một giá trị để xem tổng[^"]*">—<\/span>/);
+  const noSum = renderToStaticMarkup(h(ListScreen, { meta: { ...meta, list: { ...meta.list, columns: [meta.list.columns[0]] } }, call: async () => ({}), search: '', onSearch() {}, initial: { rows } }));
+  assert.doesNotMatch(noSum, /<tfoot>/, 'no sum column ⇒ no totals row');
+});

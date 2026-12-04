@@ -91,6 +91,8 @@ export const SCREEN_CSS = `
 .bz-table th button{height:auto;padding:0;border:0;background:none;font-size:12px;color:inherit}
 .bz-table tbody tr{cursor:pointer}
 .bz-table tbody tr:hover td{background:${v('selected')}}
+.bz-table tfoot td{font-weight:700;background:${muted};border-top:2px solid ${border};border-bottom:0}
+.bz-table th[aria-sort] button{color:${fg};font-weight:700}
 .bz-col-money,.bz-col-number{text-align:right;font-variant-numeric:tabular-nums}
 .bz-more{margin-top:10px}
 .bz-bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:8px;background:${primarySoft}}
@@ -134,7 +136,8 @@ export const SCREEN_CSS = `
 @media (max-width:640px){
   .bz-toolbar .bz-search{min-width:0;flex:1 1 100%}
   .bz-table thead{display:none}
-  .bz-table,.bz-table tbody,.bz-table tr,.bz-table td{display:block;width:auto}
+  .bz-table,.bz-table tbody,.bz-table tfoot,.bz-table tr,.bz-table td{display:block;width:auto}
+  .bz-table tfoot td:not([data-l]):empty{display:none}
   .bz-table tr{border-bottom:1px solid ${border};padding:8px 12px}
   .bz-table td{border:0;padding:2px 0;text-align:left}
   .bz-table td[data-l]::before{content:attr(data-l) ": ";color:${mfg};font-size:12px}
