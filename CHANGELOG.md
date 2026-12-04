@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (DX-UI — màn danh sách / khung trang theo phản hồi của chủ 2026-12-04; lane I)
+- 2026-12-04 — <!-- [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI --> web-shell: nút chính không còn nhạt khi rê chuột (L-148); `ListScreen` tự **tải tệp** xuất csv / json / ndjson / xlsx khi app không truyền `onExported` (`downloadExport`, L-149); ô tìm vẽ lại theo `q` trên URL (L-150); bộ lọc "trống / có giá trị" có lựa chọn đầu "tất cả". App mẫu: một khung trang chung `examples/web/app.css` (personal-assets nạp `/shell.css`): menu dọc, hover rõ (nền thẻ + chữ màu chính), mục đang mở có vạch trái, chân trang góc dưới phải (L-151). Kiểm: `web-shell/test/list-ux.test.mjs` 3 / 3; kiểm trình duyệt thêm layout-sidebar-footer · hover-visible (tương phản 6,24) · export-downloads.
+
 ### Thêm (DX-P1B — nền DX: doctor, khởi động lại an toàn, VS Code, hướng dẫn; lane I)
 - 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> `examples/personal-assets/run.mjs doctor [--json]`: 12 phép kiểm chỉ đọc. Gồm Node, pnpm, deps, dist cũ hơn src, `DATABASE_URL` (tên CSDL dev), PostgreSQL (lỗi ECONNREFUSED / 28P01 / 3D000… ⇒ nguyên nhân + lệnh sửa), vai không vượt RLS, migration chờ, duyệt mockup, module (sổ cài vs thư mục), cổng, trình duyệt. `--json` = một đối tượng JSON trên stdout; exit 0 / 1 / 2. Danh sách phép kiểm là đối tượng thuần để `bizcity doctor` (S005-BX-2) rút lên.
 - 2026-12-03 — <!-- [2026-12-03 10:47 PM Johnny Chu - Chu Hoàng Anh] DX-P1B --> `dev`: lỗi CSDL dùng chung giải thích của doctor; `dev --watch` khởi động lại khi lưu (chế độ watch của Node; đo 4,4 s). `.env.example` nạp từ thư mục mẫu, biến sẵn có (không rỗng) thắng. `.vscode/tasks.json` + `launch.json`. Hướng dẫn `docs/guides/FIRST-APP.md`, `FIRST-MODULE.md`, `TROUBLESHOOTING.md`.

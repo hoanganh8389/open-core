@@ -18,14 +18,17 @@ const bad = v('destructive'), badSoft = v('destructive-soft'), ok = v('success')
 
 // [2026-12-01 02:24 PM Johnny Chu - Chu Hoàng Anh] LOI-DA-GAP L-99 — lớp do ui-kit làm chủ (bz-search · bz-chip · bz-badge · bz-state · bz-btn) KHÔNG định kiểu trần ở đây: nạp cùng UiKitStyles thì hai định nghĩa đè nhau theo thứ tự thẻ <style>.
 //   Mỗi lớp đó được định kiểu trong phạm vi màn (tổ tiên / lớp kèm) và tự đặt lại display · padding · viền, nên kết quả như nhau dù có ui-kit hay không.
+// [2026-12-04 10:47 AM Johnny Chu - Chu Hoàng Anh] DX-UI — chủ báo nút chính "+ Thêm …" nhạt khi rê chuột: `.bz-list button:hover` (0,2,1) mạnh hơn `.bz-list .bz-primary` (0,2,0) ⇒ nền
+//   muted + chữ trắng. Hover chung bỏ qua .bz-primary; nút chính hover = --primary-hover (mọi app dùng web-shell).
 export const SCREEN_CSS = `
 .bz-list,.bz-detail,.bz-sheet{color:${fg};font-family:${v('font-sans', 'Manrope, "Segoe UI", sans-serif')}}
 .bz-toolbar,.bz-detail>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .bz-toolbar h1,.bz-detail h1{margin:0 auto 0 0;font-size:24px}
 .bz-list button,.bz-detail button,.bz-sheet button,.bz-ref button{font:inherit;height:36px;padding:0 14px;border-radius:8px;border:1px solid ${border};background:${card};color:${fg};cursor:pointer}
-.bz-list button:hover,.bz-detail button:hover,.bz-sheet button:hover{background:${muted}}
+.bz-list button:not(.bz-primary):hover,.bz-detail button:not(.bz-primary):hover,.bz-sheet button:not(.bz-primary):hover{background:${muted}}
 .bz-list button:disabled,.bz-detail button:disabled,.bz-sheet button:disabled{opacity:.55;cursor:default}
-.bz-list .bz-primary,.bz-sheet .bz-primary{background:${primary};border-color:${primary};color:${primaryFg}}
+.bz-list .bz-primary,.bz-detail .bz-primary,.bz-sheet .bz-primary{background:${primary};border-color:${primary};color:${primaryFg}}
+.bz-list .bz-primary:hover:not(:disabled),.bz-detail .bz-primary:hover:not(:disabled),.bz-sheet .bz-primary:hover:not(:disabled){background:${v('primary-hover', 'var(--primary)')};border-color:${v('primary-hover', 'var(--primary)')}}
 .bz-list input,.bz-list select,.bz-sheet input,.bz-sheet select,.bz-ref input{font:inherit;height:36px;padding:0 10px;border-radius:8px;border:1px solid ${v('input')};background:${card};color:${fg};box-sizing:border-box}
 .bz-toolbar .bz-search,.bz-ref-pop .bz-search{display:inline-block;min-width:260px}
 .bz-ref-pop .bz-search{min-width:0;width:100%}
