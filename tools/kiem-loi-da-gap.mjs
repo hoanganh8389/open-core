@@ -7,7 +7,7 @@
 //   node tools/kiem-loi-da-gap.mjs --check         sai khuôn, hoặc dòng "đã sửa" MỚI mà chưa có test (P1) ⇒ thoát 1
 //   node tools/kiem-loi-da-gap.mjs --ghi           ghi sổ nợ "đã sửa nhưng chưa có test" (chỉ được giảm; tăng cần --cho-phep-tang)
 //   node tools/kiem-loi-da-gap.mjs --tep <md> --no <json>   kiểm tệp khác (test)
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -184,6 +184,23 @@ export function search(records, query) {
   return scored.sort((a, b) => b.s - a.s || a.k.line - b.k.line).map((x) => x.k);
 }
 
+// [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 (Trust A09, chủ duyệt "theo đề xuất") — bài học của MỘT app có test chặn tái phát còn thật không:
+//   dòng của app = dòng nhắc tên app; "đã sửa" / "luật" ⇒ phải P ≥ 2 VÀ ít nhất một tệp test được nêu còn tồn tại trong repo (test bị xoá mà dòng vẫn
+//   khoe "đã sửa" ⇒ bắt); "mở" / "đường vòng" ⇒ đã ghi nhận (không chặn, đếm riêng).
+/** Bài học của app `app`: `exists(tênTệp)` = tệp test còn trong repo. */
+export function appCoverage(rows, app, exists) {
+  const out = rows.filter((r) => r.text.includes(app)).map((r) => {
+    const status = statusOf(r.trangThai); const p = Number(/P(\d)/.exec(r.loai ?? '')?.[1] ?? 0);
+    const tests = [...new Set(r.text.match(/[\w.-]+\.test\.mjs/g) ?? [])];
+    if (status !== 'đã sửa' && status !== 'luật') return { id: r.id, status, ok: true, documented: true, why: `${status ?? '?'} — đã ghi nhận` };
+    if (p < 2) return { id: r.id, status, ok: false, why: `${status} mà P${p} (< P2)` };
+    const live = tests.filter(exists);
+    if (!live.length) return { id: r.id, status, ok: false, why: tests.length ? `không còn tệp test nào được nêu: ${tests.join(', ')}` : 'không nêu tệp test' };
+    return { id: r.id, status, ok: true, why: `P${p} · ${live.join(', ')}` };
+  });
+  return { app, rows: out, bad: out.filter((x) => !x.ok), documented: out.filter((x) => x.documented).length };
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,6 +214,18 @@ if (isMain) {
   if (gone.length) console.log(`↓ đã có test: ${gone.join(' ')} (chạy --ghi để giảm sổ nợ)`);
   // [2026-12-03 09:08 PM Johnny Chu - Chu Hoàng Anh] TE-5 — `--json` in bản ghi tri thức; `--tim "<câu>"` tìm tất định (chỉ VERIFIED là gợi ý dùng được, còn lại là tham khảo)
   if (flag('--json')) { console.log(JSON.stringify(knowledge(rows), null, 2)); process.exit(errors.length ? 1 : 0); }
+  // [2026-12-05 02:09 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — `--app <tên>`: phép kiểm A09 của bảng điểm Trust (thoát 1 nếu có bài học "đã sửa" mà test không còn)
+  if (argv.includes('--app')) {
+    const app = argv[argv.indexOf('--app') + 1] ?? '';
+    if (!/^[a-z0-9-]+$/.test(app)) { console.log('Cần --app <tên-app>'); process.exit(2); }
+    const names = new Set();
+    const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { if (['node_modules', 'dist', '.git'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.test.mjs')) names.add(e.name); } };
+    walk(here);
+    const res = appCoverage(rows, app, (n) => names.has(n));
+    for (const x of res.rows) console.log(`  ${x.ok ? '✓' : '✗'} ${x.id} — ${x.why}`);
+    console.log(`kiem-loi-da-gap --app ${app}: ${res.rows.length} bài học · ${res.rows.length - res.bad.length} đạt · ${res.documented} đã ghi nhận (mở / đường vòng) · ${res.bad.length} hỏng — ${res.bad.length || !res.rows.length ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);
+    process.exit(res.bad.length || !res.rows.length ? 1 : 0);
+  }
   if (argv.includes('--tim')) {
     const q = argv[argv.indexOf('--tim') + 1] ?? ''; const hits = search(knowledge(rows), q).slice(0, Number(argv[argv.indexOf('--toi-da') + 1]) || 5);
     if (!hits.length) console.log(`Không có bản ghi nào khớp "${q}".`);

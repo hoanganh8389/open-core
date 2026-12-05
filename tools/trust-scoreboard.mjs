@@ -48,6 +48,20 @@ export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
  * Trả { status, reason, tests? }.
  */
 export function checkResult(check, evidence, current) {
+  const r = rawResult(check, evidence, current);
+  // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — chính sách T04 (chủ duyệt 2026-12-05): thay đổi phá vỡ ĐÃ CÔNG BỐ mà app chưa nâng = NỢ NÂNG CẤP có hạn chót.
+  //   FAIL + `debt` khai trên phép kiểm + lỗi đúng hình đã biết (`require`: chuỗi phải có; `cap`: số lỗi không vượt) + ngày đo ≤ `until` ⇒ WARN
+  //   (không điểm, không blocker). Quá hạn, hoặc lỗi khác hình (có lỗi MỚI ngoài nợ đã chấp nhận) ⇒ vẫn FAIL. Ngày so là ngày đo trong bằng chứng (dựng lại tất định).
+  const d = check.debt;
+  if (r.status !== 'FAIL' || !d) return r;
+  const at = String(evidence?.at ?? '').slice(0, 10);
+  const shape = (d.require ?? []).every((x) => r.reason.includes(x)) && (!d.cap || Number(new RegExp(d.cap.re).exec(r.reason)?.[1] ?? Infinity) <= d.cap.max);
+  if (!shape) return { ...r, reason: `${r.reason} — lỗi KHÁC hình nợ đã chấp nhận (${d.why}) ⇒ không miễn` };
+  if (!at || at > d.until) return { ...r, reason: `nợ nâng cấp QUÁ HẠN ${d.until} (${d.why}) — ${r.reason}` };
+  return { status: 'WARN', reason: `nợ nâng cấp đã chấp nhận tới ${d.until} (${d.why}) — ${r.reason}`, debt: true };
+}
+
+function rawResult(check, evidence, current) {
   const ev = check.evidence;
   if (ev.kind === 'na') return ev.why ? { status: 'NOT_APPLICABLE', reason: ev.why } : { status: 'UNKNOWN', reason: 'N/A không có lý do — không được bỏ khỏi mẫu số' };
   if (ev.kind === 'missing') return { status: 'UNKNOWN', reason: `chưa có bằng chứng: ${ev.why ?? 'chưa khai'}` };
@@ -91,6 +105,9 @@ export function validateRubric(r, exists = (f) => existsSync(path.join(ROOT, f))
   for (const c of r.checks) {
     if (seen.has(c.id)) bad.push(`${c.id}: mã trùng`); seen.add(c.id);
     if (!ids.has(c.pillar)) bad.push(`${c.id}: trụ cột lạ ${c.pillar}`);
+    // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — nợ nâng cấp phải có lý do + hạn chót (YYYY-MM-DD); cap là regex có nhóm số
+    if (c.debt && (!c.debt.why || !/^\d{4}-\d{2}-\d{2}$/.test(c.debt.until ?? ''))) bad.push(`${c.id}: debt phải có why + until (YYYY-MM-DD)`);
+    if (c.debt?.cap && (!String(c.debt.cap.re ?? '').includes('(\\d+)') || !(c.debt.cap.max >= 0))) bad.push(`${c.id}: debt.cap cần re có nhóm số (\\d+) + max`);
     if (!(c.weight > 0)) bad.push(`${c.id}: trọng số phải > 0`);
     if (!/^(core|app:[a-z0-9-]+)$/.test(c.scope ?? '')) bad.push(`${c.id}: phạm vi lạ ${c.scope}`);
     if (typeof c.mandatory !== 'boolean') bad.push(`${c.id}: thiếu mandatory`);
@@ -124,9 +141,11 @@ export function scoreScope(r, scope, results) {
   const den = live.reduce((s, p) => s + p.weight, 0);
   const score = den ? (live.reduce((s, p) => s + p.weight * p.share.pass, 0) / den) * 100 : 0;
   const coverage = den ? (live.reduce((s, p) => s + p.weight * p.share.cov, 0) / den) * 100 : 0;
-  const blockers = pillars.flatMap((p) => p.checks.filter((c) => c.mandatory && c.status !== 'PASS' && c.status !== 'NOT_APPLICABLE'));
+  // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — WARN do nợ nâng cấp còn hạn (đã chấp nhận) không phải blocker; WARN khác vẫn là blocker
+  const blockers = pillars.flatMap((p) => p.checks.filter((c) => c.mandatory && c.status !== 'PASS' && c.status !== 'NOT_APPLICABLE' && !(c.status === 'WARN' && c.debt)));
+  const debts = pillars.flatMap((p) => p.checks.filter((c) => c.status === 'WARN' && c.debt));
   const naChecks = pillars.flatMap((p) => p.checks.filter((c) => c.status === 'NOT_APPLICABLE'));
-  return { scope, pillars, score, coverage, blockers, naChecks, excludedWeight: 100 - den, provisional: coverage < PROVISIONAL_COVERAGE || blockers.length > 0 };
+  return { scope, pillars, score, coverage, blockers, debts, naChecks, excludedWeight: 100 - den, provisional: coverage < PROVISIONAL_COVERAGE || blockers.length > 0 };
 }
 
 const r1 = (x) => (Math.round(x * 10) / 10).toFixed(1); // kiem-tien: bỏ qua — điểm phần trăm, không phải tiền
@@ -151,12 +170,14 @@ export function render(r, evidence, current) {
     L.push(`**Điểm ${r1(s.score)} / 100 · độ phủ ${r1(s.coverage)} % · blocker ${s.blockers.length}${s.provisional ? ' · TẠM (provisional) — không cấp chứng nhận' : ''}**${s.naChecks.length ? ` · N/A ${s.naChecks.length} phép kiểm` : ''}${s.excludedWeight ? ` · ${s.excludedWeight} điểm trụ cột N/A bỏ khỏi mẫu số` : ''}`, '');
     L.push('| Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |', '|---|---:|---:|---:|---|');
     for (const p of s.pillars) {
-      const ck = p.checks.map((c) => `${c.status === 'PASS' ? '✓' : c.status === 'NOT_APPLICABLE' ? '–' : '✗'} \`${c.id}\` ${c.status}`).join('<br>');
+      const ck = p.checks.map((c) => `${c.status === 'PASS' ? '✓' : c.status === 'NOT_APPLICABLE' ? '–' : c.status === 'WARN' ? '⚠' : '✗'} \`${c.id}\` ${c.status}`).join('<br>');
       L.push(`| ${p.id} ${p.name} | ${p.weight} | ${p.applicable ? r1(p.weight * p.share.pass) : 'N/A'} | ${p.applicable ? `${r1(p.share.cov * 100)} %` : '—'} | ${ck} |`);
     }
     L.push('', `### Blocker (${s.blockers.length})`, '');
     if (!s.blockers.length) L.push('Không có.');
     for (const c of s.blockers) L.push(`- \`${c.id}\` **${c.status}** — ${c.what}: ${c.reason}`);
+    // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — nợ nâng cấp đã chấp nhận luôn hiện riêng (WARN không bị giấu), kèm hạn chót
+    if (s.debts.length) { L.push('', `### Nợ nâng cấp đã chấp nhận (${s.debts.length}) — không điểm, không blocker tới hạn chót`, ''); for (const c of s.debts) L.push(`- \`${c.id}\` **WARN** — ${c.what}: ${c.reason}`); }
     L.push('');
   }
   L.push('## Chi tiết bằng chứng', '', '| Phép kiểm | Phạm vi | Bắt buộc | Trọng số | Trạng thái | Bằng chứng | Ghi chú |', '|---|---|---|---:|---|---|---|');

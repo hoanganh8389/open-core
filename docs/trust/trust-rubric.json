@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 — thước đo Trust-100 (đặc tả Trust Engine §11.2–11.4). Trọng số trụ cột là ĐỀ XUẤT chờ ADR duyệt (lane R cấp số ADR). Đổi thước đo ⇒ tăng version + ghi changelog; không so điểm của hai version như cùng thước đo. Bằng chứng: tệp test (tên ca theo tiền tố, trống = mọi ca trong tệp) hoặc lệnh máy kiểm (mã thoát 0 = PASS). Máy kiểm có thể khai requires.env (biến môi trường bắt buộc, lệnh dùng ${BIẾN}); thiếu lúc đo ⇒ SKIPPED. Phép kiểm 'missing' = trụ cột chưa có bằng chứng máy chạy được ⇒ UNKNOWN (không điểm, là blocker nếu bắt buộc).",
-  "version": "0.3-draft",
+  "version": "0.4-draft",
   "changelog": [
     {
       "version": "0.1-draft",
@@ -16,6 +16,11 @@
       "version": "0.3-draft",
       "date": "2026-12-05",
       "change": "Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột."
+    },
+    {
+      "version": "0.4-draft",
+      "date": "2026-12-05",
+      "change": "Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột."
     }
   ],
   "pillars": [
@@ -244,21 +249,19 @@
       }
     },
     {
-      "id": "T04.matrix",
+      "id": "T04.matrix-cake",
       "pillar": "T04",
       "scope": "core",
       "mandatory": true,
-      "weight": 8,
-      "what": "Ma trận tương thích với app thật (open-ketoan, open-cake): khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs)",
+      "weight": 4,
+      "what": "Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake)",
       "evidence": {
         "kind": "tool",
         "cmd": [
           "node",
           "tools/ma-tran-app.mjs",
-          "--ketoan",
-          "${OPENSILK_KETOAN_DIR}",
-          "--ketoan-ref",
-          "origin/main",
+          "--only",
+          "cake",
           "--cake",
           "${OPENSILK_CAKE_DIR}",
           "--cake-ref",
@@ -266,18 +269,57 @@
         ],
         "requires": {
           "env": [
-            "OPENSILK_KETOAN_DIR",
             "OPENSILK_CAKE_DIR"
+          ],
+          "refs": [
+            [
+              "open-cake",
+              "OPENSILK_CAKE_DIR",
+              "origin/main"
+            ]
+          ]
+        },
+        "timeoutMs": 1500000
+      },
+      "debt": {
+        "why": "open-cake ghim @bizcity/platform 0.7.4 + kysely 0.27; lõi 0.8 dùng kysely 0.28 — thay đổi phá vỡ đã công bố ở 0.8.0-beta.1 (chủ chốt 2026-12-05: nợ nâng cấp có hạn chót)",
+        "until": "2027-01-03",
+        "require": [
+          "thiếu 0"
+        ],
+        "cap": {
+          "re": "MỚI (\\d+)",
+          "max": 42
+        }
+      }
+    },
+    {
+      "id": "T04.matrix-ketoan",
+      "pillar": "T04",
+      "scope": "core",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan)",
+      "evidence": {
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/ma-tran-app.mjs",
+          "--only",
+          "ketoan",
+          "--ketoan",
+          "${OPENSILK_KETOAN_DIR}",
+          "--ketoan-ref",
+          "origin/main"
+        ],
+        "requires": {
+          "env": [
+            "OPENSILK_KETOAN_DIR"
           ],
           "refs": [
             [
               "open-ketoan",
               "OPENSILK_KETOAN_DIR",
-              "origin/main"
-            ],
-            [
-              "open-cake",
-              "OPENSILK_CAKE_DIR",
               "origin/main"
             ]
           ]
@@ -515,10 +557,15 @@
       "scope": "app:personal-assets",
       "mandatory": true,
       "weight": 8,
-      "what": "Bài học của app có test ngăn tái phát",
+      "what": "Bài học của app có test chặn tái phát còn thật: mọi dòng \"đã sửa\" nhắc personal-assets đạt P ≥ 2 và tệp test được nêu còn trong repo",
       "evidence": {
-        "kind": "missing",
-        "why": "bài học của app ghi chung ở docs/LOI-DA-GAP.md, chưa có phép kiểm riêng theo phạm vi app"
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/kiem-loi-da-gap.mjs",
+          "--app",
+          "personal-assets"
+        ]
       }
     },
     {
