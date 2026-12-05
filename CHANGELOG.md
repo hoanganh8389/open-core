@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-01b — observability, event runtime and shutdown order in `@bizcity/server`; Q-UAR-6 R1b approved by the owner; lane R)
+- 2026-12-06 — <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-01b --> Pulled up from open-cake (`observability.ts`, 114 lines) and open-ketoan (`core/observability.ts` + `metrics.routes.ts`), which carried near-identical copies (R-CORE-10 path A). Apps delete their copy when they move to this version.
+  - `registerObservability` (on by default): `X-Request-Id` on every response (`genReqId` keeps a valid caller id), `traceparent` continues the caller's trace, one `xong yêu cầu` log line per request, `bizcity_http_*` metrics, tenant and actor in the log only, `GET /metrics` (Bearer `METRICS_TOKEN` when set; runs registered collectors; pool gauges). It is open when the token is not set, as in both apps.
+  - `logger: true` uses the core `loggerOptions`; new options `service`, `version`, `tracing`, `observability`, `events`.
+  - `events: true` starts `startEventRuntime` after `listen`. `close()` stops it and waits for the job in flight, then closes HTTP, flushes tracing and closes the pool (the order from open-ketoan `main.ts`).
+  - Tests: `packages/server/test/server-runtime.test.mjs` (6, real PostgreSQL). The event test emits an event with events off (not delivered) and then on (delivered once); disabling `events` in the built output makes it fail.
+
 ### Sửa (Trust Engine TE-1 đợt 12 — đóng blocker T02.lean-v0; lane I làm việc lane T theo chỉ đạo chủ)
 - 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> **Migration lõi 0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (xoá / sửa dòng cha không còn quét cả bảng con). Chỉ thêm chỉ mục; `kiem-lean --strict` về 0 phát hiện, sổ nợ về 0 (**L-164** đã sửa).
   - **Hành vi đổi cho site:** `CREATE INDEX` giữ khoá ghi các bảng `user_sessions`, `user_tokens`, `notifications`… tới khi xong — site lớn chạy migration giờ thấp điểm.
