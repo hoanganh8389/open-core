@@ -20,7 +20,8 @@ if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần
 
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
 // [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — thêm @bizcity/catalog (Common Catalog, lane T; phụ thuộc contracts + platform + module-sdk)
-const PACKAGES = ['contracts', 'accounting-contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'];
+const PACKAGES = ['contracts', 'accounting-contracts', 'platform', 'module-sdk', 'server', 'catalog', 'web-shell'];
+// [2026-12-05 05:40 PM Johnny Chu - Chu Hoàng Anh] UAR-01 — thêm @bizcity/server (phụ thuộc platform) vào gói phát hành, sau module-sdk theo thứ tự phụ thuộc
 
 const out = path.resolve(outArg);
 mkdirSync(out, { recursive: true });
