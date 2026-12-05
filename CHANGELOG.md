@@ -13,6 +13,7 @@
   - Khoá cài đặt mới `bizcity.auth.lockout_threshold` (`integer[3..5]`, mặc định 5, chỉ siết): `core.auth.login` đọc theo đơn vị (`LoginFacts.threshold`, `lockoutSeconds` đã có tham số). Xuất thêm từ `auth-token-actions.ts`: `issueToken`, `buildMail`, `inviteTtlSec`, `minLengthOf`, `emailTaken`, `emailChannelMissing`, `roleLabel`, `authSetting`, `lockoutThresholdOf` (chỉ thêm `export`).
   - Không migration mới (dùng `user_sessions.step_up_at` của 0021). Kiểm: `users-admin-actions.test.mjs` 16 / 16 trên Postgres thật (vai `oc_app`); đột biến 14 bản đều bị bắt (bảng ở báo cáo PR).
   - Chưa làm: `adminVisible` ở `core.users.get` (B9, user meta), bí danh `core.user.*` của open-ketoan và app chuyển sang bộ lõi (B13–B15), `users:read` / `roles:*` vào `PERMISSIONS` (lane R), màn user-management u1–u9 (lane I — xem LANES §8).
+
 ### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
 - 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
   - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
