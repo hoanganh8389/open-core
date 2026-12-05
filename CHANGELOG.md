@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (DT-UI-1 — Dual Trust UI trong web-shell; lane I)
+- 2026-12-05 — <!-- [2026-12-05 07:14 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 --> `@bizcity/web-shell/trust-model` (bảy trạng thái DTUI §7; xanh chỉ khi đạt + có bằng chứng + có thời điểm + còn hạn; gộp không phần trăm; phạm vi kế toán chưa xác định không thành "không áp dụng"; bộ chuyển `/health/ready`), `@bizcity/web-shell/trust` (`TrustBadge`, `AppTrustEntry`, `TrustCenter`, `TrustPanel`, `useTrustChecks`), `trust-css`; thẻ số `KpiCard.evidence` + `DashboardScreen.trust` (thêm trường, không đổi thẻ cũ). personal-assets: nút Tin cậy, Trung tâm tin cậy (`?trust=1`), thẻ số có nghĩa + nguồn, dải môi trường bỏ nền xanh. Test `packages/web-shell/test/trust.test.mjs` 7/7 (False Verified State = 0); web-shell + personal-assets 224/224. Ảnh chụp thật `docs/ui/mockup-shots/that-t0{1,3,6,7}-*.png`.
+
 ### Added (UAR-02b — read-only Framework Registry facade; ADR-0012 D8; lane R, registry owner lane T to review)
 - 2026-12-05 — <!-- [2026-12-05 08:25 PM Johnny Chu - Chu Hoàng Anh] UAR-02b --> `@bizcity/platform/core/registry-index`: one read-only view over the existing registries. There is no new table and no second registry; each registry stays the source of truth.
   - `describeRegistry({ kinds })` returns one `RegistryDescriptor` per item, covering modules, actions, entities, screens, permissions, roles, document types, hooks, subscribers, jobs, settings, ports, axes, caches and diagnostics. Each descriptor has `key`, `ownerModule` (prefix, STD-ACT-6), `version`, `visibility`, `dependencies`, `requiredPermissions` and `lifecycleScope`. It carries no functions, SQL or secrets.
