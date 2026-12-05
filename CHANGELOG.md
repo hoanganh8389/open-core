@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Sửa (TEST-ENV-ORDER — test chạm CSDL dev; lỗi chập chờn của pnpm test trên Windows; lane I)
+- 2026-12-05 — <!-- [2026-12-05 02:17 PM Johnny Chu - Chu Hoàng Anh] TEST-ENV-ORDER --> `packages/platform/test/_csdl.mjs`: `csdlMoi` ở lần gọi đầu kiểm cấu hình lõi đã trỏ đúng CSDL thử; tệp nào nạp lõi trước thì dừng ngay, nêu cách sửa. `about.test.mjs` trước đây chạy `core.meta.about` vào CSDL dev của open-ketoan (`localhost:5434`) do thứ tự import — đã sửa. `authz-manifest.test.mjs` bỏ qua có lý do khi thiếu repo `bizcity-platform` cạnh bên (trước: ca ngược "đạt" nhờ lỗi thiếu tệp). Ghi L-160: tệp test hỏng không lời trên Windows là `node.exe` sập native (`0xC0000409`); cùng bộ trên Linux 3 lượt không sập. L-159; đóng L-31.
+
 ### Thêm (Trust Engine TE-1 đợt 6 — ma trận tương thích với app thật vào lượt đo; lane I theo lệnh chủ)
 - 2026-12-04 — <!-- [2026-12-04 09:14 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 6 --> **`tools/trust-scoreboard.mjs`:** máy kiểm khai được `requires.env` (repo app trên máy đo); thiếu ⇒ SKIPPED, không bao giờ PASS; bằng chứng ghi commit của repo app, không ghi đường dẫn máy. Thước đo `0.2-draft`: `T04.matrix` chạy `tools/ma-tran-app.mjs` thật.
   - Lần đo: lõi 87,0 / 100, độ phủ 95 % (trước 87 %), 3 blocker; `T04.matrix` FAIL thật — open-cake 42 lỗi kiểu mới (kysely 0.27 ↔ 0.28), open-ketoan không đo được vì nền riêng trôi (**L-158**).
