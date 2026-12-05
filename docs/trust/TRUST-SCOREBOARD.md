@@ -83,8 +83,8 @@ Thước đo **0.3-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A04.matrix` Tương thích của app với bản lõi đã phát hành khác bản nó được dựng | app:personal-assets | có | 15 | UNKNOWN | missing | chưa có bằng chứng: app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác |
-| `A06.continuity` Liên tục / chủ dữ liệu giữa các app | app:personal-assets | có | 12 | NOT_APPLICABLE | na | app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chờ chủ duyệt lý do |
-| `A08.selffix` Sửa an toàn | app:personal-assets | có | 6 | NOT_APPLICABLE | na | app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chờ chủ duyệt lý do |
+| `A06.continuity` Liên tục / chủ dữ liệu giữa các app | app:personal-assets | có | 12 | NOT_APPLICABLE | na | app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05 |
+| `A08.selffix` Sửa an toàn | app:personal-assets | có | 6 | NOT_APPLICABLE | na | app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05 |
 | `A09.memory` Bài học của app có test ngăn tái phát | app:personal-assets | có | 8 | UNKNOWN | missing | chưa có bằng chứng: bài học của app ghi chung ở docs/LOI-DA-GAP.md, chưa có phép kiểm riêng theo phạm vi app |
 | `A05.upgrade` Đổi thêm cột giữ dữ liệu cũ | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A05.module-upgrade` Nâng module | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/module-upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
@@ -95,4 +95,4 @@ Thước đo **0.3-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 
 - 0.1-draft (2026-12-04): Bản đầu: 9 trụ cột T01…T09 theo §11.2; phạm vi core + app:personal-assets; bằng chứng dùng lại test / máy kiểm sẵn có.
 - 0.2-draft (2026-12-04): T04.matrix: từ "chưa có bằng chứng" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số.
-- 0.3-draft (2026-12-05): Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chờ chủ duyệt); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột.
+- 0.3-draft (2026-12-05): Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột.

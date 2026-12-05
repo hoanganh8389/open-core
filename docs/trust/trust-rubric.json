@@ -15,7 +15,7 @@
     {
       "version": "0.3-draft",
       "date": "2026-12-05",
-      "change": "Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chờ chủ duyệt); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột."
+      "change": "Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột."
     }
   ],
   "pillars": [
@@ -494,7 +494,7 @@
       "what": "Liên tục / chủ dữ liệu giữa các app",
       "evidence": {
         "kind": "na",
-        "why": "app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chờ chủ duyệt lý do"
+        "why": "app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05"
       }
     },
     {
@@ -506,7 +506,7 @@
       "what": "Sửa an toàn",
       "evidence": {
         "kind": "na",
-        "why": "app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chờ chủ duyệt lý do"
+        "why": "app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05"
       }
     },
     {

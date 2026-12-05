@@ -107,7 +107,7 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 | Việc | Mã đặc tả | Kết quả |
 |---|---|---|
 | Thước đo `0.3-draft` (có changelog, không đổi trọng số trụ cột), phạm vi `app:personal-assets` — gán theo THÂN test đã đọc, không theo tên: T02 ← DX-AT-04 (ghi PostgreSQL đọc lại bằng kết nối mới, tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng) · T03 ← DX-AT-05 (không gian khác 0 dòng, mã lạ ⇒ 404, người xem ghi ⇒ 403, không khoá ⇒ 401, nút do máy chủ tính) · T07 thêm DX-AT-03 (sẵn sàng nói thật CSDL / lược đồ / RLS) | §11.3 | `docs/trust/trust-rubric.json` |
-| T06 · T08 khai **N/A có lý do** (app không đồng bộ với app khác; không khai recipe sửa) — **chờ chủ duyệt lý do** (§11.3: N/A chỉ bỏ khỏi mẫu số khi lý do được duyệt); 18 điểm trụ cột N/A công bố trên bảng điểm | §11.2, §11.3 | — |
+| T06 · T08 khai **N/A có lý do** (app không đồng bộ với app khác; không khai recipe sửa) — **chủ duyệt lý do 2026-12-05** <!-- [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 7 — chủ duyệt N/A --> (§11.3: N/A chỉ bỏ khỏi mẫu số khi lý do được duyệt); 18 điểm trụ cột N/A công bố trên bảng điểm | §11.2, §11.3 | — |
 | T04 · T09 khai `missing` kèm lý do (app chưa đo trên bản lõi đã phát hành khác; bài học của app chưa có phép kiểm riêng) | §11.4 | 2 blocker |
 | Lần đo (commit sạch `1e6f44f`): app **72,0 / 100 · độ phủ 72 % · 2 blocker · TẠM** (trước 32,0); lõi không đổi 87,0 / 95 % / 3 blocker | §11.5 | `docs/trust/TRUST-SCOREBOARD.md` |
 
