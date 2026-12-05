@@ -2,6 +2,11 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
+- 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
+  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
+  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-164**, 16 tổng).
+
 ### Thêm (Trust Engine TE-1 đợt 8 — gỡ blocker theo đề xuất chủ duyệt; lane I)
 - 2026-12-05 — <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 --> **Chính sách nợ nâng cấp** trong bảng điểm Trust: thay đổi phá vỡ đã công bố mà app chưa nâng ⇒ WARN tới hạn chót (không điểm, không blocker, hiện riêng), chỉ khi lỗi đúng hình đã biết; quá hạn / lỗi mới ⇒ FAIL. open-cake: nợ kysely 0.27 → 0.28 tới 2027-01-03.
   - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-164**, sổ nợ chỉ được giảm).

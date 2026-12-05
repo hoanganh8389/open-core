@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 — thước đo Trust-100 (đặc tả Trust Engine §11.2–11.4). Trọng số trụ cột là ĐỀ XUẤT chờ ADR duyệt (lane R cấp số ADR). Đổi thước đo ⇒ tăng version + ghi changelog; không so điểm của hai version như cùng thước đo. Bằng chứng: tệp test (tên ca theo tiền tố, trống = mọi ca trong tệp) hoặc lệnh máy kiểm (mã thoát 0 = PASS). Máy kiểm có thể khai requires.env (biến môi trường bắt buộc, lệnh dùng ${BIẾN}); thiếu lúc đo ⇒ SKIPPED. Phép kiểm 'missing' = trụ cột chưa có bằng chứng máy chạy được ⇒ UNKNOWN (không điểm, là blocker nếu bắt buộc).",
-  "version": "0.4-draft",
+  "version": "0.5-draft",
   "changelog": [
     {
       "version": "0.1-draft",
@@ -21,6 +21,11 @@
       "version": "0.4-draft",
       "date": "2026-12-05",
       "change": "Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-165). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau."
+    },
+    {
+      "version": "0.5-draft",
+      "date": "2026-12-05",
+      "change": "A04.matrix: từ \"chưa có bằng chứng\" sang tools/app-tren-ban-phat-hanh.mjs — test của app trên thẻ phát hành mới nhất (chủ duyệt theo đề xuất 2026-12-05). Không đổi trọng số."
     }
   ],
   "pillars": [
@@ -533,10 +538,21 @@
       "scope": "app:personal-assets",
       "mandatory": true,
       "weight": 15,
-      "what": "Tương thích của app với bản lõi đã phát hành khác bản nó được dựng",
+      "what": "App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs)",
       "evidence": {
-        "kind": "missing",
-        "why": "app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác"
+        "kind": "tool",
+        "cmd": [
+          "node",
+          "tools/app-tren-ban-phat-hanh.mjs",
+          "--app",
+          "examples/personal-assets"
+        ],
+        "requires": {
+          "env": [
+            "TEST_DATABASE_URL"
+          ]
+        },
+        "timeoutMs": 1800000
       }
     },
     {
