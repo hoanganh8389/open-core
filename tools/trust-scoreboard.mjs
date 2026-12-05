@@ -54,9 +54,12 @@ export function checkResult(check, evidence, current) {
   if (ev.kind === 'tool') {
     const got = evidence?.tools?.[ev.cmd.join(' ')];
     if (!got) return { status: 'UNKNOWN', reason: 'chưa chạy' };
+    // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — máy kiểm cần điều kiện ngoài (repo app thật) mà lúc đo không có ⇒ SKIPPED (không điểm, blocker), không bao giờ PASS
+    if (got.skipped) return { status: 'SKIPPED', reason: `chưa chạy được: ${got.skipped}` };
+    const refs = got.refs ? ` · ${Object.entries(got.refs).map(([k, v]) => `${k}@${String(v).slice(0, 10)}`).join(' · ')}` : '';
     const file = ev.cmd[1];
     if (file && got.sha && current(file) !== got.sha) return { status: 'UNKNOWN', reason: `bằng chứng cũ: ${file} đã đổi sau lần đo` };
-    return got.exit === 0 ? { status: 'PASS', reason: 'mã thoát 0' } : { status: 'FAIL', reason: `mã thoát ${got.exit}` };
+    return got.exit === 0 ? { status: 'PASS', reason: `mã thoát 0${refs}` } : { status: 'FAIL', reason: `mã thoát ${got.exit}${refs}${got.tail ? ` — ${got.tail}` : ''}` };
   }
   if (ev.kind !== 'test') return { status: 'UNKNOWN', reason: `loại bằng chứng lạ: ${ev.kind}` };
   const got = evidence?.files?.[ev.file];
@@ -95,6 +98,11 @@ export function validateRubric(r, exists = (f) => existsSync(path.join(ROOT, f))
     if (ev.kind === 'test' && !exists(ev.file)) bad.push(`${c.id}: không có tệp test ${ev.file}`);
     if (ev.kind === 'tool' && (!Array.isArray(ev.cmd) || !exists(ev.cmd[1] ?? ''))) bad.push(`${c.id}: lệnh máy kiểm không có tệp`);
     if (ev.kind === 'missing' && !ev.why) bad.push(`${c.id}: 'missing' phải nói vì sao`);
+    // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — requires.env là tên biến (chữ hoa); refs trỏ biến đã khai
+    const envs = ev.requires?.env ?? [];
+    if (envs.some((v) => !/^[A-Z][A-Z0-9_]*$/.test(v))) bad.push(`${c.id}: requires.env phải là tên biến môi trường chữ hoa`);
+    for (const r of ev.requires?.refs ?? []) if (!Array.isArray(r) || !envs.includes(r[1])) bad.push(`${c.id}: requires.refs ${JSON.stringify(r)} phải trỏ biến trong requires.env`);
+    for (const m of (ev.cmd ?? []).join(' ').matchAll(/\$\{([A-Z0-9_]+)\}/g)) if (!envs.includes(m[1])) bad.push(`${c.id}: lệnh dùng \${${m[1]}} chưa khai ở requires.env`);
     if (!['test', 'tool', 'missing', 'na'].includes(ev.kind)) bad.push(`${c.id}: loại bằng chứng lạ ${ev.kind}`);
   }
   return bad;
@@ -183,8 +191,19 @@ if (isMain) {
     for (const c of rubric.checks.filter((x) => x.evidence.kind === 'tool')) {
       const key = c.evidence.cmd.join(' ');
       if (evidence.tools[key]) continue;
-      const r = spawnSync(c.evidence.cmd[0] === 'node' ? process.execPath : c.evidence.cmd[0], c.evidence.cmd.slice(1), { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: 600_000 });
-      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1 };
+      // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — `requires.env`: biến môi trường bắt buộc (đường dẫn repo app thật trên máy đo); thiếu ⇒ ghi skipped.
+      //   Lệnh dùng ${BIẾN}; khoá bằng chứng là lệnh CHƯA thay (không ghi đường dẫn máy vào tệp commit); `refs` = commit của repo app (nguồn gốc kết quả).
+      const need = c.evidence.requires?.env ?? [];
+      const lack = need.filter((v) => !process.env[v]);
+      if (lack.length) { evidence.tools[key] = { sha: current(c.evidence.cmd[1]), skipped: `thiếu biến môi trường ${lack.join(', ')}` }; console.log(`  – ${key} (bỏ qua: thiếu ${lack.join(', ')})`); continue; }
+      const cmd = c.evidence.cmd.map((x) => x.replace(/\$\{([A-Z0-9_]+)\}/g, (_m, v) => process.env[v] ?? ''));
+      const refs = Object.fromEntries((c.evidence.requires?.refs ?? []).map(([name, v, ref]) => [name, spawnSync('git', ['-C', process.env[v], 'rev-parse', ref ?? 'HEAD'], { encoding: 'utf8' }).stdout.trim() || '?']));
+      const r = spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: c.evidence.timeoutMs ?? 600_000, maxBuffer: 256 * 1024 * 1024 });
+      // [2026-12-04 09:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — tóm tắt lỗi: ưu tiên dòng tổng kết (khớp tên / khớp kiểu / trôi nền / KẾT LUẬN), không lấy ba dòng lỗi ngẫu nhiên; bỏ đường dẫn máy
+      const lines = String(r.stdout || r.stderr || '').trim().split(/\r?\n/).map((l) => l.trim());
+      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN)/.test(l));
+      const tail = r.status === 0 ? undefined : (sum.length ? sum : lines.filter((l) => /✗|lỗi|LỖI/.test(l)).slice(-3)).join(' / ').replace(/\([^)]*[A-Za-z]:[\\/][^)]*\)/g, '').replace(/[A-Za-z]:[\\/][^\s]*/g, '<đường dẫn>').slice(0, 400);
+      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1, ...(Object.keys(refs).length ? { refs } : {}), ...(tail ? { tail } : {}) };
       console.log(`  ${r.status === 0 ? '✓' : '✗'} ${key}`);
     }
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');

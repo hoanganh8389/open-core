@@ -36,6 +36,15 @@ test('trạng thái phép kiểm: bỏ qua / chưa chạy / thiếu bằng chứ
   const tool = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--check'] });
   assert.equal(T.checkResult(tool, ev([], 0), same).status, 'PASS');
   assert.equal(T.checkResult(tool, ev([], 1), same).status, 'FAIL');
+  // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — máy kiểm cần repo app thật: thiếu ⇒ SKIPPED (không bao giờ PASS); có ⇒ nguồn gốc là commit của repo app
+  const ma = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--ketoan', '${OPENSILK_KETOAN_DIR}'], requires: { env: ['OPENSILK_KETOAN_DIR'] } });
+  const key = 'node tools/k.mjs --ketoan ${OPENSILK_KETOAN_DIR}';
+  assert.deepEqual(T.checkResult(ma, { tools: { [key]: { sha: 'h1', skipped: 'thiếu biến môi trường OPENSILK_KETOAN_DIR' } } }, same), { status: 'SKIPPED', reason: 'chưa chạy được: thiếu biến môi trường OPENSILK_KETOAN_DIR' });
+  assert.match(T.checkResult(ma, { tools: { [key]: { sha: 'h1', exit: 0, refs: { 'open-ketoan': '10423fa9abcdef' } } } }, same).reason, /mã thoát 0 · open-ketoan@10423fa9ab/);
+  assert.match(T.checkResult(ma, { tools: { [key]: { sha: 'h1', exit: 1, tail: 'KẾT LUẬN: KHÔNG ĐẠT' } } }, same).reason, /mã thoát 1 — KẾT LUẬN: KHÔNG ĐẠT/);
+  const sai = { version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 100 }], checks: [{ ...ma, evidence: { ...ma.evidence, requires: { env: ['thuong'], refs: [['x', 'KHAC']] } } }] };
+  const loi = T.validateRubric(sai, () => true).join('\n');
+  assert.match(loi, /requires\.env phải là tên biến/); assert.match(loi, /refs .* phải trỏ biến/); assert.match(loi, /OPENSILK_KETOAN_DIR\} chưa khai/);
 });
 
 const rub = (checks) => ({ version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 60 }, { id: 'T02', name: 'B', weight: 40 }], checks });
