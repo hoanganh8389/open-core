@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-03 — module lifecycle; lane R)
+- 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
+  - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-161).
+  - When a module fails at run time (missing hash, migration, hook), every module that requires it, directly or indirectly, is **blocked**: no migration, no hook. New field `InstallReport.blocked: { key, by[] }[]`. Each blocked module still gets an `errors` line starting with `<key>: `, so existing prefix filters keep working (L-162).
+  - Same version with a different code hash: `policy: production` (default when `NODE_ENV=production`) refuses with `MODULE_IMMUTABLE` and keeps the old hash; `dev` still re-hashes (L-163). The step rule is the pure function `decideInstall` with test vectors.
+  - `core.module.enable` / `core.module.disable` declare `ai: propose`: an assistant may only propose enabling or disabling a module (SEC-6).
+  - Tests: `packages/platform/test/module-lifecycle-uar.test.mjs` (5, real PostgreSQL); existing `module-lifecycle` / `module-gate` tests unchanged and passing.
+
 ### Thêm (LIST-EXPORT-NEN — xuất danh sách lớn ở nền, R-STD-LIST-8; scoreboard P6 "xuất nền > 10 000 dòng"; lane T)
 - 2026-12-05 — <!-- [2026-12-05 02:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN --> **`<module>.<thực thể>.export-start`** (`POST <path>/export-jobs`, sinh cùng `export` bởi `defineListAction`; thực thể có sẵn ở `actions.exportStart`): cùng quyền xuất + cùng đầu vào (`format` + bộ lọc), `Idempotency-Key` bắt buộc ⇒ `{ jobEventId, format, estimatedRows }`. Kiểm ngay dạng, bộ lọc, ước số dòng theo đúng phạm vi + quyền người gọi; chụp quyền (quyền xuất + quyền xem cột nhạy cảm) và phạm vi chi nhánh lúc bắt đầu; xếp việc `bizcity.platform.list-export` subject `export:<người>` (mỗi người một việc, việc sau xếp hàng). Không bảng mới, không migration.
   - Việc chạy lại đúng truy vấn của danh sách (`listEngine.exportFile`: bộ lọc, phạm vi, che cột như xuất ngay), trang 1 000 dòng; tệp vào kho tệp của lõi (loại tạm `list-export`, docRef `bizcity.export:<người>`), một dòng nhật ký `list.export` (danh sách, dạng, số dòng, `filterHash`, mã tệp — không dữ liệu dòng), chuông `link: /exports/<mã tệp>`. Lỗi ⇒ chuông kèm lý do. Giao lại việc đã xong ⇒ không làm lại.
