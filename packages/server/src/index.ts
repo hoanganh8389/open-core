@@ -15,11 +15,13 @@ import type { FastifyInstance } from 'fastify';
 import { UarError } from './errors.js';
 import { computeLock, verifyLock, type AppLock } from './lock.js';
 import { genReqId, registerObservability } from './observability.js';
+import type { AppLoop } from './lease.js';
 import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
 
 export { UarError, type UarCode } from './errors.js';
 export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
 export { genReqId, metricsTokenOk } from './observability.js';
+export { leased, withLease, LEASE_CLASS, type AppLoop, type LeasePool, type LeaseResult } from './lease.js';
 export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
 
 /** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
@@ -54,6 +56,9 @@ export interface CreateServerOptions {
   tracing?: boolean;
   // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — chạy runtime sự kiện của lõi (dispatcher 1 giây + đồng hồ 1 phút, từng site, SKIP LOCKED) sau khi listen; dừng và chờ việc đang chạy ở close(). Mặc định tắt: chỉ app dùng sự kiện / outbox mới bật.
   events?: boolean;
+  // [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — vòng nền của app (thay setInterval): đăng ký vào runtime sự kiện của lõi (registerEventLoop), cần `events: true`.
+  //   Vòng chưa tự claim dòng thì bọc `leased(tên, run)` để nhiều bản API không chạy trùng lượt.
+  loops?: readonly AppLoop[];
   // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
   lock?: AppLock;
 }
@@ -101,6 +106,8 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   };
 
   preflightConfig();
+  // [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — vòng nền hợp lệ: tên duy nhất dạng <module>.<tên>, chu kỳ ≥ 100 ms, có `events: true`. Kiểm trước khi nạp lõi.
+  validateLoops(opts);
   // Bước 2b — từ đây mới nạp lõi (env + pool tạo lúc import). Lỗi cấu hình của lõi (EnvError) ⇒ mã UAR.
   let core: Awaited<ReturnType<typeof loadCore>>;
   try { core = await loadCore(); } catch (e) {
@@ -150,6 +157,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
 
   // Bước 7–8 — lắp Fastify từ mảnh lõi.
   // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — truy vết bật TRƯỚC khi tạo Fastify (undici gắn lúc initTracing); lỗi ở đây thì pool chưa mở thêm gì ngoài pool của lõi.
+  for (const l of opts.loops ?? []) core.registerEventLoop(l); // trước start: startEventRuntime chụp danh sách vòng lúc khởi động
   if (opts.tracing !== false) core.initTracing();
   const service = opts.service ?? opts.lock?.app.id ?? 'app';
   const loggerOpt = opts.logger === true
@@ -251,6 +259,23 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   return handle;
 }
 
+// [2026-12-06 03:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01c — kiểm vòng nền của app trước khi nạp lõi (tên, chu kỳ, `events: true`).
+function validateLoops(opts: CreateServerOptions): void {
+  const loops = opts.loops ?? [];
+  if (!loops.length) return;
+  const bad: string[] = [];
+  if (!opts.events) bad.push('loops need `events: true` (they run inside the core event runtime)');
+  const seen = new Set<string>();
+  for (const l of loops) {
+    if (!l || typeof l.name !== 'string' || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(l.name)) bad.push(`loop name ${JSON.stringify(l?.name)} must look like <module>.<name>`);
+    else if (seen.has(l.name)) bad.push(`loop name ${l.name} is used twice`);
+    else seen.add(l.name);
+    if (!Number.isInteger(l?.everyMs) || l.everyMs < 100) bad.push(`loop ${l?.name}: everyMs must be an integer >= 100`);
+    if (typeof l?.run !== 'function') bad.push(`loop ${l?.name}: run must be a function`);
+  }
+  if (bad.length) throw new UarError('UAR_LOOP_INVALID', 'invalid background loops', bad, 'Name loops <module>.<name>, give a period of at least 100 ms, and set events: true.');
+}
+
 /**
  * [2026-12-05 06:10 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (ADR-0012 D5) — thao tác MIGRATE riêng: lõi + nguồn của app, khoá advisory + checksum của runMigrations.
  * `createServer` / `start` không bao giờ gọi hàm này; CLI (`bizcity migrate apply`, UAR-03) và job triển khai gọi, bằng vai migration (DATABASE_URL chủ bảng).
@@ -284,6 +309,6 @@ async function loadCore() {
     pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
     initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,
     endServerSpan: tr.endServerSpan, currentTraceId: tr.currentTraceId, Errors: err.Errors, loggerOptions: lg.loggerOptions,
-    startEventRuntime: ev.startEventRuntime,
+    startEventRuntime: ev.startEventRuntime, registerEventLoop: ev.registerEventLoop,
   };
 }
