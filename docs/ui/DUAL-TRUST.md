@@ -60,3 +60,25 @@ Mỗi bước: test thành phần + test hợp đồng máy chủ, ảnh chụp 
 - Không dấu xanh tự khai, không điểm tin cậy phần trăm.
 - Không đưa ngữ nghĩa kế toán (định khoản, PostingGate) vào web-shell: phần đó ở open-ketoan.
 - Không chuyển App Shell của open-ketoan trong đợt này (đợt riêng theo ADR-0024 của open-ketoan).
+
+## 6. DT-UI-1 đã làm (2026-12-05)
+
+<!-- [2026-12-05 07:14 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — thành phần tin cậy trong web-shell + gắn personal-assets; ảnh chụp thật tách khỏi mockup. -->
+
+| Phần | Tệp |
+|---|---|
+| Mô hình trạng thái thuần (D-DT-2…4), bộ chuyển `/health/ready` | `packages/web-shell/src/trust-model.ts` |
+| `TrustBadge`, `AppTrustEntry`, `TrustCenter`, `TrustPanel` (trên `Sheet`), `useTrustChecks` | `packages/web-shell/src/trust.tsx`, `trust-css.tsx` |
+| Thẻ số có nguồn (D-DT-6): `KpiCard.evidence`, `DashboardScreen.trust` | `packages/web-shell/src/dashboard.tsx` |
+| Chữ vi / en (khoá `trust.*`) | `packages/web-shell/src/shell-messages.ts` |
+| Gắn app tham chiếu: nút Tin cậy, `?trust=1` mở thẳng Trung tâm tin cậy, nguồn `/health/ready`; phạm vi kế toán `undetermined` | `examples/personal-assets/web/pa.mjs`, `cards.mjs`, `web/app.css` |
+| Test (không CSDL): bảng trạng thái, **False Verified State = 0** trên mọi tổ hợp trường, gộp, phạm vi kế toán, render | `packages/web-shell/test/trust.test.mjs` |
+
+**Ảnh chụp thật** (app chạy trên CSDL thử dùng một lần, Edge headless, dữ liệu mẫu của app: 7 tài sản): [that-t01](mockup-shots/that-t01-tong-quan-tin-cay.png), [that-t03](mockup-shots/that-t03-trung-tam-tin-cay.png), [that-t07](mockup-shots/that-t07-dien-thoai.png); bản xem thử không có máy chủ thật ⇒ "Không có nguồn": [that-t06](mockup-shots/that-t06-khong-co-nguon.png). Mọi phép kiểm đang là **Chưa kiểm chứng**: `/health/ready` là quan sát tức thời, chưa có biên nhận lưu lại — đúng D-DT-3, không xanh.
+
+**Lệch so với chốt, ghi rõ:**
+- D-DT-6 nói thẻ không khai nguồn cũng hiện "Chưa kiểm chứng". Bản này chỉ hiện dòng nguồn cho thẻ **có** `evidence`, để không đổi giao diện các app khác đang dùng `DashboardScreen`. Bật mặc định cho mọi thẻ số: đợt sau, khi chủ duyệt.
+- D-DT-1 nói thư mục `src/trust/`; bản này đặt tệp phẳng `trust-model.ts`, `trust.tsx`, `trust-css.tsx` theo quy ước sẵn có của web-shell (mỗi tệp một đường xuất `@bizcity/web-shell/<tên>`, như `dashboard` / `dashboard-css`).
+- Dải môi trường "APP CHẠY THẬT · DEMO" của personal-assets đổi từ nền xanh sang nền trung tính: xanh chỉ dành cho "Đã kiểm chứng" (DTUI §3).
+
+**Còn lại:** DT-UI-2 (`core.trust.summary` ở máy chủ, lane T, sau UAR-01), DT-UI-3…5 như §4.
