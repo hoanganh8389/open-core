@@ -145,6 +145,8 @@ export function throttleDecision(kind: string, count: number, nowSec: number): T
 export interface LoginFacts {
   ipCount: number; accountLockedUntil: number | null; nowSec: number; userExists: boolean; passwordOk: boolean;
   isActive: boolean; signupPending?: boolean; mustChangePassword?: boolean; failuresBefore: number;
+  // [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — ngưỡng tạm khoá của đơn vị (bizcity.auth.lockout_threshold 3…5); không có ⇒ 5 của chuẩn
+  threshold?: number;
 }
 export type AuthReason = 'AUTH_THROTTLED' | 'AUTH_TEMPORARILY_LOCKED' | 'AUTH_INVALID_CREDENTIALS' | 'AUTH_ACCOUNT_DISABLED';
 export type LoginOutcome =
@@ -160,7 +162,7 @@ export function loginOutcome(a: LoginFacts): LoginOutcome {
   }
   if (!a.userExists || !a.passwordOk) {
     const failuresAfter = a.failuresBefore + 1;
-    const lock = lockoutSeconds(failuresAfter);
+    const lock = lockoutSeconds(failuresAfter, { threshold: a.threshold });
     if (lock) return { http: 429, code: 'RATE_LIMITED', reason: 'AUTH_TEMPORARILY_LOCKED', retryAfterSec: lock, failuresAfter, lockSeconds: lock };
     return { http: 401, code: 'UNAUTHORIZED', reason: 'AUTH_INVALID_CREDENTIALS', failuresAfter };
   }
