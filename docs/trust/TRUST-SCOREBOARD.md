@@ -2,30 +2,29 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.6-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `973c4553b9` (cây làm việc có thay đổi chưa commit lúc đo) · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T11:14:49.967Z.
+Thước đo **0.6-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `6f0c5261b3` (cây làm việc có thay đổi chưa commit lúc đo) · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T11:26:16.327Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
 ## Phạm vi `core`
 
-**Điểm 90.0 / 100 · độ phủ 100.0 % · blocker 2 · TẠM (provisional) — không cấp chứng nhận**
+**Điểm 94.0 / 100 · độ phủ 100.0 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận**
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
 | T01 Stable Extension & Boundaries | 12 | 12.0 | 100.0 % | ✓ `T01.slots` PASS<br>✓ `T01.module-sdk` PASS<br>✓ `T01.ranh-gioi` PASS<br>✓ `T01.public-api` PASS |
 | T02 Database Lean & Integrity | 15 | 13.0 | 100.0 % | ✓ `T02.checksum` PASS<br>✓ `T02.schema-snapshot` PASS<br>✓ `T02.luoc-do` PASS<br>✓ `T02.money` PASS<br>✗ `T02.lean-v0` FAIL |
 | T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `T03.action-negative` PASS<br>✓ `T03.roles` PASS<br>✓ `T03.bao-mat` PASS |
-| T04 Compatibility-12 | 15 | 7.0 | 100.0 % | ✓ `T04.vectors` PASS<br>✓ `T04.identity` PASS<br>⚠ `T04.matrix-cake` WARN<br>✗ `T04.matrix-ketoan` FAIL |
+| T04 Compatibility-12 | 15 | 11.0 | 100.0 % | ✓ `T04.vectors` PASS<br>✓ `T04.identity` PASS<br>⚠ `T04.matrix-cake` WARN<br>✓ `T04.matrix-ketoan` PASS |
 | T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `T05.restore` PASS<br>✓ `T05.rehearsal` PASS |
 | T06 Continuity & Data Authority | 12 | 12.0 | 100.0 % | ✓ `T06.reconcile` PASS<br>✓ `T06.inbox` PASS<br>✓ `T06.buckets` PASS |
 | T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `T07.status` PASS<br>✓ `T07.inspect` PASS |
 | T08 Safe SelfFix | 6 | 6.0 | 100.0 % | ✓ `T08.f1-loop` PASS<br>✓ `T08.guards` PASS |
 | T09 Engineering Memory & Regression | 8 | 8.0 | 100.0 % | ✓ `T09.ledger-check` PASS<br>✓ `T09.ledger-tool` PASS |
 
-### Blocker (2)
+### Blocker (1)
 
 - `T02.lean-v0` **FAIL** — DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt): mã thoát 1 — kiem-lean: 16 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 16 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 4 · --strict — KHÔNG ĐẠT
-- `T04.matrix-ketoan` **FAIL** — Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan): mã thoát 1 · open-ketoan@ea7daad21c — ── open-ketoan / trôi nền riêng sau ba9b560: 112 tệp — chạy tools/doi-nguon/bat-troi.mjs / KẾT LUẬN: KHÔNG ĐẠT 
 
 ### Nợ nâng cấp đã chấp nhận (1) — không điểm, không blocker tới hạn chót
 
@@ -70,7 +69,7 @@ Thước đo **0.6-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `T04.vectors` Vector hợp đồng đồng bộ + định danh (chép từ bizcity-platform) | core | có | 5 | PASS | `packages/platform/test/sync-vectors.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
 | `T04.identity` Vector định danh | core | có | 2 | PASS | `packages/platform/test/identity-vectors.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `T04.matrix-cake` Tương thích với open-cake: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only cake) | core | có | 4 | WARN | `node tools/ma-tran-app.mjs --strict --only cake --cake ${OPENSILK_CAKE_DIR} --cake-ref origin/main` | nợ nâng cấp đã chấp nhận tới 2027-01-03 (open-cake ghim @bizcity/platform 0.7.4 + kysely 0.27; lõi 0.8 dùng kysely 0.28 — thay đổi phá vỡ đã công bố ở 0.8.0-beta.1 (chủ chốt 2026-12-05: nợ nâng cấp có hạn chót)) — mã thoát 1 · open-cake@89cf4597a2 — ── open-cake / khớp tên: 73 import · thiếu 0 / khớp kiểu: mốc 0 lỗi · trên lõi đang sửa 42 · MỚI 42 · hết 0 / KẾT LUẬN: KHÔNG ĐẠT  |
-| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | FAIL | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 1 · open-ketoan@ea7daad21c — ── open-ketoan / trôi nền riêng sau ba9b560: 112 tệp — chạy tools/doi-nguon/bat-troi.mjs / KẾT LUẬN: KHÔNG ĐẠT  |
+| `T04.matrix-ketoan` Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan) | core | có | 4 | PASS | `node tools/ma-tran-app.mjs --strict --only ketoan --ketoan ${OPENSILK_KETOAN_DIR} --ketoan-ref origin/main` | mã thoát 0 · open-ketoan@ea7daad21c |
 | `T05.restore` Diễn tập sao lưu → khôi phục, đối soát dữ liệu + lược đồ (TE0-5) | core | có | 6 | PASS | `packages/platform/test/dien-tap-khoi-phuc.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T05.rehearsal` Diễn tập nâng cấp có đo bất biến (sổ, danh mục, chứng từ) | core | có | 6 | PASS | `packages/platform/test/dien-tap.test.mjs` | 12 ca: 12 qua · 0 trượt · 0 bỏ qua |
 | `T06.reconcile` Đối chiếu trục giữa hai bản cài | core | có | 4 | PASS | `packages/platform/test/sync-reconcile.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
