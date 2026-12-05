@@ -1,13 +1,4 @@
-# UAR · 50 — Ma trận nghiệm thu và scoreboard
-
-<!-- [2026-12-05 03:15 PM Johnny Chu - Chu Hoàng Anh] UAR-00 — UAR-AT-01…35 gắn mã có sẵn, lệnh dự kiến, trạng thái thật (chưa ca nào chạy) -->
-
-> **Luật:** không ô nào ghi "đạt" khi chưa chạy. Mỗi lượt chạy ghi thêm một dòng ở §3 (ngày, ref SHA, lệnh, kết quả, log). Trạng thái: `NOT_STARTED` · `UNKNOWN` · `PARTIAL` (có mã / test giới hạn) · `VERIFIED` (test đúng phạm vi đã chạy) · `RELEASED` (artifact + consumer ngoài monorepo) · `OPERATED`.
->
-> Lệnh dưới đây là **dự kiến**, tên tệp test chốt khi viết.
-
-## 1. Ma trận
-
+VERIFIED (nhánh #319) — liveness không chạm CSDL; readiness theo trạng thái
 | ID | Gate | Kịch bản rút gọn | Mã liên quan hôm nay | Lệnh dự kiến | Trạng thái |
 |---|---|---|---|---|---|
 | AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/minimal-app` (đang dò checkout qua `core.mjs`) | `node --test templates/minimal-app/test/tarball.test.mjs` | NOT_STARTED |
@@ -52,12 +43,12 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 
 | Nhóm | Tối đa | Ca | VERIFIED | Điểm hôm nay |
 |---|---:|---|---:|---:|
-| Runtime / Composer / Dependency | 25 | AT-01…07 | 0 | 0 |
-| API / Registry / Module lifecycle | 20 | AT-08…15 | 0 | 0 |
-| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 0 | 0 |
+| Runtime / Composer / Dependency | 25 | AT-01…07 | 2 | 7,1 |
+| API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
+| Trust / Data / Upgrade | 30 | AT-16…25, 28 | 2 | 5,5 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **0** | **0** |
+| **Tổng** | **100** | | **7** | **20,1** (chia đều trong nhóm; tính trên nhánh chưa merge) |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
@@ -74,4 +65,8 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 
 | Ngày | Ref | Ca | Lệnh | Kết quả | Log |
 |---|---|---|---|---|---|
-| — | — | — | chưa chạy ca nào trong đợt UAR-00 | — | — |
+| 2026-12-05 <!-- [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] UAR-03 / UAR-01 — lượt chạy đầu --> | `635fb84` (#317) | AT-11, 12, 13 | `node --test packages/platform/test/module-lifecycle-uar.test.mjs` (Postgres 16 `oc-test-pg`) | 5/5; trước sửa 4 đỏ | cục bộ, không CI |
+| 2026-12-05 | `635fb84` (#317) | toàn bộ | `pnpm test` | 845/850 — 4 đỏ đã xử lý (2 khuôn sổ, 1 chập chờn, 1 sai container), 1 skip | cục bộ |
+| 2026-12-05 | `e3b1500` (#319) | AT-03, 06, 18, 24, (02) | `node --test packages/server/test/*.test.mjs` | 7/7 | cục bộ |
+| 2026-12-05 | #319 trước `migrate()` | toàn bộ | `pnpm test` | 855/856, 0 đỏ, 1 skip | cục bộ |
+| 2026-12-05 | `e3b1500` (#319) | AT-01 (thử) | `dong-goi --goc file:` → app ngoài (package.json + main.mjs 9 dòng) | ready 503 → `migrate()` 20 tệp → ready 200; thiếu DATABASE_URL ⇒ UAR_CONFIG_MISSING | cục bộ, thư mục tạm |
