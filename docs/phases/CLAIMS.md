@@ -9,6 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| R | UAR-02c digest registry vào lockfile + server gắn `core.meta.registry` <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> | `packages/server/src/{lock.ts,index.ts}`, `packages/server/test/*`, `packages/server/README.md`, `CHANGELOG.md` | `feat/uar-02c-lock-registry` | mở PR | 2026-12-05 |
 | R | UAR-02a lockfile `bizcity_app_lock@1` sinh ra (computeLock / verifyLock) + `createServer({ lock })` chặn lệch ở production <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> | `packages/server/src/{lock.ts,index.ts,errors.ts}`, `packages/server/test/{lock,server,server-production}.test.mjs`, `packages/server/README.md`, `CHANGELOG.md` | `feat/uar-02a-lock` | mở PR | 2026-12-05 |
 | I | DT-UI-0 chốt thiết kế Dual Trust UI (chủ duyệt mockup t01–t10, 2026-12-05) <!-- [2026-12-05 06:16 PM Johnny Chu - Chu Hoàng Anh] DT-UI-0 --> | `docs/ui/DUAL-TRUST.md`, `docs/ui/mockup-src/dual-trust/**`, `docs/ui/mockup-shots/t*.png` | `docs/dual-trust-ui-design` | mở PR | 2026-12-05 |
 | I | DT-UI-1 thành phần tin cậy trong web-shell (TrustStatus, AppTrustEntry, TrustCenter, thẻ KPI có nguồn) + gắn personal-assets <!-- [2026-12-05 06:16 PM Johnny Chu - Chu Hoàng Anh] DT-UI-0 --> | `packages/web-shell/src/trust/**` (mới), `packages/web-shell/src/dashboard.tsx` (thêm trường), `examples/personal-assets/web/**` | sau DT-UI-0 | giữ chỗ | 2026-12-05 |

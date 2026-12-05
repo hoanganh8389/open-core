@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-02c — registry digest in the lockfile; lane R)
+- 2026-12-05 — <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> `@bizcity/server`: after assembly, `server.status().registry` holds the registry snapshot digest (`core/registry-index`, #326).
+  - `computeLock({ registry })` puts it in the lock, so the lock also pins the app's shape: actions, entities, screens, permissions and so on.
+  - A different registry at start stops the start in `production` (`UAR_LOCK_DRIFT`) and shows `lock: warn` in `dev`. `verifyLock` compares the registry when both sides have one.
+  - The server also mounts `core.meta.registry`.
+  - Tests: `packages/server/test` 15/15.
+
 ### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
 - 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
   - `computeLock({ app, modules, migrations })` builds the lock from the same inputs as `createServer`. It reuses core functions: module hash = `hashModuleDir`, migration checksum = `migrationChecksum` (CRLF = LF), file list = `planMigrations`. The digest is the `sha256` of canonical JSON, without `generatedAt`. Module order does not change the digest.
