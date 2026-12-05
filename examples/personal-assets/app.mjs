@@ -25,7 +25,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const P = (f) => core(`platform/dist/${f}`);
 const { Fastify, serializerCompiler, validatorCompiler, sql } = await import('./deps.mjs');
 const pg = (await fromCore('pg')).default;
-const { runMigrations } = await import(P('db/migrate.js'));
+const { runMigrations, registerMigrationSources } = await import(P('db/migrate.js'));
 const { PLATFORM_MIGRATIONS_DIR } = await import(P('db/paths.js'));
 const { db } = await import(P('db/client.js'));
 const { registerRequestContext } = await import(P('core/request-context.js'));
@@ -50,7 +50,9 @@ export const fixtures = () => JSON.parse(readFileSync(path.join(here, 'fixtures.
 
 /** Schema: core + this app (additive). Then the app role (NOLOGIN, no RLS bypass) gets DML on the tables it needs. */
 export async function migrate(log = () => {}) {
-  await runMigrations(log, { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'personal-assets', dir: MIGRATIONS_DIR }] });
+  const sources = [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, { name: 'personal-assets', dir: MIGRATIONS_DIR }];
+  registerMigrationSources(sources); // [2026-12-06 02:10 AM Johnny Chu - Chu Hoàng Anh] L-169 — chẩn đoán L1 kiểm đúng nguồn này
+  await runMigrations(log, { sources });
   const c = new pg.Client({ connectionString: process.env.DATABASE_URL }); await c.connect();
   try {
     await c.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN EXECUTE format('CREATE ROLE %I NOLOGIN NOSUPERUSER NOBYPASSRLS', '${APP_ROLE}'); END IF; END $$`)

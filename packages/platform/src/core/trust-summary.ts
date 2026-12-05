@@ -65,7 +65,8 @@ export function checksFromModuleHealth(
   return mods.map((m) => {
     const h = health[m.manifest.key];
     const base = { id: `module.${m.manifest.key}`, layer: 'technical' as const, label: `Phân hệ ${m.manifest.label ?? m.manifest.key}`, required: true, source: 'core.module.list' };
-    if (!h) return { ...base, outcome: 'unknown' as const, reason: 'Phân hệ không khai phép kiểm sức khoẻ' };
+    // Phân hệ không khai health ⇒ không có phép kiểm nào để bắt buộc (giống "không có gì để xét"): vẫn hiện "Chưa kiểm chứng", không tạo xanh, không chặn lớp.
+    if (!h) return { ...base, required: false, outcome: 'unknown' as const, reason: 'Phân hệ không khai phép kiểm sức khoẻ' };
     return h.ok ? { ...base, outcome: 'pass' as const } : { ...base, outcome: 'fail' as const, reason: clip(h.detail ?? 'không khoẻ') };
   });
 }
@@ -95,11 +96,13 @@ const Output = z.object({
   /** Lượt đã lưu; null khi không lưu được (khi đó phép kiểm không mang mã bằng chứng). */
   run: z.object({ id: z.string(), at: z.string(), hash: z.string(), reused: z.boolean() }).nullable(),
   freshnessHours: z.number(),
+  /** Giờ máy chủ lúc trả lời. Máy khách PHẢI so thời điểm quan sát / hạn với mốc này, không với đồng hồ của chính nó (đồng hồ máy khách lệch vài giây tới vài phút là thường; [2026-12-06 03:05 AM Johnny Chu - Chu Hoàng Anh] L-169). */
+  serverTime: z.string(),
   checks: z.array(TrustCheckSchema),
 });
 
 function shape(e: RunLogEntry<Stored>, reused: boolean) {
-  return { run: { id: e.id, at: e.at, hash: e.data.hash, reused }, freshnessHours: TRUST_FRESH_MS / 3600000, checks: withEvidence(e.data.checks, e) };
+  return { run: { id: e.id, at: e.at, hash: e.data.hash, reused }, freshnessHours: TRUST_FRESH_MS / 3600000, serverTime: new Date().toISOString(), checks: withEvidence(e.data.checks, e) };
 }
 
 /**
@@ -137,7 +140,7 @@ export const trustSummaryAction = defineAction({
     // nuot-loi: không lưu được lượt (ổ đĩa chỉ đọc…) thì vẫn trả kết quả, nhưng KHÔNG mã bằng chứng ⇒ không bao giờ hiện "Đã kiểm chứng"
     try { entry = await appendRunLog<Stored>(TRUST_STREAM, tenantId, stored); } catch { entry = null; }
     if (entry) return shape(entry, false);
-    return { run: null, freshnessHours: TRUST_FRESH_MS / 3600000, checks: withEvidence(checks, null) };
+    return { run: null, freshnessHours: TRUST_FRESH_MS / 3600000, serverTime: new Date().toISOString(), checks: withEvidence(checks, null) };
   },
 });
 
