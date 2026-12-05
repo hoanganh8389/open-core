@@ -121,4 +121,14 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 | **PASS giả bị bắt** — ma trận không `--strict` thoát 0 dù 42 lỗi kiểu ⇒ bảng điểm từng chấm PASS (lõi 91,0 điểm giả). Sửa: ma trận `--strict` + "thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT" ⇒ FAIL | §11.4 (no false PASS) | **L-162** (đã sửa) |
 | Thước đo `0.4-draft`; lần đo: lõi **87,0 / 100 · độ phủ 97 % · 3 blocker** (bề mặt công khai · Lean v0 · open-ketoan trôi nền) **· 1 nợ nâng cấp** (open-cake); app **81,7 / 100 · 1 blocker** (A04) | §11.5 | `docs/trust/TRUST-SCOREBOARD.md` |
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); **đợt 9** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T) · A04 app trên tgz lõi đã phát hành.
+## 11. Đợt 9 của TE-1 — A04: app chạy trên bản lõi đã phát hành <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| `tools/app-tren-ban-phat-hanh.mjs`: worktree open-silk ở thẻ phát hành mới nhất (cài + build, dùng lại nếu đúng commit), chạy test của app HIỆN TẠI với `OPENSILK_CORE` (core.mjs của app — TPL-5 — nạp cả lõi lẫn `_csdl.mjs` từ bản phát hành); ca bỏ qua ⇒ không đạt; dừng sớm có lý do (không core.mjs · thiếu CSDL · thẻ không có) | §11.5 (Golden upgrade coverage), TE-AT-27 | `app-tren-ban-phat-hanh.test.mjs` |
+| Thước đo `0.5-draft`: `A04.matrix` từ "chưa có bằng chứng" sang công cụ thật | §11.3 | — |
+| Lần chạy đầu: personal-assets trên `v0.8.0-beta.2` **10 / 16 ca trượt** — khuôn import `@bizcity/module-sdk/dev-loader` (có từ #309, sau thẻ) | §11.4 | **L-163** (mở, lane R / DX) |
+| Gộp main có USERS-CORE (#315): `kiem-lean --check` bắt ngay **4 khoá ngoại MỚI không chỉ mục** (`user_sessions`, `user_tokens`) — không đưa vào sổ nợ thay lane T; test của `kiem-lean` đổi sang sổ nợ riêng (`--no`) để không đỏ vì việc của lane khác | DB-04 | L-161 (16 tổng) |
+| Sửa công cụ trên Windows: `git` không qua shell (cmd.exe ăn dấu `^` của `thẻ^{commit}`) | — | — |
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).
