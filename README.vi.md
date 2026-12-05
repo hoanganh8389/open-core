@@ -346,6 +346,30 @@ Con số 90% là mục tiêu thiết kế, chưa phải kết quả đo.
 
 Chúng tôi hướng tới một nền tảng đáng tin cậy bằng những kết quả có thể kiểm chứng, thay vì những lời hứa.
 
+<!-- opensilk:scoreboard:start -->
+## Tầm nhìn và bảng chỉ số
+
+**Tầm nhìn:** Nền tảng mặc định cho ứng dụng doanh nghiệp do AI xây dựng.
+
+**Sứ mệnh:** Dân chủ hoá quyền làm chủ công nghệ, dữ liệu và nghiệp vụ, để con người và AI xây, dùng, thay thế và nâng cấp ứng dụng độc lập như một hệ thống xuyên suốt, tin cậy, tự chủ.
+
+**North Star:** Thời gian và chi phí để biến một ý định nghiệp vụ thành kết quả đúng, an toàn, kiểm chứng được và duy trì được, không phải số dòng code sinh ra.
+
+| Chỉ số North Star | Mục tiêu D90 | Mục tiêu D365 |
+| --- | ---: | ---: |
+| PE03 · Cost per accepted app reduction | ≥ 40 % | ≥ 60 % |
+| PE04 · Time to trusted app reduction | ≥ 50 % | ≥ 70 % |
+| AD11 · Organic agent selection rate | ≥ 15 % | ≥ 35 % |
+| BR03 · Business reuse rate | ≥ 40 % | ≥ 65 % |
+| FW01 · Verified learning conversion | ≥ 75 % | ≥ 95 % |
+| FW03 · Known error recurrence | ≤ 15 / 1000 runs | ≤ 4 / 1000 runs |
+| TR08 · Context continuity task success | ≥ 90 % | ≥ 98 % |
+| AP01 · Repeat adoption | ≥ 35 % | ≥ 60 % |
+| AP03 · Verified cross-app agent task rate | ≥ 90 % | ≥ 98 % |
+
+<sub>Đây là mục tiêu R&D, chưa phải kết quả đo; baseline đang được đo. Trạng thái sống, bằng chứng và cả 59 chỉ số: [Bảng chỉ số áp dụng OpenSilk](https://github.com/hoanganh8389/opensilk-growth/blob/main/reports/scoreboard.vi.md) · chiến lược: [Bizcity Agent-Centric](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/strategy/BIZCITY-AGENT-CENTRIC-STRATEGY.md).</sub>
+<!-- opensilk:scoreboard:end -->
+
 ## Giấy phép
 
 [GPL-2.0-or-later](LICENSE). Open Silk là sản phẩm của BizCity. Nhãn hiệu: [TRADEMARK.md](TRADEMARK.md).
