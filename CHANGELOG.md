@@ -4,18 +4,40 @@
 
 ### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
 - 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
-  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-163**).
-  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-161**, 16 tổng).
+  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
+  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-164**, 16 tổng).
 
 ### Thêm (Trust Engine TE-1 đợt 8 — gỡ blocker theo đề xuất chủ duyệt; lane I)
 - 2026-12-05 — <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 --> **Chính sách nợ nâng cấp** trong bảng điểm Trust: thay đổi phá vỡ đã công bố mà app chưa nâng ⇒ WARN tới hạn chót (không điểm, không blocker, hiện riêng), chỉ khi lỗi đúng hình đã biết; quá hạn / lỗi mới ⇒ FAIL. open-cake: nợ kysely 0.27 → 0.28 tới 2027-01-03.
-  - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-161**, sổ nợ chỉ được giảm).
+  - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-164**, sổ nợ chỉ được giảm).
   - **`kiem-loi-da-gap --app <tên>`** — bài học "đã sửa" của một app phải P ≥ 2 và tệp test còn tồn tại (personal-assets 12 / 12).
-  - **Sửa PASS giả** (**L-162**): công cụ thoát 0 nhưng tự báo KHÔNG ĐẠT ⇒ FAIL; ma trận chạy `--strict`.
+  - **Sửa PASS giả** (**L-165**): công cụ thoát 0 nhưng tự báo KHÔNG ĐẠT ⇒ FAIL; ma trận chạy `--strict`.
   - Thước đo `0.4-draft`: lõi 87,0 / 100 (độ phủ 97 %, 3 blocker, 1 nợ nâng cấp), app personal-assets 81,7 / 100 (1 blocker).
 
 ### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
 - 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
+
+### Fixed (UAR-03 — module lifecycle; lane R)
+- 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
+  - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-161).
+  - When a module fails at run time (missing hash, migration, hook), every module that requires it, directly or indirectly, is **blocked**: no migration, no hook. New field `InstallReport.blocked: { key, by[] }[]`. Each blocked module still gets an `errors` line starting with `<key>: `, so existing prefix filters keep working (L-162).
+  - Same version with a different code hash: `policy: production` (default when `NODE_ENV=production`) refuses with `MODULE_IMMUTABLE` and keeps the old hash; `dev` still re-hashes (L-163). The step rule is the pure function `decideInstall` with test vectors.
+  - `core.module.enable` / `core.module.disable` declare `ai: propose`: an assistant may only propose enabling or disabling a module (SEC-6).
+  - Tests: `packages/platform/test/module-lifecycle-uar.test.mjs` (5, real PostgreSQL); existing `module-lifecycle` / `module-gate` tests unchanged and passing.
+
+### Thêm (LIST-EXPORT-NEN — xuất danh sách lớn ở nền, R-STD-LIST-8; scoreboard P6 "xuất nền > 10 000 dòng"; lane T)
+- 2026-12-05 — <!-- [2026-12-05 02:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN --> **`<module>.<thực thể>.export-start`** (`POST <path>/export-jobs`, sinh cùng `export` bởi `defineListAction`; thực thể có sẵn ở `actions.exportStart`): cùng quyền xuất + cùng đầu vào (`format` + bộ lọc), `Idempotency-Key` bắt buộc ⇒ `{ jobEventId, format, estimatedRows }`. Kiểm ngay dạng, bộ lọc, ước số dòng theo đúng phạm vi + quyền người gọi; chụp quyền (quyền xuất + quyền xem cột nhạy cảm) và phạm vi chi nhánh lúc bắt đầu; xếp việc `bizcity.platform.list-export` subject `export:<người>` (mỗi người một việc, việc sau xếp hàng). Không bảng mới, không migration.
+  - Việc chạy lại đúng truy vấn của danh sách (`listEngine.exportFile`: bộ lọc, phạm vi, che cột như xuất ngay), trang 1 000 dòng; tệp vào kho tệp của lõi (loại tạm `list-export`, docRef `bizcity.export:<người>`), một dòng nhật ký `list.export` (danh sách, dạng, số dòng, `filterHash`, mã tệp — không dữ liệu dòng), chuông `link: /exports/<mã tệp>`. Lỗi ⇒ chuông kèm lý do. Giao lại việc đã xong ⇒ không làm lại.
+  - Trần nền 200 000 dòng csv / json / ndjson, **100 000 dòng xlsx** (trang tính dựng trọn trong bộ nhớ), tệp ≤ 64 MB; vượt ⇒ `VALIDATION_ERROR` `EXPORT_TOO_LARGE` có `max`, `rows`, `fix: 'filter'`.
+  - Xuất ngay quá 10 000 dòng vẫn từ chối (`NOT_READY` `EXPORT_TOO_LARGE`) nhưng kèm `details.background = true` + `details.action` (như nhập nền).
+  - **`core.exports.list`** (`GET /api/v1/exports`: tệp của tôi chưa hết hạn kèm `expiresAt`, việc đang chờ) · **`core.exports.link`** (`POST /api/v1/exports/link`: đường dẫn ký tải). Chỉ tệp của chính người gọi; `core.files.link` cũng từ chối tệp xuất của người khác (`NOT_FOUND`). Lịch `bizcity.platform.list-export-cleanup` (hằng ngày) xoá tệp quá 7 ngày. App bật: `registerJobs(EXPORT_JOBS)` + `mountActions(app, EXPORT_ACTIONS)` (`@bizcity/platform/core/list-export`). Không mở cho trợ lý / MCP.
+  - Sửa kèm: `core/xlsx.ts` dùng vòng lặp thay `Math.max(...mảng)` — đo 200 000 dòng trước đó vỡ "Maximum call stack size exceeded"; `listEngine.run` không ghi `limit` > 200 vào `meta.query`.
+  - Kiểm: `list-export-nen.test.mjs` 8 / 8 trên Postgres thật, dispatcher thật (12 000 dòng đúng theo bộ lọc + che MST + phạm vi chi nhánh CN01, đơn vị khác không lẫn; xlsx mở được, 12 001 hàng; chuông; nhật ký không có dữ liệu dòng; người khác / đơn vị khác không thấy, không xin được đường dẫn; một người hai việc chạy theo thứ tự xếp; vượt trần; dọn quá hạn; `.omit` — L-138). Đột biến 6 / 6 bị bắt (bỏ chặn tệp riêng ở `core.files.link` · ở `core.exports.link` · ở `core.exports.list` · chụp mọi quyền ⇒ hết che · bỏ chụp phạm vi chi nhánh · bỏ gợi ý nền).
+  - Đo (một việc, máy dev, bảng thử 8 cột không chỉ mục sắp xếp, `LIST_EXPORT_BENCH=1`): csv 200 000 dòng 36 s · đỉnh ~209 MB · tệp 11,2 MB; ndjson 32 s · ~232 MB · 20,6 MB; json 21 s · ~153 MB · 20,6 MB; xlsx 100 000 dòng 13 s · ~402 MB · 2,8 MB. Thời gian chủ yếu là truy vấn keyset trên bảng không chỉ mục.
+  - Màn (đề nghị xuất nền, chuông, tải qua đường dẫn ký) là của lane I — LANES §8.
+
+### Tài liệu (SCOREBOARD-0.1 — tầm nhìn + bảng chỉ số công khai; chủ giao 2026-12-05)
+- 2026-12-05 — <!-- [2026-12-05 03:30 PM Johnny Chu - Chu Hoàng Anh] SCOREBOARD-0.1 --> README.md / README.vi.md: khối `scoreboard` sinh bằng opensilk-growth `automation/readme-blocks` (không sửa tay trong marker) — tầm nhìn "The default foundation for AI-built business applications", sứ mệnh, North Star, 9 chỉ số North Star với mục tiêu D90 / D365 (ghi rõ là mục tiêu R&D, chưa đo), liên kết tới bảng chỉ số sống (opensilk-growth `reports/scoreboard.md`) và chiến lược Agent-Centric (bizcity-platform `docs/strategy/`). Phụ thuộc: bizcity-platform #62, opensilk-growth #11.
 
 ### Thêm (USERS-CORE lát 1 — đăng nhập, phiên, đổi mật khẩu về lõi; PHASE-003 · 50 B2…B6, chủ duyệt 2026-12-04; lane T)
 - 2026-12-05 — <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> **`AUTH_ACTIONS`** (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS])`, lịch dọn `registerJobs([...AUTH_JOBS])`): `core.auth.login` · `core.auth.refresh` · `core.auth.logout` · `core.auth.me` · `core.auth.change-password` đúng đường dẫn / lý do của `bizcity_users@1` 1.2.0 §10–§11 (+ `BIZCITY-ERRORS` 1.3.0 §4d). Không action nào mở cho trợ lý (`expose.mcp: false`, `ai: 'deny'`).
