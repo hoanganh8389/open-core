@@ -165,6 +165,8 @@ node tools/trust-scoreboard.mjs --gate                                          
 git add docs/trust && git commit                                                                       # rồi gắn thẻ
 ```
 
+<!-- [2026-12-05 07:32 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 --> **Baseline và bằng chứng KHÔNG nằm trong PR đưa cổng vào:** main đổi mã dưới bốn thư mục trên liên tục, nên bằng chứng đo trong một PR luôn cũ trước khi merge (đã thử bốn lần). Lần đầu lane R chạy quy trình trên (đo → `--ratchet` tạo `trust-baseline.json`); tới lúc đó `--gate` báo thiếu baseline và nói cách sửa — đúng ý: không có thẻ nào qua cổng khi chưa có bằng chứng của bản đó. Số đo mới nhất khi dựng cổng: core 94.0 · app personal-assets 81.7 (thước đo 0.6-draft).
+
 **Điều cần biết:** sau mọi thay đổi mã dưới 4 thư mục trên, gắn thẻ đòi đo lại (cổng báo "mã đã đổi sau lần đo"). Đây là ý định (bằng chứng phải đúng bản phát hành) nhưng là việc thêm cho lane R. Thoát hiểm: không có — cổng không có cờ bỏ qua; muốn hạ baseline phải sửa `trust-baseline.json` bằng tay và qua duyệt (git diff thấy).
 
 ## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->

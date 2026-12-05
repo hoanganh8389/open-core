@@ -60,7 +60,7 @@ await m.lifecycle?.onUpgrade?.(ctxOf(m, db, log), { from: row.version, to: ver }
 ```
 
 - **Hậu quả:** hook lỗi ⇒ `installModules` reject, nhưng lần sau module thành `unchanged` ⇒ hook **không bao giờ chạy lại**. Đây là "installed giả" (UAR-AT-11).
-- **Sửa (đề xuất):** state machine tường minh `decideModuleOp` ([20 §8](20-HOP-DONG.md#8-ba-state-machine-r-plat-6-làm-tường-minh-luật-chuyển-là-hàm-thuần-có-vector)). Ghi `status='installing'` (hoặc `upgrading`, kèm `target_version`) → hook → `status='installed'`, đặt `version` = bản mới **chỉ** ở bước cuối. Restart thấy `installing` ⇒ chạy lại hook (hook phải idempotent — đã là yêu cầu PHASE-005 · 50). Cần **một cột mới** trên `module_registry` ⇒ giữ chỗ migration lõi (số trống kế tiếp hiện là **0021**, CLAIMS) — lane R.
+- **Sửa (đề xuất):** state machine tường minh `decideModuleOp` ([20 §8](20-HOP-DONG.md#8-ba-state-machine-r-plat-6-làm-tường-minh-luật-chuyển-là-hàm-thuần-có-vector)). Ghi `status='installing'` (hoặc `upgrading`, kèm `target_version`) → hook → `status='installed'`, đặt `version` = bản mới **chỉ** ở bước cuối. Restart thấy `installing` ⇒ chạy lại hook (hook phải idempotent — đã là yêu cầu PHASE-005 · 50). **Đã sửa ở #317 không cần cột** (hook trước, sổ sau); cột trạng thái hoãn — ADR-0012 §5 Q-UAR-2. <!-- [2026-12-05 07:10 PM Johnny Chu - Chu Hoàng Anh] UAR-Q --> (0021 nay thuộc USERS-CORE.)
 - **Phương án không cần migration:** dùng `history` jsonb với mục `install-started` / `install-done`; rẻ hơn nhưng khó truy vấn — chỉ nên làm nếu chủ không muốn thêm cột.
 
 ### L-UAR-2 · Module phụ thuộc vẫn cài khi module gốc lỗi migration
