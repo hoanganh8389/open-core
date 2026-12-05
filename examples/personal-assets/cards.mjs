@@ -6,9 +6,16 @@ export const DASHBOARD = 'tong-quan';
 export const ACTIVE = { 'f.archived_at.null': 'true' };
 const vnd = (n) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Number(n ?? 0))} ₫`;
 
+// [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — thẻ số khai nghĩa + nguồn (D-DT-6); trạng thái không do app đặt. Phạm vi kế toán của app: chưa xác định (chủ chưa chốt; D-DT-7).
+export const ACCOUNTING = 'undetermined';
+/** Tên người đọc cho các phép kiểm của /health/ready (app.mjs readiness + module). */
+export const READY_LABELS = { database: 'Kết nối CSDL', schema: 'Bảng dữ liệu của app', rls: 'Tách dữ liệu theo không gian (RLS)', 'module.insurance': 'Phân hệ Bảo hiểm' };
+
 export const CARDS = [
-  { key: 'so-tai-san', kind: 'kpi', title: 'Số tài sản', action: 'personal.asset.list', input: { ...ACTIVE, count: 'exact', limit: '1' }, value: (_d, m) => String(m?.total ?? 0) },
-  { key: 'tong-gia-mua', kind: 'kpi', title: 'Tổng giá mua', action: 'personal.asset.list', input: { ...ACTIVE, sums: '1', limit: '1' }, value: (_d, m) => vnd(m?.sums?.purchase_price) },
+  { key: 'so-tai-san', kind: 'kpi', title: 'Số tài sản', action: 'personal.asset.list', input: { ...ACTIVE, count: 'exact', limit: '1' }, value: (_d, m) => String(m?.total ?? 0),
+    evidence: { semantic: 'Đếm tài sản đang theo dõi (không tính tài sản đã lưu trữ).', source: 'danh sách tài sản', href: '#/personal.asset/list' } },
+  { key: 'tong-gia-mua', kind: 'kpi', title: 'Tổng giá mua', action: 'personal.asset.list', input: { ...ACTIVE, sums: '1', limit: '1' }, value: (_d, m) => vnd(m?.sums?.purchase_price),
+    evidence: { semantic: 'Giá mua đã nhập — không phải giá trị hiện tại, không phải số sổ kế toán.', source: 'danh sách tài sản', href: '#/personal.asset/list' } },
   // [2026-12-03 08:00 PM Johnny Chu - Chu Hoàng Anh] DX-P0-C — "sắp hết bảo hành" = hết hạn từ hôm nay tới 30 ngày sau (scope.json revision 2); lọc ở máy chủ bằng phép between của danh sách
   { key: 'sap-het-bao-hanh', kind: 'list', title: 'Sắp hết bảo hành', note: 'trong 30 ngày tới', action: 'personal.asset.list', get input() { return { ...ACTIVE, ...expiringSoon(), sort: 'warranty_until', limit: '5' }; },
     rows: (d) => (Array.isArray(d) ? d : []).map((r) => ({ label: r.name, tag: ngay(r.warranty_until), tone: 'warn', href: `#/personal.asset/detail/${encodeURIComponent(r.id)}` })),

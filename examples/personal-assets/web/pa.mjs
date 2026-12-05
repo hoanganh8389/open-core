@@ -12,6 +12,11 @@ import { DashboardStyles } from '@bizcity/web-shell/dashboard-css.js';
 import { UiKitStyles } from '@bizcity/web-shell/ui-kit.js';
 import { OpenSilkFooter } from '@bizcity/web-shell/footer.js';
 import { CARDS, DASHBOARD } from '/cards.mjs';
+// [2026-12-05 07:04 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — nút Tin cậy + Trung tâm tin cậy dùng chung (web-shell trust); nguồn: /health/ready (quan sát tức thời, chưa có biên nhận ⇒ không xanh). Phạm vi kế toán: chưa xác định.
+import { AppTrustEntry, TrustPanel, useTrustChecks } from '@bizcity/web-shell/trust.js';
+import { checksFromReadiness } from '@bizcity/web-shell/trust-model.js';
+import { TrustStyles } from '@bizcity/web-shell/trust-css.js';
+import { ACCOUNTING, READY_LABELS } from '/cards.mjs';
 
 const mode = document.querySelector('meta[name="pa-mode"]').content;
 const key = document.querySelector('meta[name="pa-key"]').content;
@@ -34,6 +39,9 @@ function Banner() {
 }
 
 function App({ call }) {
+  const trust = useTrustChecks(loadTrust, ACCOUNTING);
+  // ?trust=1 mở thẳng Trung tâm tin cậy (liên kết chia sẻ, ảnh chụp thật)
+  const [trustOpen, setTrustOpen] = useState(() => new URLSearchParams(location.search).has("trust"));
   const [menu, setMenu] = useState(null);
   const [err, setErr] = useState(null);
   const [loc, setLoc] = useState(parseHash());
@@ -52,8 +60,10 @@ function App({ call }) {
     if (r.view === 'list' && loc.route.view === 'list' && loc.screen === screen) history.replaceState(null, '', next); else history.pushState(null, '', next);
     setLoc(parseHash());
   };
-  return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(DashboardStyles), h(Banner),
-    h('header', { className: 'vd-top' }, h('b', null, 'Tài sản cá nhân'), h('span', { className: 'vd-sub' }, 'một yêu cầu → một app · OpenSilk')),
+  return h('div', { className: 'vd-app' }, h(UiKitStyles), h(ScreenStyles), h(DashboardStyles), h(TrustStyles), h(Banner),
+    h('header', { className: 'vd-top' }, h('b', null, 'Tài sản cá nhân'), h('span', { className: 'vd-sub' }, 'một yêu cầu → một app · OpenSilk'),
+      h('span', { className: 'vd-trust' }, h(AppTrustEntry, { status: trust.overall, onOpen: () => setTrustOpen(true) }))),
+    h(TrustPanel, { open: trustOpen, onClose: () => setTrustOpen(false), trust, applicability: ACCOUNTING }),
     h('nav', { className: 'vd-nav', 'aria-label': 'Menu' },
       h('a', { href: `#/${DASHBOARD}`, className: screen === DASHBOARD ? 'vd-on' : undefined }, 'Tổng quan'),
       menu === null ? h('span', { className: 'bz-hint' }, 'Đang tải…')
@@ -66,6 +76,15 @@ function App({ call }) {
         : meta.offModule ? h('div', { className: 'bz-state bz-empty', role: 'status' }, `Phân hệ "${meta.offModule}" đang tắt cho workspace này — dữ liệu vẫn được giữ. Bật lại: node examples/personal-assets/run.mjs modules enable ${meta.offModule} --note "<lý do>"`)
         : h(ScreenRenderer, { key: screen, meta, call, route: loc.screen ? loc.route : { view: 'list' }, onRoute: go })),
     mode === 'app' ? h(OpenSilkFooter, { call }) : null);
+}
+
+/** Nguồn phép kiểm của app: bản xem thử không có máy chủ thật ⇒ ném lỗi ⇒ "Không có nguồn" (không giả xanh). */
+async function loadTrust() {
+  if (mode === 'preview') throw new Error('bản xem thử (mockup) không có phép kiểm thật');
+  const r = await fetch('/api/v1/system/health/ready');
+  const body = await r.json().catch(() => null);
+  if (!body || typeof body !== 'object') throw new Error(`/health/ready trả ${r.status}, không đọc được thân`);
+  return checksFromReadiness(body, new Date().toISOString(), READY_LABELS);
 }
 
 const previewCall = async (id, input) => {

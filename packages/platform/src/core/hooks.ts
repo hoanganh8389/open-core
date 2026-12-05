@@ -59,6 +59,9 @@ export function registerHooks(defs: readonly HookDef[]): void {
 }
 
 /** Hỏi mọi module bật ở đơn vị: đối tượng / mặt hàng này còn dùng ở đâu. Trả các câu "đang dùng ở …" (rỗng = xoá được). */
+// [2026-12-05 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02b — liệt kê cho facade registry (registry-index.ts), chỉ đọc
+export const listHooks = (): HookDef[] => [...hooks.values()].sort((a, b) => a.id.localeCompare(b.id));
+
 export async function referenceChecks(trx: Db, tenantId: string, input: ReferenceCheckInput): Promise<string[]> {
   const list = [...hooks.values()].filter((h): h is ReferenceCheckHookDef => h.hook === 'masterdata.referenceCheck');
   if (!list.length) return [];
