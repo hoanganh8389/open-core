@@ -97,3 +97,14 @@ Mỗi bước: test thành phần + test hợp đồng máy chủ, ảnh chụp 
 - Chữ trả ra che đường dẫn máy chủ và chuỗi kết nối (một đường dẫn tuyệt đối đã lọt ra ở lần chụp đầu; test khoá lại).
 
 **Chưa có:** lớp **nghiệp vụ** (kế toán) — không thuộc lõi, repo có kế toán gắn thêm phép kiểm lớp `business`; sửa gốc L-169; ngăn bằng chứng đọc `runId` (DT-UI-3); chỉ số "Time to Evidence" chưa đo.
+
+## 8. L-169 và L-170: để lớp kỹ thuật xanh thật (2026-12-06)
+
+<!-- [2026-12-06 03:25 AM Johnny Chu - Chu Hoàng Anh] L-169 — sửa gốc hai điều khiến Trung tâm tin cậy không thể xanh trên app thật. -->
+
+Kết quả ở §7 cho thấy hai lý do thật khiến lớp kỹ thuật không đạt, cả hai đã sửa; ảnh thật sau khi sửa: [that-l169-trung-tam-tin-cay](mockup-shots/that-l169-trung-tam-tin-cay.png), [that-l169-tong-quan](mockup-shots/that-l169-tong-quan.png).
+
+- **L-169** — chẩn đoán migration của lõi không biết nguồn migration của app. App tự viết (không dùng `createServer`) **phải gọi `registerMigrationSources(sources)`** với đúng danh sách nguồn mà nó đưa cho `runMigrations`, nếu không hai phép kiểm L1 sẽ báo "không chạy được".
+- **L-170** — web-shell so giờ quan sát (máy chủ) với đồng hồ máy khách nên lệch giờ làm lượt vừa tạo không xanh. Phản hồi nay có `serverTime`; app đưa nó cho `useTrustChecks` (xem `examples/personal-assets/web/pa.mjs`).
+
+**Hiện trạng trên personal-assets:** lớp **Kỹ thuật = Đã kiểm chứng** (năm phép kiểm bắt buộc có biên nhận: CSDL ghi được, chuỗi băm bằng chứng, hai phép migration, tách đơn vị bằng RLS). Các phép không có gì để xét và phân hệ Bảo hiểm (không khai phép kiểm sức khoẻ) hiện **Chưa kiểm chứng**, không bắt buộc. Lớp **Nghiệp vụ** vẫn **Chưa kiểm chứng** (phạm vi kế toán chưa xác định) nên nút chung **vẫn "Chưa kiểm chứng"**: đúng, vì đây mới là một nửa của Dual Trust.
