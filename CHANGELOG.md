@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
+  - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
+
 ### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
 - 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
   - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
