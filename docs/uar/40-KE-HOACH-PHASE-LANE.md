@@ -60,14 +60,14 @@ Nếu chỉ một lane làm: 12–16 tuần. Không đặt ngày production cố
 | Gate | Tag đề xuất (lane R chốt) | Điều kiện | Ghi chú |
 |---|---|---|---|
 | R0 | `v0.8.0-beta.2` (đã có) | baseline test cục bộ có log; ma trận cake 0.7.4 / ketoan 0.7.8 | |
-| R1 | `v0.9.0-alpha.1` | UAR-AT-01…07 | **không dùng 0.8.x**: PHASE-004 · 50 §5 đã định W3 (server) *không* thuộc 0.8; dãy 0.8 dành cho xoá khu legacy (beta.3…6) |
-| R2 | `v0.9.0-beta.1` | AT-08…25 | |
-| R3 | `v0.9.0-rc.1` | AT-26, 27, 28 | |
+| R1 | `v0.8.0-beta.3` — mã `@bizcity/server` 0.8.0-beta.3 đã trên main (#319, #327); tag do lane R | UAR-AT-01…07 | **experimental** <!-- [2026-12-06 12:25 AM Johnny Chu - Chu Hoàng Anh] UAR — Q-UAR-4 chủ duyệt 2026-12-05 -->: Q-UAR-4 — server đi trong dãy 0.8, không mở 0.9 song song (R-CORE-1 một số phiên bản cho mọi gói) |
+| R2 | `v0.8.0-beta.N` (N do lane R) | AT-08…25 | cùng nhãn experimental |
+| R3 | `v0.9.0-rc.1` | AT-26, 27, 28 | API ổn định + CLI (`bizcity`, alias `opensilk`) từ 0.9.0 |
 | R4 | `v0.9.0` | AT-29…35 theo phạm vi công bố + sign-off | |
 
 Lane R là người phát hành duy nhất. Release bundle thêm: `SHA256SUMS`, `release-manifest.json` (source SHA, gói, integrity), snapshot API, migration manifest, Trust report, ma trận consumer. Không ghi đè tag cũ.
 
-**Rủi ro song song với dãy 0.8:** nếu 0.8.0 chưa xong khi R1 sẵn sàng, lane R chọn: (a) phát hành `@bizcity/server` trong dãy 0.8 beta với nhãn experimental, hoặc (b) nhánh 0.9 alpha song song. Cần chủ chốt — câu Q-UAR-4 ở ADR-0012.
+**Đã chốt (Q-UAR-4, 2026-12-05):** `@bizcity/server` phát hành trong dãy 0.8 beta với nhãn experimental; không có nhánh 0.9 song song. Chưa có tag nào mang gói server tại thời điểm viết (tag mới nhất `v0.8.0-beta.2`).
 
 ## 5. Trả lời 10 câu của đặc tả §20
 
