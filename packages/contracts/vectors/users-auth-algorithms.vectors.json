@@ -391,6 +391,33 @@
       ],
       "text": "forgot.email\nt-0001\nan.nguyen@example.vn",
       "hash": "570f80abcf1ef22763e4a0ae88cb295f95646fe24c20802b3a2c7cf1d80f78ba"
+    },
+    {
+      "kind": "change-password.user",
+      "parts": [
+        "t-0001",
+        "u-0001"
+      ],
+      "text": "change-password.user\nt-0001\nu-0001",
+      "hash": "48b3047703209ee00a8f1446897ebf39e6baddaa16e2860cbcaf650a4d2e2552"
+    },
+    {
+      "kind": "stepup.user",
+      "parts": [
+        "t-0001",
+        "u-0001"
+      ],
+      "text": "stepup.user\nt-0001\nu-0001",
+      "hash": "28083eedf33be39fb7dc84fefeacbae729beb4e6836eae509b02267132764876"
+    },
+    {
+      "kind": "change-password.user",
+      "parts": [
+        "t-0002",
+        "u-0001"
+      ],
+      "text": "change-password.user\nt-0002\nu-0001",
+      "hash": "18a75056496efe3f70340a16a5976dc751df0b24dcabdf67242d9509c5b5fd87"
     }
   ],
   "throttles": {
@@ -1215,6 +1242,271 @@
       "confirmedAtSec": null,
       "nowSec": 1796400000,
       "valid": false
+    }
+  ],
+  "guessBuckets": {
+    "change-password.user": {
+      "keyedBy": [
+        "tenant",
+        "user"
+      ]
+    },
+    "stepup.user": {
+      "keyedBy": [
+        "tenant",
+        "user"
+      ]
+    }
+  },
+  "guess": [
+    {
+      "name": "change-password: đúng currentPassword",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": true,
+        "kind": "change-password.user",
+        "failuresBefore": 3
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0
+      }
+    },
+    {
+      "name": "change-password: sai lần 1",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "change-password.user",
+        "failuresBefore": 0
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 1
+      }
+    },
+    {
+      "name": "change-password: sai lần 4 chưa khoá",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "change-password.user",
+        "failuresBefore": 3
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 4
+      }
+    },
+    {
+      "name": "change-password: sai lần 5 ⇒ khoá 15 phút",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "change-password.user",
+        "failuresBefore": 4
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 900,
+        "failuresAfter": 5,
+        "lockSeconds": 900
+      }
+    },
+    {
+      "name": "change-password: đang khoá, đúng mật khẩu cũng không kiểm, không đếm",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": 1796400600,
+        "passwordOk": true,
+        "kind": "change-password.user",
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 600,
+        "failuresAfter": 5
+      }
+    },
+    {
+      "name": "change-password: đang khoá, sai không đếm thêm",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": 1796400600,
+        "passwordOk": false,
+        "kind": "change-password.user",
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 600,
+        "failuresAfter": 5
+      }
+    },
+    {
+      "name": "change-password: hết khoá, đúng ⇒ bộ đếm về 0",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": 1796399999,
+        "passwordOk": true,
+        "kind": "change-password.user",
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0
+      }
+    },
+    {
+      "name": "change-password: hết khoá, sai lần 10 ⇒ khoá 30 phút",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": 1796399999,
+        "passwordOk": false,
+        "kind": "change-password.user",
+        "failuresBefore": 9
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 1800,
+        "failuresAfter": 10,
+        "lockSeconds": 1800
+      }
+    },
+    {
+      "name": "stepup: đúng confirmPassword",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": true,
+        "kind": "stepup.user",
+        "failuresBefore": 2
+      },
+      "expect": {
+        "http": 200,
+        "failuresAfter": 0
+      }
+    },
+    {
+      "name": "stepup: sai lần 2 chưa khoá",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 1
+      },
+      "expect": {
+        "http": 401,
+        "code": "UNAUTHORIZED",
+        "reason": "AUTH_INVALID_CREDENTIALS",
+        "failuresAfter": 2
+      }
+    },
+    {
+      "name": "stepup: sai lần 5 ⇒ khoá 15 phút",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 4
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 900,
+        "failuresAfter": 5,
+        "lockSeconds": 900
+      }
+    },
+    {
+      "name": "stepup: đang khoá",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": 1796400900,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 5
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 900,
+        "failuresAfter": 5
+      }
+    },
+    {
+      "name": "stepup: sai lần 25 ⇒ khoá 4 giờ",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 24
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 14400,
+        "failuresAfter": 25,
+        "lockSeconds": 14400
+      }
+    },
+    {
+      "name": "stepup: sai lần 40 ⇒ khoá chạm trần 24 giờ",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 39
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 86400,
+        "failuresAfter": 40,
+        "lockSeconds": 86400
+      }
+    },
+    {
+      "name": "stepup: sai lần 15 ⇒ khoá 60 phút",
+      "input": {
+        "nowSec": 1796400000,
+        "lockedUntil": null,
+        "passwordOk": false,
+        "kind": "stepup.user",
+        "failuresBefore": 14
+      },
+      "expect": {
+        "http": 429,
+        "code": "RATE_LIMITED",
+        "reason": "AUTH_TEMPORARILY_LOCKED",
+        "retryAfterSec": 3600,
+        "failuresAfter": 15,
+        "lockSeconds": 3600
+      }
     }
   ]
 }

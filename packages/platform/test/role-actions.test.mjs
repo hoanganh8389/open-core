@@ -155,10 +155,10 @@ test('không tự gán / thu hồi của mình ⇒ AUTHZ_SELF_ASSIGN; khoá API 
   assert.equal(e.details?.reason, 'AUTHZ_USER_ONLY');
 });
 
-test('xác thực lại (R-USER-29): vai có quyền rủi ro cao ⇒ AUTH_STEP_UP_REQUIRED; sai mật khẩu ⇒ vẫn từ chối; đúng ⇒ ghi step_up_at của phiên, 10 phút sau không hỏi lại', { skip }, async () => {
+test('xác thực lại (R-USER-29): vai có quyền rủi ro cao ⇒ AUTH_STEP_UP_REQUIRED; sai mật khẩu ⇒ 401 AUTH_INVALID_CREDENTIALS; đúng ⇒ ghi step_up_at của phiên, 10 phút sau không hỏi lại', { skip }, async () => {
   const stepUp = { status: 403, code: 'FORBIDDEN', reason: 'AUTH_STEP_UP_REQUIRED' };
   assert.deepEqual(errOf(await call('POST', '/api/v1/users/3/roles', { token: tok.binh, body: { role: 'quan_ly', scope: { type: 'branch', id: '5' }, reason: 'Quản lý chi nhánh 5' } })), stepUp);
-  assert.deepEqual(errOf(await call('POST', '/api/v1/users/3/roles', { token: tok.binh, body: { role: 'quan_ly', scope: { type: 'branch', id: '5' }, reason: 'Quản lý chi nhánh 5', confirmPassword: 'sai-mat-khau-1' } })), stepUp);
+  assert.deepEqual(errOf(await call('POST', '/api/v1/users/3/roles', { token: tok.binh, body: { role: 'quan_ly', scope: { type: 'branch', id: '5' }, reason: 'Quản lý chi nhánh 5', confirmPassword: 'sai-mat-khau-1' } })), { status: 401, code: 'UNAUTHORIZED', reason: 'AUTH_INVALID_CREDENTIALS' }); // [2026-12-05 07:01 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36: sai mật khẩu xác nhận ⇒ AUTH_INVALID_CREDENTIALS
   const ok = await call('POST', '/api/v1/users/3/roles', { token: tok.binh, body: { role: 'quan_ly', scope: { type: 'branch', id: '5' }, reason: 'Quản lý chi nhánh 5', confirmPassword: PW } });
   assert.equal(ok.statusCode, 201, ok.body);
   assert.deepEqual(ok.json().data.scope, { type: 'branch', id: '5' });

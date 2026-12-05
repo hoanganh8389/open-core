@@ -215,13 +215,13 @@ test('xác thực lại: bắt buộc cho khoá / đặt lại / tạo tạm; sa
   assert.deepEqual([e.status, e.reason], [403, 'AUTH_STEP_UP_REQUIRED']);
   assert.equal((await q("SELECT count(*)::int AS n FROM users WHERE email = 'moi1@a.vn'")).rows[0].n, 0, 'không tạo khi chưa xác thực lại');
   e = errOf(await call('POST', `${API}/${t1}/lock`, { token: t.ql, body: { ...body, confirmPassword: 'sai-mat-khau-day-nhe' } }));
-  assert.deepEqual([e.status, e.reason], [403, 'AUTH_STEP_UP_REQUIRED']);
+  assert.deepEqual([e.status, e.reason], [401, 'AUTH_INVALID_CREDENTIALS']); // [2026-12-05 07:01 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36: sai mật khẩu xác nhận = 401 AUTH_INVALID_CREDENTIALS
   assert.equal((await q('SELECT is_active FROM users WHERE id = $1', [t1])).rows[0].is_active, true);
-  // action xác thực lại: sai ⇒ 403, đúng ⇒ ghi step_up_at của phiên
+  // action xác thực lại: sai ⇒ 401 AUTH_INVALID_CREDENTIALS, đúng ⇒ ghi step_up_at của phiên
   const ssn = (await q("SELECT id FROM user_sessions WHERE user_id = 2 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1")).rows[0].id;
   assert.equal((await q('SELECT step_up_at FROM user_sessions WHERE id = $1', [ssn])).rows[0].step_up_at, null);
   e = errOf(await call('POST', '/api/v1/auth/step-up', { token: t.ql, body: { password: 'khong-dung-dau' } }));
-  assert.deepEqual([e.status, e.reason], [403, 'AUTH_STEP_UP_REQUIRED']);
+  assert.deepEqual([e.status, e.reason], [401, 'AUTH_INVALID_CREDENTIALS']);
   const su = ok(await call('POST', '/api/v1/auth/step-up', { token: t.ql, body: { password: PW.ql } }));
   assert.equal(su.ok, true);
   assert.ok(Math.abs(Date.parse(su.expiresAt) - Date.now() - 600_000) < 5000);
@@ -242,18 +242,26 @@ test('xác thực lại: bắt buộc cho khoá / đặt lại / tạo tạm; sa
   assert.equal((await call('POST', '/api/v1/auth/step-up', { body: { password: PW.ql } })).statusCode, 401);
 });
 
-test('hãm xác thực lại: nhập sai tới ngưỡng ⇒ tạm khoá như đăng nhập (429), kể cả đăng nhập', { skip }, async () => {
+// [2026-12-05 07:01 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36: bộ hãm stepup.user riêng, KHÔNG khoá được người thật khỏi đăng nhập
+test('hãm xác thực lại (stepup.user): sai tới ngưỡng ⇒ 429 riêng của bước này; đăng nhập đúng mật khẩu vẫn vào được; hết khoá + đúng ⇒ qua và bộ đếm về 0', { skip }, async () => {
   const tok = await tokenOf('su@a.vn', PW.su);
+  const id = await uid('su@a.vn');
   const results = [];
   for (let i = 0; i < 5; i += 1) results.push(errOf(await call('POST', '/api/v1/auth/step-up', { token: tok, body: { password: `sai-lan-${i}-xxxxxxxx` } })));
-  assert.deepEqual(results.slice(0, 4).map((x) => x.status), [403, 403, 403, 403]);
+  assert.deepEqual(results.slice(0, 4).map((x) => [x.status, x.reason]), Array(4).fill([401, 'AUTH_INVALID_CREDENTIALS']));
   assert.deepEqual([results[4].status, results[4].reason], [429, 'AUTH_TEMPORARILY_LOCKED']);
   const e = errOf(await call('POST', '/api/v1/auth/step-up', { token: tok, body: { password: PW.su } }));
   assert.equal(e.reason, 'AUTH_TEMPORARILY_LOCKED', 'đang khoá: đúng mật khẩu cũng chưa qua');
-  assert.equal(errOf(await login('dv-a', 'su@a.vn', PW.su)).reason, 'AUTH_TEMPORARILY_LOCKED');
-  const id = await uid('su@a.vn');
-  ok(await call('POST', `${API}/${id}/clear-lockout`, { token: t.ql, body: {} }));
-  assert.equal(ok(await call('POST', '/api/v1/auth/step-up', { token: tok, body: { password: PW.su } })).ok, true, 'gỡ khoá ⇒ qua');
+  // mấu chốt: kẻ cầm vé không khoá được người thật khỏi ĐĂNG NHẬP — cột users và đếm đăng nhập không đổi
+  const u = (await q('SELECT failed_login_count, locked_until FROM users WHERE id = $1', [id])).rows[0];
+  assert.deepEqual([u.failed_login_count, u.locked_until], [0, null]);
+  assert.equal((await login('dv-a', 'su@a.vn', PW.su)).statusCode, 200, 'đăng nhập đúng mật khẩu vẫn vào được');
+  // hết khoá (lùi locked_until) + đúng mật khẩu ⇒ qua, bộ đếm về 0
+  await q("UPDATE auth_throttle SET locked_until = now() - interval '1 second' WHERE locked_until IS NOT NULL");
+  assert.equal(ok(await call('POST', '/api/v1/auth/step-up', { token: tok, body: { password: PW.su } })).ok, true, 'hết khoá ⇒ qua');
+  assert.equal((await q('SELECT count(*)::int AS n FROM auth_throttle WHERE count > 0 AND locked_until IS NOT NULL AND locked_until > now()')).rows[0].n, 0);
+  const sai = errOf(await call('POST', '/api/v1/auth/step-up', { token: tok, body: { password: 'sai-sau-khi-dung-xx' } }));
+  assert.deepEqual([sai.status, sai.reason], [401, 'AUTH_INVALID_CREDENTIALS'], 'sau lần đúng đếm lại từ 1');
 });
 
 test('khoá: thu hồi phiên + chặn đăng nhập ngay; hook user.beforeDeactivate chặn được; lý do bắt buộc; mở khoá', { skip }, async () => {

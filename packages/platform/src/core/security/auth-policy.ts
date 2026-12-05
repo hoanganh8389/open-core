@@ -85,6 +85,31 @@ export function lockoutSeconds(failures: number, o: { threshold?: number; base?:
   return Math.min(base * 2 ** (k - 1), max);
 }
 
+// [2026-12-05 06:55 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36 (bizcity_users@1 1.2.1): bộ hãm dò mật khẩu hiện tại — chép đúng guessOutcome của tools/lib/users-auth.mjs (thêm ngưỡng của đơn vị)
+/* ── 2b. Dò mật khẩu ở người đã đăng nhập (§14.2, R-USER-36) ── */
+
+/** Hai bộ hãm theo (tenant, người dùng): sai currentPassword khi đổi mật khẩu / sai confirmPassword khi xác thực lại. Mỗi bộ một bộ đếm, khoá = bucketHash(kind, [tenant, userId]). */
+export const GUESS_BUCKETS = Object.freeze({ 'change-password.user': { keyedBy: ['tenant', 'user'] }, 'stepup.user': { keyedBy: ['tenant', 'user'] } });
+export type GuessKind = keyof typeof GUESS_BUCKETS;
+export interface GuessFacts { kind: GuessKind; lockedUntil: number | null; nowSec: number; passwordOk: boolean; failuresBefore: number; threshold?: number }
+export type GuessOutcome =
+  | { http: 200; failuresAfter: 0 }
+  | { http: 401; code: 'UNAUTHORIZED'; reason: 'AUTH_INVALID_CREDENTIALS'; failuresAfter: number }
+  | { http: 429; code: 'RATE_LIMITED'; reason: 'AUTH_TEMPORARILY_LOCKED'; retryAfterSec: number; failuresAfter: number; lockSeconds?: number };
+
+/** Thứ tự: đang tạm khoá (không kiểm mật khẩu, không đếm) → sai (đếm; chạm ngưỡng khoá luôn) → đúng (bộ đếm của bộ này về 0). Sai chưa chạm ngưỡng ⇒ 401 AUTH_INVALID_CREDENTIALS. */
+export function guessOutcome(a: GuessFacts): GuessOutcome {
+  if (!(a.kind in GUESS_BUCKETS)) throw new Error('bộ hãm lạ: ' + a.kind);
+  if (a.lockedUntil != null && a.lockedUntil > a.nowSec) {
+    return { http: 429, code: 'RATE_LIMITED', reason: 'AUTH_TEMPORARILY_LOCKED', retryAfterSec: a.lockedUntil - a.nowSec, failuresAfter: a.failuresBefore };
+  }
+  if (a.passwordOk) return { http: 200, failuresAfter: 0 };
+  const failuresAfter = a.failuresBefore + 1;
+  const lock = lockoutSeconds(failuresAfter, { threshold: a.threshold });
+  if (lock) return { http: 429, code: 'RATE_LIMITED', reason: 'AUTH_TEMPORARILY_LOCKED', retryAfterSec: lock, failuresAfter, lockSeconds: lock };
+  return { http: 401, code: 'UNAUTHORIZED', reason: 'AUTH_INVALID_CREDENTIALS', failuresAfter };
+}
+
 /* ── 3. Mã bí mật và băm (§14.3) ── */
 
 /** Mã thô hợp lệ: 32 byte ngẫu nhiên, base64url không đệm = đúng 43 ký tự. */

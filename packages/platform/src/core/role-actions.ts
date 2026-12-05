@@ -36,14 +36,12 @@ import { CORE_PERMISSION_META, codePermissions } from './authz/catalog.js';
 import { matchPattern } from './authz/engine.js';
 import { AppError, Errors } from './errors.js';
 import { ADMIN_ROLES, isKnownRole, listRoles, roleDef } from './roles.js';
-import * as P from './security/auth-policy.js';
-import { verifyPassword } from './security/password.js';
+import { requireStepUp } from './step-up.js';
 import { forgetAllRoles, forgetRoles, loadExtraAuthz } from './security/role-assignments.js';
 
 /* ── lỗi chuẩn (BIZCITY-ERRORS §4c / §4d) ── */
 
 const forbid = (reason: ErrorReason, message: string, extra?: Record<string, unknown>): AppError => new AppError(ERROR_CODES.FORBIDDEN, message, 403, { reason, ...extra });
-const stepUpRequired = (message = 'Vai này có quyền rủi ro cao — nhập lại mật khẩu của bạn (trong 10 phút) rồi gán lại'): AppError => forbid('AUTH_STEP_UP_REQUIRED', message);
 
 /** Người gọi là người dùng đăng nhập (khoá API ⇒ FORBIDDEN AUTHZ_USER_ONLY — R-USER-18). */
 function caller(ctx: ActionContext): AuthContext & { userId: string } {
@@ -132,21 +130,7 @@ let scopeCheck: RoleScopeCheck | null = null;
 /** App đăng ký bộ kiểm "chi nhánh / kho / tổ chức này có thuộc đơn vị không" cho core.roles.assign. */
 export function registerRoleScopeCheck(fn: RoleScopeCheck | null): void { scopeCheck = fn; }
 
-/* ── xác thực lại (R-USER-29) ── */
-
-async function stepUp(tx: Db, me: AuthContext & { userId: string }, confirmPassword: string | undefined): Promise<void> {
-  const now = P.unixSec();
-  if (me.sessionId) {
-    const s = await tx.selectFrom('user_sessions').select('step_up_at').where('id', '=', me.sessionId).where('user_id', '=', me.userId).executeTakeFirst();
-    if (P.stepUpValid(s?.step_up_at ? P.unixSec(new Date(s.step_up_at)) : null, now)) return;
-  }
-  if (!confirmPassword) throw stepUpRequired();
-  const u = await tx.selectFrom('users').select(['password_hash', 'password_set_at']).where('id', '=', me.userId).executeTakeFirst();
-  if (!u || u.password_set_at === null || !(await verifyPassword(confirmPassword, u.password_hash))) throw stepUpRequired('Mật khẩu xác nhận không đúng — nhập lại mật khẩu của bạn');
-  // Lần xác nhận gắn vào phiên (ssn), không vào người (R-USER-29). Vé cũ không ssn: xác nhận chỉ cho lời gọi này.
-  if (me.sessionId) await tx.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', me.sessionId).execute();
-}
-
+// [2026-12-05 07:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — xác thực lại dùng MỘT cài đặt chung (core/step-up.ts requireStepUp, bộ hãm stepup.user); bỏ bản riêng
 /* ── khuôn ra ── */
 
 const RuleIn = z.object({
@@ -487,7 +471,7 @@ export const rolesAssignAction = defineAction({
       return { ...assignmentOut((await loadAssignment(tx, tenantId, open.id))!), created: false };
     }
     if (r.type === 'system' && target.role === r.key && scopeType === 'tenant' && purpose === 'operate') throw Errors.conflict(`${r.key} đã là vai chính của người này`, { field: 'role' });
-    if ([...g.grants].some(isHighPermission)) await stepUp(tx, me, input.confirmPassword);
+    if ([...g.grants].some(isHighPermission)) await requireStepUp(tx, me, input.confirmPassword); // [2026-12-05 07:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — cổng chung
     const row = await sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by)
       VALUES (${tenantId}, ${target.id}, ${roleCol}, ${tenantRoleId}::bigint, ${scopeType}, ${scopeId}::bigint, ${purpose}, ${from}::date, ${input.validTo ?? null}::date, ${input.reason}, ${me.actor})
       RETURNING id::text`.execute(tx);

@@ -65,6 +65,17 @@ test('vector đăng nhập: thứ tự quyết định, không lộ tài khoản
   for (const c of V.login) assert.deepEqual(P.loginOutcome(c.input), c.expect, c.name);
 });
 
+// [2026-12-05 07:01 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36 (bizcity_users@1 1.2.1): vector guess (15 ca) + guessBuckets
+test('vector bộ hãm dò mật khẩu (R-USER-36): guessBuckets + 15 ca guess', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(P.GUESS_BUCKETS)), V.guessBuckets);
+  assert.equal(V.guess.length, 15);
+  for (const c of V.guess) assert.deepEqual(P.guessOutcome(c.input), c.expect, c.name);
+  assert.throws(() => P.guessOutcome({ kind: 'login.ip', lockedUntil: null, nowSec: 0, passwordOk: true, failuresBefore: 0 }), /bộ hãm lạ/);
+  // ngưỡng của đơn vị (3…5): chạm ngưỡng 3 ⇒ khoá 900 s; lần thứ 6 ⇒ 1800 s
+  assert.equal(P.guessOutcome({ kind: 'stepup.user', lockedUntil: null, nowSec: 100, passwordOk: false, failuresBefore: 2, threshold: 3 }).lockSeconds, 900);
+  assert.equal(P.guessOutcome({ kind: 'stepup.user', lockedUntil: null, nowSec: 100, passwordOk: false, failuresBefore: 5, threshold: 3 }).lockSeconds, 1800);
+});
+
 test('vector làm mới vé: xoay, dùng lại ⇒ thu hồi họ, hạn tuyệt đối (9 ca)', () => {
   assert.equal(V.refresh.length, 9);
   for (const c of V.refresh) assert.deepEqual(P.refreshDecision(c.row, c.nowSec), c.expect, c.name);

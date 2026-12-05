@@ -44,7 +44,7 @@ import { AUTH_TOKEN_ACTIONS, lockoutThresholdOf, USER_ACTIONS as USER_TOKEN_ACTI
 export { REFRESH_COOKIE, LoginResultSchema, registerAuthTenantResolver, type AuthTenantResolver, type LoginResult } from './auth-session.js';
 export { registerMailer, type Mailer, type TransactionalMail } from './mailer.js';
 export { registerAuthLinkBase } from './auth-token-actions.js';
-import { authStepUpAction } from './step-up.js';
+import { authStepUpAction, guessGuardedPasswordCheck } from './step-up.js';
 import { USER_ADMIN_ACTIONS } from './users-admin-actions.js';
 export { requireStepUp } from './step-up.js';
 
@@ -261,7 +261,7 @@ export const authChangePasswordAction = defineAction({
   input: z.object({ currentPassword: z.string().max(1024), newPassword: z.string().max(4096), refreshTransport: Transport }),
   output: LoginResultSchema,
   expose: { http: { method: 'POST', path: '/api/v1/auth/change-password' }, mcp: false, ai: 'deny' },
-  errors: [ERROR_CODES.UNAUTHORIZED, ERROR_CODES.VALIDATION, ERROR_CODES.FORBIDDEN],
+  errors: [ERROR_CODES.UNAUTHORIZED, ERROR_CODES.VALIDATION, ERROR_CODES.FORBIDDEN, ERROR_CODES.RATE_LIMITED],
   evidence: { objectType: 'user', objectId: (_i, o) => o.user.id },
   async handler(ctx, input) {
     const me = caller(ctx);
@@ -270,8 +270,8 @@ export const authChangePasswordAction = defineAction({
       .select(['users.id', 'users.tenant_id', 'users.email', 'users.full_name', 'users.role', 'users.password_hash', 'users.password_set_at', 'users.is_active', 'tenants.name as tenant_name'])
       .where('users.id', '=', me.userId).executeTakeFirst();
     if (!u || !u.is_active) throw Errors.unauthorized();
-    const ok = await verifyPassword(input.currentPassword, u.password_set_at !== null ? u.password_hash : await dummy());
-    if (!ok || u.password_set_at === null) throw authError('AUTH_INVALID_CREDENTIALS');
+    // [2026-12-05 07:01 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-STEPUP — R-USER-36: sai currentPassword đếm ở bộ hãm change-password.user (5 lần ⇒ khoá 15 phút), không chạm đếm đăng nhập
+    await guessGuardedPasswordCheck(tx, me, 'change-password.user', input.currentPassword);
     const rule = P.checkPassword(input.newPassword, { email: u.email, tenantName: u.tenant_name });
     if (rule) throw weakPassword(rule);
     await tx.updateTable('users').set({ password_hash: await hashPassword(input.newPassword), password_set_at: new Date(), must_change_password: false, failed_login_count: 0, locked_until: null })
