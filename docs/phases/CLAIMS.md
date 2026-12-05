@@ -101,7 +101,8 @@
 | migration lõi | 0020 | T | S005-F8-3 nhập nền: bảng `import_jobs` (trạng thái, tiến độ, lỗi theo dòng, kết quả của việc nhập tệp lớn; mockup n7 chủ duyệt 2026-12-03) <!-- [2026-12-03 10:50 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — giữ số trước khi viết (L-90) --> | PR `feat/import-nen` |
 | migration lõi | 0021 | T | USERS-CORE: cột `users` (password_set_at, must_change_password, invited_*, signup_pending, failed_login_count, locked_until) + `user_sessions` (refresh theo họ) — bizcity_users@1 1.2.0 <!-- [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — giữ số trước khi viết (L-90) --> | đang viết `feat/users-auth-1` |
 | migration lõi | 0022 | T | USERS-CORE: `user_tokens` (mời / đặt lại / xác minh, băm, dùng một lần) + `auth_throttle` (gom bucket) <!-- [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — giữ số trước khi viết (L-90) --> | đang viết `feat/users-auth-1` |
-| migration lõi | 0023 | — | — | **trống** — giữ ở đây trước khi viết |
+| migration lõi | 0023 | T | TE-1 đợt 12 (L-164): 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (LEAN-3) <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> | đang làm (PR TE-1 đợt 12) |
+| migration lõi | 0024 | — | — | **trống** — giữ ở đây trước khi viết |
 | migration gói catalog | dải 09xx (0901 `cc_categories` · 0911 `cc_items` + `cc_item_codes` · 0921 `cc_item_units` · 0900 `cc_code_history` · 0931 `cc_org_units` · 0941 `cc_warehouses` · 0951 `cc_partners`) | T | S005-CC-1 — nguồn `catalog-<tên>`, chỉ chạy ở instance bật module con <!-- [2026-11-29 03:35 PM Johnny Chu - Chu Hoàng Anh] S005-CC-1 — gói @bizcity/catalog + khung module con + module con Phân loại --> | PR mở |
 | ADR | 0001 | R | ranh giới Master Data | PR #30 |
 | ADR | 0002 | T | ba lớp danh mục + Common Catalog Modules (gồm chủ dữ liệu theo trục) <!-- [2026-11-29 01:27 AM Johnny Chu - Chu Hoàng Anh] YC-P5-16 — ba lớp danh mục, ADR-0002 --> | viết, chấp nhận 2026-11-29 |
