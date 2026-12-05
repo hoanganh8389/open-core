@@ -226,7 +226,7 @@ if (isMain) {
       const r = spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: c.evidence.timeoutMs ?? 600_000, maxBuffer: 256 * 1024 * 1024 });
       // [2026-12-04 09:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — tóm tắt lỗi: ưu tiên dòng tổng kết (khớp tên / khớp kiểu / trôi nền / KẾT LUẬN), không lấy ba dòng lỗi ngẫu nhiên; bỏ đường dẫn máy
       const lines = String(r.stdout || r.stderr || '').trim().split(/\r?\n/).map((l) => l.trim());
-      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN|kiem-[a-z-]+[: ])/.test(l));
+      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN|kiem-[a-z-]+[: ]|app-tren-ban-phat-hanh: )/.test(l));
       // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — PASS GIẢ (L-160): ma-tran-app không --strict thoát 0 dù in "KẾT LUẬN: KHÔNG ĐẠT" (42 lỗi kiểu) ⇒ bảng điểm tính PASS.
       //   Ghi `says` = công cụ TỰ báo KHÔNG ĐẠT; checkResult coi thoát 0 + says là FAIL. Tóm tắt giữ cả khi thoát 0 nếu công cụ tự báo không đạt.
       const says = lines.some((l) => /KẾT LUẬN:\s*KHÔNG ĐẠT|—\s*KHÔNG ĐẠT\s*$/.test(l));
