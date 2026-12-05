@@ -173,6 +173,9 @@ importers:
         specifier: 8.13.1
         version: 8.13.1
     devDependencies:
+      '@bizcity/module-sdk':
+        specifier: workspace:*
+        version: link:../module-sdk
       '@types/node':
         specifier: 20.17.6
         version: 20.17.6

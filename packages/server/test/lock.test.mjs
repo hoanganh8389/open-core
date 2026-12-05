@@ -59,3 +59,13 @@ test('lockDigest: khớp digest do computeLock sinh; canonicalJson bỏ undefine
   assert.equal(S.lockDigest(l), l.digest);
   assert.equal(S.canonicalJson({ b: 1, a: undefined, c: [{ y: 1, x: 2 }] }), '{"b":1,"c":[{"x":2,"y":1}]}');
 });
+
+// [2026-12-05 11:40 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — digest registry trong lock: có thì vào digest lock; lệch ⇒ verifyLock báo
+test('registry trong lock: vào digest; hai bên có registry khác nhau ⇒ lệch; một bên không có ⇒ không so', async () => {
+  const a = await S.computeLock({ app, registry: 'sha256:' + 'a'.repeat(64) });
+  const b = await S.computeLock({ app, registry: 'sha256:' + 'b'.repeat(64) });
+  const none = await S.computeLock({ app });
+  assert.notEqual(a.digest, none.digest, 'registry vào digest');
+  assert.ok(S.verifyLock(a, b).some((x) => /^registry sha256:aaaa.* locked, sha256:bbbb.* running/.test(x)));
+  assert.deepEqual(S.verifyLock(a, { ...none }), []);
+});
