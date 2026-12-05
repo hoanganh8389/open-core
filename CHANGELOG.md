@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Fixed (UAR-03 — module lifecycle; lane R)
+- 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
+  - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-159).
+  - When a module fails at run time (missing hash, migration, hook), every module that requires it, directly or indirectly, is **blocked**: no migration, no hook. New field `InstallReport.blocked: { key, by[] }[]`. Each blocked module still gets an `errors` line starting with `<key>: `, so existing prefix filters keep working (L-160).
+  - Same version with a different code hash: `policy: production` (default when `NODE_ENV=production`) refuses with `MODULE_IMMUTABLE` and keeps the old hash; `dev` still re-hashes (L-161). The step rule is the pure function `decideInstall` with test vectors.
+  - `core.module.enable` / `core.module.disable` declare `ai: propose`: an assistant may only propose enabling or disabling a module (SEC-6).
+  - Tests: `packages/platform/test/module-lifecycle-uar.test.mjs` (5, real PostgreSQL); existing `module-lifecycle` / `module-gate` tests unchanged and passing.
+
 ### Thêm (Trust Engine TE-1 đợt 6 — ma trận tương thích với app thật vào lượt đo; lane I theo lệnh chủ)
 - 2026-12-04 — <!-- [2026-12-04 09:14 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 6 --> **`tools/trust-scoreboard.mjs`:** máy kiểm khai được `requires.env` (repo app trên máy đo); thiếu ⇒ SKIPPED, không bao giờ PASS; bằng chứng ghi commit của repo app, không ghi đường dẫn máy. Thước đo `0.2-draft`: `T04.matrix` chạy `tools/ma-tran-app.mjs` thật.
   - Lần đo: lõi 87,0 / 100, độ phủ 95 % (trước 87 %), 3 blocker; `T04.matrix` FAIL thật — open-cake 42 lỗi kiểu mới (kysely 0.27 ↔ 0.28), open-ketoan không đo được vì nền riêng trôi (**L-158**).
