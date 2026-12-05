@@ -2,6 +2,14 @@
 
 ## [Chưa phát hành]
 
+### Tests (UAR-AT-25 — the outbox does not lose or duplicate work when a process stops; lane R)
+- 2026-12-06 — <!-- [2026-12-06 06:50 AM Johnny Chu - Chu Hoàng Anh] UAR AT-25 --> `packages/server/test/at25-outbox.test.mjs` runs **real child processes** on a real PostgreSQL. It covers three cases:
+  - Two processes run the dispatcher at the same time on 30 events. Each event has exactly one effect (measured contention: 16 / 14).
+  - A process is killed (SIGKILL) inside a handler. The uncommitted effect is rolled back, the delivery stays pending with its attempt count unchanged, and another instance delivers it exactly once.
+  - `close()` during a running handler waits for it, then commits exactly once.
+- Checked by mutation: dropping `FOR UPDATE SKIP LOCKED` fails case 1, and writing outside `ctx.tx` fails cases 2 and 3a. Not caught: `close()` without awaiting the event runtime still passes, because `pool.end()` already waits for checked-out connections. This is an equivalent mutant here, and the test proves the outcome but not the order inside `close()`.
+- The scope is effects written through `ctx.tx`. Effects outside the database (HTTP, messages) remain at-least-once. The sync inbox (`sync_inbox`) is not covered yet, so UAR-AT-25 stays PARTIAL.
+
 ### Added (UAR-01c — background loops with a lease in `@bizcity/server`; lane R)
 - 2026-12-06 — <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c --> No new scheduler: the core already has `registerEventLoop` (`core/events.ts`), the only timer, and event jobs (`defineJob`, `defineSchedule`). This adds the missing piece for apps that still run their own `setInterval`.
   - `createServer({ loops })` registers app loops in the core event runtime (needs `events: true`). Name `<module>.<name>`, unique, `everyMs` ≥ 100; otherwise `UAR_LOOP_INVALID`, before the core is loaded.
