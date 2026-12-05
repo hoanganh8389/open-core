@@ -36,6 +36,9 @@ test('trạng thái phép kiểm: bỏ qua / chưa chạy / thiếu bằng chứ
   const tool = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--check'] });
   assert.equal(T.checkResult(tool, ev([], 0), same).status, 'PASS');
   assert.equal(T.checkResult(tool, ev([], 1), same).status, 'FAIL');
+  // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — L-160: thoát 0 mà công cụ tự báo KHÔNG ĐẠT ⇒ FAIL, không PASS giả
+  const gia = T.checkResult(tool, { tools: { 'node tools/k.mjs --check': { sha: 'h1', exit: 0, says: 'KHÔNG ĐẠT', tail: 'MỚI 42 / KẾT LUẬN: KHÔNG ĐẠT' } } }, same);
+  assert.equal(gia.status, 'FAIL'); assert.match(gia.reason, /mã thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT — MỚI 42/);
   // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — máy kiểm cần repo app thật: thiếu ⇒ SKIPPED (không bao giờ PASS); có ⇒ nguồn gốc là commit của repo app
   const ma = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--ketoan', '${OPENSILK_KETOAN_DIR}'], requires: { env: ['OPENSILK_KETOAN_DIR'] } });
   const key = 'node tools/k.mjs --ketoan ${OPENSILK_KETOAN_DIR}';

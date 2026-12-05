@@ -73,6 +73,8 @@ function rawResult(check, evidence, current) {
     const refs = got.refs ? ` · ${Object.entries(got.refs).map(([k, v]) => `${k}@${String(v).slice(0, 10)}`).join(' · ')}` : '';
     const file = ev.cmd[1];
     if (file && got.sha && current(file) !== got.sha) return { status: 'UNKNOWN', reason: `bằng chứng cũ: ${file} đã đổi sau lần đo` };
+    // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — L-160: thoát 0 mà công cụ tự báo KHÔNG ĐẠT ⇒ FAIL (không bao giờ PASS giả)
+    if (got.exit === 0 && got.says === 'KHÔNG ĐẠT') return { status: 'FAIL', reason: `mã thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT${refs}${got.tail ? ` — ${got.tail}` : ''}` };
     return got.exit === 0 ? { status: 'PASS', reason: `mã thoát 0${refs}` } : { status: 'FAIL', reason: `mã thoát ${got.exit}${refs}${got.tail ? ` — ${got.tail}` : ''}` };
   }
   if (ev.kind !== 'test') return { status: 'UNKNOWN', reason: `loại bằng chứng lạ: ${ev.kind}` };
@@ -222,9 +224,12 @@ if (isMain) {
       const r = spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: c.evidence.timeoutMs ?? 600_000, maxBuffer: 256 * 1024 * 1024 });
       // [2026-12-04 09:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — tóm tắt lỗi: ưu tiên dòng tổng kết (khớp tên / khớp kiểu / trôi nền / KẾT LUẬN), không lấy ba dòng lỗi ngẫu nhiên; bỏ đường dẫn máy
       const lines = String(r.stdout || r.stderr || '').trim().split(/\r?\n/).map((l) => l.trim());
-      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN)/.test(l));
-      const tail = r.status === 0 ? undefined : (sum.length ? sum : lines.filter((l) => /✗|lỗi|LỖI/.test(l)).slice(-3)).join(' / ').replace(/\([^)]*[A-Za-z]:[\\/][^)]*\)/g, '').replace(/[A-Za-z]:[\\/][^\s]*/g, '<đường dẫn>').slice(0, 400);
-      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1, ...(Object.keys(refs).length ? { refs } : {}), ...(tail ? { tail } : {}) };
+      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN|kiem-[a-z-]+[: ])/.test(l));
+      // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — PASS GIẢ (L-160): ma-tran-app không --strict thoát 0 dù in "KẾT LUẬN: KHÔNG ĐẠT" (42 lỗi kiểu) ⇒ bảng điểm tính PASS.
+      //   Ghi `says` = công cụ TỰ báo KHÔNG ĐẠT; checkResult coi thoát 0 + says là FAIL. Tóm tắt giữ cả khi thoát 0 nếu công cụ tự báo không đạt.
+      const says = lines.some((l) => /KẾT LUẬN:\s*KHÔNG ĐẠT|—\s*KHÔNG ĐẠT\s*$/.test(l));
+      const tail = r.status === 0 && !says ? undefined : (sum.length ? sum : lines.filter((l) => /✗|lỗi|LỖI/.test(l)).slice(-3)).join(' / ').replace(/\([^)]*[A-Za-z]:[\\/][^)]*\)/g, '').replace(/[A-Za-z]:[\\/][^\s]*/g, '<đường dẫn>').slice(0, 400);
+      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1, ...(says ? { says: 'KHÔNG ĐẠT' } : {}), ...(Object.keys(refs).length ? { refs } : {}), ...(tail ? { tail } : {}) };
       console.log(`  ${r.status === 0 ? '✓' : '✗'} ${key}`);
     }
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');
