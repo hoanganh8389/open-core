@@ -1,6 +1,6 @@
 {
   "_note": "[2026-12-04 06:46 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 5 — thước đo Trust-100 (đặc tả Trust Engine §11.2–11.4). Trọng số trụ cột là ĐỀ XUẤT chờ ADR duyệt (lane R cấp số ADR). Đổi thước đo ⇒ tăng version + ghi changelog; không so điểm của hai version như cùng thước đo. Bằng chứng: tệp test (tên ca theo tiền tố, trống = mọi ca trong tệp) hoặc lệnh máy kiểm (mã thoát 0 = PASS). Máy kiểm có thể khai requires.env (biến môi trường bắt buộc, lệnh dùng ${BIẾN}); thiếu lúc đo ⇒ SKIPPED. Phép kiểm 'missing' = trụ cột chưa có bằng chứng máy chạy được ⇒ UNKNOWN (không điểm, là blocker nếu bắt buộc).",
-  "version": "0.2-draft",
+  "version": "0.3-draft",
   "changelog": [
     {
       "version": "0.1-draft",
@@ -11,6 +11,11 @@
       "version": "0.2-draft",
       "date": "2026-12-04",
       "change": "T04.matrix: từ \"chưa có bằng chứng\" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số."
+    },
+    {
+      "version": "0.3-draft",
+      "date": "2026-12-05",
+      "change": "Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chờ chủ duyệt); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột."
     }
   ],
   "pillars": [
@@ -439,6 +444,84 @@
       }
     },
     {
+      "id": "A02.data",
+      "pillar": "T02",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 15,
+      "what": "Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-04"
+        ]
+      }
+    },
+    {
+      "id": "A03.isolation",
+      "pillar": "T03",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 12,
+      "what": "Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-05"
+        ]
+      }
+    },
+    {
+      "id": "A04.matrix",
+      "pillar": "T04",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 15,
+      "what": "Tương thích của app với bản lõi đã phát hành khác bản nó được dựng",
+      "evidence": {
+        "kind": "missing",
+        "why": "app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác"
+      }
+    },
+    {
+      "id": "A06.continuity",
+      "pillar": "T06",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 12,
+      "what": "Liên tục / chủ dữ liệu giữa các app",
+      "evidence": {
+        "kind": "na",
+        "why": "app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chờ chủ duyệt lý do"
+      }
+    },
+    {
+      "id": "A08.selffix",
+      "pillar": "T08",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 6,
+      "what": "Sửa an toàn",
+      "evidence": {
+        "kind": "na",
+        "why": "app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chờ chủ duyệt lý do"
+      }
+    },
+    {
+      "id": "A09.memory",
+      "pillar": "T09",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 8,
+      "what": "Bài học của app có test ngăn tái phát",
+      "evidence": {
+        "kind": "missing",
+        "why": "bài học của app ghi chung ở docs/LOI-DA-GAP.md, chưa có phép kiểm riêng theo phạm vi app"
+      }
+    },
+    {
       "id": "A05.upgrade",
       "pillar": "T05",
       "scope": "app:personal-assets",
@@ -467,11 +550,26 @@
       "pillar": "T07",
       "scope": "app:personal-assets",
       "mandatory": true,
-      "weight": 8,
+      "weight": 4,
       "what": "doctor: lỗi kết nối / mật khẩu / CSDL thiếu nói rõ cách sửa",
       "evidence": {
         "kind": "test",
         "file": "examples/personal-assets/test/doctor.test.mjs"
+      }
+    },
+    {
+      "id": "A07.ready",
+      "pillar": "T07",
+      "scope": "app:personal-assets",
+      "mandatory": true,
+      "weight": 4,
+      "what": "Sẵn sàng nói thật (CSDL, lược đồ, RLS) và màn đúng khai báo đã duyệt",
+      "evidence": {
+        "kind": "test",
+        "file": "examples/personal-assets/test/personal-assets.test.mjs",
+        "names": [
+          "DX-AT-03"
+        ]
       }
     }
   ]
