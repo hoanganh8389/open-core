@@ -63,7 +63,17 @@ export interface TrustState {
  * Tải phép kiểm qua `load` của app. Lỗi ⇒ một phép kiểm "Không có nguồn" thay cho danh sách cũ (không giữ xanh cũ).
  * `applicability` quyết định lớp nghiệp vụ khi chưa có phép kiểm nghiệp vụ nào.
  */
-export function useTrustChecks(load: () => Promise<TrustCheck[]>, applicability?: AccountingApplicability, now: () => number = Date.now): TrustState {
+/** Kết quả `load`: chỉ danh sách phép kiểm, hoặc kèm `serverTime` (ISO) — mốc để suy "mới / quá hạn / ở tương lai". Có `serverTime` thì dùng nó, KHÔNG dùng đồng hồ máy khách (L-169: máy khách lệch giờ làm lượt vừa tạo bị coi là "quan sát ở tương lai" ⇒ không bao giờ xanh). */
+export type TrustLoad = TrustCheck[] | { checks: TrustCheck[]; serverTime?: string };
+
+/** Hàm thuần: tách danh sách phép kiểm và mốc thời gian. `serverTime` không đọc được ⇒ dùng đồng hồ máy khách (`clientNow`). */
+export function resolveTrustLoad(result: TrustLoad, clientNow: number): { checks: TrustCheck[]; at: number } {
+  if (Array.isArray(result)) return { checks: result, at: clientNow };
+  const t = result.serverTime ? Date.parse(result.serverTime) : NaN;
+  return { checks: result.checks, at: Number.isFinite(t) ? t : clientNow };
+}
+
+export function useTrustChecks(load: () => Promise<TrustLoad>, applicability?: AccountingApplicability, now: () => number = Date.now): TrustState {
   const [checks, setChecks] = useState<TrustCheck[]>([]);
   const [at, setAt] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -71,7 +81,7 @@ export function useTrustChecks(load: () => Promise<TrustCheck[]>, applicability?
   useEffect(() => {
     let live = true;
     setLoading(true);
-    load().then((c) => { if (live) { setChecks(c); setAt(now()); setLoading(false); } })
+    load().then((res) => { if (live) { const r = resolveTrustLoad(res, now()); setChecks(r.checks); setAt(r.at); setLoading(false); } })
       .catch((e) => { if (live) { setChecks([unavailableCheck('trust.source', 'trust.source', 'load()', String(e?.message ?? e))]); setAt(now()); setLoading(false); } });
     return () => { live = false; };
   }, [tick]);
