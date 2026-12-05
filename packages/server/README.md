@@ -24,7 +24,7 @@ process.on('SIGTERM', () => server.close());
 1. **Config first.** `DATABASE_URL` must be set. The runner never falls back to a default database. Core configuration errors are reported as `UAR_CONFIG_MISSING`, before any database connection is opened.
 2. **Module plan.** Missing modules, wrong versions or dependency cycles stop the start with `UAR_MODULE_PLAN`.
 3. **Installed check.** Every module must already be installed (`module_registry`). In the `production` profile, a module that is not installed, or whose code hash changed since install, stops the start with `UAR_MODULE_NOT_INSTALLED`. In `dev`, it is skipped with a warning.
-4. **Assembly.** zod validation, request context, error handler, authentication, your actions and module actions, and the `core.meta.*` and `core.module.*` actions.
+4. **Assembly.** zod validation, request context, error handler, authentication, your actions and module actions, and the `core.meta.*` (including `core.meta.registry`) and `core.module.*` actions.
 5. **Health.**
    - `GET /api/v1/system/health` is liveness. It never touches the database.
    - `GET /api/v1/system/health/ready` returns `503` until the instance is started, and also when migrations are pending, the database is unreachable, or (in `production`) the database role is privileged. The public answer carries only `pass` / `warn` / `fail` per check. `server.readiness()` gives the details.
@@ -58,7 +58,9 @@ writeFileSync('bizcity.lock.json', JSON.stringify(lock, null, 2));
 const server = await createServer({ modules, migrations, lock: JSON.parse(readFileSync('bizcity.lock.json', 'utf8')) });
 ```
 
-At start the runner computes the lock again and compares (`verifyLock`). If a module's code changed without a version bump, a migration file changed, a file or module was added or removed, the core version differs, or the lock was edited by hand:
+To also lock the **shape of the app** (actions, entities, screens, permissions…), add the registry digest of an assembled server: `computeLock({ …, registry: server.status().registry })`. <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c -->
+
+At start the runner computes the lock again and compares (`verifyLock`, and the registry digest after assembly). If a module's code changed without a version bump, a migration file changed, a file or module was added or removed, the core version differs, or the lock was edited by hand:
 - in `production`, it stops with `UAR_LOCK_DRIFT`;
 - in `dev`, it starts and readiness shows `lock: warn`.
 
@@ -69,5 +71,5 @@ At start the runner computes the lock again and compares (`verifyLock`). If a mo
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
-- The lock does not yet include the registry snapshot digest or package integrity (next step). No job or outbox workers yet: start them from your app until UAR-01b.
+- The lock does not yet include package integrity (next step). No job or outbox workers yet: start them from your app until UAR-01b.
 - Workers, CLI (`bizcity` / `opensilk`) and the test kit come in later steps. See `docs/uar/40-KE-HOACH-PHASE-LANE.md`.

@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-02c — registry digest in the lockfile; lane R)
+- 2026-12-05 — <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> `@bizcity/server`: after assembly, `server.status().registry` holds the registry snapshot digest (`core/registry-index`, #326).
+  - `computeLock({ registry })` puts it in the lock, so the lock also pins the app's shape: actions, entities, screens, permissions and so on.
+  - A different registry at start stops the start in `production` (`UAR_LOCK_DRIFT`) and shows `lock: warn` in `dev`. `verifyLock` compares the registry when both sides have one.
+  - The server also mounts `core.meta.registry`.
+  - Tests: `packages/server/test` 15/15.
+
 ### Thêm (Trust Engine TE-1 đợt 10 — cổng Trust trong lệnh phát hành; chủ chỉ đạo; lane I)
 - 2026-12-05 — <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`node tools/trust-scoreboard.mjs --gate`** chạy trong `.github/workflows/release.yml` (sau `pnpm test`, trước đóng gói) và qua script `pnpm trust`. Chặn: bằng chứng lệch thước đo, **mã đổi sau lần đo**, **thoái lui** so với `docs/trust/trust-baseline.json` (điểm / độ phủ / blocker mới), nợ nâng cấp quá hạn. **Không** đòi hết blocker; blocker còn lại luôn được in. `--ratchet` nâng baseline, không ghi thấp hơn.
   - **Hành vi đổi cho lane R:** mỗi lần gắn thẻ sau khi mã đổi phải đo lại (`--run`) rồi `--ratchet`, commit `docs/trust` — quy trình ở `docs/trust/TE-0-KIEM-KE.md` §13.
