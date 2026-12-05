@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UIF-OS-4 — lifecycle runtime design; lane T, docs only)
+- 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 --> `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/32-UIF-LIFECYCLE-RUNTIME.md`: **design only, no code**. A core gate `recordItemStep(s)` that runs inside the app action transaction (type version pinned, valid transition, trace keys, `document_links` to the previous step, app-prefixed `<module>.item.stepped` event with `dedupeKey`), an optional `ITEM_STATE` port to verify `fromState` (flag `stateVerified:false` when absent), an `ITEM_JOURNEY` port, reuse of `core.trace.lookup`; no new table or column. Rejected alternatives, 8 error codes, test matrix (UIF-AT04…15), four slices (4a…4d), open questions Q-UIF-9…13 for the owner.
+
 ### Added (UIF-OS-T — `tools/kiem-uif.mjs`, evidence for the Trust Engine; lane T)
 - 2026-12-05 — <!-- [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-T --> New check for the **core** part of the Universal Item Framework (`bizcity_item_lifecycle@1`): `UIF-C1` golden parity with the open-platform master (sha256; no master ⇒ **SKIP**, never PASS), `UIF-C2` six golden profiles + an Nth type register from config, `UIF-C3` 13 negative cases (service+stock, unknown/conflicting capability, missing required, SQL/table/handler in a definition, extra transition without link, missing trace keys), `UIF-C4` server guard error codes, `UIF-C5` versioning and ≤ 3-level inheritance, `UIF-C6` no per-type table (migrations scanned; `0912` only ALTERs `cc_items`). `--json` prints a `bizcity_conformance_report@1`. Wired into `pnpm test`. Mutation-tested: drifted golden, a `gold_items` migration, and a disabled capability guard each turn it red. It does **not** touch `docs/trust/trust-rubric.json` (weights are owner-approved) and it does not prove the six real lifecycles — those are app tests (open-ketoan, UIF-L1).
 
