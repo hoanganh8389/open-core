@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
+  - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.
+  - The module plan must be valid (`UAR_MODULE_PLAN`). Modules must already be installed; the `production` profile refuses missing or changed modules (`UAR_MODULE_NOT_INSTALLED`). Start never installs and never migrates.
+  - Fastify is assembled from core pieces: zod compilers, request context, error handler, `authPlugin`, `mountActions` with app and module actions, plus `core.meta.*` and `core.module.*`. `extend(app)` adds routes that are not actions.
+  - Core health routes (TE0-7): `/api/v1/system/health` is liveness and never touches the database. `/api/v1/system/health/ready` checks the database, pending migrations (`UAR_SCHEMA_PENDING`), a privileged role (`UAR_ROLE_PRIVILEGED`: fail in production, warn in dev) and module health. It answers only with codes.
+  - Instance state machine `decideInstance` (pure, with vectors): `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`.
+  - `migrate({ migrations })`: the separate migrate operation (core + app sources). `start` never calls it.
+  - `tools/dong-goi.mjs` packs `@bizcity/server` after `module-sdk`. Tests: `packages/server/test/*.test.mjs` (7, real PostgreSQL).
+  - External probe (UAR-AT-01, local): an app outside the monorepo with only `package.json` + a 9-line `main.mjs`, core installed from the packed tarballs. Before migrate, readiness is 503 (`schema: fail`). `migrate()` applies 20 files, and 0 on the second run. After migrate, readiness is 200.
+
 ### Thêm (USERS-CORE lát 2 — mã một lần: quên / đặt lại mật khẩu, mời + nhận lời mời, tự đăng ký; PHASE-003 · 50 B6, B10; lane T)
 - 2026-12-05 — <!-- [2026-12-05 03:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 --> **`AUTH_ACTIONS` thêm 6 action** (bizcity_users@1 1.2.0 §10.1, §12): `core.auth.password.forgot` · `core.auth.password.reset` · `core.auth.invite.inspect` · `core.auth.invite.accept` · `core.auth.register` · `core.auth.signup.verify`; **`USER_ACTIONS`** mới (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS, ...USER_ACTIONS])`) mở đầu bằng `core.users.invite`. Không action nào mở cho trợ lý.
   - Mã một lần: 32 byte base64url, chỉ lưu băm (`tokenHash`), tra bằng băm, dùng một lần (`UPDATE … WHERE used_at IS NULL` — một lời gọi thắng), mã mới huỷ mã còn sống cùng `(người, loại)` (chỉ mục duy nhất một phần của 0022 giữ "một mã còn sống"; lời gọi song song chèn trước ⇒ không phát mã thứ hai). Sai / hết hạn / đã dùng / bị huỷ / sai loại ⇒ cùng một câu `AUTH_TOKEN_INVALID`. Mật khẩu yếu không tiêu mã.
