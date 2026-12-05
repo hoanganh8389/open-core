@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `843015048f` (cây làm việc có thay đổi chưa commit lúc đo) · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T11:37:17.233Z.
+Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: commit `24f73d0226` (cây làm việc có thay đổi chưa commit lúc đo) · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T12:16:35.869Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -48,7 +48,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 
 ### Blocker (1)
 
-- `A04.matrix` **FAIL** — App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs): mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 6 qua · 10 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT
+- `A04.matrix` **FAIL** — App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs): mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 5 qua · 11 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT
 
 ## Chi tiết bằng chứng
 
@@ -84,7 +84,7 @@ Thước đo **0.6-draft** (trọng số 9 trụ cột: chủ duyệt 2026-12-05
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| `A04.matrix` App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs) | app:personal-assets | có | 15 | FAIL | `node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets` | mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 6 qua · 10 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT |
+| `A04.matrix` App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs) | app:personal-assets | có | 15 | FAIL | `node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets` | mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 5 qua · 11 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT |
 | `A06.continuity` Liên tục / chủ dữ liệu giữa các app | app:personal-assets | có | 12 | NOT_APPLICABLE | na | app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05 |
 | `A08.selffix` Sửa an toàn | app:personal-assets | có | 6 | NOT_APPLICABLE | na | app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05 |
 | `A09.memory` Bài học của app có test chặn tái phát còn thật: mọi dòng "đã sửa" nhắc personal-assets đạt P ≥ 2 và tệp test được nêu còn trong repo | app:personal-assets | có | 8 | PASS | `node tools/kiem-loi-da-gap.mjs --app personal-assets` | mã thoát 0 |

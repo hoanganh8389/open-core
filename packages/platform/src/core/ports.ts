@@ -75,4 +75,6 @@ export function findPort<T = unknown>(name: string, call: PortCall): T | undefin
   return make ? (make(call) as T) : undefined;
 }
 /** Chỉ cho kiểm thử: bỏ mọi nhà cung cấp. */
+// [2026-12-05 08:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02b — liệt kê cho facade registry (registry-index.ts), chỉ đọc
+export const listPorts = (): string[] => [...providers.keys()].sort();
 export function clearPorts(): void { providers.clear(); }

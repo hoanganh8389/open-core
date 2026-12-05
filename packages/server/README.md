@@ -41,6 +41,27 @@ process.on('SIGTERM', () => server.close());
 - Install or upgrade modules at start. Use `installModules` as a separate operation.
 - Load code from outside the static module list.
 
+## Lockfile (`bizcity.lock.json`)
+
+<!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a -->
+The lock is **generated**, never written by hand. It records the core version, each module (key, version, code hash) and every migration file (source, name, checksum), plus a `sha256` digest.
+
+```js
+import { computeLock, createServer } from '@bizcity/server';
+import { writeFileSync, readFileSync } from 'node:fs';
+
+// build / review step
+const lock = await computeLock({ app: { id: 'my-app', version: '1.0.0' }, modules, migrations });
+writeFileSync('bizcity.lock.json', JSON.stringify(lock, null, 2));
+
+// start
+const server = await createServer({ modules, migrations, lock: JSON.parse(readFileSync('bizcity.lock.json', 'utf8')) });
+```
+
+At start the runner computes the lock again and compares (`verifyLock`). If a module's code changed without a version bump, a migration file changed, a file or module was added or removed, the core version differs, or the lock was edited by hand:
+- in `production`, it stops with `UAR_LOCK_DRIFT`;
+- in `dev`, it starts and readiness shows `lock: warn`.
+
 ## Instance states
 
 `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`, plus `START_FAILED`. The transition rule is the pure function `decideInstance`. `server.status()` reports the state, the modules and the last checks.
@@ -48,5 +69,5 @@ process.on('SIGTERM', () => server.close());
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
-- No lockfile yet (`bizcity.lock.json`, UAR-02). No job or outbox workers yet: start them from your app until UAR-01b.
+- The lock does not yet include the registry snapshot digest or package integrity (next step). No job or outbox workers yet: start them from your app until UAR-01b.
 - Workers, CLI (`bizcity` / `opensilk`) and the test kit come in later steps. See `docs/uar/40-KE-HOACH-PHASE-LANE.md`.

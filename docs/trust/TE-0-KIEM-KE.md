@@ -167,5 +167,18 @@ git add docs/trust && git commit                                                
 
 **Điều cần biết:** sau mọi thay đổi mã dưới 4 thư mục trên, gắn thẻ đòi đo lại (cổng báo "mã đã đổi sau lần đo"). Đây là ý định (bằng chứng phải đúng bản phát hành) nhưng là việc thêm cho lane R. Thoát hiểm: không có — cổng không có cờ bỏ qua; muốn hạ baseline phải sửa `trust-baseline.json` bằng tay và qua duyệt (git diff thấy).
 
+## 14. Đợt 11 của TE-1 — ma trận app × bản lõi đã phát hành; chụp lại bề mặt có lý do <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 -->
+
+Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app trên các bản core đã phát hành — code lane T". Hàng nghìn repo là đích tương lai; hôm nay chỉ dựng khung và chạy được cho app thật có sẵn.
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| `tools/ma-tran-ban-phat-hanh.mjs` + `docs/trust/ma-tran-ung-dung.json`: app × N thẻ `v*` mới nhất (+ thẻ khai thêm). Thêm app = thêm MỘT dòng. Ô trượt ở bản MỚI NHẤT ⇒ thoát 1; bản cũ hơn chỉ cảnh báo; ô repo ngoài ⇒ **SKIPPED** (không tính đạt) | T04 + A04, §11.5 | `ma-tran-ban-phat-hanh.test.mjs` |
+| `be-mat --ghi` giữ changelog, đòi `--ly-do` khi chữ ký ĐỔI / MẤT, ghi vết (khoá đổi, mất, số thêm) | TE0-6 | kiểm tay |
+| Bộ in chữ ký alias: in thành phần thật của union (trước: chỉ "type = HookDef" ⇒ không thấy đổi) | TE0-6 | 28 khoá chụp lại, có lý do |
+| Cổng `--gate` bắt thật: `HookDef` từ interface sang union hai hook (USERS-CORE 3b) làm `T01.public-api` trượt trên main; lane T duyệt (thêm loại hook, hook cũ vẫn khớp) và chụp lại | — | changelog trong `be-mat-cong-khai.json` |
+
+**Giới hạn đã biết:** chỉ **personal-assets** có `core.mjs` (TPL-5) nên chạy được trên lõi phát hành. open-cake và open-ketoan là SKIPPED tới khi có UAR-05A / UAR-05B (open-ketoan hiện **nhúng** lõi trong repo: `packages/platform` 0.1.0, chưa có `bizcity.app.json` / lockfile / `createServer`) — việc của lane R.
+
 
 Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).

@@ -49,6 +49,8 @@ export const AUTH_SETTING = Object.freeze({
   selfSignupDomains: 'bizcity.auth.self_signup_domains',
   inviteTtlHours: 'bizcity.auth.invite_ttl_hours',
   passwordMinLength: 'bizcity.auth.password_min_length',
+  // [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — ngưỡng tạm khoá của đơn vị (§13: 3…5, chỉ siết); các hàm dùng chung của lát 2 được xuất cho users-admin-actions.ts
+  lockoutThreshold: 'bizcity.auth.lockout_threshold',
 });
 const base = { owner: 'core', scopes: ['tenant'], storage: 'setting_values', class: 'B' as const, permission: 'settings:write' };
 registerCoreSetting({ ...base, key: AUTH_SETTING.selfSignup, default: '"off"', valueType: 'enum(off|request|open)', label: 'Tự đăng ký vào đơn vị (off · request chờ duyệt · open)' });
@@ -56,17 +58,24 @@ registerCoreSetting({ ...base, key: AUTH_SETTING.selfSignupRole, default: '""', 
 registerCoreSetting({ ...base, key: AUTH_SETTING.selfSignupDomains, default: '[]', valueType: 'string[]', label: 'Tên miền email được tự đăng ký (trống = mọi tên miền)' });
 registerCoreSetting({ ...base, key: AUTH_SETTING.inviteTtlHours, default: '72', valueType: 'integer[1..72]', label: 'Hạn lời mời (giờ, tối đa 72)' });
 registerCoreSetting({ ...base, key: AUTH_SETTING.passwordMinLength, default: '10', valueType: 'integer[10..128]', label: 'Độ dài mật khẩu tối thiểu (10–128)' });
+// [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — bizcity.auth.lockout_threshold: 5 lần sai mặc định, đơn vị chỉ được hạ xuống 3…5
+registerCoreSetting({ ...base, key: AUTH_SETTING.lockoutThreshold, default: '5', valueType: 'integer[3..5]', label: 'Số lần sai mật khẩu liên tiếp thì tạm khoá (3–5)' });
+/** Ngưỡng tạm khoá của đơn vị: nằm trong 3…5, không bao giờ cao hơn mặc định của chuẩn. */
+export const lockoutThresholdOf = async (tx: Db, tenantId: string): Promise<number> => {
+  const n = Number(await authSetting(tx, tenantId, AUTH_SETTING.lockoutThreshold, P.AUTH_POLICY.lockoutThreshold));
+  return Number.isInteger(n) ? Math.min(P.AUTH_POLICY.lockoutThreshold, Math.max(3, n)) : P.AUTH_POLICY.lockoutThreshold;
+};
 
 /** Đọc một khoá bizcity.auth.* của đơn vị; lỗi đọc ⇒ mặc định của chuẩn (cài đặt chỉ siết, mặc định luôn an toàn). */
-async function authSetting<T>(tx: Db, tenantId: string, key: string, fallback: T): Promise<T> {
+export async function authSetting<T>(tx: Db, tenantId: string, key: string, fallback: T): Promise<T> {
   try { const v = (await getSetting(tx, tenantId, key)).value; return (v ?? fallback) as T; } catch { return fallback; } // nuot-loi: đọc cài đặt hỏng ⇒ mặc định của chuẩn
 }
-const minLengthOf = async (tx: Db, tenantId: string): Promise<number> => {
+export const minLengthOf = async (tx: Db, tenantId: string): Promise<number> => {
   const n = Number(await authSetting(tx, tenantId, AUTH_SETTING.passwordMinLength, P.AUTH_POLICY.passwordMinLength));
   return Number.isInteger(n) ? Math.min(P.AUTH_POLICY.passwordMaxLength, Math.max(P.AUTH_POLICY.passwordMinLength, n)) : P.AUTH_POLICY.passwordMinLength;
 };
 /** Hạn lời mời của đơn vị (giây): min(72 giờ, cài đặt) — không bao giờ dài hơn chuẩn. */
-const inviteTtlSec = async (tx: Db, tenantId: string): Promise<number> => {
+export const inviteTtlSec = async (tx: Db, tenantId: string): Promise<number> => {
   const h = Number(await authSetting(tx, tenantId, AUTH_SETTING.inviteTtlHours, 72));
   return Math.min(P.AUTH_POLICY.tokenTtlSeconds.invite, (Number.isInteger(h) && h >= 1 ? h : 72) * 3600);
 };
@@ -107,9 +116,9 @@ defineMessages('auth', {
   },
 });
 
-interface MailTarget { tenantId: string; tenantName: string; userId: string; email: string; name: string }
+export interface MailTarget { tenantId: string; tenantName: string; userId: string; email: string; name: string }
 /** Dựng thư theo ngôn ngữ đơn vị. Không ghi gì ra log. */
-async function buildMail(tx: Db, kind: MailKind, to: MailTarget, tokenId: string, raw: string, ttlSec: number, extra: Record<string, string> = {}): Promise<TransactionalMail> {
+export async function buildMail(tx: Db, kind: MailKind, to: MailTarget, tokenId: string, raw: string, ttlSec: number, extra: Record<string, string> = {}): Promise<TransactionalMail> {
   const locale = resolveLocale({ tenant: await authSetting(tx, to.tenantId, LOCALE_KEY, 'vi') });
   const link = await mailLink(to.tenantId, kind, raw);
   const p = { tenant: to.tenantName, name: to.name, link, hours: Math.ceil(ttlSec / 3600), minutes: Math.ceil(ttlSec / 60), ...extra };
@@ -119,18 +128,18 @@ async function buildMail(tx: Db, kind: MailKind, to: MailTarget, tokenId: string
   };
 }
 /** Gửi sau commit, không chờ (cửa công khai: thời gian như nhau dù gửi hay không). Lỗi gửi chỉ ghi cảnh báo (không mã, không liên kết). */
-function sendLater(ctx: ActionContext, mailer: Mailer, mail: TransactionalMail): void {
+export function sendLater(ctx: ActionContext, mailer: Mailer, mail: TransactionalMail): void {
   ctx.afterCommit(() => {
     void mailer.send(db, mail).catch((e: unknown) => process.emitWarning(`Gửi thư ${mail.kind} cho ${maskEmail(mail.to)} lỗi: ${(e as Error).message}`));
   });
 }
-const emailChannelMissing = (): AppError => Errors.validation('Đơn vị chưa cấu hình bộ gửi email — dùng "mật khẩu tạm" hoặc cấu hình kênh email trước', { reason: 'EMAIL_CHANNEL_MISSING' });
+export const emailChannelMissing = (): AppError => Errors.validation('Đơn vị chưa cấu hình bộ gửi email — dùng "mật khẩu tạm" hoặc cấu hình kênh email trước', { reason: 'EMAIL_CHANNEL_MISSING' });
 
 /* ── mã một lần (§12) ── */
 
 interface TokenRow { id: string; tenant_id: string; user_id: string; kind: string; expires_at: Date | string; used_at: Date | string | null; revoked_at: Date | string | null }
 /** Phát mã mới cho (user, kind): huỷ mã còn sống rồi chèn; lời gọi song song đã chèn trước ⇒ null (một mã còn sống — chỉ mục 0022). */
-async function issueToken(tx: Db, tenantId: string, userId: string, kind: P.OneTimeKind, createdBy: string, ttlSec: number): Promise<{ id: string; raw: string; expiresSec: number } | null> {
+export async function issueToken(tx: Db, tenantId: string, userId: string, kind: P.OneTimeKind, createdBy: string, ttlSec: number): Promise<{ id: string; raw: string; expiresSec: number } | null> {
   const now = P.unixSec();
   const raw = P.newRawToken();
   const expiresSec = now + ttlSec;
@@ -179,7 +188,7 @@ async function evidencePublic(tx: Db, ctx: ActionContext, action: string, input:
   });
 }
 const emailOk = (e: string): boolean => /^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 254;
-const roleLabel = (key: string): string => roleDef(key)?.label ?? key;
+export const roleLabel = (key: string): string => roleDef(key)?.label ?? key;
 
 const Accepted = z.object({ accepted: z.literal(true) }).strict();
 const Ok = z.object({ ok: z.literal(true) }).strict();
@@ -412,7 +421,7 @@ export const authSignupVerifyAction = defineAction({
 /* ── core.users.invite (§16.1) ── */
 
 /** Email đã có trong đơn vị ⇒ lỗi CONFLICT + USER_EMAIL_TAKEN kèm trạng thái suy ra của dòng cũ (R-USER-34); không ⇒ null. */
-async function emailTaken(tx: Db, tenantId: string, email: string): Promise<AppError | null> {
+export async function emailTaken(tx: Db, tenantId: string, email: string): Promise<AppError | null> {
   const old = await tx.selectFrom('users').select(['is_active', 'password_set_at', 'must_change_password', 'locked_until', 'signup_pending'])
     .where('tenant_id', '=', tenantId).where(sql<string>`lower(btrim(email))`, '=', email).executeTakeFirst();
   if (!old) return null;
