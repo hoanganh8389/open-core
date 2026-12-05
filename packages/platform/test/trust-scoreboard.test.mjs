@@ -36,6 +36,9 @@ test('trạng thái phép kiểm: bỏ qua / chưa chạy / thiếu bằng chứ
   const tool = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--check'] });
   assert.equal(T.checkResult(tool, ev([], 0), same).status, 'PASS');
   assert.equal(T.checkResult(tool, ev([], 1), same).status, 'FAIL');
+  // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — L-165: thoát 0 mà công cụ tự báo KHÔNG ĐẠT ⇒ FAIL, không PASS giả
+  const gia = T.checkResult(tool, { tools: { 'node tools/k.mjs --check': { sha: 'h1', exit: 0, says: 'KHÔNG ĐẠT', tail: 'MỚI 42 / KẾT LUẬN: KHÔNG ĐẠT' } } }, same);
+  assert.equal(gia.status, 'FAIL'); assert.match(gia.reason, /mã thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT — MỚI 42/);
   // [2026-12-04 09:05 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — máy kiểm cần repo app thật: thiếu ⇒ SKIPPED (không bao giờ PASS); có ⇒ nguồn gốc là commit của repo app
   const ma = ck({ kind: 'tool', cmd: ['node', 'tools/k.mjs', '--ketoan', '${OPENSILK_KETOAN_DIR}'], requires: { env: ['OPENSILK_KETOAN_DIR'] } });
   const key = 'node tools/k.mjs --ketoan ${OPENSILK_KETOAN_DIR}';
@@ -45,6 +48,25 @@ test('trạng thái phép kiểm: bỏ qua / chưa chạy / thiếu bằng chứ
   const sai = { version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 100 }], checks: [{ ...ma, evidence: { ...ma.evidence, requires: { env: ['thuong'], refs: [['x', 'KHAC']] } } }] };
   const loi = T.validateRubric(sai, () => true).join('\n');
   assert.match(loi, /requires\.env phải là tên biến/); assert.match(loi, /refs .* phải trỏ biến/); assert.match(loi, /OPENSILK_KETOAN_DIR\} chưa khai/);
+});
+
+// [2026-12-05 02:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — chính sách T04: nợ nâng cấp đã công bố có hạn chót ⇒ WARN (không điểm, không blocker); quá hạn / lỗi khác hình ⇒ FAIL
+test('nợ nâng cấp: còn hạn + đúng hình ⇒ WARN không blocker, vẫn hiện riêng; quá hạn / thiếu export / vượt số lỗi ⇒ FAIL', () => {
+  const debt = { why: 'kysely 0.27 → 0.28', until: '2027-01-03', require: ['thiếu 0'], cap: { re: 'MỚI (\\d+)', max: 42 } };
+  const c = ck({ kind: 'tool', cmd: ['node', 'tools/ma.mjs'] }, { id: 'm', debt });
+  const ev = (tail, at = '2026-12-05T10:00:00Z') => ({ at, tools: { 'node tools/ma.mjs': { sha: 'h1', exit: 1, tail } } });
+  const dung = 'khớp tên: 73 import · thiếu 0 / khớp kiểu: mốc 0 lỗi · MỚI 42 · hết 0';
+  const w = T.checkResult(c, ev(dung), same);
+  assert.equal(w.status, 'WARN'); assert.equal(w.debt, true); assert.match(w.reason, /nợ nâng cấp đã chấp nhận tới 2027-01-03/);
+  assert.equal(T.checkResult(c, ev(dung, '2027-01-04T00:00:00Z'), same).status, 'FAIL', 'quá hạn');
+  assert.match(T.checkResult(c, ev(dung, '2027-01-04T00:00:00Z'), same).reason, /QUÁ HẠN 2027-01-03/);
+  assert.match(T.checkResult(c, ev('khớp tên: 73 import · thiếu 2 / MỚI 42'), same).reason, /KHÁC hình/, 'thiếu export ⇒ không miễn');
+  assert.equal(T.checkResult(c, ev('thiếu 0 / MỚI 43'), same).status, 'FAIL', 'thêm lỗi kiểu mới ngoài nợ ⇒ không miễn');
+  assert.equal(T.checkResult({ ...c, debt: undefined }, ev(dung), same).status, 'FAIL', 'không khai nợ ⇒ FAIL');
+  const s = T.scoreScope({ version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 100 }], checks: [{ ...c, weight: 1 }, ck({}, { id: 'p', weight: 1 })] }, 'core', { m: w, p: { status: 'PASS' } });
+  assert.deepEqual([s.score, s.coverage, s.blockers.length, s.debts.map((x) => x.id), s.provisional], [50, 100, 0, ['m'], false], 'WARN nợ: không điểm, có phủ, không blocker');
+  const md = T.render({ version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 100 }], checks: [c] }, { ...ev(dung), commit: 'abc1234567', node: 'v24', db: true, dirty: false }, same);
+  assert.match(md, /### Nợ nâng cấp đã chấp nhận \(1\)/); assert.match(md, /⚠ `m` WARN/);
 });
 
 const rub = (checks) => ({ version: 't', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 60 }, { id: 'T02', name: 'B', weight: 40 }], checks });
