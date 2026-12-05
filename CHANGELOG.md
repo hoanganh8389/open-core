@@ -2,6 +2,15 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-02b — read-only Framework Registry facade; ADR-0012 D8; lane R, registry owner lane T to review)
+- 2026-12-05 — <!-- [2026-12-05 08:25 PM Johnny Chu - Chu Hoàng Anh] UAR-02b --> `@bizcity/platform/core/registry-index`: one read-only view over the existing registries. There is no new table and no second registry; each registry stays the source of truth.
+  - `describeRegistry({ kinds })` returns one `RegistryDescriptor` per item, covering modules, actions, entities, screens, permissions, roles, document types, hooks, subscribers, jobs, settings, ports, axes, caches and diagnostics. Each descriptor has `key`, `ownerModule` (prefix, STD-ACT-6), `version`, `visibility`, `dependencies`, `requiredPermissions` and `lifecycleScope`. It carries no functions, SQL or secrets.
+  - `registrySnapshot()` gives canonical JSON plus a `sha256` digest (the same registry always gives the same digest), for the artifact and the future lockfile. `diffRegistry(a, b)` lists what was added, removed or changed.
+  - `checkRegistry()` reports `UAR_REGISTRY_FOREIGN` for an action registered under another module's prefix without that module declaring it, and `UAR_REGISTRY_UNMOUNTED` for an action a module declares but nobody registered.
+  - Action `core.meta.registry` (`GET /api/v1/meta/registry?kinds=…`): requires `devtools:read`, not exposed to MCP or AI.
+  - Also added `listHooks()` (`core/hooks`) and `listPorts()` (`core/ports`), both read-only.
+  - Not yet: freezing registration after start (it needs every `register*`; next step). Tests: `packages/platform/test/registry-index.test.mjs` (5).
+
 ### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
 - 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
   - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
