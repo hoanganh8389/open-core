@@ -10,3 +10,11 @@ test('production: module chưa cài ⇒ UAR_MODULE_NOT_INSTALLED (start không c
   const m = { manifest: { key: 'srv-chua-cai', version: '1.0.0' } };
   await assert.rejects(S.createServer({ modules: [m], profile: 'production' }), (e) => e.code === 'UAR_MODULE_NOT_INSTALLED' && e.details.some((d) => /srv-chua-cai: not installed/.test(d)));
 });
+
+// [2026-12-05 09:20 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — production + lock lệch ⇒ UAR_LOCK_DRIFT trước khi chạm sổ module (ca riêng tệp vì từ chối đóng pool)
+test('production: lockfile lệch mã đang chạy ⇒ UAR_LOCK_DRIFT', { skip }, async () => {
+  const lock = await S.computeLock({ app: { id: 'p-app', version: '1.0.0' } });
+  const bad = { ...lock, core: { version: '0.0.1' } };
+  bad.digest = S.lockDigest(bad); // lock "hợp lệ" nhưng khoá bản lõi khác
+  await assert.rejects(S.createServer({ profile: 'production', lock: bad }), (e) => e.code === 'UAR_LOCK_DRIFT' && e.details.some((d) => /core 0\.0\.1 locked/.test(d)));
+});

@@ -87,7 +87,8 @@ after(async () => { A.registerMailer(null); A.registerAuthLinkBase(null); await 
 
 test('bộ action: 6 id mã một lần + core.users.invite, không mở cho trợ lý, input.omit được (L-138); khuôn ra khớp vector chuẩn', async () => {
   assert.deepEqual(T.AUTH_TOKEN_ACTIONS.map((d) => d.id), ['core.auth.password.forgot', 'core.auth.password.reset', 'core.auth.invite.inspect', 'core.auth.invite.accept', 'core.auth.register', 'core.auth.signup.verify']);
-  assert.deepEqual(A.USER_ACTIONS.map((d) => d.id), ['core.users.invite']);
+  // [2026-12-05 06:10 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — USER_ACTIONS mở đầu bằng core.users.invite, phần còn lại ở users-admin-actions.test.mjs
+  assert.equal(A.USER_ACTIONS[0].id, 'core.users.invite');
   for (const d of [...A.AUTH_ACTIONS, ...A.USER_ACTIONS]) {
     assert.equal(d.expose.mcp, false, d.id); assert.equal(d.expose.ai, 'deny', d.id);
     assert.doesNotThrow(() => d.input.omit({}), d.id);
