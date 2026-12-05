@@ -13,9 +13,11 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { UarError } from './errors.js';
+import { computeLock, verifyLock, type AppLock } from './lock.js';
 import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
 
 export { UarError, type UarCode } from './errors.js';
+export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
 export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
 
 /** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
@@ -41,6 +43,8 @@ export interface CreateServerOptions {
   profile?: 'production' | 'dev';
   /** Logger của Fastify (mặc định tắt — app tự chọn). */
   logger?: boolean | object;
+  // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
+  lock?: AppLock;
 }
 
 export interface ServerStatus {
@@ -99,6 +103,17 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   const plan = planModules(mods as never);
   if (plan.errors.length) throw new UarError('UAR_MODULE_PLAN', 'module plan has errors', plan.errors, 'Fix requires / versions in the listed modules.');
 
+  // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — bước 1b: so lockfile (mã module, dấu vân migration, bản lõi) trước khi chạm sổ module.
+  let lockDrift: string[] = [];
+  if (opts.lock) {
+    const actual = await computeLock({ app: opts.lock.app, modules: mods as never, migrations: opts.migrations });
+    lockDrift = verifyLock(opts.lock, actual);
+    if (lockDrift.length && profile === 'production') {
+      await closeDb().catch(() => {});
+      throw new UarError('UAR_LOCK_DRIFT', 'the running code does not match bizcity.lock.json', lockDrift, 'Rebuild the lock (computeLock) from reviewed sources, or deploy the artifact that matches the lock.');
+    }
+  }
+
   // Bước 6 — module phải ĐÃ CÀI (sổ module_registry) và đúng băm ở production; start không cài.
   const registry = await readRegistry();
   const moduleState: Record<string, string> = {};
@@ -150,6 +165,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
         checks.schema = pending.length ? `fail: UAR_SCHEMA_PENDING ${pending.length} migration(s) not applied (${pending.slice(0, 3).join(', ')}${pending.length > 3 ? ', …' : ''}) — run the migrate operation` : 'pass';
       } catch (e) { checks.schema = `fail: ${(e as { code?: string }).code ?? (e as Error).message}`; }
     }
+    if (opts.lock) checks.lock = lockDrift.length ? `warn: UAR_LOCK_DRIFT ${lockDrift.join('; ')}` : 'pass';
     checks.modules = refused.length ? `warn: ${refused.join('; ')}` : 'pass';
     const health = await moduleHealth(okMods as never);
     for (const [k, h] of Object.entries(health as Record<string, { ok: boolean; detail?: string }>)) if (!h.ok) checks[`module:${k}`] = `warn: unhealthy ${h.detail ?? ''}`.trim();
