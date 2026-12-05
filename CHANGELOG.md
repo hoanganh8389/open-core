@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
+- 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
+
 ### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
 - 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
   - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.

@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.2-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `8c45d859cc` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-04T14:14:25.783Z.
+Thước đo **0.3-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `1e6f44fa84` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T05:08:44.628Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -30,28 +30,24 @@ Thước đo **0.2-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 
 ## Phạm vi `app:personal-assets`
 
-**Điểm 32.0 / 100 · độ phủ 32.0 % · blocker 6 · TẠM (provisional) — không cấp chứng nhận**
+**Điểm 72.0 / 100 · độ phủ 72.0 % · blocker 2 · TẠM (provisional) — không cấp chứng nhận** · N/A 2 phép kiểm · 18 điểm trụ cột N/A bỏ khỏi mẫu số
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
 | T01 Stable Extension & Boundaries | 12 | 12.0 | 100.0 % | ✓ `A01.modules` PASS |
-| T02 Database Lean & Integrity | 15 | 0.0 | 0.0 % | ✗ `T02.(app:personal-assets)` UNKNOWN |
-| T03 Security & Isolation | 12 | 0.0 | 0.0 % | ✗ `T03.(app:personal-assets)` UNKNOWN |
-| T04 Compatibility-12 | 15 | 0.0 | 0.0 % | ✗ `T04.(app:personal-assets)` UNKNOWN |
+| T02 Database Lean & Integrity | 15 | 15.0 | 100.0 % | ✓ `A02.data` PASS |
+| T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `A03.isolation` PASS |
+| T04 Compatibility-12 | 15 | 0.0 | 0.0 % | ✗ `A04.matrix` UNKNOWN |
 | T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `A05.upgrade` PASS<br>✓ `A05.module-upgrade` PASS |
-| T06 Continuity & Data Authority | 12 | 0.0 | 0.0 % | ✗ `T06.(app:personal-assets)` UNKNOWN |
-| T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `A07.doctor` PASS |
-| T08 Safe SelfFix | 6 | 0.0 | 0.0 % | ✗ `T08.(app:personal-assets)` UNKNOWN |
-| T09 Engineering Memory & Regression | 8 | 0.0 | 0.0 % | ✗ `T09.(app:personal-assets)` UNKNOWN |
+| T06 Continuity & Data Authority | 12 | N/A | — | – `A06.continuity` NOT_APPLICABLE |
+| T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `A07.doctor` PASS<br>✓ `A07.ready` PASS |
+| T08 Safe SelfFix | 6 | N/A | — | – `A08.selffix` NOT_APPLICABLE |
+| T09 Engineering Memory & Regression | 8 | 0.0 | 0.0 % | ✗ `A09.memory` UNKNOWN |
 
-### Blocker (6)
+### Blocker (2)
 
-- `T02.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
-- `T03.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
-- `T04.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
-- `T06.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
-- `T08.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
-- `T09.(app:personal-assets)` **UNKNOWN** — chưa có phép kiểm nào cho phạm vi này: trụ cột chưa có phép kiểm
+- `A04.matrix` **UNKNOWN** — Tương thích của app với bản lõi đã phát hành khác bản nó được dựng: chưa có bằng chứng: app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác
+- `A09.memory` **UNKNOWN** — Bài học của app có test ngăn tái phát: chưa có bằng chứng: bài học của app ghi chung ở docs/LOI-DA-GAP.md, chưa có phép kiểm riêng theo phạm vi app
 
 ## Chi tiết bằng chứng
 
@@ -84,11 +80,19 @@ Thước đo **0.2-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `T09.ledger-check` Sổ lỗi đúng khuôn, mức phòng không vượt bằng chứng, sổ nợ không tăng | core | có | 4 | PASS | `node tools/kiem-loi-da-gap.mjs --check` | mã thoát 0 |
 | `T09.ledger-tool` Bản ghi tri thức + vòng đời từ bằng chứng | core | có | 4 | PASS | `packages/platform/test/kiem-loi-da-gap.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
+| `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
+| `A04.matrix` Tương thích của app với bản lõi đã phát hành khác bản nó được dựng | app:personal-assets | có | 15 | UNKNOWN | missing | chưa có bằng chứng: app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác |
+| `A06.continuity` Liên tục / chủ dữ liệu giữa các app | app:personal-assets | có | 12 | NOT_APPLICABLE | na | app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05 |
+| `A08.selffix` Sửa an toàn | app:personal-assets | có | 6 | NOT_APPLICABLE | na | app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05 |
+| `A09.memory` Bài học của app có test ngăn tái phát | app:personal-assets | có | 8 | UNKNOWN | missing | chưa có bằng chứng: bài học của app ghi chung ở docs/LOI-DA-GAP.md, chưa có phép kiểm riêng theo phạm vi app |
 | `A05.upgrade` Đổi thêm cột giữ dữ liệu cũ | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A05.module-upgrade` Nâng module | app:personal-assets | có | 6 | PASS | `examples/personal-assets/test/module-upgrade.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| `A07.doctor` doctor: lỗi kết nối / mật khẩu / CSDL thiếu nói rõ cách sửa | app:personal-assets | có | 8 | PASS | `examples/personal-assets/test/doctor.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
+| `A07.doctor` doctor: lỗi kết nối / mật khẩu / CSDL thiếu nói rõ cách sửa | app:personal-assets | có | 4 | PASS | `examples/personal-assets/test/doctor.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
+| `A07.ready` Sẵn sàng nói thật (CSDL, lược đồ, RLS) và màn đúng khai báo đã duyệt | app:personal-assets | có | 4 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 
 ## Thay đổi thước đo
 
 - 0.1-draft (2026-12-04): Bản đầu: 9 trụ cột T01…T09 theo §11.2; phạm vi core + app:personal-assets; bằng chứng dùng lại test / máy kiểm sẵn có.
 - 0.2-draft (2026-12-04): T04.matrix: từ "chưa có bằng chứng" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số.
+- 0.3-draft (2026-12-05): Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột.
