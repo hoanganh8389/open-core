@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 10 — cổng Trust trong lệnh phát hành; chủ chỉ đạo; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`node tools/trust-scoreboard.mjs --gate`** chạy trong `.github/workflows/release.yml` (sau `pnpm test`, trước đóng gói) và qua script `pnpm trust`. Chặn: bằng chứng lệch thước đo, **mã đổi sau lần đo**, **thoái lui** so với `docs/trust/trust-baseline.json` (điểm / độ phủ / blocker mới), nợ nâng cấp quá hạn. **Không** đòi hết blocker; blocker còn lại luôn được in. `--ratchet` nâng baseline, không ghi thấp hơn.
+  - **Hành vi đổi cho lane R:** mỗi lần gắn thẻ sau khi mã đổi phải đo lại (`--run`) rồi `--ratchet`, commit `docs/trust` — quy trình ở `docs/trust/TE-0-KIEM-KE.md` §13.
+
 ### Added (UIF-OS-1/2/3 — Universal Item Framework core; lane T)
 - 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 --> **Item type registry + capability guard** (open-platform standard `bizcity_item_lifecycle@1` 1.0.0). `@bizcity/contracts`: `item-lifecycle.ts` (strict `itemTypeDefSchema`, `validateItemType`, `uifTraceKeys`) and a generated `item-lifecycle-golden.ts` (six golden profiles + 30-capability ledger, synced from open-platform by `tools/uif-sync-golden.mjs`, `--check` detects drift). `@bizcity/platform`: `core/item-types.ts` — `defineItemType` (validated against the golden profile; type-to-type `extends` up to 3 levels, never dropping the parent's capabilities; re-register only with a higher `version`, old versions stay readable), `assertItemCapability` (FORBIDDEN), `availableItemTransitions` / `itemTransition` (CONFLICT on shortcuts). In-process only: no table, no DDL, no second catalog. 10 tests in `packages/platform/test/item-types.test.mjs` (sha parity with the open-platform master needs `BIZCITY_PLATFORM_DIR`, else SKIP). Audit and what is NOT done yet: `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/31-UNIVERSAL-ITEM-FRAMEWORK.md`.
 

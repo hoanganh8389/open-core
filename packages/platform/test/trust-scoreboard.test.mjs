@@ -108,3 +108,62 @@ test('bản .md dựng tất định; chưa đo ⇒ nói rõ "chưa đo", mọi 
   assert.match(md, /## Phạm vi `app:personal-assets`/);
   assert.doesNotMatch(md, /\| PASS \|/);
 });
+
+// [2026-12-05 05:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 (chủ chỉ đạo "đưa trust-scoreboard vào lệnh phát hành") — CỔNG PHÁT HÀNH: chặn thoái lui, bằng chứng cũ, mã đổi sau lần đo, nợ quá hạn; KHÔNG đòi hết blocker
+const gateRub = { version: 'g1', changelog: [], pillars: [{ id: 'T01', name: 'A', weight: 100 }] };
+const sc = (results, checks) => T.scoreScope({ ...gateRub, checks }, 'core', results);
+const gk = (id, weight = 1) => ({ id, pillar: 'T01', scope: 'core', mandatory: true, weight, what: id, evidence: { kind: 'missing', why: 'x' } });
+const base = (o = {}) => ({ rubric: 'g1', scopes: { core: { score: 50, coverage: 100, blockers: ['b'], debts: [] } }, ...o });
+const gate = (o = {}) => {
+  const checks = [gk('a'), gk('b')];
+  const scopes = { core: sc({ a: { status: 'PASS' }, b: { status: 'FAIL' } }, checks) };
+  return T.gateDecision({ rubric: gateRub, evidence: { rubric: 'g1', codeHash: 'h' }, baseline: base(), scopes, codeHashNow: 'h', today: '2026-12-05', checks: [], ...o });
+};
+
+test('cổng phát hành: đúng baseline + mã không đổi ⇒ ĐẠT dù còn blocker (blocker đã có ở baseline vẫn được IN)', () => {
+  const g = gate();
+  assert.equal(g.ok, true, g.problems.join(' | '));
+  assert.match(g.lines.join('\n'), /core: điểm 50\.0 \(baseline 50\.0\) · độ phủ 100\.0 % \(baseline 100\.0 %\) · blocker 1/);
+  assert.match(g.lines.join('\n'), /blocker b FAIL \(đã có ở baseline\)/);
+});
+
+test('cổng phát hành chặn: thoái lui điểm · độ phủ · blocker MỚI · mã đổi · thước đo lệch · thiếu bằng chứng / baseline', () => {
+  const checks = [gk('a'), gk('b')];
+  const nho = sc({ a: { status: 'FAIL' }, b: { status: 'FAIL' } }, checks); // điểm 0, blocker a + b
+  const g1 = gate({ scopes: { core: nho } });
+  assert.match(g1.problems.join('\n'), /điểm 0\.0 thấp hơn baseline 50\.0/); assert.match(g1.problems.join('\n'), /blocker MỚI so với baseline: a/);
+  const phu = sc({ a: { status: 'PASS' }, b: { status: 'UNKNOWN' } }, checks); // điểm 50, độ phủ 50
+  assert.match(gate({ scopes: { core: phu } }).problems.join('\n'), /độ phủ 50\.0 % thấp hơn baseline 100\.0 %/);
+  assert.match(gate({ codeHashNow: 'khac' }).problems.join('\n'), /mã .* đã đổi sau lần đo/);
+  assert.match(gate({ evidence: { rubric: 'g0', codeHash: 'h' } }).problems.join('\n'), /bằng chứng đo theo thước đo g0, hiện hành g1/);
+  assert.match(gate({ baseline: base({ rubric: 'g0' }) }).problems.join('\n'), /baseline đo theo thước đo g0.*không so điểm hai thước đo/);
+  assert.match(gate({ baseline: null }).problems.join('\n'), /chưa có docs\/trust\/trust-baseline\.json/);
+  assert.match(gate({ evidence: null }).problems[0], /chưa có bằng chứng đo/);
+  assert.match(gate({ baseline: base({ scopes: {} }) }).problems.join('\n'), /phạm vi core chưa có trong baseline/);
+  assert.ok(g1.problems.every((p) => p.length > 20), 'mỗi vấn đề có câu đủ nghĩa / cách sửa');
+});
+
+test('cổng phát hành: nợ nâng cấp đã chấp nhận mà HÔM NAY quá hạn ⇒ chặn (dù lúc đo còn hạn); chưa tới hạn ⇒ qua', () => {
+  const checks = [{ id: 'm', status: 'WARN', debt: true, debtUntil: '2027-01-03' }];
+  assert.equal(gate({ checks, today: '2027-01-03' }).ok, true, 'đúng ngày hạn vẫn còn hạn');
+  const g = gate({ checks, today: '2027-01-04' });
+  assert.equal(g.ok, false); assert.match(g.problems.join('\n'), /nợ nâng cấp m quá hạn 2027-01-03 \(hôm nay 2027-01-04\)/);
+});
+
+test('ratchet: chỉ nâng baseline, không ghi thấp hơn; đổi thước đo thì cho ghi lại; codeHash tất định, đổi nội dung / tên là đổi', () => {
+  const checks = [gk('a'), gk('b')];
+  const tot = { core: sc({ a: { status: 'PASS' }, b: { status: 'PASS' } }, checks) };
+  const xau = { core: sc({ a: { status: 'FAIL' }, b: { status: 'PASS' } }, checks) };
+  const up = T.ratchetDecision(base(), 'g1', tot);
+  assert.equal(up.ok, true); assert.deepEqual(up.next.scopes.core, { score: 100, coverage: 100, blockers: [], debts: [] });
+  const down = T.ratchetDecision(base({ scopes: { core: { score: 100, coverage: 100, blockers: [], debts: [] } } }), 'g1', xau);
+  assert.equal(down.ok, false); assert.match(down.worse.join(' | '), /core: điểm 50\.0 < 100\.0.*core: blocker mới a/);
+  assert.equal(T.ratchetDecision(base({ rubric: 'g0', scopes: { core: { score: 100, coverage: 100, blockers: [], debts: [] } } }), 'g1', xau).ok, true, 'thước đo đổi ⇒ ghi lại (git diff cho người duyệt)');
+  assert.equal(T.ratchetDecision(null, 'g1', xau).ok, true, 'lần đầu');
+  const files = { 'b.mjs': 'x', 'a.mjs': 'y' };
+  const rd = (f) => files[f];
+  const h1 = T.codeHashOf(['b.mjs', 'a.mjs'], rd);
+  assert.equal(h1, T.codeHashOf(['a.mjs', 'b.mjs'], rd), 'không phụ thuộc thứ tự');
+  assert.notEqual(h1, T.codeHashOf(['a.mjs', 'b.mjs'], (f) => files[f] + '!'), 'đổi nội dung');
+  assert.notEqual(h1, T.codeHashOf(['a.mjs', 'c.mjs'], () => 'x'), 'đổi tên / tập tệp');
+});
