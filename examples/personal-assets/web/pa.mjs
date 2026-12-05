@@ -81,7 +81,7 @@ function App({ call }) {
 async function loadTrust() {
   if (mode === 'preview') throw new Error('bản xem thử (mockup) không có phép kiểm thật');
   const r = await call('core.trust.summary', {});
-  return r.checks;
+  return { checks: r.checks, serverTime: r.serverTime }; // mốc thời gian của MÁY CHỦ (L-169): không so với đồng hồ trình duyệt
 }
 
 const previewCall = async (id, input) => {
