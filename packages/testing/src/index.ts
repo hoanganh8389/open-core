@@ -104,3 +104,53 @@ export async function testServer(opts: CreateServerOptions = {}): Promise<Server
   const { createServer } = await import('@bizcity/server');
   return createServer({ profile: 'dev', ...opts });
 }
+
+// [2026-12-05 11:55 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (Q-UAR-2 chủ duyệt, UAR-AT-15) — hook vòng đời PHẢI chạy lại được: #317 chạy hook TRƯỚC khi ghi sổ, nên tiến trình chết giữa
+//   hook xong và ghi sổ ⇒ lần sau hook chạy lại. Hôm nay chưa có máy kiểm "chạy hai lần = một lần"; đây là máy đó.
+export interface HookIdempotentOptions {
+  /** Bảng ngoài schema mod_<khoá> mà hook có thể ghi (dạng `schema.bảng`, vd `public.t_items`). */
+  watch?: readonly string[];
+  /** Khoá chủ ở lần gọi hook (mặc định theo module). */
+  by?: string;
+}
+export interface HookIdempotentResult { ok: boolean; hook: 'onInstall'; tables: string[]; diff: string[] }
+
+type SnapshotConn = pg.Client;
+async function snapshotTables(c: SnapshotConn, tables: readonly string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const t of [...tables].sort()) {
+    const [schema, name] = t.split('.');
+    if (!schema || !name) throw new Error(`assertHookIdempotent: watch "${t}" must look like schema.table`);
+    const q = await c.query<{ q: string }>("SELECT format('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), ''[]''::jsonb)::text AS s FROM %I.%I t', $1::text, $2::text) AS q", [schema, name]);
+    out[t] = (await c.query<{ s: string }>(q.rows[0]!.q)).rows[0]!.s;
+  }
+  return out;
+}
+
+/**
+ * Chạy `onInstall` của module HAI LẦN trên CSDL của freshDb và so trạng thái các bảng trước / sau lần hai. Khác ⇒ hook không idempotent ⇒ ném lỗi nêu bảng và dòng lệch.
+ * Cần `freshDb` đã gọi (CSDL + DATABASE_URL), và vai kết nối TEST_DATABASE_URL đọc được các bảng (thường là chủ / superuser của máy chủ thử).
+ * Module được cài đủ (migration riêng, sổ) bằng installModules lần đầu; lần đầu đã gọi onInstall, lần hai gọi thẳng `lifecycle.onInstall` — đúng trường hợp "chết giữa hook và sổ".
+ */
+export async function assertHookIdempotent(mod: { manifest: { key: string; version: string }; lifecycle?: { onInstall?: (ctx: never) => unknown }; migrations?: URL | string; requires?: { modules?: Record<string, string> } },
+  opts: HookIdempotentOptions = {}): Promise<HookIdempotentResult> {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('assertHookIdempotent: call freshDb(...) first (DATABASE_URL is not set)');
+  if (!mod.lifecycle?.onInstall) return { ok: true, hook: 'onInstall', tables: [], diff: [] };
+  const [{ installModules, hashOfIdentity }, { db }] = await Promise.all([import('@bizcity/platform/core/module-lifecycle'), import('@bizcity/platform/db/client')]);
+  const rep = await installModules([mod as never], { by: opts.by ?? 'assertHookIdempotent', hashOf: hashOfIdentity as never, connectionString: url });
+  if (rep.errors.length) throw new Error(`assertHookIdempotent: install failed: ${rep.errors.join('; ')}`);
+  const c = new pg.Client({ connectionString: url }); await c.connect();
+  try {
+    const key = mod.manifest.key;
+    const schema = 'mod_' + key.replace(/-/g, '_');
+    const own = (await c.query<{ t: string }>("SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema = $1 AND table_type = 'BASE TABLE'", [schema])).rows.map((r) => r.t);
+    const tables = [...own, ...(opts.watch ?? [])];
+    const before = await snapshotTables(c, tables);
+    await (mod.lifecycle.onInstall as (ctx: unknown) => unknown)({ moduleKey: key, db, log: () => {} });
+    const after = await snapshotTables(c, tables);
+    const diff = tables.filter((t) => before[t] !== after[t]).map((t) => `${t}: ${JSON.parse(before[t]!).length} row(s) before the second onInstall, ${JSON.parse(after[t]!).length} after`);
+    if (diff.length) throw new Error(`assertHookIdempotent: onInstall of "${key}" is not idempotent — running it twice changed: ${diff.join('; ')}. Make the hook check before it writes (INSERT … ON CONFLICT DO NOTHING).`);
+    return { ok: true, hook: 'onInstall', tables, diff };
+  } finally { await c.end(); }
+}
