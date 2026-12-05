@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-05 05:19 PM · lane R · 0.8.0-beta.3 — xoá đợt A (S004-W2-7) <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.3 -->
+- PR: `feat/0-8-beta-3-xoa-dot-a` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.3); `CHANGELOG.md`; `docs/scoreboard/ranh-gioi.json` (sổ nợ R-CACH-LY 26 → 0; lane T chạy `--check`, không sửa); `tools/dong-goi.mjs` (5 gói); `tools/ma-tran-app.mjs` (chỉ còn open-cake)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: không còn `@bizcity/platform/ketoan-legacy/*`, `@bizcity/accounting-contracts`, `masterdata/*`, `documents/signature.routes`, `core/catalog-warn` — app nào còn import thì chuyển sang bản riêng. Lane I / T: test nào dựng nhà cấp kiểu kế toán thì dùng nhà cấp mẫu ngay trong test (xem `masterdata-port.test.mjs`).
+- Việc kế tiếp của lane: đợt B (xoá `ctx.ledger` + kiểu sổ khỏi `@bizcity/contracts`) khi open-ketoan xong bước 2 (đổi `ctx.ledger` → `ctx.port(LEDGER)` trong module).
+
 ### 2026-12-05 03:23 PM · lane T · USERS-CORE lát 2 — mã một lần (quên / đặt lại, mời + nhận lời mời, tự đăng ký) ở lõi; lane I làm màn u3 / u9 <!-- [2026-12-05 03:23 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — bàn giao cho lane I -->
 - PR: `feat/users-auth-2` (chưa mở). Tệp chung đã chạm: `CHANGELOG.md` (khối riêng), `core/notify-rules.ts` (chỉ thêm `notificationChannelSender`), `core/auth-actions.ts` (lane T; xuất lại tên cũ). Số đã giữ / nhả: không (không migration mới).
 - **Lane I cần biết** (màn u1 "Quên mật khẩu", u3 mời, u9 nhận lời mời / đặt lại — mockup đã duyệt): app gắn `mountActions(app, [...AUTH_ACTIONS, ...USER_ACTIONS])`, `registerMailer(...)` (máy dev: `createRecordingMailer()` từ `core/mailer`), `registerAuthLinkBase(tenantId ⇒ gốc web)` (không đăng ký ⇒ mục đầu `CORS_ORIGINS`).
