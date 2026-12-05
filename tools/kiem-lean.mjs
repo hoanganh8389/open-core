@@ -18,7 +18,8 @@ const pg = (await import(pathToFileURL(path.join(CORE, 'packages/platform/node_m
 const { runMigrations } = await import(dist('db/migrate.js'));
 const { PLATFORM_MIGRATIONS_DIR } = await import(dist('db/paths.js'));
 const { leanCheck } = await import(dist('db/lean-check.js'));
-const NO = path.join(CORE, 'tools/kiem-lean.no.json');
+// [2026-12-05 03:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 9 — `--no <tệp>`: sổ nợ khác (test dùng sổ riêng ⇒ không phụ thuộc lược đồ đang có trên main)
+const NO = process.argv.includes('--no') ? path.resolve(process.argv[process.argv.indexOf('--no') + 1]) : path.join(CORE, 'tools/kiem-lean.no.json');
 
 const name = `oc_lean_${createHash('sha256').update(CORE).digest('hex').slice(0, 6)}_test`;
 if (!/^oc_[a-z0-9_]+_test$/.test(name)) throw new Error('tên CSDL thử sai khuôn');

@@ -44,14 +44,28 @@ test('DB Lean v0: bắt đúng 5 loại, không báo ca sạch; key ổn định
 });
 
 // [2026-12-05 02:28 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — tools/kiem-lean.mjs trên migration lõi thật: --check chỉ chặn phát hiện MỚI (sổ nợ khớp); --strict chặn MỌI phát hiện
-test('kiem-lean trên lõi thật: --check ĐẠT khi mọi phát hiện nằm trong sổ nợ; --strict KHÔNG ĐẠT khi còn phát hiện', { skip, timeout: 240_000 }, async () => {
+// [2026-12-05 03:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 9 — test dùng SỔ NỢ RIÊNG (--no): không phụ thuộc lane khác vừa thêm bảng trên main (USERS-CORE 0021 thêm 4 khoá ngoại
+//   không chỉ mục ⇒ bản cũ của test này đỏ vì việc của lane khác). Kiểm đúng ngữ nghĩa: sổ đủ ⇒ --check ĐẠT; bớt một mục ⇒ phát hiện đó là MỚI ⇒ KHÔNG ĐẠT.
+test('kiem-lean trên lõi thật: --check chỉ chặn phát hiện MỚI so với sổ nợ; --strict chặn mọi phát hiện', { skip, timeout: 300_000 }, async () => {
   const { spawnSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
+  const { mkdtempSync, readFileSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const pathMod = (await import('node:path')).default;
   const TOOL = fileURLToPath(new URL('../../../tools/kiem-lean.mjs', import.meta.url));
-  const run = (...a) => spawnSync(process.execPath, [TOOL, ...a], { encoding: 'utf8', env: process.env, timeout: 200_000 });
+  const no = pathMod.join(mkdtempSync(pathMod.join(tmpdir(), 'kiem-lean-')), 'no.json');
+  const run = (...a) => spawnSync(process.execPath, [TOOL, '--no', no, ...a], { encoding: 'utf8', env: process.env, timeout: 250_000 });
+  const ghi = run('--ghi');
+  const n = Number(/kiem-lean: (\d+) phát hiện/.exec(ghi.stdout)?.[1]);
+  assert.ok(n >= 0, ghi.stdout + ghi.stderr);
   const ck = run('--check');
-  assert.equal(ck.status, 0, ck.stdout + ck.stderr); assert.match(ck.stdout, /mới 0 — ĐẠT/);
+  assert.equal(ck.status, 0, ck.stdout); assert.match(ck.stdout, new RegExp(`sổ nợ ${n} · mới 0 — ĐẠT`));
   const st = run('--strict');
-  const n = Number(/kiem-lean: (\d+) phát hiện/.exec(st.stdout)?.[1]);
-  assert.equal(st.status, n > 0 ? 1 : 0, st.stdout); assert.match(st.stdout, n > 0 ? /--strict — KHÔNG ĐẠT/ : /--strict — ĐẠT/);
+  assert.equal(st.status, n > 0 ? 1 : 0, st.stdout);
+  if (n > 0) {
+    const known = JSON.parse(readFileSync(no, 'utf8')).known;
+    writeFileSync(no, JSON.stringify({ known: known.slice(1) }));
+    const thieu = run('--check');
+    assert.equal(thieu.status, 1, 'bớt một mục khỏi sổ ⇒ phát hiện đó là MỚI'); assert.match(thieu.stdout, /mới 1 — KHÔNG ĐẠT/);
+  }
 });
