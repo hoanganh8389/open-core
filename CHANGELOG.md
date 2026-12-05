@@ -2,6 +2,17 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
+  - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.
+  - The module plan must be valid (`UAR_MODULE_PLAN`). Modules must already be installed; the `production` profile refuses missing or changed modules (`UAR_MODULE_NOT_INSTALLED`). Start never installs and never migrates.
+  - Fastify is assembled from core pieces: zod compilers, request context, error handler, `authPlugin`, `mountActions` with app and module actions, plus `core.meta.*` and `core.module.*`. `extend(app)` adds routes that are not actions.
+  - Core health routes (TE0-7): `/api/v1/system/health` is liveness and never touches the database. `/api/v1/system/health/ready` checks the database, pending migrations (`UAR_SCHEMA_PENDING`), a privileged role (`UAR_ROLE_PRIVILEGED`: fail in production, warn in dev) and module health. It answers only with codes.
+  - Instance state machine `decideInstance` (pure, with vectors): `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`.
+  - `migrate({ migrations })`: the separate migrate operation (core + app sources). `start` never calls it.
+  - `tools/dong-goi.mjs` packs `@bizcity/server` after `module-sdk`. Tests: `packages/server/test/*.test.mjs` (7, real PostgreSQL).
+  - External probe (UAR-AT-01, local): an app outside the monorepo with only `package.json` + a 9-line `main.mjs`, core installed from the packed tarballs. Before migrate, readiness is 503 (`schema: fail`). `migrate()` applies 20 files, and 0 on the second run. After migrate, readiness is 200.
+
 ### Fixed (UAR-03 — module lifecycle; lane R)
 - 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
   - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-159).

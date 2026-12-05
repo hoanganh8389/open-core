@@ -1,0 +1,52 @@
+# @bizcity/server — Universal App Runner
+
+<!-- [2026-12-05 05:45 PM Johnny Chu - Chu Hoàng Anh] UAR-01 — package README (English: release-facing text, Q-UAR-1) -->
+
+**Status: experimental (UAR-01, ADR-0012 proposed).** The API may change before `0.9.0`.
+
+`createServer` runs a business app on the released Open Silk core. Your app supplies modules and actions. The runner supplies everything else: the configuration check, the module plan, the Fastify assembly from core pieces, health and readiness, and a clean shutdown. Your repository does not copy the core and does not write its own bootstrap.
+
+```js
+import { createServer } from '@bizcity/server';
+import modules from './modules.mjs';            // static list of defineModule(...) results
+
+const server = await createServer({
+  modules,
+  migrations: [{ name: 'my-app', dir: new URL('./db/migrations', import.meta.url).pathname }],
+  extend: (app) => { /* routes that are not actions, e.g. a signed webhook */ },
+});
+await server.start({ port: 4100 });
+process.on('SIGTERM', () => server.close());
+```
+
+## What it does at start
+
+1. **Config first.** `DATABASE_URL` must be set. The runner never falls back to a default database. Core configuration errors are reported as `UAR_CONFIG_MISSING`, before any database connection is opened.
+2. **Module plan.** Missing modules, wrong versions or dependency cycles stop the start with `UAR_MODULE_PLAN`.
+3. **Installed check.** Every module must already be installed (`module_registry`). In the `production` profile, a module that is not installed, or whose code hash changed since install, stops the start with `UAR_MODULE_NOT_INSTALLED`. In `dev`, it is skipped with a warning.
+4. **Assembly.** zod validation, request context, error handler, authentication, your actions and module actions, and the `core.meta.*` and `core.module.*` actions.
+5. **Health.**
+   - `GET /api/v1/system/health` is liveness. It never touches the database.
+   - `GET /api/v1/system/health/ready` returns `503` until the instance is started, and also when migrations are pending, the database is unreachable, or (in `production`) the database role is privileged. The public answer carries only `pass` / `warn` / `fail` per check. `server.readiness()` gives the details.
+
+## What it never does
+
+- Run migrations at start. Apply them with the separate operation `migrate({ migrations })` (core + your sources, advisory lock, checksums), run with the migration role, for example from a deploy job:
+
+  ```js
+  import { migrate } from '@bizcity/server';
+  await migrate({ migrations: [{ name: 'my-app', dir: './db/migrations' }] });
+  ```
+
+- Install or upgrade modules at start. Use `installModules` as a separate operation.
+- Load code from outside the static module list.
+
+## Instance states
+
+`CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`, plus `START_FAILED`. The transition rule is the pure function `decideInstance`. `server.status()` reports the state, the modules and the last checks.
+
+## Limits of this version
+
+- One app per process. `close()` closes the core database pool of the process.
+- No lockfile yet (`bizcity.lock.json`, UAR-02). No job or outbox workers yet: start them from your app until UAR-01b.
+- Workers, CLI (`bizcity` / `opensilk`) and the test kit come in later steps. See `docs/uar/40-KE-HOACH-PHASE-LANE.md`.
