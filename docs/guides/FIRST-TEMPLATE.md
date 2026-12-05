@@ -66,3 +66,6 @@ A `personal-assets` app starts **without** the original approval and **without**
    - list files that use the app name (`{{appName}}`) in `render`.
 3. Run `node tools/opensilk-template.mjs digest <folder> --write`, then `check <folder>`.
 4. After **any** change to the template's files, write the digest again. Otherwise `list` and the repo test (`packages/platform/test/khuon-mau.test.mjs`) report TPL-4.
+
+<!-- [2026-12-05 05:16 PM Johnny Chu - Chu Hoàng Anh] DX-SLO -->
+To measure how long this path takes (cold and warm, many runs, p50 / p95), see [Measure the first-app SLO](MEASURE-SLO.md).
