@@ -82,6 +82,9 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     // [2026-11-19 Nguyễn Văn Thủy] lỗi quy tắc (details.findings có field) → error.fields để giao diện tô đỏ đúng ô (docs/nghiep-vu/25) (đóng góp)
     if (err instanceof AppError) {
+      // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — R-ERR-7 / R-USER-26: RATE_LIMITED kèm details.retryAfter (giây) ⇒ header Retry-After
+      const ra = (err.details as { retryAfter?: unknown } | undefined)?.retryAfter;
+      if (err.code === ERROR_CODES.RATE_LIMITED && typeof ra === 'number' && Number.isInteger(ra) && ra > 0) reply.header('retry-after', String(ra));
       const fs = (err.details as { findings?: { field?: string; title?: string; code?: string }[] } | undefined)?.findings;
       const fields = Array.isArray(fs) ? fs.filter((f) => f.field).map((f) => ({ path: f.field!, message: `${f.title ?? ''} (${f.code ?? ''})` })) : [];
       return send(err.code, err.message, err.details, err.httpStatus, { ...(err.intake === undefined ? {} : { intake: err.intake }), ...(fields.length ? { fields } : {}) });

@@ -290,12 +290,12 @@ Dùng lại sẵn có: `AUTHZ_LAST_OWNER`, `AUTHZ_SELF_ASSIGN`, `AUTHZ_ROLE_EXCE
 
 | # | Mục | Lane | Trạng thái |
 |---|---|---|---|
-| B1 | Chuẩn: `BIZCITY-USERS-ROLES` 1.2.0 + `BIZCITY-ERRORS` (lý do `AUTH_*`, `USER_EMAIL_TAKEN`, `EMAIL_CHANNEL_MISSING`) + vector — PR bizcity-platform, chủ duyệt | T | ☐ |
-| B2 | Giữ số migration ở CLAIMS (đề xuất 0021, 0022) · `CORE_COVERED_BY_KETOAN` thêm hai dòng · `db/types.ts` thêm kiểu | T | ☐ |
-| B3 | Migration 0021 (`users` cột mới + backfill, `user_sessions`) · 0022 (`user_tokens`, `auth_throttle`), RLS, `kiem-luoc-do` | T | ☐ |
-| B4 | Thuần: chính sách mật khẩu, trạng thái suy ra, vòng đời mã một lần, xoay vé làm mới — test vector | T | ☐ |
-| B5 | `tokens.ts` claim `ssn` · `checkSession` kiểm phiên · `authPlugin` chặn khi `must_change_password` | T | ☐ |
-| B6 | `AUTH_ACTIONS` (§3.1) + bộ hãm dùng chung + thư giao dịch qua kênh email | T | ☐ |
+| B1 | Chuẩn: `BIZCITY-USERS-ROLES` 1.2.0 + `BIZCITY-ERRORS` (lý do `AUTH_*`, `USER_EMAIL_TAKEN`, `EMAIL_CHANNEL_MISSING`) + vector — PR bizcity-platform, chủ duyệt | T | ☑ đã gộp bizcity-platform (`8cc16cc`: users 1.2.0, errors 1.3.0) <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
+| B2 | Giữ số migration ở CLAIMS (đề xuất 0021, 0022) · `CORE_COVERED_BY_KETOAN` thêm hai dòng · `db/types.ts` thêm kiểu | T | ☑ CLAIMS 0021 / 0022 · hai dòng "chờ" (R-FLOW) · `UserSessionsTable` / `UserTokensTable` / `AuthThrottleTable` + cột `users` — `nen-tang.test.mjs` <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
+| B3 | Migration 0021 (`users` cột mới + backfill, `user_sessions`) · 0022 (`user_tokens`, `auth_throttle`), RLS, `kiem-luoc-do` | T | ☑ `0021_platform_nguoi_dung_phien.sql`, `0022_platform_ma_mot_lan_bo_ham.sql` (RLS FORCE trừ `auth_throttle`; hàm `bizcity_auth_throttle_hit`) — `nen-tang.test.mjs`, `kiem-luoc-do.test.mjs`, `auth-actions.test.mjs` (vai `oc_app`) <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
+| B4 | Thuần: chính sách mật khẩu, trạng thái suy ra, vòng đời mã một lần, xoay vé làm mới — test vector | T | ☑ `core/security/auth-policy.ts` + danh sách 10 021 mật khẩu phổ biến (SecLists, MIT — `db/auth/README.md`) — `users-auth-policy.test.mjs` (mọi ca vector) <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
+| B5 | `tokens.ts` claim `ssn` · `checkSession` kiểm phiên · `authPlugin` chặn khi `must_change_password` | T | ☑ vé 30 phút có `ssn`; `checkSession(…, ssn)` một truy vấn, không đệm; cổng ở `authPlugin` + `runAction`; vé không `ssn` đi câu cũ (thời kỳ chuyển) — `auth-actions.test.mjs` ca "phải đổi mật khẩu", "thời kỳ chuyển" <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
+| B6 | `AUTH_ACTIONS` (§3.1) + bộ hãm dùng chung + thư giao dịch qua kênh email | T | ◐ lát 1: `login`, `refresh`, `logout`, `me`, `change-password` + bộ hãm `auth_throttle` + lịch dọn `core.auth-cleanup` — `auth-actions.test.mjs` 16 / 16. Còn: `password.forgot` / `reset`, `invite.*`, `register`, thư giao dịch (lát 2) <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> |
 | B7 | `USER_ACTIONS` (§3.2) + hook `user.beforeDeactivate` + sự kiện `core.user.*` | T | ☐ |
 | B8 | `ROLE_ACTIONS` (§3.3) + `core.roles.history` hợp nhất + step-up | T | ☐ |
 | B9 | user meta: `adminVisible`, khoá `bizcity.profile.*`, quyền `core.me.meta.*` = đã đăng nhập | T | ☐ |
@@ -311,3 +311,4 @@ Dùng lại sẵn có: `AUTHZ_LAST_OWNER`, `AUTHZ_SELF_ASSIGN`, `AUTHZ_ROLE_EXCE
 - Hiện trạng §1 đọc trên `origin/main` ngày 2026-12-04: open-silk `a19c6ff` (mã lõi, migration 0001 · 0002 · 0003 · 0017, test), bizcity-platform (`BIZCITY-USERS-ROLES-v1.md` 1.1.0, `BIZCITY-AUTHORIZATION-v1.md` 1.2.0-draft, `BIZCITY-ERRORS-v1.md`, `BIZCITY-ACTION-v1.md`, `BIZCITY-SECURITY-v1.md`), open-ketoan `76ac2d5`, open-cake `origin/main` — chỉ đọc, không sửa repo nào.
 - Mockup u1…u9 chụp bằng Edge headless 1400 × 900 từ `docs/ui/mockup-src/nguoi-dung-vai.html?one#uX`, đã xem lại từng ảnh và sửa chỗ vỡ bố cục (lớp `.st`, `.sheet`, `.chip`, `.bar`, `.c` của `tokens.css` đè lên khung).
 - Chưa có mã, chưa có test: mọi mục Checklist A / B là ☐.
+- <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> 2026-12-05 lát 1 (`feat/users-auth-1`): B1…B5 ☑, B6 ◐, B10 một phần (đăng nhập đúng / sai / email lạ cùng câu + thời gian, tạm khoá + gấp đôi + hết khoá, bộ hãm IP, khoá tài khoản, phải đổi mật khẩu, làm mới xoay + dùng lại ⇒ thu hồi họ, đăng xuất, đổi mật khẩu thu hồi máy khác, vé cũ không `ssn`, bí mật không vào `action_requests` / `audit_logs`). Đột biến 6 bản đều bị bắt (CHANGELOG).

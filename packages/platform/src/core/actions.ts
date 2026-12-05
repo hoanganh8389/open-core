@@ -53,7 +53,21 @@ import { moduleSecretDecls, secretsFor, type SecretsApi } from './secrets.js';
 import { assertModuleEnabled } from './module-registry.js';
 // [2026-11-09 11:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, 26 §4.1 ①): ctx.libraries — kiểm theo thư viện dùng chung trong action
 import { flushLibraryUsageIfDue, makeLibraryContext, type ActionLibraries } from './libraries/context.js';
-import { isHighRiskPermission, isKnownPermission, type AuthContext, type Permission } from './auth.js';
+import { isHighRiskPermission, isKnownPermission, MUST_CHANGE_PASSWORD_ACTIONS, passwordChangeRequired, type AuthContext, type Permission } from './auth.js';
+
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: đọc một cookie từ header Cookie (không thêm phụ thuộc, R-PLAT-5)
+/** Giá trị cookie `name` trong header Cookie (`a=1; b=2`); không có ⇒ undefined. */
+export function readCookie(header: string | undefined, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      const v = part.slice(i + 1).trim();
+      try { return decodeURIComponent(v); } catch { return v; } // nuot-loi: cookie không mã hoá URL ⇒ dùng nguyên chuỗi
+    }
+  }
+  return undefined;
+}
 
 export type ActionEffect = 'read' | 'write';
 export type ActionIdempotency = 'required' | 'natural' | 'none';
@@ -191,6 +205,8 @@ export interface ActionContext {
   };
   /** @deprecated Cầu nối Phase 2→3 cho service cũ cần AuthContext. Không có trong @bizcity/module-sdk. */
   readonly legacyAuth: AuthContext;
+  /** [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — phần HTTP của lời gọi (cookie, IP, header phản hồi); null khi không gọi qua route. */
+  readonly http: ActionHttp | null;
 }
 
 export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodTypeAny = z.ZodTypeAny> {
@@ -228,7 +244,31 @@ export interface ActionDef<I extends z.ZodObject = z.ZodObject, O extends z.ZodT
    * Trả rỗng / null (không thấy bản ghi) thì để handler tự báo. Không khai = action không giới hạn theo chi nhánh của bản ghi.
    */
   branchOf?(ctx: ActionContext, input: z.infer<I>): Promise<string | readonly string[] | null | undefined>;
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6 (bizcity_users@1 1.2.0 §10.1): action GHI công khai cho cửa trước đăng nhập (đăng nhập, làm mới vé)
+  /**
+   * Action ghi gọi được KHÔNG cần đăng nhập (`permission: 'public'`) — chỉ cho cửa trước đăng nhập của lõi (core.auth.login / refresh…), lý do bắt buộc.
+   * Runtime: bỏ qua Idempotency-Key (chưa có đơn vị để giữ khoá), không mở cho trợ lý (expose.mcp phải false, ai 'deny'); bằng chứng do handler ghi khi đã biết người.
+   */
+  publicWrite?: { reason: string };
+  /**
+   * Đầu vào chứa bí mật (mật khẩu, mã, vé — R-USER-30): băm đầu vào (inputHash của bằng chứng, request_hash của idempotency) tính trên bản ĐÃ CHE
+   * (redactSecrets), không trên mật khẩu thật — băm sha256 của một mật khẩu yếu dò ngược được.
+   */
+  secretInput?: true;
   handler(ctx: ActionContext, input: z.infer<I>): Promise<z.infer<O>>;
+}
+
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: lớp HTTP mỏng cho action cần cookie / header phản hồi / IP (đăng nhập, làm mới vé, đăng xuất)
+/** Phần HTTP của lời gọi (chỉ có khi gọi qua route; MCP / CLI / gọi trong tiến trình: null). Handler vẫn không đặt mã HTTP (ACTION §4). */
+export interface ActionHttp {
+  /** IP của người gọi (req.ip). */
+  ip?: string;
+  userAgent?: string;
+  host?: string;
+  /** Giá trị cookie theo tên (đọc thẳng header Cookie, không cần plugin). */
+  cookie(name: string): string | undefined;
+  /** Đặt header phản hồi (Set-Cookie…); giữ cả khi handler ném lỗi. */
+  setHeader(name: string, value: string): void;
 }
 
 /** Action bất kỳ (đã xoá kiểu input / output) — cho registry và danh sách action của một module. */
@@ -378,7 +418,10 @@ export function defineAction<I extends z.ZodObject, O extends z.ZodTypeAny>(def:
   if (!ID_RE.test(def.id)) throw new Error(`Mã action không đúng dạng <module>.<thực thể>.<động từ>: ${def.id}`);
   if (!def.permission) throw new Error(`Action ${def.id} thiếu permission (STD-ACT-2)`);
   if (def.effect === 'write' && def.idempotency === 'none') throw new Error(`Action ghi ${def.id} phải có idempotency 'required' hoặc 'natural' (STD-ACT-4)`);
-  if (def.effect === 'write' && def.permission === 'public') throw new Error(`Action ghi ${def.id} không được công khai (STD-ACT-2)`);
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: ngoại lệ có khai báo cho cửa trước đăng nhập (publicWrite + lý do), không mở cho trợ lý
+  if (def.publicWrite && (def.permission !== 'public' || def.effect !== 'write' || !def.publicWrite.reason.trim())) throw new Error(`Action ${def.id}: publicWrite chỉ cho action ghi permission 'public', kèm lý do`);
+  if (def.publicWrite && (def.expose.mcp === true || (def.expose.ai ?? 'deny') !== 'deny')) throw new Error(`Action ghi công khai ${def.id} không được mở cho trợ lý (expose.mcp false, ai 'deny')`);
+  if (def.effect === 'write' && def.permission === 'public' && !def.publicWrite) throw new Error(`Action ghi ${def.id} không được công khai (STD-ACT-2)`);
   if (def.effect === 'write' && def.expose.ai === 'execute') throw new Error(`Action ghi ${def.id} không được expose.ai = 'execute' trong v1 (ACTION §6)`);
   if (def.effect === 'write' && !def.sideEffects?.length) throw new Error(`Action ghi ${def.id} phải khai sideEffects (Capability Contract)`);
   if (def.effect === 'read' && def.sideEffects?.length) throw new Error(`Action đọc ${def.id} không được có sideEffects`);
@@ -415,6 +458,8 @@ export interface ActionCall {
   dryRun?: boolean;
   /** Gọi qua AI (MCP / Cell): kênh, vd mcp:claude — bằng chứng ghi actor_kind = ai, on_behalf_of = người dùng (STD-MCP-9, STD-EVD-6). */
   via?: string;
+  /** [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — phần HTTP (mountActions điền; test gọi runAction tự đưa). */
+  http?: ActionHttp;
 }
 
 export interface ActionResult<T = unknown> {
@@ -464,13 +509,17 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   // [2026-11-30 10:59 PM Johnny Chu - Chu Hoàng Anh] S007-T-8 / T-11 — gọi qua trợ lý (via) chỉ được action đã MỞ cho trợ lý: expose.mcp = true và ai ≠ 'deny'.
   // Trước đây chỉ máy chủ MCP lọc danh sách công cụ; runAction (lớp chung của mọi đường vào) không chặn ⇒ một kênh gọi thẳng runAction với via lách được (vd chuyển chủ dữ liệu).
   if (call.via && (def.expose?.mcp !== true || def.expose?.ai === 'deny')) throw Errors.forbidden(`Action ${def.id} không mở cho trợ lý AI — người dùng tự làm`);
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-22): phải đổi mật khẩu ⇒ chỉ me / change-password / logout, ở lớp chung của mọi đường vào
+  //   Action công khai (menu, giới thiệu, đăng nhập / làm mới vé) không đòi đăng nhập nên không bị chặn — chặn chúng chỉ làm người đang phải đổi mật khẩu kẹt.
+  if (auth?.mustChangePassword && def.permission !== 'public' && !MUST_CHANGE_PASSWORD_ACTIONS.has(def.id)) throw passwordChangeRequired();
   // [2026-12-03 08:38 PM Johnny Chu - Chu Hoàng Anh] DX-P1 — module đã tắt ở đơn vị ⇒ MODULE_DISABLED ở lớp chung của REST / MCP / gọi trong tiến trình (chỉ module đã registerModules)
   await assertModuleEnabled(def.id, auth?.tenantId);
   const input = def.input.parse(rawInput) as z.infer<I>; // ZodError → VALIDATION_ERROR (core/http.ts)
   const dryRun = call.dryRun === true;
   if (dryRun && !def.dryRun) throw Errors.validation(`Action ${def.id} không hỗ trợ chạy thử (dryRun)`);
   if (def.sideEffects?.includes('external')) await assertNotSampleTenant(db, auth?.tenantId ?? '', 'gửi dữ liệu ra ngoài');
-  const key = def.effect === 'write' && !dryRun ? call.idempotencyKey : undefined;
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: action ghi công khai bỏ qua Idempotency-Key (action_requests cần đơn vị)
+  const key = def.effect === 'write' && !dryRun && !def.publicWrite ? call.idempotencyKey : undefined;
   if (key !== undefined && (key.length < 8 || key.length > 128)) throw Errors.validation('Idempotency-Key dài 8–128 ký tự');
   if (def.effect === 'write' && def.idempotency === 'required' && !dryRun && !key) {
     throw Errors.validation(`Action ${def.id} cần header Idempotency-Key (một khoá cho một ý định thao tác; gửi lại dùng đúng khoá cũ)`);
@@ -478,7 +527,8 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
   const status = def.expose.http?.status ?? 200;
   const meta: ActionResult['meta'] = { requestId: call.requestId };
   const tenantId = auth?.tenantId ?? '';
-  const inputHash = def.effect === 'write' ? requestHash(input) : '';
+  // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — R-USER-30: đầu vào bí mật ⇒ băm trên bản đã che (không băm mật khẩu thật vào bằng chứng)
+  const inputHash = def.effect === 'write' ? requestHash(def.secretInput ? redactSecrets(input) : input) : '';
   const notes: Record<string, unknown> = {};
   const scope: ActionScope = { audit: [] };
   const responseMeta: Record<string, unknown> = {};
@@ -646,6 +696,7 @@ async function runActionUntraced<I extends z.ZodObject, O extends z.ZodTypeAny>(
           if (!auth) throw Errors.unauthorized();
           return auth;
         },
+        http: call.http ?? null, // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6
       };
       // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 (H14): chi nhánh của bản ghi phải trong phạm vi của người gọi (chỉ khi người gọi bị giới hạn)
       if (def.branchOf && ctx.branchScope) {
@@ -761,7 +812,14 @@ export function mountActions(app: FastifyInstance, defs: AnyActionDef[]): void {
         const fromQuery = Object.fromEntries(Object.keys(qMask).filter((k) => k in query).map((k) => [k, query[k]]));
         const raw = inQuery ? { ...query, ...params } : { ...((req.body ?? {}) as Record<string, unknown>), ...fromQuery, ...params };
         const header = req.headers['idempotency-key'];
-        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun });
+        // [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B6: lớp HTTP mỏng (cookie, IP, header phản hồi) cho action đăng nhập / phiên
+        const http: ActionHttp = {
+          ip: req.ip, host: req.host,
+          ...(typeof req.headers['user-agent'] === 'string' ? { userAgent: req.headers['user-agent'] } : {}),
+          cookie: (name) => readCookie(req.headers.cookie, name),
+          setHeader: (name, value) => { const cur = reply.getHeader(name); reply.header(name, cur === undefined ? value : ([] as string[]).concat(cur as string | string[], value)); },
+        };
+        const res = await runAction(def, raw, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, dryRun, http });
         return reply.status(res.status).send(ok(res.data, res.meta));
       },
     });
