@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Sửa (Trust Engine TE-1 đợt 12 — đóng blocker T02.lean-v0; lane I làm việc lane T theo chỉ đạo chủ)
+- 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> **Migration lõi 0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (xoá / sửa dòng cha không còn quét cả bảng con). Chỉ thêm chỉ mục; `kiem-lean --strict` về 0 phát hiện, sổ nợ về 0 (**L-164** đã sửa).
+  - **Hành vi đổi cho site:** `CREATE INDEX` giữ khoá ghi các bảng `user_sessions`, `user_tokens`, `notifications`… tới khi xong — site lớn chạy migration giờ thấp điểm.
+
 ### Added (UAR-03 — `assertHookIdempotent` in `@bizcity/testing`; Q-UAR-2 approved by the owner; UAR-AT-15; lane R)
 - 2026-12-06 — <!-- [2026-12-06 12:10 AM Johnny Chu - Chu Hoàng Anh] UAR-03 hook --> `assertHookIdempotent(module, { watch })`: installs the module, snapshots its `mod_<key>` tables and the `watch` tables, runs `onInstall` a second time and compares. A hook that is not idempotent fails with the table, the row counts and the fix. It is the missing check behind #317, which runs hooks before the module is recorded: the hook may run again after a crash, so it must be safe to repeat. Tests: `packages/testing/test/hook-idempotent.test.mjs` (3, real PostgreSQL).
 

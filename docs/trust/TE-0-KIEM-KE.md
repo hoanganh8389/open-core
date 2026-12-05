@@ -183,4 +183,14 @@ Chủ chỉ đạo 2026-12-05: "ma trận tương thích phải chạy N app tr�
 **Giới hạn đã biết:** chỉ **personal-assets** có `core.mjs` (TPL-5) nên chạy được trên lõi phát hành. open-cake và open-ketoan là SKIPPED tới khi có UAR-05A / UAR-05B (open-ketoan hiện **nhúng** lõi trong repo: `packages/platform` 0.1.0, chưa có `bizcity.app.json` / lockfile / `createServer`) — việc của lane R.
 
 
+## 15. Đợt 12 của TE-1 — đóng blocker T02.lean-v0 (L-164) <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Migration lõi **0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (`api_keys`, `event_inbox`, `mcp_confirm_tokens`, `notification_reads`, `notifications`, `tenant_role_rules`, `user_meta_values`, `user_role_assignments`, `user_sessions`, `user_tokens`); chỉ THÊM chỉ mục, `IF NOT EXISTS` | DB-04, LEAN-3 | `chi-muc-khoa-ngoai.test.mjs` |
+| `kiem-lean --strict` từ 16 phát hiện về **0**; sổ nợ `kiem-lean.no.json` về 0 (chỉ được giảm) | T02 | ĐẠT |
+| Đăng ký 0023 ở danh sách "chờ open-ketoan lên lõi" (`migrate-ketoan-legacy.ts`) | R-FLOW | `nen-tang.test.mjs` |
+
+**Bẫy đã gặp:** `user_sessions_user_idx` đã có từ 0021 (từng phần: `WHERE revoked_at IS NULL`) — `CREATE INDEX IF NOT EXISTS` cùng tên bị bỏ qua lặng lẽ nên khoá ngoại vẫn trần; chỉ mục mới đổi tên `*_fk_idx`, test kiểm từng tên có thật và không từng phần. **Vận hành:** `CREATE INDEX` trong giao dịch migration giữ khoá ghi bảng tới khi xong — site lớn chạy giờ thấp điểm.
+
 Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).
