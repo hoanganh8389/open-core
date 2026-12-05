@@ -102,4 +102,13 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 
 Đọc kết quả: blocker `T04.matrix` không còn là "không biết" mà là việc cụ thể của hai app (nâng kysely ở open-cake; bắt trôi nền ở open-ketoan). Lõi không sửa gì — kysely 0.28 là thay đổi phá vỡ đã công bố ở 0.8.0-beta.1.
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); **đợt 7** — bề mặt công khai (TE0-6, với lane T) hoặc `kiem-dem` trên repo thật vào lượt đo.
+## 9. Đợt 7 của TE-1 — độ phủ của app personal-assets từ test sẵn có <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Thước đo `0.3-draft` (có changelog, không đổi trọng số trụ cột), phạm vi `app:personal-assets` — gán theo THÂN test đã đọc, không theo tên: T02 ← DX-AT-04 (ghi PostgreSQL đọc lại bằng kết nối mới, tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng) · T03 ← DX-AT-05 (không gian khác 0 dòng, mã lạ ⇒ 404, người xem ghi ⇒ 403, không khoá ⇒ 401, nút do máy chủ tính) · T07 thêm DX-AT-03 (sẵn sàng nói thật CSDL / lược đồ / RLS) | §11.3 | `docs/trust/trust-rubric.json` |
+| T06 · T08 khai **N/A có lý do** (app không đồng bộ với app khác; không khai recipe sửa) — **chờ chủ duyệt lý do** (§11.3: N/A chỉ bỏ khỏi mẫu số khi lý do được duyệt); 18 điểm trụ cột N/A công bố trên bảng điểm | §11.2, §11.3 | — |
+| T04 · T09 khai `missing` kèm lý do (app chưa đo trên bản lõi đã phát hành khác; bài học của app chưa có phép kiểm riêng) | §11.4 | 2 blocker |
+| Lần đo (commit sạch `1e6f44f`): app **72,0 / 100 · độ phủ 72 % · 2 blocker · TẠM** (trước 32,0); lõi không đổi 87,0 / 95 % / 3 blocker | §11.5 | `docs/trust/TRUST-SCOREBOARD.md` |
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); **đợt 8** — bề mặt công khai (TE0-6, với lane T) hoặc `kiem-dem` trên repo thật vào lượt đo.
