@@ -102,4 +102,45 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 
 Đọc kết quả: blocker `T04.matrix` không còn là "không biết" mà là việc cụ thể của hai app (nâng kysely ở open-cake; bắt trôi nền ở open-ketoan). Lõi không sửa gì — kysely 0.28 là thay đổi phá vỡ đã công bố ở 0.8.0-beta.1.
 
-Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); **đợt 7** — bề mặt công khai (TE0-6, với lane T) hoặc `kiem-dem` trên repo thật vào lượt đo.
+## 9. Đợt 7 của TE-1 — độ phủ của app personal-assets từ test sẵn có <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| Thước đo `0.3-draft` (có changelog, không đổi trọng số trụ cột), phạm vi `app:personal-assets` — gán theo THÂN test đã đọc, không theo tên: T02 ← DX-AT-04 (ghi PostgreSQL đọc lại bằng kết nối mới, tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng) · T03 ← DX-AT-05 (không gian khác 0 dòng, mã lạ ⇒ 404, người xem ghi ⇒ 403, không khoá ⇒ 401, nút do máy chủ tính) · T07 thêm DX-AT-03 (sẵn sàng nói thật CSDL / lược đồ / RLS) | §11.3 | `docs/trust/trust-rubric.json` |
+| T06 · T08 khai **N/A có lý do** (app không đồng bộ với app khác; không khai recipe sửa) — **chủ duyệt lý do 2026-12-05** <!-- [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 7 — chủ duyệt N/A --> (§11.3: N/A chỉ bỏ khỏi mẫu số khi lý do được duyệt); 18 điểm trụ cột N/A công bố trên bảng điểm | §11.2, §11.3 | — |
+| T04 · T09 khai `missing` kèm lý do (app chưa đo trên bản lõi đã phát hành khác; bài học của app chưa có phép kiểm riêng) | §11.4 | 2 blocker |
+| Lần đo (commit sạch `1e6f44f`): app **72,0 / 100 · độ phủ 72 % · 2 blocker · TẠM** (trước 32,0); lõi không đổi 87,0 / 95 % / 3 blocker | §11.5 | `docs/trust/TRUST-SCOREBOARD.md` |
+
+## 10. Đợt 8 của TE-1 — gỡ blocker theo đề xuất chủ duyệt (2026-12-05) <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| **Chính sách T04** — thay đổi phá vỡ ĐÃ CÔNG BỐ mà app chưa nâng = nợ nâng cấp có hạn chót: `debt` trên phép kiểm (lý do, `until`, `require` chuỗi phải có, `cap` trần số lỗi); còn hạn + đúng hình ⇒ WARN (không điểm, không blocker, hiện riêng); quá hạn / lỗi khác hình ⇒ FAIL. Ma trận tách `T04.matrix-cake` (nợ kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi thiếu 0 export và ≤ 42 lỗi kiểu mới) + `T04.matrix-ketoan` (không nợ) | §11.3, §11.4 | `tools/trust-scoreboard.mjs`; `trust-scoreboard.test.mjs` ca "nợ nâng cấp" |
+| **A09** — `kiem-loi-da-gap --app personal-assets`: mọi bài học "đã sửa" của app phải P ≥ 2 và nêu tệp test CÒN tồn tại | §11.5 (Known bug prevention) | 12 / 12 bài học đạt; `kiem-loi-da-gap.test.mjs` ca A09 |
+| **T02 — DB Lean v0** (`db/lean-check.ts`, `tools/kiem-lean.mjs`): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL (RLS đã có ở TENANT_ISOLATION — không lặp). Lõi: **12 khoá ngoại không chỉ mục**, còn lại 0 | DB-04, §11.5 (DB lean) | **L-164** (mở, lane T); sổ nợ `tools/kiem-lean.no.json` 12; `lean-check.test.mjs` 2 / 2 |
+| **PASS giả bị bắt** — ma trận không `--strict` thoát 0 dù 42 lỗi kiểu ⇒ bảng điểm từng chấm PASS (lõi 91,0 điểm giả). Sửa: ma trận `--strict` + "thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT" ⇒ FAIL | §11.4 (no false PASS) | **L-165** (đã sửa) |
+| Thước đo `0.4-draft`; lần đo: lõi **87,0 / 100 · độ phủ 97 % · 3 blocker** (bề mặt công khai · Lean v0 · open-ketoan trôi nền) **· 1 nợ nâng cấp** (open-cake); app **81,7 / 100 · 1 blocker** (A04) | §11.5 | `docs/trust/TRUST-SCOREBOARD.md` |
+
+## 11. Đợt 9 của TE-1 — A04: app chạy trên bản lõi đã phát hành <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| `tools/app-tren-ban-phat-hanh.mjs`: worktree open-silk ở thẻ phát hành mới nhất (cài + build, dùng lại nếu đúng commit), chạy test của app HIỆN TẠI với `OPENSILK_CORE` (core.mjs của app — TPL-5 — nạp cả lõi lẫn `_csdl.mjs` từ bản phát hành); ca bỏ qua ⇒ không đạt; dừng sớm có lý do (không core.mjs · thiếu CSDL · thẻ không có) | §11.5 (Golden upgrade coverage), TE-AT-27 | `app-tren-ban-phat-hanh.test.mjs` |
+| Thước đo `0.5-draft`: `A04.matrix` từ "chưa có bằng chứng" sang công cụ thật | §11.3 | — |
+| Lần chạy đầu: personal-assets trên `v0.8.0-beta.2` **10 / 16 ca trượt** — khuôn import `@bizcity/module-sdk/dev-loader` (có từ #309, sau thẻ) | §11.4 | **L-166** (mở, lane R / DX) |
+| Gộp main có USERS-CORE (#315): `kiem-lean --check` bắt ngay **4 khoá ngoại MỚI không chỉ mục** (`user_sessions`, `user_tokens`) — không đưa vào sổ nợ thay lane T; test của `kiem-lean` đổi sang sổ nợ riêng (`--no`) để không đỏ vì việc của lane khác | DB-04 | L-164 (16 tổng) |
+| Sửa công cụ trên Windows: `git` không qua shell (cmd.exe ăn dấu `^` của `thẻ^{commit}`) | — | — |
+
+## 12. Đợt 10 của TE-1 — T01: bề mặt công khai của lõi (TE0-6) <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| `tools/lib/import-scan.mjs`: MỘT bộ quét import của app vào lõi (cả `@bizcity/*` lẫn `core('<gói>/dist/…')` của khuôn app), dùng chung | TE0-6 | `be-mat.test.mjs` |
+| `tools/be-mat.mjs`: bề mặt = (gói, đường, tên) mà app THẬT SỰ import (examples + open-cake + open-ketoan); chữ ký đọc bằng trình biên dịch TypeScript từ `dist/*.d.ts` (cái app nhìn thấy); `--ghi` chụp, `--check` so: **MẤT** · **ĐỔI** chữ ký · **CHƯA KHAI** ⇒ thoát 1 | TE0-6, §11.5 | `docs/trust/be-mat-cong-khai.json` (393 mục) |
+| Chữ ký ổn định: thứ tự thành viên union phụ thuộc thứ tự kiểm của trình biên dịch ⇒ khử trùng + sắp khoá + sắp tệp; hai lần `--ghi` giống từng byte | — | kiểm tay (cmp) |
+| Thước đo `0.6-draft`: `T01.public-api` từ "chưa có" sang `be-mat.mjs --check` | §11.3 | — |
+| 9 tên open-ketoan import mà lõi không còn: báo riêng, KHÔNG làm T01 trượt (là việc tương thích của app — T04) | — | **L-167** (mở, lane T · open-ketoan) |
+
+**Giới hạn đã biết:** bề mặt chỉ gồm những gì app hiện import — tên lõi xuất mà chưa app nào dùng KHÔNG được bảo vệ. Việc phân loại "công khai có chủ ý" (đủ rộng hơn import thực) là quyết định của lane T; đổi chữ ký có chủ ý = `--ghi` lại kèm lý do ở changelog.
+
+Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).

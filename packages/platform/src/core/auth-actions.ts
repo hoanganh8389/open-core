@@ -20,153 +20,36 @@
  * chỉ lưu băm; ở cookie `bizcity_rt` (HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth) khi gọi qua trình duyệt, ở thân JSON khi
  * `refreshTransport: 'body'` (app di động) hoặc khi gọi không qua HTTP.
  * Thời kỳ chuyển (§17): vé không ssn của đường cũ còn hợp lệ tới hết hạn (checkSession đi câu cũ, không chạm cột 0021).
- * Chưa làm ở lát này: mã một lần (mời / quên / đặt lại / đăng ký — lát 2), core.users.* / core.roles.* (lát 3), cài đặt bizcity.auth.* (dùng số mặc định).
+ * Lát 2 (USERS-CORE-2): mã một lần — quên / đặt lại mật khẩu, nhận lời mời, tự đăng ký + xác nhận — ở auth-token-actions.ts, gộp vào AUTH_ACTIONS dưới đây;
+ * `core.users.invite` ở USER_ACTIONS. Phần dùng chung (lỗi, đơn vị, bộ hãm, vé) ở auth-session.ts. Chưa làm: core.users.* còn lại / core.roles.* (lát 3).
  */
-import { randomUUID } from 'node:crypto';
+// [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — phần dùng chung dời sang auth-session.ts (không đổi thuật toán); xuất lại tên công khai cũ
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { ERROR_CODES, type ErrorReason } from '@bizcity/contracts';
 import { db, type Db } from '../db/client.js';
-import { defineAction, requestHash, redactSecrets, type ActionContext, type AnyActionDef } from './actions.js';
+import { defineAction, requestHash, redactSecrets, type AnyActionDef } from './actions.js';
 import { writeEvidence } from './audit.js';
-import type { AuthContext } from './auth.js';
-import { AppError, Errors } from './errors.js';
+import { Errors } from './errors.js';
 import { defineSchedule } from './jobs.js';
-import { currentRequest } from './request-context.js';
 import * as P from './security/auth-policy.js';
 import { hashPassword, verifyPassword } from './security/password.js';
 import { bumpSession } from './security/session-state.js';
-import { ACCESS_TOKEN_SECONDS, signSession } from './security/tokens.js';
+import {
+  authError, caller, clearRefreshCookie, dummy, enterTenant, issueSession, LoginResultSchema, REFRESH_COOKIE, resolveTenant, revokeSessions, safeIp,
+  throttleHit, toSec, Transport, UserSummary, weakPassword,
+} from './auth-session.js';
+import { AUTH_TOKEN_ACTIONS, lockoutThresholdOf, USER_ACTIONS as USER_TOKEN_ACTIONS } from './auth-token-actions.js';
 
-/* ── lỗi chuẩn (BIZCITY-ERRORS §4d): một câu cho mỗi lý do ── */
+export { REFRESH_COOKIE, LoginResultSchema, registerAuthTenantResolver, type AuthTenantResolver, type LoginResult } from './auth-session.js';
+export { registerMailer, type Mailer, type TransactionalMail } from './mailer.js';
+export { registerAuthLinkBase } from './auth-token-actions.js';
+import { authStepUpAction } from './step-up.js';
+import { USER_ADMIN_ACTIONS } from './users-admin-actions.js';
+export { requireStepUp } from './step-up.js';
 
-const AUTH_MESSAGES: Record<string, string> = {
-  AUTH_INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng',
-  AUTH_ACCOUNT_DISABLED: 'Tài khoản đã bị khoá hoặc đang chờ duyệt — liên hệ quản trị đơn vị',
-  AUTH_TEMPORARILY_LOCKED: 'Sai mật khẩu nhiều lần — tài khoản tạm khoá, thử lại sau',
-  AUTH_THROTTLED: 'Thử quá nhiều lần — thử lại sau',
-  AUTH_SESSION_REVOKED: 'Phiên đăng nhập đã hết hoặc bị thu hồi — đăng nhập lại',
-  AUTH_REFRESH_REUSED: 'Vé đăng nhập đã bị dùng lại — mọi máy của phiên này đã bị đăng xuất, đăng nhập lại',
-};
-const authError = (reason: ErrorReason, extra?: Record<string, unknown>): AppError => {
-  const rate = reason === 'AUTH_TEMPORARILY_LOCKED' || reason === 'AUTH_THROTTLED';
-  return new AppError(rate ? ERROR_CODES.RATE_LIMITED : ERROR_CODES.UNAUTHORIZED, AUTH_MESSAGES[reason] ?? reason, rate ? 429 : 401, { reason, ...extra });
-};
-const weakPassword = (rule: P.PasswordRule): AppError =>
-  Errors.validation(`Mật khẩu mới chưa đạt: ${rule === 'length_min' ? `cần ít nhất ${P.AUTH_POLICY.passwordMinLength} ký tự` : rule === 'length_max' ? `tối đa ${P.AUTH_POLICY.passwordMaxLength} ký tự` : rule === 'common' ? 'mật khẩu quá phổ biến' : 'không được trùng email / tên đơn vị'}`,
-    { reason: 'AUTH_PASSWORD_WEAK', rule, minLength: P.AUTH_POLICY.passwordMinLength });
-
-/* ── đơn vị khi đăng nhập (Q-U-2) ── */
-
-/** Bộ giải đơn vị theo tên miền của app (vd tên miền đã gắn một đơn vị): trả id đơn vị, hoặc null = không biết. */
-export type AuthTenantResolver = (host: string | undefined) => Promise<string | null>;
-let tenantResolver: AuthTenantResolver | null = null;
-/** App đăng ký bộ giải đơn vị theo tên miền (khi đó ô mã đơn vị ẩn ở màn đăng nhập). */
-export function registerAuthTenantResolver(fn: AuthTenantResolver | null): void { tenantResolver = fn; }
-
-interface TenantRow { id: string; code: string; name: string }
-async function resolveTenant(tx: Db, code: string | undefined, host: string | undefined): Promise<TenantRow | null> {
-  const q = tx.selectFrom('tenants').select(['id', 'code', 'name']).where('is_active', '=', true);
-  if (code) return (await q.where('code', '=', code).executeTakeFirst()) ?? null;
-  const byHost = tenantResolver ? await tenantResolver(host) : null;
-  if (byHost) return (await q.where('id', '=', byHost).executeTakeFirst()) ?? null;
-  const two = await q.orderBy('id').limit(2).execute();
-  return two.length === 1 ? two[0]! : null;
-}
-
-/** Đặt ngữ cảnh RLS đơn vị cho giao dịch của action VÀ cho các kết nối mượn sau (câu tự commit ở nhánh lỗi). */
-async function enterTenant(tx: Db, tenantId: string): Promise<void> {
-  await sql`SELECT set_config('bizcity.tenant_id', ${tenantId}, true)`.execute(tx);
-  const rc = currentRequest();
-  if (rc) rc.tenantId = tenantId;
-}
-
-/* ── bộ hãm dùng chung (auth_throttle, R-USER-26) ── */
-
-/** Đếm một lần vào bộ hãm `kind` (câu tự commit, nguyên tử giữa nhiều bản API); trả số lần trong cửa sổ, đã gồm lần này. */
-async function throttleHit(kind: P.ThrottleKind, parts: string[], nowSec: number): Promise<number> {
-  const w = P.windowStart(nowSec, P.THROTTLES[kind].windowSec);
-  const r = await sql<{ n: number }>`SELECT bizcity_auth_throttle_hit(${P.bucketHash(kind, parts)}, ${w}) AS n`.execute(db);
-  return Number(r.rows[0]?.n ?? 0);
-}
 /** Bộ đếm sai mật khẩu của email KHÔNG có thật (đếm và khoá như email có — không lộ tài khoản). window_start = 0 (không cửa sổ). */
 const accountBucket = (tenantKey: string, email: string): string => P.bucketHash('login.account', [tenantKey, email]);
-
-const safeIp = (ip: string | undefined): string | undefined => { try { return ip ? P.normIp(ip) : undefined; } catch { return undefined; } }; // nuot-loi: IP lạ ⇒ không đếm theo IP
-const toSec = (d: Date | string | null | undefined): number | null => (d == null ? null : P.unixSec(new Date(d)));
-const iso = (sec: number): string => new Date(sec * 1000).toISOString();
-
-/* ── hash giả cho email không có (R-USER-25: cùng đường scrypt) ── */
-let dummyHash: Promise<string> | null = null;
-const dummy = (): Promise<string> => (dummyHash ??= hashPassword(P.newRawToken()));
-void dummy(); // dựng sẵn lúc nạp: lần đăng nhập đầu với email lạ không chậm hơn email có
-
-/* ── vé + cookie ── */
-
-/** Tên cookie vé làm mới (Path=/api/v1/auth). */
-export const REFRESH_COOKIE = 'bizcity_rt';
-const COOKIE_TAIL = 'Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict';
-function setRefreshCookie(ctx: ActionContext, raw: string, maxAgeSec: number): void {
-  ctx.http?.setHeader('set-cookie', `${REFRESH_COOKIE}=${raw}; Max-Age=${maxAgeSec}; ${COOKIE_TAIL}`);
-}
-function clearRefreshCookie(ctx: ActionContext): void {
-  ctx.http?.setHeader('set-cookie', `${REFRESH_COOKIE}=; Max-Age=0; ${COOKIE_TAIL}`);
-}
-
-// Khuôn ra khớp schema/users/auth.schema.json (LoginResult, MeResult, UserSummary — additionalProperties false); test chạy vector users-auth.vectors.json.
-const JWT = z.string().regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/).max(8192);
-const TIME = z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$/);
-const UserSummary = z.object({ id: z.string(), email: z.string(), fullName: z.string(), role: z.string() }).strict();
-export const LoginResultSchema = z.object({
-  accessToken: JWT, expiresAt: TIME, refreshToken: z.string().regex(P.RAW_TOKEN).optional(), refreshExpiresAt: TIME.optional(),
-  user: UserSummary, mustChangePassword: z.boolean(),
-}).strict();
-export type LoginResult = z.infer<typeof LoginResultSchema>;
-const Transport = z.enum(['cookie', 'body']).optional().describe('Vé làm mới ở cookie HttpOnly (trình duyệt cùng gốc, mặc định khi gọi qua HTTP) hay ở thân JSON (app di động)');
-
-interface SessionUser { id: string; tenant_id: string; email: string; full_name: string; role: string; session_version: number; must_change_password: boolean }
-
-/** Tạo một dòng user_sessions + vé truy cập (ssn) + vé làm mới. `family` có ⇒ dòng xoay (cùng họ, cùng đầu họ). */
-async function issueSession(tx: Db, ctx: ActionContext, u: SessionUser, transport: 'cookie' | 'body', family?: { id: string; startedSec: number }): Promise<{ result: LoginResult; sessionId: string }> {
-  const now = P.unixSec();
-  const raw = P.newRawToken();
-  const famStart = family?.startedSec ?? now;
-  const exp = P.refreshExpiresAt(famStart, now);
-  const ua = ctx.http?.userAgent?.slice(0, 200);
-  const ipp = ctx.http?.ip ? P.ipPrefix(ctx.http.ip) : undefined;
-  const row = await tx.insertInto('user_sessions').values({
-    tenant_id: u.tenant_id, user_id: u.id, refresh_hash: P.tokenHash(raw), family_id: family?.id ?? randomUUID(), family_started_at: new Date(famStart * 1000),
-    session_version: u.session_version, expires_at: new Date(exp * 1000), user_agent: ua ?? null, ip_prefix: ipp ?? null,
-  }).returning('id').executeTakeFirstOrThrow();
-  const sessionId = String(row.id);
-  const accessToken = await signSession({ sub: u.id, tid: u.tenant_id, role: u.role, name: u.full_name, sv: u.session_version, ssn: sessionId });
-  const useCookie = transport === 'cookie' && !!ctx.http;
-  if (useCookie) setRefreshCookie(ctx, raw, exp - now);
-  return {
-    sessionId,
-    result: {
-      accessToken, expiresAt: iso(now + ACCESS_TOKEN_SECONDS), ...(useCookie ? {} : { refreshToken: raw }), refreshExpiresAt: iso(exp),
-      user: { id: u.id, email: u.email, fullName: u.full_name, role: u.role }, mustChangePassword: u.must_change_password,
-    },
-  };
-}
-
-/** Người gọi đã đăng nhập bằng tài khoản người dùng (khoá API ⇒ FORBIDDEN AUTHZ_USER_ONLY — R-USER-18). */
-function caller(ctx: ActionContext): AuthContext & { userId: string } {
-  const a = ctx.legacyAuth; // không đăng nhập ⇒ UNAUTHORIZED
-  if (a.kind !== 'user' || !a.actor.startsWith('user:')) throw new AppError(ERROR_CODES.FORBIDDEN, 'Chỉ dùng cho người dùng đăng nhập, không dùng bằng khoá API', 403, { reason: 'AUTHZ_USER_ONLY' });
-  return { ...a, userId: a.actor.slice('user:'.length) };
-}
-
-/** Thu hồi các phiên còn sống (câu theo điều kiện), trả số dòng. */
-async function revokeSessions(conn: Db, where: { userId?: string; id?: string; familyId?: string }, reason: P.RevokedReason): Promise<number> {
-  let q = conn.updateTable('user_sessions').set({ revoked_at: sql`now()`, revoked_reason: reason }).where('revoked_at', 'is', null);
-  if (where.userId) q = q.where('user_id', '=', where.userId);
-  if (where.id) q = q.where('id', '=', where.id);
-  if (where.familyId) q = q.where('family_id', '=', where.familyId);
-  const r = await q.executeTakeFirst();
-  return Number(r.numUpdatedRows ?? 0);
-}
 
 /* ── core.auth.login ── */
 
@@ -211,6 +94,8 @@ export const authLoginAction = defineAction({
     const facts: P.LoginFacts = {
       ipCount, accountLockedUntil: lockedUntil, nowSec: now, userExists: !!user, passwordOk: false, isActive: !!user?.is_active,
       signupPending: !!user?.signup_pending, mustChangePassword: !!user?.must_change_password, failuresBefore,
+      // [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — ngưỡng tạm khoá theo cài đặt đơn vị (bizcity.auth.lockout_threshold); đơn vị không tìm thấy ⇒ mặc định chuẩn
+      threshold: tenant ? await lockoutThresholdOf(tx, tenant.id) : undefined,
     };
     // Bộ hãm IP / đang tạm khoá quyết định trước mật khẩu (không kiểm mật khẩu, không đếm thêm).
     const pre = P.loginOutcome(facts);
@@ -417,7 +302,10 @@ export const authCleanupSchedule = defineSchedule({
   async handle(ctx) { await pruneAuth(ctx.tx, ctx.tenantId); },
 });
 
-/** Bộ action phiên của chính người gọi (lát 1 của §10.1). */
-export const AUTH_ACTIONS: readonly AnyActionDef[] = [authLoginAction, authRefreshAction, authLogoutAction, authMeAction, authChangePasswordAction] as AnyActionDef[];
+// [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — AUTH_ACTIONS đủ §10.1 (thêm quên / đặt lại, lời mời, đăng ký + xác nhận); USER_ACTIONS mở đầu bằng core.users.invite
+/** Bộ action chuẩn `core.auth.*` (bizcity_users@1 1.2.0 §10.1): phiên của chính người gọi + mã một lần. */
+export const AUTH_ACTIONS: readonly AnyActionDef[] = [authLoginAction, authRefreshAction, authLogoutAction, authMeAction, authChangePasswordAction, ...AUTH_TOKEN_ACTIONS, authStepUpAction] as AnyActionDef[];
+/** Bộ action chuẩn `core.users.*` (§16.1) — lát 2: `core.users.invite`; phần còn lại ở lát 3. */
+export const USER_ACTIONS: readonly AnyActionDef[] = [...USER_TOKEN_ACTIONS, ...USER_ADMIN_ACTIONS];
 /** Việc định kỳ của bộ đăng nhập (registerJobs). */
 export const AUTH_JOBS = [authCleanupSchedule] as const;

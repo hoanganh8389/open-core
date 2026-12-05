@@ -1,0 +1,244 @@
+// @bizcity-layer S server
+// Copyright (c) 2026 Johnny Chu (Chu Hoàng Anh) / BizCity. GPL-2.0-or-later. See LICENSE.
+// [2026-12-05 05:05 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (S004-W3-1, ADR-0012, docs/uar/20 §4–§5) — @bizcity/server: lối vào DUY NHẤT để chạy app trên lõi.
+//   Lắp từ mảnh lõi đã có (mountActions, request-context, error handler, authPlugin, planModules, registerModules, readRegistry / decideLoad, pendingMigrations,
+//   core.meta.*), không viết lại engine. App không còn tự dựng Fastify, health, thứ tự shutdown.
+//   Luật: start KHÔNG migrate, KHÔNG cài module (thao tác riêng, vai riêng); config được kiểm TRƯỚC khi nạp phần lõi có side effect lúc import (env, pool).
+/**
+ *   import { createServer } from '@bizcity/server';
+ *   const server = await createServer({ modules, actions, migrations: [{ name: 'my-app', dir: '…/migrations' }] });
+ *   await server.start({ port: 4100 });          // listen; trạng thái READY / DEGRADED; GET /api/v1/system/health(/ready)
+ *   …
+ *   await server.close();                        // DRAINING → đóng HTTP → đóng pool → STOPPED
+ */
+import type { FastifyInstance } from 'fastify';
+import { UarError } from './errors.js';
+import { computeLock, verifyLock, type AppLock } from './lock.js';
+import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
+
+export { UarError, type UarCode } from './errors.js';
+export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
+export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
+
+/** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
+export interface ServerModule {
+  manifest: { key: string; version: string; label?: string };
+  requires?: { core?: string; modules?: Record<string, string> };
+  actions?: readonly unknown[];
+  lifecycle?: { health?: (ctx: never) => unknown };
+  migrations?: URL | string;
+  dir?: string;
+}
+
+export interface CreateServerOptions {
+  /** Module đã import TĨNH (không quét thư mục). Đã cài bằng thao tác riêng (`installModules`) — start chỉ kiểm, không cài. */
+  modules?: readonly ServerModule[];
+  /** Action ngoài module (của app, hoặc action lõi app muốn mở). `core.meta.*` + `core.module.*` server tự gắn. */
+  actions?: readonly unknown[];
+  /** Nguồn migration của app (ngoài lõi). Readiness báo chưa sẵn sàng khi còn tệp chưa áp — start không tự áp. */
+  migrations?: readonly { name: string; dir: string }[];
+  /** Lối mở rộng có kiểm: route ngoài action (HMAC ingress, octet-stream…). Chạy sau khi gắn context / auth / error, trước listen. */
+  extend?: (app: FastifyInstance) => void | Promise<void>;
+  /** Hồ sơ: 'production' bắt băm module khớp sổ, cấm module chưa cài. Mặc định theo NODE_ENV. */
+  profile?: 'production' | 'dev';
+  /** Logger của Fastify (mặc định tắt — app tự chọn). */
+  logger?: boolean | object;
+  // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
+  lock?: AppLock;
+}
+
+export interface ServerStatus {
+  state: InstanceState;
+  startedAt: string | null;
+  modules: Record<string, string>;
+  checks: Record<string, string>;
+}
+
+export interface ServerHandle {
+  /** Fastify đã lắp — cho test (`inject`); không phải API ổn định. */
+  readonly app: FastifyInstance;
+  start(opts?: { port?: number; host?: string }): Promise<void>;
+  status(): ServerStatus;
+  /** Kiểm sẵn sàng ngay bây giờ (DB, migration, vai, module) — cùng dữ liệu với GET /api/v1/system/health/ready. */
+  readiness(): Promise<{ ok: boolean; checks: Record<string, string> }>;
+  close(): Promise<void>;
+}
+
+const resolveProfile = (p?: 'production' | 'dev'): 'production' | 'dev' => p ?? (process.env.NODE_ENV === 'production' ? 'production' : 'dev');
+
+/**
+ * Bước 2 (config) — chạy TRƯỚC khi nạp mã lõi đọc env lúc import. Lõi có `DATABASE_URL` mặc định (một CSDL dev cục bộ) ⇒ Runner bắt buộc khai rõ,
+ * để không bao giờ chạm một CSDL ngoài ý muốn (UAR-AT-06).
+ */
+export function preflightConfig(source: NodeJS.ProcessEnv = process.env): void {
+  const missing = ['DATABASE_URL'].filter((k) => !source[k]?.trim());
+  if (missing.length) throw new UarError('UAR_CONFIG_MISSING', 'required environment variables are not set', missing,
+    'Set DATABASE_URL to the database of this app. The runner never falls back to a default database.');
+}
+
+/** Lắp app trên lõi: bước 1–9 của docs/uar/20 §5 (không listen). Lỗi ⇒ UarError có mã, tài nguyên đã mở được đóng. */
+export async function createServer(opts: CreateServerOptions = {}): Promise<ServerHandle> {
+  const profile = resolveProfile(opts.profile);
+  let state: InstanceState = 'CREATED';
+  let startedAt: string | null = null;
+  const move = (ev: InstanceEvent): void => {
+    const next = decideInstance(state, ev);
+    if (!next) throw new UarError('UAR_STATE', `invalid transition ${state} --${ev}-->`);
+    state = next;
+  };
+
+  preflightConfig();
+  // Bước 2b — từ đây mới nạp lõi (env + pool tạo lúc import). Lỗi cấu hình của lõi (EnvError) ⇒ mã UAR.
+  let core: Awaited<ReturnType<typeof loadCore>>;
+  try { core = await loadCore(); } catch (e) {
+    if (e instanceof Error && e.name === 'EnvError') throw new UarError('UAR_CONFIG_MISSING', 'core configuration is invalid', [e.message], 'Fix the environment variables listed above.');
+    throw e;
+  }
+  const { Fastify, validatorCompiler, serializerCompiler, sql, db, closeDb, pendingMigrations, PLATFORM_MIGRATIONS_DIR,
+    registerRequestContext, registerErrorHandler, authPlugin, mountActions, aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction,
+    planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir } = core;
+
+  // Bước 3 — kế hoạch module (thiếu / sai bản / vòng / trùng) ⇒ dừng, không đoán.
+  const mods = [...(opts.modules ?? [])];
+  const plan = planModules(mods as never);
+  if (plan.errors.length) throw new UarError('UAR_MODULE_PLAN', 'module plan has errors', plan.errors, 'Fix requires / versions in the listed modules.');
+
+  // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — bước 1b: so lockfile (mã module, dấu vân migration, bản lõi) trước khi chạm sổ module.
+  let lockDrift: string[] = [];
+  if (opts.lock) {
+    const actual = await computeLock({ app: opts.lock.app, modules: mods as never, migrations: opts.migrations });
+    lockDrift = verifyLock(opts.lock, actual);
+    if (lockDrift.length && profile === 'production') {
+      await closeDb().catch(() => {});
+      throw new UarError('UAR_LOCK_DRIFT', 'the running code does not match bizcity.lock.json', lockDrift, 'Rebuild the lock (computeLock) from reviewed sources, or deploy the artifact that matches the lock.');
+    }
+  }
+
+  // Bước 6 — module phải ĐÃ CÀI (sổ module_registry) và đúng băm ở production; start không cài.
+  const registry = await readRegistry();
+  const moduleState: Record<string, string> = {};
+  const refused: string[] = [];
+  for (const m of plan.order as ServerModule[]) {
+    const key = m.manifest.key;
+    if (!registry?.get(key)) { moduleState[key] = 'not installed'; refused.push(`${key}: not installed`); continue; }
+    if (m.dir) {
+      const d = decideLoad(key, hashModuleDir(m.dir), registry, profile === 'production');
+      moduleState[key] = d.load ? (d.warning ? `loaded (warning: ${d.warning})` : 'loaded') : `refused: ${d.warning ?? d.result}`;
+      if (!d.load) refused.push(`${key}: ${d.warning ?? d.result}`);
+    } else moduleState[key] = 'loaded';
+  }
+  if (refused.length && profile === 'production') {
+    await closeDb().catch(() => {});
+    throw new UarError('UAR_MODULE_NOT_INSTALLED', 'modules are not installed or their code changed since install', refused,
+      'Run the module install operation (installModules) with the migration role, then start again.');
+  }
+  const okMods = (plan.order as ServerModule[]).filter((m) => moduleState[m.manifest.key]?.startsWith('loaded'));
+  registerModules(okMods as never);
+
+  // Bước 7–8 — lắp Fastify từ mảnh lõi.
+  const app: FastifyInstance = Fastify({ logger: opts.logger ?? false });
+  try {
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    registerRequestContext(app);
+    registerErrorHandler(app);
+    await app.register(authPlugin);
+    const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, ...MODULE_ACTIONS,
+      ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
+    mountActions(app, actions as never);
+  } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
+
+  const sources = [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])];
+  let lastChecks: Record<string, string> = {};
+  async function readiness(): Promise<{ ok: boolean; checks: Record<string, string> }> {
+    const checks: Record<string, string> = {};
+    try {
+      const r = (await sql<{ rolsuper: boolean; rolbypassrls: boolean; rolcreaterole: boolean; role: string }>`SELECT r.rolsuper, r.rolbypassrls, r.rolcreaterole, current_user AS role
+        FROM pg_roles r WHERE r.rolname = current_user`.execute(db)).rows[0];
+      checks.database = 'pass';
+      const priv = r && [r.rolsuper && 'superuser', r.rolbypassrls && 'bypassrls', r.rolcreaterole && 'createrole'].filter(Boolean);
+      checks.role = !priv?.length ? 'pass' : `${profile === 'production' ? 'fail' : 'warn'}: UAR_ROLE_PRIVILEGED role ${r!.role} is ${priv.join(', ')} — set DB_SET_ROLE to a non-privileged role`;
+    } catch (e) { checks.database = `fail: ${(e as { code?: string }).code ?? (e as Error).message}`; }
+    if (checks.database === 'pass') {
+      try {
+        const pending = await pendingMigrations(undefined, { sources });
+        checks.schema = pending.length ? `fail: UAR_SCHEMA_PENDING ${pending.length} migration(s) not applied (${pending.slice(0, 3).join(', ')}${pending.length > 3 ? ', …' : ''}) — run the migrate operation` : 'pass';
+      } catch (e) { checks.schema = `fail: ${(e as { code?: string }).code ?? (e as Error).message}`; }
+    }
+    if (opts.lock) checks.lock = lockDrift.length ? `warn: UAR_LOCK_DRIFT ${lockDrift.join('; ')}` : 'pass';
+    checks.modules = refused.length ? `warn: ${refused.join('; ')}` : 'pass';
+    const health = await moduleHealth(okMods as never);
+    for (const [k, h] of Object.entries(health as Record<string, { ok: boolean; detail?: string }>)) if (!h.ok) checks[`module:${k}`] = `warn: unhealthy ${h.detail ?? ''}`.trim();
+    lastChecks = checks;
+    return { ok: Object.values(checks).every((v) => !v.startsWith('fail')), checks };
+  }
+
+  // Health lõi (TE0-7): liveness không chạm CSDL; readiness công khai chỉ trả mã + đạt / không.
+  app.get('/api/v1/system/health', { config: { public: true } }, async () => ({ ok: true, state, core: core.BUILD_VERSION.kernel }));
+  app.get('/api/v1/system/health/ready', { config: { public: true } }, async (_req, reply) => {
+    if (!acceptsTraffic(state)) return reply.code(503).send({ ok: false, state });
+    const r = await readiness();
+    return reply.code(r.ok ? 200 : 503).send({ ok: r.ok, state, checks: Object.fromEntries(Object.entries(r.checks).map(([k, v]) => [k, v.split(':')[0]])) });
+  });
+
+  if (opts.extend) {
+    try { await opts.extend(app); } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
+  }
+
+  let closed = false;
+  const handle: ServerHandle = {
+    app,
+    async start({ port = Number(process.env.PORT ?? 4100), host = process.env.HOST ?? '127.0.0.1' } = {}) {
+      move('start');
+      try {
+        await app.listen({ port, host });
+      } catch (e) { move('start_failed'); throw e; }
+      startedAt = new Date().toISOString();
+      move('started');
+      const r = await readiness();
+      if (!r.ok || Object.values(r.checks).some((v) => v.startsWith('warn'))) move('degrade');
+    },
+    status: () => ({ state, startedAt, modules: { ...moduleState }, checks: { ...lastChecks } }),
+    readiness,
+    async close() {
+      if (closed) return;
+      closed = true;
+      if (state === 'READY' || state === 'DEGRADED') move('drain');
+      await app.close();
+      await closeDb().catch(() => {});
+      if (state === 'DRAINING' || state === 'START_FAILED') move('stopped');
+      else state = 'STOPPED';
+    },
+  };
+  return handle;
+}
+
+/**
+ * [2026-12-05 06:10 PM Johnny Chu - Chu Hoàng Anh] UAR-01 (ADR-0012 D5) — thao tác MIGRATE riêng: lõi + nguồn của app, khoá advisory + checksum của runMigrations.
+ * `createServer` / `start` không bao giờ gọi hàm này; CLI (`bizcity migrate apply`, UAR-03) và job triển khai gọi, bằng vai migration (DATABASE_URL chủ bảng).
+ * Có hàm này để app ngoài monorepo không phải khai `@bizcity/platform` chỉ để migrate (phép thử UAR-AT-01 bắt được).
+ */
+export async function migrate(opts: { migrations?: readonly { name: string; dir: string }[]; log?: (msg: string) => void } = {}): Promise<string[]> {
+  preflightConfig();
+  const [{ runMigrations }, { PLATFORM_MIGRATIONS_DIR }] = await Promise.all([import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths')]);
+  return runMigrations(opts.log ?? (() => {}), { sources: [{ name: 'core', dir: PLATFORM_MIGRATIONS_DIR }, ...(opts.migrations ?? [])] });
+}
+
+async function loadCore() {
+  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version] = await Promise.all([
+    import('fastify'), import('fastify-type-provider-zod'), import('kysely'),
+    import('@bizcity/platform/db/client'), import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'),
+    import('@bizcity/platform/core/request-context'), import('@bizcity/platform/core/http'), import('@bizcity/platform/core/auth'),
+    import('@bizcity/platform/core/actions'), import('@bizcity/platform/core/about'), import('@bizcity/platform/entity/screen'),
+    import('@bizcity/platform/entity/entity'), import('@bizcity/platform/core/module-plan'), import('@bizcity/platform/core/module-lifecycle'),
+    import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
+  ]);
+  return {
+    Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
+    db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
+    registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
+    mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
+    entitiesMetaAction: entity.entitiesMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
+    moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
+  };
+}

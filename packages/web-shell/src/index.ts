@@ -12,3 +12,6 @@ export * from './screen-css.js';
 // [2026-12-03 12:04 AM Johnny Chu - Chu Hoàng Anh] KHUNG-I18N-2 — i18n của khung: bộ chuỗi `shell` (vi nguồn, en dịch), makeT, I18nProvider, useT
 export * from './shell-messages.js';
 export * from './i18n.js';
+// [2026-12-05 06:52 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 — Dual Trust UI: mô hình trạng thái + thành phần dùng chung
+export * from './trust-model.js';
+export * from './trust.js';
