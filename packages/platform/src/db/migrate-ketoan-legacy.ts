@@ -88,6 +88,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-05 12:16 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — cột người dùng + phiên (0021), mã một lần + bộ hãm (0022): kế toán còn đăng nhập riêng; nhận khi mount AUTH_ACTIONS qua R-FLOW (PHASE-003 · 50 B14)
   '0021_platform_nguoi_dung_phien.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán còn đăng nhập riêng (modules/auth), chưa mount AUTH_ACTIONS của lõi (PHASE-003 · 50 B14)',
   '0022_platform_ma_mot_lan_bo_ham.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0021',
+  // [2026-12-05 07:38 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 12 (T02 · LEAN-3) — chỉ mục cho khoá ngoại của lõi; chỉ thêm chỉ mục, nhận khi lên lõi qua R-FLOW
+  '0023_platform_chi_muc_khoa_ngoai.sql': 'chờ open-ketoan lên lõi (R-FLOW) — chỉ mục khoá ngoại của các bảng lõi (DB Lean v0 · LEAN-3); kế toán nhận cùng các bảng 0021 / 0022',
 };
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */

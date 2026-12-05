@@ -18,3 +18,9 @@ test('production: lockfile lệch mã đang chạy ⇒ UAR_LOCK_DRIFT', { skip }
   bad.digest = S.lockDigest(bad); // lock "hợp lệ" nhưng khoá bản lõi khác
   await assert.rejects(S.createServer({ profile: 'production', lock: bad }), (e) => e.code === 'UAR_LOCK_DRIFT' && e.details.some((d) => /core 0\.0\.1 locked/.test(d)));
 });
+
+// [2026-12-05 11:45 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — production + registry khoá khác registry đang lắp ⇒ UAR_LOCK_DRIFT
+test('production: registry trong lock lệch ⇒ UAR_LOCK_DRIFT', { skip }, async () => {
+  const lock = await S.computeLock({ app: { id: 'p-app', version: '1.0.0' }, registry: 'sha256:' + '0'.repeat(64) });
+  await assert.rejects(S.createServer({ profile: 'production', lock }), (e) => e.code === 'UAR_LOCK_DRIFT' && e.details.some((d) => /^registry sha256:0000/.test(d)));
+});

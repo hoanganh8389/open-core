@@ -16,6 +16,8 @@ export interface AppLock {
   modules: LockModule[];
   migrations: LockMigration[];
   toolchain: { node: string };
+  // [2026-12-05 11:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — digest snapshot registry (core/registry-index) SAU khi server lắp xong; tuỳ chọn (lấy từ server.status().registry).
+  registry?: string;
   digest: string;
   generatedAt?: string;
 }
@@ -24,6 +26,8 @@ export interface LockInput {
   app: { id: string; version: string };
   modules?: readonly { manifest: { key: string; version: string }; requires?: { modules?: Record<string, string> }; dir?: string }[];
   migrations?: readonly { name: string; dir: string }[];
+  /** digest registry của bản đã lắp (server.status().registry) — có thì khoá luôn hình dạng action / entity / quyền… */
+  registry?: string;
 }
 
 /** JSON canonical (khoá đối tượng sắp xếp). */
@@ -53,6 +57,7 @@ export async function computeLock(input: LockInput, opts: { now?: () => Date } =
   const body: Omit<AppLock, 'digest'> = {
     schema: 'bizcity_app_lock@1', app: { id: input.app.id, version: input.app.version }, core: { version: BUILD_VERSION.kernel },
     modules, migrations, toolchain: { node: process.versions.node.split('.')[0]! },
+    ...(input.registry ? { registry: input.registry } : {}),
   };
   return { ...body, digest: lockDigest(body), generatedAt: (opts.now ?? (() => new Date()))().toISOString() };
 }
@@ -82,5 +87,6 @@ export function verifyLock(locked: AppLock, actual: AppLock): string[] {
     else if (ag.get(k) !== h) out.push(`migration ${k} content changed after lock`);
   }
   for (const k of ag.keys()) if (!lg.has(k)) out.push(`migration ${k} not in the lock`);
+  if (locked.registry && actual.registry && locked.registry !== actual.registry) out.push(`registry ${locked.registry.slice(0, 19)}… locked, ${actual.registry.slice(0, 19)}… running (actions / entities / permissions changed)`);
   return out;
 }

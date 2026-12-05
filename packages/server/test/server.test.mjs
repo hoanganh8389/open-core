@@ -77,6 +77,22 @@ test('dev: lockfile lệch ⇒ vẫn lắp nhưng readiness có lock: warn UAR_L
   assert.match((await warn.readiness()).checks.lock, /^warn: UAR_LOCK_DRIFT core 0.0.1 locked/);
 });
 
+test('registry: status().registry là digest; khoá vào lock ⇒ lắp lại khớp (pass); registry khoá khác ⇒ dev cảnh báo', { skip }, async () => {
+  const s1 = await S.createServer({ profile: 'dev' });
+  handles.push(s1);
+  const reg = s1.status().registry;
+  assert.match(reg, /^sha256:[0-9a-f]{64}$/);
+  const lock = await S.computeLock({ app: { id: 'r-app', version: '1.0.0' }, registry: reg });
+  const s2 = await S.createServer({ profile: 'dev', lock });
+  handles.push(s2);
+  assert.equal(s2.status().registry, reg, 'lắp lại cùng mã ⇒ cùng digest');
+  assert.equal((await s2.readiness()).checks.lock, 'pass');
+  const other = await S.computeLock({ app: { id: 'r-app', version: '1.0.0' }, registry: 'sha256:' + '0'.repeat(64) });
+  const s3 = await S.createServer({ profile: 'dev', lock: other });
+  handles.push(s3);
+  assert.match((await s3.readiness()).checks.lock, /^warn: UAR_LOCK_DRIFT registry sha256:0000/);
+});
+
 test('start → READY / DEGRADED → close → STOPPED; readiness công khai chỉ trả mã; close lần hai vô hại', { skip }, async () => {
   const s = await S.createServer({ profile: 'dev', extend: (app) => { app.get('/app/ping', { config: { public: true } }, async () => ({ pong: true })); } });
   handles.push(s);
