@@ -48,7 +48,12 @@ function* walk(dir, rel = '') {
     if (statSync(p).isDirectory()) yield* walk(p, r); else yield r;
   }
 }
-const files = () => (other ? [...walk(root)] : execSync('git ls-files', { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean));
+// [2026-12-05 11:15 PM Johnny Chu - Chu Hoàng Anh] UAR-03 (LOI-DA-GAP L-168) — trước: `git ls-files` chỉ thấy tệp ĐÃ theo dõi ⇒ tệp mới chưa commit lọt qua --check
+//   (gặp: packages/testing/src/index.ts báo ĐẠT trước commit, CHẶN sau). Giờ: repo git ⇒ đã theo dõi + chưa theo dõi (bỏ tệp .gitignore); không phải repo git ⇒ duyệt thư mục.
+const isGit = (dir) => existsSync(path.join(dir, '.git'));
+const files = () => (isGit(root)
+  ? execSync('git ls-files --cached --others --exclude-standard', { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((f) => f && existsSync(path.join(root, f)))
+  : [...walk(root)]);
 
 export function scan() {
   const out = [];

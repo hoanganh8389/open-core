@@ -24,9 +24,15 @@ export function testDbName(name: string, cwd = process.cwd(), source: NodeJS.Pro
   return suffix ? `${name}_${suffix}` : name;
 }
 
+// [2026-12-05 11:05 PM Johnny Chu - Chu Hoàng Anh] UAR-03 — SEC-5: tên đối tượng DDL không truyền tham số được ⇒ trích dẫn phía Postgres bằng format(%I) như ddl() của lõi (db/module-db.ts, site-backup.ts)
+async function ddl(c: pg.Client, template: string, ...names: string[]): Promise<void> {
+  const q = await c.query<{ q: string }>('SELECT format($1, VARIADIC $2::text[]) AS q', [template, names]);
+  await c.query(q.rows[0]!.q);
+}
+
 async function createDatabase(admin: pg.Client, name: string, tries = 40): Promise<void> {
   for (let n = 0; ; n += 1) {
-    try { await admin.query(`CREATE DATABASE ${name}`); return; } catch (e) {
+    try { await ddl(admin, 'CREATE DATABASE %I', name); return; } catch (e) {
       // 55006: template1 đang bị phiên khác dùng (nhiều lane cùng CREATE DATABASE) — thử lại có giãn nhịp
       if ((e as { code?: string }).code !== '55006' || n >= tries - 1) throw e;
       await new Promise((ok) => setTimeout(ok, Math.min(1500, 50 * 2 ** n) * (0.5 + Math.random() / 2)));
@@ -57,10 +63,11 @@ export async function freshDb(name: string, opts: FreshDbOptions = {}): Promise<
   const admin = new pg.Client({ connectionString: base });
   await admin.connect();
   try {
-    await admin.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+    await ddl(admin, 'DROP DATABASE IF EXISTS %I WITH (FORCE)', db);
     await createDatabase(admin, db);
     // vai là của cả máy chủ: hai tệp tạo cùng lúc ⇒ một bên lỗi trùng (23505 / 42710) — đã có là đủ
-    await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$`)
+    const has = (await admin.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role])).rowCount;
+    if (!has) await ddl(admin, 'CREATE ROLE %I NOLOGIN NOSUPERUSER NOBYPASSRLS', role)
       .catch((e: { code?: string }) => { if (e.code !== '23505' && e.code !== '42710') throw e; });
   } finally { await admin.end(); }
   const u = new URL(base); u.pathname = `/${db}`;
@@ -77,8 +84,8 @@ export async function freshDb(name: string, opts: FreshDbOptions = {}): Promise<
   const applied = await migrate({ migrations: opts.migrations });
   const c = new pg.Client({ connectionString: url }); await c.connect();
   try {
-    await c.query(`GRANT ${role} TO CURRENT_USER`).catch(() => {}); // superuser: thừa; chủ bảng thường: cho phép SET ROLE
-    await c.query(`GRANT USAGE ON SCHEMA public TO ${role}; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${role}; GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${role}`);
+    await ddl(c, 'GRANT %I TO CURRENT_USER', role).catch(() => {}); // superuser: thừa; chủ bảng thường: cho phép SET ROLE
+    for (const t of ['GRANT USAGE ON SCHEMA public TO %I', 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', 'GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO %I']) await ddl(c, t, role);
   } finally { await c.end(); }
   return { url, name: db, appRole: role, applied };
 }

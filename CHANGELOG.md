@@ -6,7 +6,9 @@
 - 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-03 testing --> New dev-only package **`@bizcity/testing`**. It is extracted from two copies that did the same job: `packages/platform/test/_csdl.mjs` and open-cake `apps/api/test/fresh-db.ts` (R-CORE-10 path A).
   - `freshDb(name, { migrations, appRole })` gives each test file one clean database (with a per-folder suffix). It applies core and app migrations through `migrate()` of `@bizcity/server` and sets up a non-privileged app role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`) with DML grants and `DB_SET_ROLE`. It stops with a fix-it message if the core configuration was loaded before the test database existed (L-159).
   - Also `addTenant`, `testServer` (`createServer` with the `dev` profile), `testDbName` and `testDbSkip`.
+  - DDL names are quoted server-side with `format(%I)`, as the core does (SEC-5).
   - `tools/dong-goi.mjs` packs it after `server`. Tests: `packages/testing/test/*.test.mjs` (4, real PostgreSQL).
+- 2026-12-05 — <!-- [2026-12-05 11:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 L-168 --> Fixed `tools/kiem-bao-mat.mjs`: in a git repo it now also scans **untracked** files (`git ls-files --cached --others --exclude-standard`, ignored files skipped). Before, a new file with hand-built SQL passed `--check` until it was committed (L-168).
 
 ### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
 - 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
