@@ -66,6 +66,17 @@ test('migrate(): thao tác riêng áp nguồn của app một lần (lần hai k
   assert.deepEqual(await S.migrate({ migrations: [{ name: 'srv-app2', dir }] }), [], 'lần hai không áp lại');
 });
 
+test('dev: lockfile lệch ⇒ vẫn lắp nhưng readiness có lock: warn UAR_LOCK_DRIFT; lock khớp ⇒ pass', { skip }, async () => {
+  const good = await S.computeLock({ app: { id: 'd-app', version: '1.0.0' } });
+  const ok = await S.createServer({ profile: 'dev', lock: good });
+  handles.push(ok);
+  assert.equal((await ok.readiness()).checks.lock, 'pass');
+  const bad = { ...good, core: { version: '0.0.1' } }; bad.digest = S.lockDigest(bad);
+  const warn = await S.createServer({ profile: 'dev', lock: bad });
+  handles.push(warn);
+  assert.match((await warn.readiness()).checks.lock, /^warn: UAR_LOCK_DRIFT core 0.0.1 locked/);
+});
+
 test('start → READY / DEGRADED → close → STOPPED; readiness công khai chỉ trả mã; close lần hai vô hại', { skip }, async () => {
   const s = await S.createServer({ profile: 'dev', extend: (app) => { app.get('/app/ping', { config: { public: true } }, async () => ({ pong: true })); } });
   handles.push(s);

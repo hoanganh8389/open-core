@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
+- 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
+  - `computeLock({ app, modules, migrations })` builds the lock from the same inputs as `createServer`. It reuses core functions: module hash = `hashModuleDir`, migration checksum = `migrationChecksum` (CRLF = LF), file list = `planMigrations`. The digest is the `sha256` of canonical JSON, without `generatedAt`. Module order does not change the digest.
+  - `verifyLock(locked, actual)` is a pure function that lists drift: code changed without a version bump, a migration changed after lock, a file or module added or removed, a core version mismatch, or a lock edited by hand.
+  - `createServer({ lock })`: drift stops the start in `production` (`UAR_LOCK_DRIFT`, before the module registry is read). In `dev` it only shows `lock: warn` in readiness.
+  - Tests: `packages/server/test/lock.test.mjs` (3) plus one production case and one dev case (12 in total).
+
 ### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
 - 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
 
