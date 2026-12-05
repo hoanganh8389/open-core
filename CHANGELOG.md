@@ -5,6 +5,10 @@
 ### Thêm (DT-UI-1 — Dual Trust UI trong web-shell; lane I)
 - 2026-12-05 — <!-- [2026-12-05 07:14 PM Johnny Chu - Chu Hoàng Anh] DT-UI-1 --> `@bizcity/web-shell/trust-model` (bảy trạng thái DTUI §7; xanh chỉ khi đạt + có bằng chứng + có thời điểm + còn hạn; gộp không phần trăm; phạm vi kế toán chưa xác định không thành "không áp dụng"; bộ chuyển `/health/ready`), `@bizcity/web-shell/trust` (`TrustBadge`, `AppTrustEntry`, `TrustCenter`, `TrustPanel`, `useTrustChecks`), `trust-css`; thẻ số `KpiCard.evidence` + `DashboardScreen.trust` (thêm trường, không đổi thẻ cũ). personal-assets: nút Tin cậy, Trung tâm tin cậy (`?trust=1`), thẻ số có nghĩa + nguồn, dải môi trường bỏ nền xanh. Test `packages/web-shell/test/trust.test.mjs` 7/7 (False Verified State = 0); web-shell + personal-assets 224/224. Ảnh chụp thật `docs/ui/mockup-shots/that-t0{1,3,6,7}-*.png`.
 
+### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
+  - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
+
 ## [0.8.0-beta.3] — 2026-12-05
 <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
 
