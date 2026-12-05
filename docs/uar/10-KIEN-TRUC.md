@@ -82,7 +82,7 @@ open-silk/
 | Nạp module có kiểm băm, `moduleGate`, ghi nhận lần nạp | open-ketoan `module-manifest.ts`, `sdk-modules.ts`, `app.ts` (`decideLoad`, `recordLoad`) | open-ketoan đã chạy production |
 | Health / ready | open-ketoan `modules/system/system.routes.ts:116/127` | đã dùng L1 diagnostics |
 | Event runtime + shutdown | open-ketoan `main.ts` (`startEventRuntime`, thứ tự đóng) | có SKIP LOCKED |
-| Job DB có lease | thay ba `setInterval` của open-cake | hiện không khoá |
+| Vòng nền (`loops`) + lease | thay ba `setInterval` của open-cake | hai trong ba chưa khoá (`retryQueuedOrders`, `reconcileSentOrders`); `retryChannelCommands` đã `SKIP LOCKED` |
 | `freshDb` cho test | open-cake `apps/api/test/fresh-db.ts` | vào `@bizcity/testing` |
 
 ### 2.2. Lối mở rộng cho Distribution — `onRegister`
@@ -119,7 +119,7 @@ open-cake/
 │   ├── cake.crm/               # MỚI — gom care/, orders/, contacts từ apps/api/src
 │   │   ├── index.ts            # defineModule({ key:'cake.crm', requires:{core:'^0.9'}, actions, screens, permissions, lifecycle })
 │   │   ├── actions/            # handler hiện có, viết lại chữ ký theo ActionContext của lõi
-│   │   └── jobs.ts             # defineJob: retryQueuedOrders, retryChannelCommands, reconcileSentOrders (thay setInterval)
+│   │   └── loops.ts            # loops của createServer: retryChannelCommands (đã SKIP LOCKED); retryQueuedOrders + reconcileSentOrders bọc leased(...) (thay setInterval)
 │   └── cake.catalog/           # MỚI — catalog.ts, records.ts
 ├── packages/
 │   ├── care-kernel/            # GIỮ — kernel thuần (≈640 LOC), không phụ thuộc lõi
