@@ -63,6 +63,9 @@ export function registerNotificationChannel(s: ChannelSender): void {
   senders.set(s.channel, s);
 }
 export const notificationChannels = (): ExternalChannel[] => [...senders.keys()];
+// [2026-12-05 03:06 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — cổng thư giao dịch (core/mailer.ts) dùng lại bộ gửi kênh email đã đăng ký (Q-U-13)
+/** Bộ gửi đã đăng ký của một kênh ngoài (hoặc undefined). */
+export const notificationChannelSender = (channel: ExternalChannel): ChannelSender | undefined => senders.get(channel);
 export function resetNotificationChannelsForTest(): void { senders.clear(); }
 
 type Text = string | ((e: EventEnvelope) => string);

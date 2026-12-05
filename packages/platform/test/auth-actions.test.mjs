@@ -65,8 +65,10 @@ before(async () => {
 });
 after(async () => { await app?.close(); await admin?.end(); await db.destroy(); });
 
-test('bộ action: đủ 5 id chuẩn, không mở cho trợ lý, gắn HTTP được (input.omit — L-138)', () => {
-  assert.deepEqual(A.AUTH_ACTIONS.map((d) => d.id), ['core.auth.login', 'core.auth.refresh', 'core.auth.logout', 'core.auth.me', 'core.auth.change-password']);
+// [2026-12-05 03:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — AUTH_ACTIONS thêm 6 id mã một lần (lát 2; kiểm đủ ở auth-token-actions.test.mjs)
+test('bộ action: 5 id phiên + 6 id mã một lần, không mở cho trợ lý, gắn HTTP được (input.omit — L-138)', () => {
+  assert.deepEqual(A.AUTH_ACTIONS.map((d) => d.id).slice(0, 5), ['core.auth.login', 'core.auth.refresh', 'core.auth.logout', 'core.auth.me', 'core.auth.change-password']);
+  assert.equal(A.AUTH_ACTIONS.length, 11);
   for (const d of A.AUTH_ACTIONS) {
     assert.equal(d.expose.mcp, false, d.id); assert.equal(d.expose.ai, 'deny', d.id);
     assert.doesNotThrow(() => d.input.omit({}), d.id);
