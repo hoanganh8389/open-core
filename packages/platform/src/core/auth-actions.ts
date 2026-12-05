@@ -39,11 +39,14 @@ import {
   authError, caller, clearRefreshCookie, dummy, enterTenant, issueSession, LoginResultSchema, REFRESH_COOKIE, resolveTenant, revokeSessions, safeIp,
   throttleHit, toSec, Transport, UserSummary, weakPassword,
 } from './auth-session.js';
-import { AUTH_TOKEN_ACTIONS, USER_ACTIONS as USER_TOKEN_ACTIONS } from './auth-token-actions.js';
+import { AUTH_TOKEN_ACTIONS, lockoutThresholdOf, USER_ACTIONS as USER_TOKEN_ACTIONS } from './auth-token-actions.js';
 
 export { REFRESH_COOKIE, LoginResultSchema, registerAuthTenantResolver, type AuthTenantResolver, type LoginResult } from './auth-session.js';
 export { registerMailer, type Mailer, type TransactionalMail } from './mailer.js';
 export { registerAuthLinkBase } from './auth-token-actions.js';
+import { authStepUpAction } from './step-up.js';
+import { USER_ADMIN_ACTIONS } from './users-admin-actions.js';
+export { requireStepUp } from './step-up.js';
 
 /** Bộ đếm sai mật khẩu của email KHÔNG có thật (đếm và khoá như email có — không lộ tài khoản). window_start = 0 (không cửa sổ). */
 const accountBucket = (tenantKey: string, email: string): string => P.bucketHash('login.account', [tenantKey, email]);
@@ -91,6 +94,8 @@ export const authLoginAction = defineAction({
     const facts: P.LoginFacts = {
       ipCount, accountLockedUntil: lockedUntil, nowSec: now, userExists: !!user, passwordOk: false, isActive: !!user?.is_active,
       signupPending: !!user?.signup_pending, mustChangePassword: !!user?.must_change_password, failuresBefore,
+      // [2026-12-05 05:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3B — ngưỡng tạm khoá theo cài đặt đơn vị (bizcity.auth.lockout_threshold); đơn vị không tìm thấy ⇒ mặc định chuẩn
+      threshold: tenant ? await lockoutThresholdOf(tx, tenant.id) : undefined,
     };
     // Bộ hãm IP / đang tạm khoá quyết định trước mật khẩu (không kiểm mật khẩu, không đếm thêm).
     const pre = P.loginOutcome(facts);
@@ -299,8 +304,8 @@ export const authCleanupSchedule = defineSchedule({
 
 // [2026-12-05 03:05 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — AUTH_ACTIONS đủ §10.1 (thêm quên / đặt lại, lời mời, đăng ký + xác nhận); USER_ACTIONS mở đầu bằng core.users.invite
 /** Bộ action chuẩn `core.auth.*` (bizcity_users@1 1.2.0 §10.1): phiên của chính người gọi + mã một lần. */
-export const AUTH_ACTIONS: readonly AnyActionDef[] = [authLoginAction, authRefreshAction, authLogoutAction, authMeAction, authChangePasswordAction, ...AUTH_TOKEN_ACTIONS] as AnyActionDef[];
+export const AUTH_ACTIONS: readonly AnyActionDef[] = [authLoginAction, authRefreshAction, authLogoutAction, authMeAction, authChangePasswordAction, ...AUTH_TOKEN_ACTIONS, authStepUpAction] as AnyActionDef[];
 /** Bộ action chuẩn `core.users.*` (§16.1) — lát 2: `core.users.invite`; phần còn lại ở lát 3. */
-export const USER_ACTIONS: readonly AnyActionDef[] = [...USER_TOKEN_ACTIONS];
+export const USER_ACTIONS: readonly AnyActionDef[] = [...USER_TOKEN_ACTIONS, ...USER_ADMIN_ACTIONS];
 /** Việc định kỳ của bộ đăng nhập (registerJobs). */
 export const AUTH_JOBS = [authCleanupSchedule] as const;
