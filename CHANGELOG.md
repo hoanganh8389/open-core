@@ -2,6 +2,12 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-03 — `@bizcity/testing`, experimental; S005-ML-4; lane R)
+- 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-03 testing --> New dev-only package **`@bizcity/testing`**. It is extracted from two copies that did the same job: `packages/platform/test/_csdl.mjs` and open-cake `apps/api/test/fresh-db.ts` (R-CORE-10 path A).
+  - `freshDb(name, { migrations, appRole })` gives each test file one clean database (with a per-folder suffix). It applies core and app migrations through `migrate()` of `@bizcity/server` and sets up a non-privileged app role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`) with DML grants and `DB_SET_ROLE`. It stops with a fix-it message if the core configuration was loaded before the test database existed (L-159).
+  - Also `addTenant`, `testServer` (`createServer` with the `dev` profile), `testDbName` and `testDbSkip`.
+  - `tools/dong-goi.mjs` packs it after `server`. Tests: `packages/testing/test/*.test.mjs` (4, real PostgreSQL).
+
 ### Added (UAR-02b — read-only Framework Registry facade; ADR-0012 D8; lane R, registry owner lane T to review)
 - 2026-12-05 — <!-- [2026-12-05 08:25 PM Johnny Chu - Chu Hoàng Anh] UAR-02b --> `@bizcity/platform/core/registry-index`: one read-only view over the existing registries. There is no new table and no second registry; each registry stays the source of truth.
   - `describeRegistry({ kinds })` returns one `RegistryDescriptor` per item, covering modules, actions, entities, screens, permissions, roles, document types, hooks, subscribers, jobs, settings, ports, axes, caches and diagnostics. Each descriptor has `key`, `ownerModule` (prefix, STD-ACT-6), `version`, `visibility`, `dependencies`, `requiredPermissions` and `lifecycleScope`. It carries no functions, SQL or secrets.
