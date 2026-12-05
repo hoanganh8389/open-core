@@ -202,7 +202,9 @@ if (isMain) {
   let evidence = existsSync(path.join(ROOT, EVIDENCE)) ? JSON.parse(readFileSync(path.join(ROOT, EVIDENCE), 'utf8')) : null;
   if (process.argv.includes('--run')) {
     const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
-    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain').length > 0, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
+    // [2026-12-05 02:36 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — "cây làm việc có thay đổi" không tính hai tệp ĐẦU RA của chính công cụ (bản .md + bằng chứng lần trước)
+    const dirty = git('status', '--porcelain').split(/\r?\n/).filter((l) => l.trim() && !/(^|\s)docs\/trust\/(TRUST-SCOREBOARD\.md|trust-evidence\.json)$/.test(l.trim())).length > 0;
+    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
     const files = [...new Set(rubric.checks.filter((c) => c.evidence.kind === 'test').map((c) => c.evidence.file))];
     for (const f of files) {
       const t0 = Date.now();
