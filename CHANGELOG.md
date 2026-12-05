@@ -11,6 +11,10 @@
   - Also added `listHooks()` (`core/hooks`) and `listPorts()` (`core/ports`), both read-only.
   - Not yet: freezing registration after start (it needs every `register*`; next step). Tests: `packages/platform/test/registry-index.test.mjs` (5).
 
+### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
+  - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
+
 ## [0.8.0-beta.3] — 2026-12-05
 <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
 
@@ -69,6 +73,15 @@
 
 ### Thêm (DX-SLO — đo SLO DX/AX đúng chuẩn §11; lane I)
 - 2026-12-05 — <!-- [2026-12-05 05:16 PM Johnny Chu - Chu Hoàng Anh] DX-SLO --> `tools/do-slo-dx.mjs` (`run` / `report`): lặp n lần "clone sạch → pnpm install → build → tạo app từ khuôn `minimal-app` ngoài repo → `run.mjs dev --create-db` đến khi `/health/ready` 200 → một lần ghi + đọc lại qua API", bấm giờ từng bước, lạnh / ấm tách riêng (cold = kho pnpm mới), hồ sơ phải khớp hệ điều hành, CSDL thử `slo_<id>_dev` dùng một lần xoá sau mỗi lần. Thống kê không số giả: lần hỏng nằm trong mẫu số, lần sập native Windows (`3221226505`, L-160) là `invalid` kèm lý do, trung vị theo hạng gần nhất, p95 chỉ từ 20 lần, trạng thái `unknown` dưới 10 lần hợp lệ hoặc khi không có danh mục. Xuất số đo ZF03 / ZF04 cho `bizcity_adoption_scoreboard@1` (qua `tools/scoreboard-check.mjs` của bizcity-platform). Hướng dẫn `docs/guides/MEASURE-SLO.md`. Test `packages/platform/test/do-slo.test.mjs` 6/6 (không cài / build thật). Chạy thật hai lần, n = 1, ấm, Windows: 90,4 s và 75,8 s — chưa phải baseline.
+
+### Thêm (USERS-CORE lát 3a — vai theo đơn vị `core.roles.*`; PHASE-003 · 50 B8, chủ duyệt 2026-12-04; lane T)
+- 2026-12-05 — <!-- [2026-12-05 05:09 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 --> **`ROLE_ACTIONS`** (`@bizcity/platform/core/role-actions`, app gắn `mountActions(app, [...ROLE_ACTIONS])`): `core.roles.list` · `get` · `permissions` · `create` · `update` · `archive` · `assign` · `revoke` · `history` đúng đường dẫn của `bizcity_users@1` 1.2.0 §16.2. Không action nào mở cho trợ lý (`expose.mcp: false`, `ai: 'deny'`); action ghi chỉ cho người đăng nhập (`AUTHZ_USER_ONLY`).
+  - Vai riêng `r-<slug>` (job · privilege · restriction) trên `tenant_roles` / `tenant_role_rules` có sẵn; vai hệ thống chỉ đổi bằng bản phát hành (`CONFLICT`). Sửa vai: tên + thêm / gỡ luật (gỡ có lý do), `version` tuỳ chọn ⇒ `VERSION_STALE`; ngừng dùng không xoá, gọi lại không đổi gì.
+  - Luật máy chủ R-USER-34: không cấp vai / luật có quyền mình không có, không đụng người đang giữ quyền mình không có (`AUTHZ_ROLE_EXCEEDS_GRANTOR`), không tự gán (`AUTHZ_SELF_ASSIGN`), không thu hồi người quản trị cuối ở phạm vi cả đơn vị (`AUTHZ_LAST_OWNER`, khoá giao dịch theo đơn vị). Gán vai có quyền rủi ro cao ⇒ `AUTH_STEP_UP_REQUIRED` trừ khi phiên đã xác thực lại ≤ 10 phút hoặc gửi `confirmPassword` (ghi `user_sessions.step_up_at`; đầu vào bí mật, không vào bằng chứng).
+  - Gán lại đúng dòng đang mở trả dòng cũ (`created: false`); thu hồi lại trả `alreadyRevoked`. Gán / thu hồi / đổi luật có hiệu lực ở yêu cầu kế trên **cùng vé** (trigger `authz_version` + xoá đệm sau commit). Phạm vi chi nhánh / kho / tổ chức lưu và hiện đúng, không cấp quyền cả đơn vị (Q-U-11); app kiểm id phạm vi bằng `registerRoleScopeCheck`.
+  - `core.roles.history` hợp nhất `user_role_assignments` · `tenant_role_rules` · `audit_logs` thành `RoleHistoryItem` (khớp vector chuẩn), kèm biên nhận bằng chứng, lọc theo người / vai / phạm vi / loại / thời gian, con trỏ keyset (micro giây). Không bảng / migration mới.
+  - Sự kiện `core.role.assigned` · `core.role.revoked` · `core.role.changed` (outbox, cùng giao dịch). Thời kỳ chuyển: mọi action gác `users:write`; `users:read` / `roles:read` / `roles:write` chờ lane R (LANES §8).
+  - Test: `role-actions.test.mjs` 14 / 14 (Postgres thật, vai `oc_app`, Fastify inject); 9 / 11 đột biến bị bắt (2 tương đương: xoá đệm khi đã có `authz_version`, điều kiện `tenant_id` thừa dưới RLS).
 
 ### Fixed (UAR-03 — module lifecycle; lane R)
 - 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
