@@ -14,6 +14,10 @@
   - Không migration mới (dùng `user_sessions.step_up_at` của 0021). Kiểm: `users-admin-actions.test.mjs` 16 / 16 trên Postgres thật (vai `oc_app`); đột biến 14 bản đều bị bắt (bảng ở báo cáo PR).
   - Chưa làm: `adminVisible` ở `core.users.get` (B9, user meta), bí danh `core.user.*` của open-ketoan và app chuyển sang bộ lõi (B13–B15), `users:read` / `roles:*` vào `PERMISSIONS` (lane R), màn user-management u1–u9 (lane I — xem LANES §8).
 
+### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
+  - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).
+
 ## [0.8.0-beta.3] — 2026-12-05
 <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
 
