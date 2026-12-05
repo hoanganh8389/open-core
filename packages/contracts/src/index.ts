@@ -43,3 +43,6 @@ export * from './master-data-core.js'; // [2026-11-28 11:47 PM Johnny Chu - Chu 
 export * from './identity-authority.js'; // [2026-11-30 05:56 PM Johnny Chu - Chu Hoàng Anh] S007-T-6 — định danh + chủ dữ liệu (hàm thuần + vector)
 export * from './sync.js'; // [2026-11-30 07:18 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 1 — hợp đồng phía nhận bizcity_sync@1
 export * from './handover-offer.js'; // [2026-12-01 05:52 PM Johnny Chu - Chu Hoàng Anh] S007-I-6 lát 2 — mã ghép 4 số + bắt tay chuyển chủ
+// [2026-12-05 07:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2 — Universal Item Framework: loại vật phẩm, sổ năng lực, sáu hồ sơ vòng đời vàng (bizcity_item_lifecycle@1)
+export * from './item-lifecycle.js';
+export * from './item-lifecycle-golden.js';

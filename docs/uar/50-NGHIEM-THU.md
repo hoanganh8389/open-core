@@ -1,30 +1,39 @@
-VERIFIED (nhánh #319) — liveness không chạm CSDL; readiness theo trạng thái
+# UAR · 50 — Ma trận nghiệm thu và scoreboard
+
+<!-- [2026-12-05 03:15 PM Johnny Chu - Chu Hoàng Anh] UAR-00 — UAR-AT-01…35 gắn mã có sẵn, lệnh dự kiến, trạng thái thật (chưa ca nào chạy) -->
+
+> **Luật:** không ô nào ghi "đạt" khi chưa chạy. Mỗi lượt chạy ghi thêm một dòng ở §3 (ngày, ref SHA, lệnh, kết quả, log). Trạng thái: `NOT_STARTED` · `UNKNOWN` · `PARTIAL` (có mã / test giới hạn) · `VERIFIED` (test đúng phạm vi đã chạy) · `RELEASED` (artifact + consumer ngoài monorepo) · `OPERATED`.
+>
+> Lệnh dưới đây là **dự kiến**, tên tệp test chốt khi viết.
+
+## 1. Ma trận
+
 | ID | Gate | Kịch bản rút gọn | Mã liên quan hôm nay | Lệnh dự kiến | Trạng thái |
 |---|---|---|---|---|---|
-| AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/minimal-app` (đang dò checkout qua `core.mjs`) | `node --test templates/minimal-app/test/tarball.test.mjs` | NOT_STARTED |
-| AT-02 | R1 | một lệnh start; shutdown giải phóng pool / worker | — | `opensilk start` + test `server-lifecycle` | NOT_STARTED |
-| AT-03 | R1 | thiếu dep / sai bản / vòng / trùng khoá ⇒ lỗi có mã | `planModules().errors` | test `compose-errors` | PARTIAL (lỗi có, chưa mã `UAR_*`) |
-| AT-04 | R1 | cùng đầu vào ⇒ cùng digest; sửa lock ⇒ chặn | — | test `lock-digest` | NOT_STARTED |
+| AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/minimal-app` (đang dò checkout qua `core.mjs`) | `node --test templates/minimal-app/test/tarball.test.mjs` | PARTIAL — phép thử cục bộ đạt (app ngoài monorepo, lõi từ tarball, `main.mjs` 9 dòng); chưa RELEASED, chưa chạy tự động |
+| AT-02 | R1 | một lệnh start; shutdown giải phóng pool / worker | — | `opensilk start` + test `server-lifecycle` | PARTIAL — start / close / STOPPED (#319); chưa drain worker |
+| AT-03 | R1 | thiếu dep / sai bản / vòng / trùng khoá ⇒ lỗi có mã | `planModules().errors` | test `compose-errors` | VERIFIED — `UAR_MODULE_PLAN` (#319, `packages/server/test/server.test.mjs`) |
+| AT-04 | R1 | cùng đầu vào ⇒ cùng digest; sửa lock ⇒ chặn | — | test `lock-digest` | VERIFIED — lock tất định, đảo thứ tự module không đổi digest, sửa lock / mã / migration ⇒ lệch (#329, `lock.test.mjs`) |
 | AT-05 | R1 | không nạp mã ngoài artifact; symlink / path traversal bị chặn | dev-loader từ chối production | test `load-policy` | PARTIAL |
-| AT-06 | R1 | thiếu `DATABASE_URL` / cờ dev ở prod ⇒ không ready, không mở DB mặc định | `loadEnv` ném `EnvError` lúc import | test `config-preflight` | PARTIAL |
+| AT-06 | R1 | thiếu `DATABASE_URL` / cờ dev ở prod ⇒ không ready, không mở DB mặc định | `loadEnv` ném `EnvError` lúc import | test `config-preflight` | VERIFIED — `UAR_CONFIG_MISSING`, không rơi về CSDL mặc định (#319) |
 | AT-07 | R1 | lỗi ở mỗi bước ⇒ dọn dẹp; restart không chạy lại hook / migration | — | test `bootstrap-fault-injection` | NOT_STARTED |
 | AT-08 | R2 | trùng action / menu / port / check bị phát hiện | mỗi registry tự xử lý | test `registry-collision` | UNKNOWN |
 | AT-09 | R2 | khai một lần ⇒ meta / API / UI / MCP / docs nhất quán | `core.meta.*`, `defineScreen` | test `registry-snapshot` | PARTIAL |
 | AT-10 | R2 | snapshot / diff API nhận ra breaking change | — | `opensilk release check --api` | NOT_STARTED |
-| AT-11 | R2 | hook lỗi sau DDL / sổ ⇒ resume đúng, không "installed giả" | **L-UAR-1** | test `module-lifecycle-hook-failure` | NOT_STARTED (lỗi đã đọc thấy) |
-| AT-12 | R2 | migration A lỗi ⇒ B (requires A) bị chặn, báo `blocked` | **L-UAR-2** | test `module-lifecycle-blocked` | NOT_STARTED (lỗi đã đọc thấy) |
-| AT-13 | R2 | cùng bản khác băm ⇒ chặn ở production | **L-UAR-3**; open-ketoan `decideLoad` chặn lúc nạp | test `module-immutable` | PARTIAL |
+| AT-11 | R2 | hook lỗi sau DDL / sổ ⇒ resume đúng, không "installed giả" | **L-UAR-1** | test `module-lifecycle-hook-failure` | VERIFIED — hook ném ⇒ không ghi sổ, lần sau chạy lại (#317, L-161) |
+| AT-12 | R2 | migration A lỗi ⇒ B (requires A) bị chặn, báo `blocked` | **L-UAR-2** | test `module-lifecycle-blocked` | VERIFIED — module gốc lỗi ⇒ module cần nó `blocked` (#317, L-162) |
+| AT-13 | R2 | cùng bản khác băm ⇒ chặn ở production | **L-UAR-3**; open-ketoan `decideLoad` chặn lúc nạp | test `module-immutable` | VERIFIED — production từ chối `MODULE_IMMUTABLE` (#317, L-163) |
 | AT-14 | R2 | tắt module ⇒ HTTP / MCP / hook / event / job / workflow / port / import-export / search bị chặn; dữ liệu còn | `assertModuleEnabled` (actions), events, hooks, screens, apps, bulk | test `module-disable-matrix` | PARTIAL (port, workflow, search, route ngoài action chưa) |
 | AT-15 | R2 | enable / disable / uninstall thử lại an toàn; purge cấm | `setModuleEnabled` kiểm dependency | test `module-ops-retry` | PARTIAL (uninstall / purge chưa có — TE-0) |
 | AT-16 | R2 | hai site / tenant song song không lẫn | `tenantPool`, RLS, `TENANT_ISOLATION` | test `context-isolation` | PARTIAL |
 | AT-17 | R2 | vai runtime không DDL / BYPASSRLS / CREATEROLE | template tự kiểm ở `/ready` | test `db-roles` | PARTIAL |
-| AT-18 | R2 | start không migrate; checksum lệch / còn chờ ⇒ không ready | `pendingMigrations`, `MIGRATION_CHECKSUM_MISMATCH`; open-cake `/ready` | test `schema-gate` | PARTIAL |
+| AT-18 | R2 | start không migrate; checksum lệch / còn chờ ⇒ không ready | `pendingMigrations`, `MIGRATION_CHECKSUM_MISMATCH`; open-cake `/ready` | test `schema-gate` | VERIFIED — start không migrate; migration chờ ⇒ readiness 503 `UAR_SCHEMA_PENDING` (#319) |
 | AT-19 | R2 | hai thao tác nâng cấp cùng DB bị tuần tự hoá | `pg_advisory_lock(727001)` | test `upgrade-concurrency` | PARTIAL |
 | AT-20 | R2 | backup → restore DB cô lập → đối soát; đo RPO / RTO | `db/site-backup.ts` | runbook + `tools/dien-tap` | UNKNOWN |
 | AT-21 | R2 | staging không gửi hoá đơn / thanh toán / tin thật | — | runbook trung hoà | NOT_STARTED |
 | AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | TE-1 trust scoreboard | `node tools/trust-scoreboard.mjs --gate` | PARTIAL |
 | AT-23 | R2 | SelfFix low-risk dry-run + recheck; high-risk từ chối | SelfFix ABSENT (TE-0) | — | NOT_STARTED |
-| AT-24 | R2 | liveness ≠ readiness; optional ⇒ DEGRADED | template app (tự viết) | test `health-contract` | PARTIAL (chưa ở lõi) |
+| AT-24 | R2 | liveness ≠ readiness; optional ⇒ DEGRADED | template app (tự viết) | test `health-contract` | VERIFIED — liveness không chạm CSDL; readiness theo trạng thái (#319) |
 | AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | UNKNOWN |
 | AT-26 | R3 | open-cake qua Runner, parity API / action / quyền / inbox / order | open-cake 209 test (ghi cũ) | `pnpm test` ở open-cake trên tarball | NOT_STARTED |
 | AT-27 | R3 | open-ketoan qua Runner, hồi quy + bất biến sổ / kỳ / chứng từ / kho / giá vốn | ≈449 tệp test, `assertLedgerInvariants`, selfcheck ≈101 SC | `npm test` + `selfcheck.mjs` ở open-ketoan | NOT_STARTED |
@@ -43,12 +52,12 @@ Trọng số theo đặc tả §18. Điểm chỉ tính ca `VERIFIED` trở lên
 
 | Nhóm | Tối đa | Ca | VERIFIED | Điểm hôm nay |
 |---|---:|---|---:|---:|
-| Runtime / Composer / Dependency | 25 | AT-01…07 | 2 | 7,1 |
+| Runtime / Composer / Dependency | 25 | AT-01…07 | 3 | 10,7 |
 | API / Registry / Module lifecycle | 20 | AT-08…15 | 3 | 7,5 |
 | Trust / Data / Upgrade | 30 | AT-16…25, 28 | 2 | 5,5 |
 | Distribution / Cross-app | 15 | AT-26, 27, 29…31 | 0 | 0 |
 | Portability / Release / Agent | 10 | AT-32…35 | 0 | 0 |
-| **Tổng** | **100** | | **7** | **20,1** (chia đều trong nhóm; tính trên nhánh chưa merge) |
+| **Tổng** | **100** | | **8** | **23,7** (điểm nhóm = tối đa × ca VERIFIED / số ca; mọi ca đã trên `main`) <!-- [2026-12-06 12:20 AM Johnny Chu - Chu Hoàng Anh] UAR — sửa nghiệm thu --> |
 
 Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 

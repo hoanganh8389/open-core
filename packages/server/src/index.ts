@@ -52,6 +52,8 @@ export interface ServerStatus {
   startedAt: string | null;
   modules: Record<string, string>;
   checks: Record<string, string>;
+  // [2026-12-05 11:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — digest snapshot registry của bản đã lắp (đưa vào computeLock({ registry }) để khoá).
+  registry: string | null;
 }
 
 export interface ServerHandle {
@@ -143,7 +145,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     registerRequestContext(app);
     registerErrorHandler(app);
     await app.register(authPlugin);
-    const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, ...MODULE_ACTIONS,
+    const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...MODULE_ACTIONS,
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
     mountActions(app, actions as never);
   } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
@@ -185,6 +187,17 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
     try { await opts.extend(app); } catch (e) { await app.close().catch(() => {}); await closeDb().catch(() => {}); throw e; }
   }
 
+  // [2026-12-05 11:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02c — sau extend: chụp registry; lock có `registry` mà lệch ⇒ production dừng, dev cảnh báo.
+  const registryDigest = core.registrySnapshot().digest;
+  if (opts.lock?.registry && opts.lock.registry !== registryDigest) {
+    const d = `registry ${opts.lock.registry.slice(0, 19)}… locked, ${registryDigest.slice(0, 19)}… running (actions / entities / permissions changed)`;
+    if (profile === 'production') {
+      await app.close().catch(() => {}); await closeDb().catch(() => {});
+      throw new UarError('UAR_LOCK_DRIFT', 'the running code does not match bizcity.lock.json', [d], 'Rebuild the lock with computeLock({ registry: server.status().registry }) from reviewed sources.');
+    }
+    lockDrift.push(d);
+  }
+
   let closed = false;
   const handle: ServerHandle = {
     app,
@@ -198,7 +211,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
       const r = await readiness();
       if (!r.ok || Object.values(r.checks).some((v) => v.startsWith('warn'))) move('degrade');
     },
-    status: () => ({ state, startedAt, modules: { ...moduleState }, checks: { ...lastChecks } }),
+    status: () => ({ state, startedAt, modules: { ...moduleState }, checks: { ...lastChecks }, registry: registryDigest }),
     readiness,
     async close() {
       if (closed) return;
@@ -225,20 +238,21 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 }
 
 async function loadCore() {
-  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version] = await Promise.all([
+  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, ri] = await Promise.all([
     import('fastify'), import('fastify-type-provider-zod'), import('kysely'),
     import('@bizcity/platform/db/client'), import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'),
     import('@bizcity/platform/core/request-context'), import('@bizcity/platform/core/http'), import('@bizcity/platform/core/auth'),
     import('@bizcity/platform/core/actions'), import('@bizcity/platform/core/about'), import('@bizcity/platform/entity/screen'),
     import('@bizcity/platform/entity/entity'), import('@bizcity/platform/core/module-plan'), import('@bizcity/platform/core/module-lifecycle'),
     import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
+    import('@bizcity/platform/core/registry-index'),
   ]);
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
     db: client.db, closeDb: client.closeDb, pendingMigrations: migrate.pendingMigrations, PLATFORM_MIGRATIONS_DIR: paths.PLATFORM_MIGRATIONS_DIR,
     registerRequestContext: rc.registerRequestContext, registerErrorHandler: http.registerErrorHandler, authPlugin: auth.authPlugin,
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
-    entitiesMetaAction: entity.entitiesMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
+    entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
   };
 }
