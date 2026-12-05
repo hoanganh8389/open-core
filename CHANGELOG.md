@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 10 — cổng Trust trong lệnh phát hành; chủ chỉ đạo; lane I)
+- 2026-12-05 — <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`node tools/trust-scoreboard.mjs --gate`** chạy trong `.github/workflows/release.yml` (sau `pnpm test`, trước đóng gói) và qua script `pnpm trust`. Chặn: bằng chứng lệch thước đo, **mã đổi sau lần đo**, **thoái lui** so với `docs/trust/trust-baseline.json` (điểm / độ phủ / blocker mới), nợ nâng cấp quá hạn. **Không** đòi hết blocker; blocker còn lại luôn được in. `--ratchet` nâng baseline, không ghi thấp hơn.
+  - **Hành vi đổi cho lane R:** mỗi lần gắn thẻ sau khi mã đổi phải đo lại (`--run`) rồi `--ratchet`, commit `docs/trust` — quy trình ở `docs/trust/TE-0-KIEM-KE.md` §12.
+
 ### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
 - 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
   - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).

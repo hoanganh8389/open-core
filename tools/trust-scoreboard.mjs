@@ -27,6 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RUBRIC = 'docs/trust/trust-rubric.json';
 const EVIDENCE = 'docs/trust/trust-evidence.json';
 const OUT = 'docs/trust/TRUST-SCOREBOARD.md';
+const BASELINE = 'docs/trust/trust-baseline.json';
 export const STATUSES = ['PASS', 'FAIL', 'WARN', 'NOT_APPLICABLE', 'UNKNOWN', 'BLOCKED', 'SKIPPED'];
 export const PROVISIONAL_COVERAGE = 90;
 
@@ -161,7 +162,7 @@ export function render(r, evidence, current) {
     '',
     '<!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->',
     '',
-    `Thước đo **${r.version}** (trọng số chờ ADR duyệt). Bằng chứng: ${evidence ? `commit \`${evidence.commit.slice(0, 10)}\`${evidence.dirty ? ' (cây làm việc có thay đổi chưa commit lúc đo)' : ''} · node ${evidence.node} · CSDL thử ${evidence.db ? 'có' : '**không**'} · đo lúc ${evidence.at}` : '**chưa đo** — chạy `node tools/trust-scoreboard.mjs --run`'}.`,
+    `Thước đo **${r.version}** (trọng số 9 trụ cột: chủ duyệt 2026-12-05, số ADR do lane R cấp; trọng số từng phép kiểm do lane I đặt, chưa duyệt). Bằng chứng: ${evidence ? `commit \`${evidence.commit.slice(0, 10)}\`${evidence.dirty ? ' (cây làm việc có thay đổi chưa commit lúc đo)' : ''} · node ${evidence.node} · CSDL thử ${evidence.db ? 'có' : '**không**'} · đo lúc ${evidence.at}` : '**chưa đo** — chạy `node tools/trust-scoreboard.mjs --run`'}.`,
     '',
     'Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.',
     '',
@@ -193,18 +194,82 @@ export function render(r, evidence, current) {
 }
 
 // ── CLI ───────────────────────────────────────────────────────────────────────
+// [2026-12-05 05:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 (chủ chỉ đạo "đưa trust-scoreboard vào lệnh phát hành") — CỔNG PHÁT HÀNH.
+/**
+ * Cổng KHÔNG đòi hết blocker (lõi còn blocker của lane / app khác — cổng như vậy chặn mọi bản phát hành mãi mãi). Cổng chặn:
+ *   1. bằng chứng lệch thước đo hiện hành, hoặc baseline đo theo thước đo khác (không so điểm hai thước đo khác nhau như cùng thước đo — đặc tả §11.3);
+ *   2. MÃ đã đổi sau lần đo (codeHash của packages · tools · examples · package.json) ⇒ bằng chứng không còn nói về bản sắp phát hành (đặc tả §11.4: bằng chứng sai commit);
+ *   3. THOÁI LUI so với baseline (docs/trust/trust-baseline.json): điểm thấp hơn · độ phủ thấp hơn · blocker MỚI (kể cả nợ nâng cấp đã quá hạn thành FAIL);
+ *   4. nợ nâng cấp đã chấp nhận mà HÔM NAY quá hạn (dù lúc đo còn hạn).
+ * Cải thiện ⇒ chạy --ratchet để nâng baseline (git diff cho người duyệt thấy). Blocker còn lại luôn được IN ra, không bị giấu.
+ */
+const sameNum = (a, b) => Math.abs(a - b) < 0.05;
+/** Tóm tắt một phạm vi để ghi baseline / so sánh. */
+export function scopeSummary(s) { return { score: Number(r1(s.score)), coverage: Number(r1(s.coverage)), blockers: s.blockers.map((c) => c.id).sort(), debts: s.debts.map((c) => c.id).sort() }; }
+/** Băm mã (đã chuẩn hoá LF bởi .gitattributes) của danh sách tệp: tên + nội dung, tất định. */
+export function codeHashOf(files, read) {
+  const h = createHash('sha256');
+  for (const f of [...files].sort()) { h.update(f); h.update('\0'); h.update(read(f)); h.update('\0'); }
+  return h.digest('hex');
+}
+/**
+ * Quyết định của cổng. in: { rubric, evidence, baseline, scopes: { <scope>: scoreScope(...) }, codeHashNow, today: 'YYYY-MM-DD', checks: [{ id, status, debt?, debtUntil? }] }.
+ * out: { ok, problems[], lines[] } — mọi vấn đề đều nêu cách sửa.
+ */
+export function gateDecision(x) {
+  const problems = []; const lines = [];
+  const fix = { measure: 'node tools/trust-scoreboard.mjs --run (cần TEST_DATABASE_URL + OPENSILK_KETOAN_DIR + OPENSILK_CAKE_DIR), rồi commit docs/trust' };
+  if (!x.evidence) return { ok: false, problems: [`chưa có bằng chứng đo — chạy: ${fix.measure}`], lines };
+  if (x.evidence.rubric !== x.rubric.version) problems.push(`bằng chứng đo theo thước đo ${x.evidence.rubric}, hiện hành ${x.rubric.version} — đo lại: ${fix.measure}`);
+  if (!x.baseline) problems.push('chưa có docs/trust/trust-baseline.json — chạy node tools/trust-scoreboard.mjs --ratchet sau khi đo, rồi commit');
+  else if (x.baseline.rubric !== x.rubric.version) problems.push(`baseline đo theo thước đo ${x.baseline.rubric}, hiện hành ${x.rubric.version} — không so điểm hai thước đo khác nhau; duyệt rồi chạy --ratchet`);
+  if (x.evidence.codeHash !== x.codeHashNow) problems.push(`mã (packages · tools · examples · package.json) đã đổi sau lần đo — bằng chứng không còn nói về bản này; đo lại: ${fix.measure}`);
+  for (const [scope, s] of Object.entries(x.scopes)) {
+    const now = scopeSummary(s); const was = x.baseline?.scopes?.[scope];
+    lines.push(`${scope}: điểm ${now.score.toFixed(1)}${was ? ` (baseline ${was.score.toFixed(1)})` : ''} · độ phủ ${now.coverage.toFixed(1)} %${was ? ` (baseline ${was.coverage.toFixed(1)} %)` : ''} · blocker ${now.blockers.length} · nợ nâng cấp ${now.debts.length}`);
+    for (const c of s.blockers) lines.push(`    blocker ${c.id} ${c.status}${was?.blockers?.includes(c.id) ? ' (đã có ở baseline)' : ' — MỚI'}`);
+    if (!was) { if (x.baseline && x.baseline.rubric === x.rubric.version) problems.push(`phạm vi ${scope} chưa có trong baseline — chạy --ratchet`); continue; }
+    if (x.baseline.rubric !== x.rubric.version) continue;
+    if (now.score < was.score && !sameNum(now.score, was.score)) problems.push(`${scope}: điểm ${now.score.toFixed(1)} thấp hơn baseline ${was.score.toFixed(1)}`);
+    if (now.coverage < was.coverage && !sameNum(now.coverage, was.coverage)) problems.push(`${scope}: độ phủ ${now.coverage.toFixed(1)} % thấp hơn baseline ${was.coverage.toFixed(1)} %`);
+    const fresh = now.blockers.filter((id) => !was.blockers.includes(id));
+    if (fresh.length) problems.push(`${scope}: blocker MỚI so với baseline: ${fresh.join(', ')}`);
+  }
+  for (const c of x.checks) if (c.status === 'WARN' && c.debt && c.debtUntil && x.today > c.debtUntil) problems.push(`nợ nâng cấp ${c.id} quá hạn ${c.debtUntil} (hôm nay ${x.today}) — app phải nâng, hoặc chủ gia hạn trong thước đo`);
+  return { ok: !problems.length, problems, lines };
+}
+/** --ratchet: chỉ nâng baseline khi không thoái lui (cùng thước đo); đổi thước đo ⇒ cho ghi lại (người duyệt qua git diff). */
+export function ratchetDecision(baseline, rubricVersion, scopes) {
+  const next = { rubric: rubricVersion, scopes: Object.fromEntries(Object.entries(scopes).map(([k, s]) => [k, scopeSummary(s)])) };
+  const worse = [];
+  if (baseline && baseline.rubric === rubricVersion) {
+    for (const [k, n] of Object.entries(next.scopes)) {
+      const was = baseline.scopes?.[k]; if (!was) continue;
+      if (n.score < was.score && !sameNum(n.score, was.score)) worse.push(`${k}: điểm ${n.score.toFixed(1)} < ${was.score.toFixed(1)}`);
+      if (n.coverage < was.coverage && !sameNum(n.coverage, was.coverage)) worse.push(`${k}: độ phủ ${n.coverage.toFixed(1)} % < ${was.coverage.toFixed(1)} %`);
+      for (const id of n.blockers.filter((b) => !was.blockers.includes(b))) worse.push(`${k}: blocker mới ${id}`);
+    }
+  }
+  return { ok: !worse.length, worse, next };
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   const rubric = JSON.parse(readFileSync(path.join(ROOT, RUBRIC), 'utf8'));
   const bad = validateRubric(rubric);
   if (bad.length) { for (const b of bad) console.log(`✗ ${b}`); console.log('KẾT LUẬN: KHÔNG ĐẠT (thước đo sai)'); process.exit(1); }
+  // [2026-12-05 05:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 — mã đang theo dõi bởi git (đã LF) dưới packages · tools · examples + package.json; docs / CHANGELOG KHÔNG tính (đổi tài liệu không làm bằng chứng cũ)
+  const codeHashNow = () => {
+    const ls = spawnSync('git', ['ls-files', '-z', 'packages', 'tools', 'examples', 'package.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\0').filter(Boolean);
+    return codeHashOf(ls.filter((f) => existsSync(path.join(ROOT, f))), (f) => readFileSync(path.join(ROOT, f)));
+  };
   const current = (f) => (existsSync(path.join(ROOT, f)) ? sha256(readFileSync(path.join(ROOT, f))) : null);
   let evidence = existsSync(path.join(ROOT, EVIDENCE)) ? JSON.parse(readFileSync(path.join(ROOT, EVIDENCE), 'utf8')) : null;
   if (process.argv.includes('--run')) {
     const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
     // [2026-12-05 02:36 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — "cây làm việc có thay đổi" không tính hai tệp ĐẦU RA của chính công cụ (bản .md + bằng chứng lần trước)
     const dirty = git('status', '--porcelain').split(/\r?\n/).filter((l) => l.trim() && !/(^|\s)docs\/trust\/(TRUST-SCOREBOARD\.md|trust-evidence\.json)$/.test(l.trim())).length > 0;
-    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
+    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty, codeHash: codeHashNow(), node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
     const files = [...new Set(rubric.checks.filter((c) => c.evidence.kind === 'test').map((c) => c.evidence.file))];
     for (const f of files) {
       const t0 = Date.now();
@@ -237,6 +302,29 @@ if (isMain) {
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');
   }
   const md = render(rubric, evidence, current);
+  // [2026-12-05 05:11 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 10 — --gate (cổng phát hành) · --ratchet (nâng baseline)
+  if (process.argv.includes('--gate') || process.argv.includes('--ratchet')) {
+    const results = Object.fromEntries(rubric.checks.map((c) => [c.id, checkResult(c, evidence, current)]));
+    const scopes = Object.fromEntries([...new Set(rubric.checks.map((c) => c.scope))].map((sc) => [sc, scoreScope(rubric, sc, results)]));
+    const baseline = existsSync(path.join(ROOT, BASELINE)) ? JSON.parse(readFileSync(path.join(ROOT, BASELINE), 'utf8')) : null;
+    if (process.argv.includes('--ratchet')) {
+      if (!evidence) { console.log('Chưa đo — chạy --run trước. KẾT LUẬN: KHÔNG ĐẠT'); process.exit(1); }
+      const r = ratchetDecision(baseline, rubric.version, scopes);
+      if (!r.ok) { for (const w of r.worse) console.log(`  ✗ thoái lui: ${w}`); console.log('Không ghi baseline thấp hơn. KẾT LUẬN: KHÔNG ĐẠT'); process.exit(1); }
+      writeFileSync(path.join(ROOT, BASELINE), JSON.stringify({ _note: 'Baseline của cổng phát hành Trust (tools/trust-scoreboard.mjs --gate): điểm / độ phủ / blocker đã chấp nhận. Chỉ nâng bằng --ratchet (không ghi thấp hơn); đổi thước đo ⇒ ghi lại khi chủ duyệt.', rubric: r.next.rubric, commit: evidence.commit, at: evidence.at, scopes: r.next.scopes }, null, 2) + '\n');
+      for (const [k, n] of Object.entries(r.next.scopes)) console.log(`  baseline ${k}: điểm ${n.score.toFixed(1)} · độ phủ ${n.coverage.toFixed(1)} % · blocker ${n.blockers.length}`);
+      console.log('đã ghi docs/trust/trust-baseline.json — commit cùng docs/trust. KẾT LUẬN: ĐẠT');
+      process.exit(0);
+    }
+    const have = existsSync(path.join(ROOT, OUT)) ? readFileSync(path.join(ROOT, OUT), 'utf8') : '';
+    const checks = rubric.checks.map((c) => ({ id: c.id, status: results[c.id].status, debt: !!results[c.id].debt, debtUntil: c.debt?.until }));
+    const g = gateDecision({ rubric, evidence, baseline, scopes, codeHashNow: codeHashNow(), today: new Date().toISOString().slice(0, 10), checks });
+    if (have !== md) g.problems.unshift(`${OUT} khác bản dựng lại từ bằng chứng (sửa tay, hoặc test / thước đo đổi sau lần đo) — chạy: node tools/trust-scoreboard.mjs rồi commit`);
+    for (const l of g.lines) console.log(`  ${l}`);
+    for (const p of g.problems) console.log(`  ✗ ${p}`);
+    console.log(`trust-scoreboard --gate: thước đo ${rubric.version} · ${g.problems.length} vấn đề — ${g.problems.length ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);
+    process.exit(g.problems.length ? 1 : 0);
+  }
   if (process.argv.includes('--check')) {
     const have = existsSync(path.join(ROOT, OUT)) ? readFileSync(path.join(ROOT, OUT), 'utf8') : '';
     if (have !== md) { console.log(`✗ ${OUT} khác bản dựng lại từ bằng chứng (sửa tay, hoặc test / thước đo đổi sau lần đo) — chạy: node tools/trust-scoreboard.mjs${evidence ? '' : ' --run'}`); console.log('KẾT LUẬN: KHÔNG ĐẠT'); process.exit(1); }

@@ -17,7 +17,8 @@
     "dong-goi": "node tools/dong-goi.mjs",
     "ma-tran": "node tools/ma-tran-app.mjs",
     "kiem-luoc-do": "node tools/kiem-luoc-do.mjs",
-    "scoreboard": "node tools/scoreboard.mjs"
+    "scoreboard": "node tools/scoreboard.mjs",
+    "trust": "node tools/trust-scoreboard.mjs"
   },
   "devDependencies": {
     "@types/node": "20.17.6",

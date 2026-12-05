@@ -131,4 +131,28 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 | Gộp main có USERS-CORE (#315): `kiem-lean --check` bắt ngay **4 khoá ngoại MỚI không chỉ mục** (`user_sessions`, `user_tokens`) — không đưa vào sổ nợ thay lane T; test của `kiem-lean` đổi sang sổ nợ riêng (`--no`) để không đỏ vì việc của lane khác | DB-04 | L-164 (16 tổng) |
 | Sửa công cụ trên Windows: `git` không qua shell (cmd.exe ăn dấu `^` của `thẻ^{commit}`) | — | — |
 
+## 12. Cổng phát hành Trust — `node tools/trust-scoreboard.mjs --gate` <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 -->
+
+Chủ chỉ đạo 2026-12-05: **duyệt trọng số 9 trụ cột** (T01 12 · T02 15 · T03 12 · T04 15 · T05 12 · T06 12 · T07 8 · T08 6 · T09 8; số ADR do lane R cấp — chưa cấp) và đưa bảng điểm Trust vào lệnh phát hành. Trọng số từng phép kiểm trong trụ cột do lane I đặt, chưa duyệt; thước đo vẫn `0.5-draft` (chưa đóng băng — còn thêm phép kiểm T01). Cổng nằm trong `.github/workflows/release.yml` (sau `pnpm test`, trước `dong-goi`); script `pnpm trust` chạy công cụ.
+
+**Cổng chặn** (mỗi vấn đề in kèm cách sửa):
+1. bằng chứng đo theo thước đo khác thước đo hiện hành, hoặc baseline đo theo thước đo khác (không so điểm hai thước đo khác nhau — §11.3);
+2. **mã đã đổi sau lần đo**: băm `packages` · `tools` · `examples` · `package.json` (tệp git theo dõi, đã LF) khác băm lúc `--run` ⇒ bằng chứng không còn nói về bản sắp phát hành (§11.4). Đổi tài liệu / CHANGELOG **không** làm bằng chứng cũ;
+3. **thoái lui** so với `docs/trust/trust-baseline.json`: điểm thấp hơn · độ phủ thấp hơn · blocker MỚI (kể cả nợ nâng cấp hết hạn biến thành FAIL);
+4. nợ nâng cấp đã chấp nhận mà **hôm nay** quá hạn, dù lúc đo còn hạn;
+5. bản `TRUST-SCOREBOARD.md` khác bản dựng lại từ bằng chứng (sửa tay).
+
+**Cổng KHÔNG đòi hết blocker.** Lõi còn blocker thuộc lane / app khác (chỉ mục khoá ngoại, trôi nền open-ketoan…); cổng đòi hết blocker sẽ chặn mọi bản phát hành mãi mãi. Blocker còn lại luôn được IN ra, đánh dấu "đã có ở baseline" hay "MỚI". Đây là **bậc thang chặn thoái lui**, không phải chứng nhận — điểm vẫn "tạm" tới khi hết blocker.
+
+**Quy trình trước khi gắn thẻ `vX.Y.Z`** (lane R, máy có Postgres thử + hai repo app):
+```
+pnpm -r build
+TEST_DATABASE_URL=… OPENSILK_KETOAN_DIR=… OPENSILK_CAKE_DIR=… node tools/trust-scoreboard.mjs --run   # đo lại, ghi docs/trust/trust-evidence.json + .md
+node tools/trust-scoreboard.mjs --ratchet                                                              # chỉ khi điểm không thấp hơn; nâng baseline
+node tools/trust-scoreboard.mjs --gate                                                                 # phải ĐẠT
+git add docs/trust && git commit                                                                       # rồi gắn thẻ
+```
+
+**Điều cần biết:** sau mọi thay đổi mã dưới 4 thư mục trên, gắn thẻ đòi đo lại (cổng báo "mã đã đổi sau lần đo"). Đây là ý định (bằng chứng phải đúng bản phát hành) nhưng là việc thêm cho lane R. Thoát hiểm: không có — cổng không có cờ bỏ qua; muốn hạ baseline phải sửa `trust-baseline.json` bằng tay và qua duyệt (git diff thấy).
+
 Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).
