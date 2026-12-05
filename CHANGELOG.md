@@ -2,6 +2,13 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-01c — background loops with a lease in `@bizcity/server`; lane R)
+- 2026-12-06 — <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c --> No new scheduler: the core already has `registerEventLoop` (`core/events.ts`), the only timer, and event jobs (`defineJob`, `defineSchedule`). This adds the missing piece for apps that still run their own `setInterval`.
+  - `createServer({ loops })` registers app loops in the core event runtime (needs `events: true`). Name `<module>.<name>`, unique, `everyMs` ≥ 100; otherwise `UAR_LOOP_INVALID`, before the core is loaded.
+  - `leased(name, run)` / `withLease(pool, name, fn)`: one tick at a time per name across processes on the same database, with `pg_try_advisory_lock(727002, hashtext(name))` held on one connection for the tick. A busy lease skips the tick (no waiting). The lock is released in `finally`; a crashed process drops it with its session. `727001` stays the migrate lock.
+  - Found while reading open-cake: only `retryQueuedOrders` and `reconcileSentOrders` need a lease; `retryChannelCommands` already uses `FOR UPDATE SKIP LOCKED`. Earlier docs said all three were unlocked; corrected in docs/uar and LANES §8.
+  - Tests: `packages/server/test/server-loops.test.mjs` (5, real PostgreSQL, including a second session that holds the lease). Forcing the lease to always succeed makes 3 of the 5 fail.
+
 ### Added (UIF-OS-4 — lifecycle runtime design; lane T, docs only)
 - 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-4 --> `docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/32-UIF-LIFECYCLE-RUNTIME.md`: **design only, no code**. A core gate `recordItemStep(s)` that runs inside the app action transaction (type version pinned, valid transition, trace keys, `document_links` to the previous step, app-prefixed `<module>.item.stepped` event with `dedupeKey`), an optional `ITEM_STATE` port to verify `fromState` (flag `stateVerified:false` when absent), an `ITEM_JOURNEY` port, reuse of `core.trace.lookup`; no new table or column. Rejected alternatives, 8 error codes, test matrix (UIF-AT04…15), four slices (4a…4d), open questions Q-UIF-9…13 for the owner.
 

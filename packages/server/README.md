@@ -51,7 +51,29 @@ Both are pulled up from open-cake and open-ketoan, which each had their own near
 - **Events.** `events: true` starts the core event runtime after `listen`: the dispatcher (every second) and the clock (every minute), per site. It is off by default, so only apps that use events or the outbox turn it on.
 - **Shutdown order** in `close()`: stop taking work, stop the event runtime and wait for the job in flight, close HTTP, flush spans, close the database pool.
 
-## Lockfile (`bizcity.lock.json`)
+## Background loops (`loops`, `leased`) <!-- [2026-12-06 04:20 AM Johnny Chu - Chu Hoàng Anh] UAR-01c -->
+
+Replace your own `setInterval` workers with loops that run inside the core event runtime (it needs `events: true`):
+
+```js
+import { createServer, leased } from '@bizcity/server';
+
+const server = await createServer({
+  events: true,
+  loops: [
+    // already claims its rows with FOR UPDATE SKIP LOCKED: no lease needed
+    { name: 'shop.retry-commands', everyMs: 15_000, run: async (onSiteError) => { await retryCommands(); } },
+    // does not claim rows: two API instances would both run it, so take a lease
+    { name: 'shop.reconcile-orders', everyMs: 300_000, run: leased('shop.reconcile-orders', async (onSiteError) => { await reconcileOrders(); }) },
+  ],
+});
+```
+
+- A loop name looks like `<module>.<name>` and is unique. `everyMs` is an integer of at least 100. Anything else stops the start with `UAR_LOOP_INVALID`, before the core is loaded.
+- `leased(name, run)` takes a PostgreSQL advisory lock for the length of one tick. If another instance (another process on the same database) holds it, the tick is skipped: it never waits and never queues. The lock is released when the tick ends, also when it throws, and a crashed process drops it with its session, so there is no stale lease to clean up.
+- A leased tick holds one connection of the pool until it ends (the default pool has 10). A loop that already claims rows with `FOR UPDATE SKIP LOCKED` does not need a lease.
+- The lease is per database: one lease covers all sites of a multi-site install, and your loop still iterates the sites itself.
+- Loops are registered in a process-wide list of the core and cannot be removed, so create the server once per process.
 
 <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a -->
 The lock is **generated**, never written by hand. It records the core version, each module (key, version, code hash) and every migration file (source, name, checksum), plus a `sha256` digest.
@@ -81,5 +103,5 @@ At start the runner computes the lock again and compares (`verifyLock`, and the 
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
-- The lock does not yet include package integrity (next step). Process signals (SIGINT / SIGTERM) are still yours: call `server.close()` from your handler. Jobs that are not events (`defineJob`) and lease-based workers are not started by the runner yet.
+- The lock does not yet include package integrity (next step). Process signals (SIGINT / SIGTERM) are still yours: call `server.close()` from your handler. Event jobs (`defineJob`, `defineSchedule`) run on their own through `events: true`; app loops go through `loops`.
 - Workers, CLI (`bizcity` / `opensilk`) and the test kit come in later steps. See `docs/uar/40-KE-HOACH-PHASE-LANE.md`.
