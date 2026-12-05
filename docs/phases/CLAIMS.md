@@ -9,6 +9,7 @@
 
 | Lane | Việc | Phạm vi (tệp / bảng chính) | Nhánh / PR | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|
+| R | UAR-00 Universal App Runner — audit lõi / open-cake / open-ketoan, hợp đồng, kiến trúc repo lõi + repo nghiệp vụ, kế hoạch, nghiệm thu (đặc tả chủ 2026-12-04) <!-- [2026-12-05 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-00 --> | `docs/uar/**` (mới), `docs/adr/ADR-0012-*` (mới), `docs/adr/README.md` (thêm dòng); chỉ tài liệu | `docs/uar-00-audit` | mở PR (chỉ tài liệu); ADR-0012 đề xuất, chờ Q-UAR-1…6 | 2026-12-05 |
 | T | S002-4a…e giao nhận xuyên app + ADR-0003 <!-- [2026-11-30 07:15 PM Johnny Chu - Chu Hoàng Anh] S002-4 — ADR-0003, chủ duyệt 2026-11-30 --> | `core/events.ts`, `core/apps.ts` (webhook), `core/sync/*` (mới), migration 0012 / 0013, `test/event-engine-spec.test.mjs` | #123 (4a, đã merge) · #125 (ADR) | 4a, 4b xong (#123, #128, #130); S002-0 #137, 4c #139 xong; 4e xong (#142, #143); 4d xong (#151); T18 ba bản cài mở PR <!-- [2026-12-01 02:30 PM Johnny Chu - Chu Hoàng Anh] T18 --> | 2026-11-30 |
 | T | S005-CC-3 cây đơn vị, kho, đối tác <!-- [2026-11-29 03:53 PM Johnny Chu - Chu Hoàng Anh] S005-CC-3 — cây đơn vị, kho, đối tác (khoá uid + mã có phiên bản, MD-4, ADR-P2 §8) --> | `packages/catalog/src/{ma,organization,warehouse,partner}.ts`, migration gói 0900, 0931, 0941, 0951 | `feat/s005-cc-3-don-vi-kho-doi-tac` (chồng #60) | mở PR | 2026-11-29 |
 | T | S005-CC-2 mặt hàng + ĐVT quy đổi <!-- [2026-11-29 03:44 PM Johnny Chu - Chu Hoàng Anh] S005-CC-2 — module con mặt hàng + ĐVT quy đổi (MD-1…MD-3, MD-5) --> | `packages/catalog/src/{item,uom}.ts`, migration gói 0911, 0921 | `feat/s005-cc-2-mat-hang-dvt` (chồng #58) | mở PR | 2026-11-29 |
@@ -94,6 +95,7 @@
 | ADR | 0004 | T | chứng từ quản / phản chiếu | giữ, chưa viết |
 | ADR | 0008 | T | định danh ổn định qua nhiều nền tảng <!-- [2026-11-29 04:08 PM Johnny Chu - Chu Hoàng Anh] ADR-0008 — chủ chốt định danh ổn định --> | viết, chấp nhận 2026-11-29 |
 | ADR | 0009 | T | số thập phân trên dây (number / chuỗi) <!-- [2026-11-29 09:54 PM Johnny Chu - Chu Hoàng Anh] R-MONEY — kiểm số thập phân vào / ra; ADR-0009 đề xuất --> | PR mở |
+| ADR | 0012 | R | Universal App Runner: `@bizcity/server` lắp từ mảnh có sẵn, lockfile, facade registry chỉ đọc <!-- [2026-12-05 03:35 PM Johnny Chu - Chu Hoàng Anh] UAR-00 --> | viết, **đề xuất** — PR `docs/uar-00-audit` |
 | ADR | 0005 | T | `@bizcity/web-shell`: React 18.3.1 peer, không bundler <!-- [2026-11-29 02:12 PM Johnny Chu - Chu Hoàng Anh] S005-F3-2 — @bizcity/web-shell --> | viết, chấp nhận 2026-11-29 |
 | R-CORE | 9 | R | danh mục: lõi giữ khung | PR #30 |
 | R-CORE | 10 | R | Lõi trước — bánh xe đóng góp (S005-BX-3, chủ giao lane R 2026-11-29) | PR `docs/s005-bx3-loi-truoc` |
