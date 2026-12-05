@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { useT } from './i18n.js';
 import { Sheet } from './ui-kit.js';
+import { parseRunRef } from './evidence-model.js';
 import {
   TRUST_TONE, applicabilityStatus, checkStatus, layerStatus, overallStatus, unavailableCheck,
   type AccountingApplicability, type TrustCheck, type TrustStatus,
@@ -104,7 +105,7 @@ function fmtTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-function CheckRow({ c, now }: { c: TrustCheck; now: number }): ReactElement {
+function CheckRow({ c, now, onOpenReceipt }: { c: TrustCheck; now: number; onOpenReceipt?: (runId: string) => void }): ReactElement {
   const { t } = useT();
   const s = checkStatus(c, now);
   const label = c.id === 'trust.source' ? t('trust.source_check') : c.label;
@@ -115,6 +116,8 @@ function CheckRow({ c, now }: { c: TrustCheck; now: number }): ReactElement {
         {c.outcome === 'pass' && s === 'not_verified' && c.observedAt ? <small className="bz-trust-note">{t('trust.observed_pass', { time: fmtTime(c.observedAt) })}</small> : null}
         {c.reason ? <small className="bz-trust-note">{c.reason}</small> : null}
         {c.nextAction ? <small className="bz-trust-note">{t('trust.next', { action: c.nextAction })}</small> : null}
+        {/* DT-UI-3: biên nhận chỉ mở khi mã bằng chứng đúng khuôn trust-run:<id> (chuỗi lạ không bao giờ gửi lên máy chủ) */}
+        {onOpenReceipt && parseRunRef(c.evidenceRef) ? <button type="button" className="bz-ev-link" onClick={() => onOpenReceipt(parseRunRef(c.evidenceRef)!)}>{t('trust.receipt.open')}</button> : null}
       </td>
       <td><TrustBadge status={s} /></td>
       <td className="bz-trust-src">{c.source ?? '—'}</td>
@@ -122,7 +125,7 @@ function CheckRow({ c, now }: { c: TrustCheck; now: number }): ReactElement {
   );
 }
 
-function Layer({ title, status, checks, now, children }: { title: string; status: TrustStatus; checks: TrustCheck[]; now: number; children?: ReactElement | null }): ReactElement {
+function Layer({ title, status, checks, now, children, onOpenReceipt }: { title: string; status: TrustStatus; checks: TrustCheck[]; now: number; children?: ReactElement | null; onOpenReceipt?: (runId: string) => void }): ReactElement {
   const { t } = useT();
   return (
     <section className="bz-trust-layer" data-layer-status={status}>
@@ -131,7 +134,7 @@ function Layer({ title, status, checks, now, children }: { title: string; status
       {checks.length ? (
         <table className="bz-trust-table">
           <thead><tr><th scope="col">{t('trust.col.check')}</th><th scope="col">{t('trust.col.status')}</th><th scope="col">{t('trust.col.source')}</th></tr></thead>
-          <tbody>{checks.map((c) => <CheckRow key={c.id} c={c} now={now} />)}</tbody>
+          <tbody>{checks.map((c) => <CheckRow key={c.id} c={c} now={now} onOpenReceipt={onOpenReceipt} />)}</tbody>
         </table>
       ) : <p className="bz-trust-empty">{t('trust.no_checks')}</p>}
     </section>
@@ -139,7 +142,7 @@ function Layer({ title, status, checks, now, children }: { title: string; status
 }
 
 /** Nội dung Trung tâm tin cậy: hai lớp, kiểm kê từng phép kiểm, phạm vi kế toán. Đặt trong Sheet (TrustPanel) hoặc một trang riêng. */
-export function TrustCenter({ trust, applicability = 'undetermined', now }: { trust: Omit<TrustState, 'reload'> & { reload?: () => void }; applicability?: AccountingApplicability; now?: number }): ReactElement {
+export function TrustCenter({ trust, applicability = 'undetermined', now, onOpenReceipt }: { trust: Omit<TrustState, 'reload'> & { reload?: () => void }; applicability?: AccountingApplicability; now?: number; onOpenReceipt?: (runId: string) => void }): ReactElement {
   const { t } = useT();
   const at = now ?? trust.at ?? Date.now();
   const tech = trust.checks.filter((c) => c.layer === 'technical');
@@ -148,10 +151,10 @@ export function TrustCenter({ trust, applicability = 'undetermined', now }: { tr
     <div className="bz-trust-center" aria-busy={trust.loading || undefined}>
       <p className="bz-trust-intro">{t('trust.center.intro')}</p>
       {trust.reload ? <button type="button" className="bz-trust-reload" onClick={trust.reload} disabled={trust.loading}>{trust.loading ? t('trust.loading') : t('trust.reload')}</button> : null}
-      <Layer title={t('trust.layer.technical')} status={trust.technical} checks={tech} now={at}>
+      <Layer title={t('trust.layer.technical')} status={trust.technical} checks={tech} now={at} onOpenReceipt={onOpenReceipt}>
         <p className="bz-trust-note">{t('trust.release_note')}</p>
       </Layer>
-      <Layer title={t('trust.layer.business')} status={trust.business} checks={biz} now={at}>
+      <Layer title={t('trust.layer.business')} status={trust.business} checks={biz} now={at} onOpenReceipt={onOpenReceipt}>
         <div className="bz-trust-acc" data-applicability={applicability}>
           <b>{t('trust.acc.label')}: {t(`trust.acc.${applicability}` as never)}</b>
           <small>{t(`trust.acc.${applicability}_hint` as never)}</small>
@@ -162,7 +165,7 @@ export function TrustCenter({ trust, applicability = 'undetermined', now }: { tr
 }
 
 /** Trung tâm tin cậy trong Sheet trượt phải của ui-kit. */
-export function TrustPanel({ open, onClose, trust, applicability }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability }): ReactElement | null {
+export function TrustPanel({ open, onClose, trust, applicability, onOpenReceipt }: { open: boolean; onClose: () => void; trust: TrustState; applicability?: AccountingApplicability; onOpenReceipt?: (runId: string) => void }): ReactElement | null {
   const { t } = useT();
-  return <Sheet open={open} title={t('trust.center.title')} onClose={onClose}><TrustCenter trust={trust} applicability={applicability} /></Sheet>;
+  return <Sheet open={open} title={t('trust.center.title')} onClose={onClose}><TrustCenter trust={trust} applicability={applicability} onOpenReceipt={onOpenReceipt} /></Sheet>;
 }

@@ -113,7 +113,7 @@ test('thẻ số có nguồn: nghĩa của số + "Chưa kiểm chứng" mặc �
   const html = renderToStaticMarkup(h(DashboardScreen, { title: 'Tổng quan', cards, call: async () => ({}), initial }));
   const gia = /data-card="gia"[^]*?<\/section>/.exec(html)[0];
   const so = /data-card="so"[^]*?<\/section>/.exec(html)[0];
-  assert.ok(gia.includes('Giá mua đã nhập — không phải giá trị hiện tại') && gia.includes('Chưa kiểm chứng') && gia.includes('href="#/nguon"'));
+  assert.ok(gia.includes('Giá mua đã nhập — không phải giá trị hiện tại') && gia.includes('Chưa kiểm chứng') && gia.includes('Xem nguồn')); // DT-UI-3: liên kết nguồn nằm trong ngăn bằng chứng, nút mở ngăn ở thẻ
   assert.ok(!gia.includes('bz-trust-ok'));
   assert.ok(!so.includes('bz-kpi-evidence'), 'thẻ không khai nguồn không đổi');
   const failed = renderToStaticMarkup(h(DashboardScreen, { title: 'T', cards, call: async () => ({}), initial, trust: { gia: 'failed' } }));
