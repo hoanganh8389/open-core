@@ -108,3 +108,23 @@ Kết quả ở §7 cho thấy hai lý do thật khiến lớp kỹ thuật khô
 - **L-170** — web-shell so giờ quan sát (máy chủ) với đồng hồ máy khách nên lệch giờ làm lượt vừa tạo không xanh. Phản hồi nay có `serverTime`; app đưa nó cho `useTrustChecks` (xem `examples/personal-assets/web/pa.mjs`).
 
 **Hiện trạng trên personal-assets:** lớp **Kỹ thuật = Đã kiểm chứng** (năm phép kiểm bắt buộc có biên nhận: CSDL ghi được, chuỗi băm bằng chứng, hai phép migration, tách đơn vị bằng RLS). Các phép không có gì để xét và phân hệ Bảo hiểm (không khai phép kiểm sức khoẻ) hiện **Chưa kiểm chứng**, không bắt buộc. Lớp **Nghiệp vụ** vẫn **Chưa kiểm chứng** (phạm vi kế toán chưa xác định) nên nút chung **vẫn "Chưa kiểm chứng"**: đúng, vì đây mới là một nửa của Dual Trust.
+
+## 9. DT-UI-3 đã làm (2026-12-06): ngăn bằng chứng và biên nhận
+
+<!-- [2026-12-06 05:40 AM Johnny Chu - Chu Hoàng Anh] DT-UI-3 — mockup t02 chủ duyệt 2026-12-05, dựng trên dữ liệu thật của personal-assets. -->
+
+| Phần | Tệp |
+|---|---|
+| Mô hình thuần: khuôn mã bằng chứng, trạng thái thẻ số, dữ kiện ngăn bằng chứng, biên nhận | `packages/web-shell/src/evidence-model.ts` |
+| `EvidenceDrawer` (một thẻ số), `RunReceiptDrawer` / `RunReceiptBody` (một lượt kiểm) | `packages/web-shell/src/evidence.tsx` |
+| Nối vào thẻ số và Trung tâm tin cậy | `dashboard.tsx`, `trust.tsx`, `trust-css.tsx`, `shell-messages.ts` |
+| App tham chiếu: cách tính của hai thẻ, nối hai ngăn | `examples/personal-assets/{cards.mjs,web/pa.mjs}` |
+| Test (không CSDL) | `packages/web-shell/test/evidence.test.mjs` |
+
+**Ảnh chụp thật**: [that-dt3-ngan-bang-chung](mockup-shots/that-dt3-ngan-bang-chung.png) (Tổng giá mua: nghĩa, nguồn, cách tính, "Mã bằng chứng: Chưa có", và hai lý do chưa kiểm chứng), [that-dt3-bien-nhan](mockup-shots/that-dt3-bien-nhan.png) (một lượt kiểm đọc lại bằng mã lượt: 9 phép kiểm, 5 đã kiểm chứng, 4 chưa).
+
+**Điều nó nói thẳng**: con số "Tổng giá mua" vẫn **Chưa kiểm chứng**, vì không có biên nhận nào cho phép cộng tổng hợp. Biên nhận hiện có là của các **phép kiểm kỹ thuật** của lõi, không phải của con số kinh doanh. Muốn con số xanh thì cần một phép kiểm đối chiếu tổng với từng bản ghi, có biên nhận riêng; ngăn bằng chứng sẽ hiện nó khi app khai `evidenceRef`.
+
+**Lệch so với mockup t02**: mockup có nút "Chạy phép kiểm chỉ đọc" trong ngăn; chưa làm (chưa có phép kiểm cho con số). Dòng "Dữ liệu tính đến" đổi thành "Lấy lúc" (giờ trình duyệt lúc tải thẻ, chỉ để tham khảo, không phải mốc bằng chứng).
+
+**Chưa làm**: biên nhận thiết lập (t05) — cần action đọc `approval.json`, `modules.lock.json`, `bizcity.template.lock.json` của TỪNG app, nên làm riêng; xem trước thao tác (t04); phép kiểm cho con số kinh doanh.

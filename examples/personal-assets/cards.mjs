@@ -11,9 +11,9 @@ export const ACCOUNTING = 'undetermined';
 
 export const CARDS = [
   { key: 'so-tai-san', kind: 'kpi', title: 'Số tài sản', action: 'personal.asset.list', input: { ...ACTIVE, count: 'exact', limit: '1' }, value: (_d, m) => String(m?.total ?? 0),
-    evidence: { semantic: 'Đếm tài sản đang theo dõi (không tính tài sản đã lưu trữ).', source: 'danh sách tài sản', href: '#/personal.asset/list' } },
+    evidence: { semantic: 'Đếm tài sản đang theo dõi (không tính tài sản đã lưu trữ).', source: 'danh sách tài sản', href: '#/personal.asset/list', calc: 'PostgreSQL đếm (count=exact) các tài sản chưa lưu trữ trong workspace này; trình duyệt không tự đếm.' } },
   { key: 'tong-gia-mua', kind: 'kpi', title: 'Tổng giá mua', action: 'personal.asset.list', input: { ...ACTIVE, sums: '1', limit: '1' }, value: (_d, m) => vnd(m?.sums?.purchase_price),
-    evidence: { semantic: 'Giá mua đã nhập — không phải giá trị hiện tại, không phải số sổ kế toán.', source: 'danh sách tài sản', href: '#/personal.asset/list' } },
+    evidence: { semantic: 'Giá mua đã nhập — không phải giá trị hiện tại, không phải số sổ kế toán.', source: 'danh sách tài sản', href: '#/personal.asset/list', calc: 'PostgreSQL cộng (sums) giá mua của các tài sản chưa lưu trữ, đơn vị VND, kiểu numeric; trình duyệt không cộng; chỉ làm tròn đến đồng khi hiển thị.' } },
   // [2026-12-03 08:00 PM Johnny Chu - Chu Hoàng Anh] DX-P0-C — "sắp hết bảo hành" = hết hạn từ hôm nay tới 30 ngày sau (scope.json revision 2); lọc ở máy chủ bằng phép between của danh sách
   { key: 'sap-het-bao-hanh', kind: 'list', title: 'Sắp hết bảo hành', note: 'trong 30 ngày tới', action: 'personal.asset.list', get input() { return { ...ACTIVE, ...expiringSoon(), sort: 'warranty_until', limit: '5' }; },
     rows: (d) => (Array.isArray(d) ? d : []).map((r) => ({ label: r.name, tag: ngay(r.warranty_until), tone: 'warn', href: `#/personal.asset/detail/${encodeURIComponent(r.id)}` })),
