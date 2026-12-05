@@ -138,7 +138,7 @@ await server.start();       // listen; bước 1–10 ở §5
 | 7 Register | actions, screens, subscribers, jobs, quyền | `mountActions`, `registerActions`, `registerModulePermissions`, `registerRoles` | gom về một chỗ, theo thứ tự plan |
 | 8 Assemble | Fastify + zod compiler + context + auth + error + meta + health | `setValidatorCompiler`, `registerRequestContext`, `registerErrorHandler`, `authPlugin`, `core.meta.*` | route health lõi (TE0-7) |
 | 9 SelfCheck | L1 checks | `diagnostics.ts:389-470` (`MIGRATIONS_PENDING`, `MIGRATION_CHECKSUM`, `DB_WRITABLE`, `TENANT_ISOLATION`, `MODULES_CACHE_FRESH`…) | nối vào readiness |
-| 10 Activate | listen; bật worker job / outbox theo lease | `core/jobs.ts`, outbox / inbox (ADR-0003) | lease cho worker (open-cake đang dùng `setInterval` không khoá) |
+| 10 Activate | listen; bật runtime sự kiện + vòng nền của app (`loops`) | `core/events.ts` (`startEventRuntime`, `registerEventLoop`), `core/jobs.ts`, outbox / inbox (ADR-0003) | `leased()` (UAR-01c) cho vòng chưa tự claim dòng; vòng đã `SKIP LOCKED` không cần lease |
 
 Lỗi ở bước *n* ⇒ đóng mọi tài nguyên của bước 1…*n−1* rồi ném lỗi `UAR_*`. Khởi động lại không chạy `onInstall` / migration.
 
