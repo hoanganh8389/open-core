@@ -1,16 +1,14 @@
 {
   "_note": "Baseline của cổng phát hành Trust (tools/trust-scoreboard.mjs --gate): điểm / độ phủ / blocker đã chấp nhận. Chỉ nâng bằng --ratchet (không ghi thấp hơn); đổi thước đo ⇒ ghi lại khi chủ duyệt.",
-  "rubric": "0.5-draft",
-  "commit": "7c19727eb8cb42d2eaeb0ec22f44d98befa922a4",
-  "at": "2026-12-05T10:33:51.739Z",
+  "rubric": "0.6-draft",
+  "commit": "843015048fb9cfac290454ca087937c4657c9114",
+  "at": "2026-12-05T11:37:17.233Z",
   "scopes": {
     "core": {
-      "score": 87,
-      "coverage": 97,
+      "score": 94,
+      "coverage": 100,
       "blockers": [
-        "T01.public-api",
-        "T02.lean-v0",
-        "T04.matrix-ketoan"
+        "T02.lean-v0"
       ],
       "debts": [
         "T04.matrix-cake"

@@ -131,7 +131,19 @@ Còn thiếu ở đợt 5: chưa có metric §11.5 dạng chuỗi theo phiên b�
 | Gộp main có USERS-CORE (#315): `kiem-lean --check` bắt ngay **4 khoá ngoại MỚI không chỉ mục** (`user_sessions`, `user_tokens`) — không đưa vào sổ nợ thay lane T; test của `kiem-lean` đổi sang sổ nợ riêng (`--no`) để không đỏ vì việc của lane khác | DB-04 | L-164 (16 tổng) |
 | Sửa công cụ trên Windows: `git` không qua shell (cmd.exe ăn dấu `^` của `thẻ^{commit}`) | — | — |
 
-## 12. Cổng phát hành Trust — `node tools/trust-scoreboard.mjs --gate` <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 -->
+## 12. Đợt 10 của TE-1 — T01: bề mặt công khai của lõi (TE0-6) <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 -->
+
+| Việc | Mã đặc tả | Kết quả |
+|---|---|---|
+| `tools/lib/import-scan.mjs`: MỘT bộ quét import của app vào lõi (cả `@bizcity/*` lẫn `core('<gói>/dist/…')` của khuôn app), dùng chung | TE0-6 | `be-mat.test.mjs` |
+| `tools/be-mat.mjs`: bề mặt = (gói, đường, tên) mà app THẬT SỰ import (examples + open-cake + open-ketoan); chữ ký đọc bằng trình biên dịch TypeScript từ `dist/*.d.ts` (cái app nhìn thấy); `--ghi` chụp, `--check` so: **MẤT** · **ĐỔI** chữ ký · **CHƯA KHAI** ⇒ thoát 1 | TE0-6, §11.5 | `docs/trust/be-mat-cong-khai.json` (393 mục) |
+| Chữ ký ổn định: thứ tự thành viên union phụ thuộc thứ tự kiểm của trình biên dịch ⇒ khử trùng + sắp khoá + sắp tệp; hai lần `--ghi` giống từng byte | — | kiểm tay (cmp) |
+| Thước đo `0.6-draft`: `T01.public-api` từ "chưa có" sang `be-mat.mjs --check` | §11.3 | — |
+| 9 tên open-ketoan import mà lõi không còn: báo riêng, KHÔNG làm T01 trượt (là việc tương thích của app — T04) | — | **L-167** (mở, lane T · open-ketoan) |
+
+**Giới hạn đã biết:** bề mặt chỉ gồm những gì app hiện import — tên lõi xuất mà chưa app nào dùng KHÔNG được bảo vệ. Việc phân loại "công khai có chủ ý" (đủ rộng hơn import thực) là quyết định của lane T; đổi chữ ký có chủ ý = `--ghi` lại kèm lý do ở changelog.
+
+## 13. Cổng phát hành Trust — `node tools/trust-scoreboard.mjs --gate` <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 -->
 
 Chủ chỉ đạo 2026-12-05: **duyệt trọng số 9 trụ cột** (T01 12 · T02 15 · T03 12 · T04 15 · T05 12 · T06 12 · T07 8 · T08 6 · T09 8; số ADR do lane R cấp — chưa cấp) và đưa bảng điểm Trust vào lệnh phát hành. Trọng số từng phép kiểm trong trụ cột do lane I đặt, chưa duyệt; thước đo vẫn `0.5-draft` (chưa đóng băng — còn thêm phép kiểm T01). Cổng nằm trong `.github/workflows/release.yml` (sau `pnpm test`, trước `dong-goi`); script `pnpm trust` chạy công cụ.
 
@@ -154,5 +166,6 @@ git add docs/trust && git commit                                                
 ```
 
 **Điều cần biết:** sau mọi thay đổi mã dưới 4 thư mục trên, gắn thẻ đòi đo lại (cổng báo "mã đã đổi sau lần đo"). Đây là ý định (bằng chứng phải đúng bản phát hành) nhưng là việc thêm cho lane R. Thoát hiểm: không có — cổng không có cờ bỏ qua; muốn hạ baseline phải sửa `trust-baseline.json` bằng tay và qua duyệt (git diff thấy).
+
 
 Đợt sau (đề xuất, mỗi đợt ≤ 4 bước, tự chạy được): ~~**đợt 2**~~ (xong, §4) · ~~**đợt 3**~~ (xong phần lược đồ, §5) · ~~**đợt 4**~~ (xong, §6) — phong bì kết quả SelfCheck chung (PASS / FAIL / WARN / SKIPPED / UNKNOWN / BLOCKED / N/A) + sửa TE0-1, TE0-2 + recipe F1 đầu tiên trên đệm (`defineCache`, lane I) với kế hoạch bất biến và kiểm lại độc lập; ~~**đợt 5**~~ (xong, §7); ~~**đợt 6**~~ (xong phần đưa ma trận vào lượt đo, §8); ~~**đợt 7**~~ (xong phần độ phủ app, §9); ~~**đợt 8**~~ (xong, §10); ~~**đợt 9**~~ (xong A04, §11); **đợt 10** — T01 bề mặt công khai (TE0-6, hạt giống: import thật của app qua ma trận, cùng lane T).
