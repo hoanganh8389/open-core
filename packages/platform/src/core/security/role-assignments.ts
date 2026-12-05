@@ -50,7 +50,9 @@ export async function extraAuthz(userId: string, conn: Db = db, authzVersion?: n
   return byTime.get(userId, {}, () => loadExtraAuthz(userId, conn));
 }
 
-async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
+// [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — xuất để core.roles.assign / revoke đọc quyền hiện tại của người được gán, thẳng CSDL, không đệm (R-USER-34)
+/** Đọc thẳng CSDL (không đệm) vai bổ sung + vai riêng còn hiệu lực hôm nay của người dùng. */
+export async function loadExtraAuthz(userId: string, conn: Db): Promise<ExtraAuthz> {
   const { rows } = await sql<{ role: Role | null; tenant_role_id: string | null; base_role: Role | null }>`
     SELECT a.role, a.tenant_role_id::text, r.base_role
       FROM user_role_assignments a LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
