@@ -13,6 +13,31 @@
   - Khoá cài đặt mới `bizcity.auth.lockout_threshold` (`integer[3..5]`, mặc định 5, chỉ siết): `core.auth.login` đọc theo đơn vị (`LoginFacts.threshold`, `lockoutSeconds` đã có tham số). Xuất thêm từ `auth-token-actions.ts`: `issueToken`, `buildMail`, `inviteTtlSec`, `minLengthOf`, `emailTaken`, `emailChannelMissing`, `roleLabel`, `authSetting`, `lockoutThresholdOf` (chỉ thêm `export`).
   - Không migration mới (dùng `user_sessions.step_up_at` của 0021). Kiểm: `users-admin-actions.test.mjs` 16 / 16 trên Postgres thật (vai `oc_app`); đột biến 14 bản đều bị bắt (bảng ở báo cáo PR).
   - Chưa làm: `adminVisible` ở `core.users.get` (B9, user meta), bí danh `core.user.*` của open-ketoan và app chuyển sang bộ lõi (B13–B15), `users:read` / `roles:*` vào `PERMISSIONS` (lane R), màn user-management u1–u9 (lane I — xem LANES §8).
+### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
+- 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
+  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
+  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-164**, 16 tổng).
+
+### Thêm (Trust Engine TE-1 đợt 8 — gỡ blocker theo đề xuất chủ duyệt; lane I)
+- 2026-12-05 — <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 --> **Chính sách nợ nâng cấp** trong bảng điểm Trust: thay đổi phá vỡ đã công bố mà app chưa nâng ⇒ WARN tới hạn chót (không điểm, không blocker, hiện riêng), chỉ khi lỗi đúng hình đã biết; quá hạn / lỗi mới ⇒ FAIL. open-cake: nợ kysely 0.27 → 0.28 tới 2027-01-03.
+  - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-164**, sổ nợ chỉ được giảm).
+  - **`kiem-loi-da-gap --app <tên>`** — bài học "đã sửa" của một app phải P ≥ 2 và tệp test còn tồn tại (personal-assets 12 / 12).
+  - **Sửa PASS giả** (**L-165**): công cụ thoát 0 nhưng tự báo KHÔNG ĐẠT ⇒ FAIL; ma trận chạy `--strict`.
+  - Thước đo `0.4-draft`: lõi 87,0 / 100 (độ phủ 97 %, 3 blocker, 1 nợ nâng cấp), app personal-assets 81,7 / 100 (1 blocker).
+
+### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
+- 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
+
+### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
+  - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.
+  - The module plan must be valid (`UAR_MODULE_PLAN`). Modules must already be installed; the `production` profile refuses missing or changed modules (`UAR_MODULE_NOT_INSTALLED`). Start never installs and never migrates.
+  - Fastify is assembled from core pieces: zod compilers, request context, error handler, `authPlugin`, `mountActions` with app and module actions, plus `core.meta.*` and `core.module.*`. `extend(app)` adds routes that are not actions.
+  - Core health routes (TE0-7): `/api/v1/system/health` is liveness and never touches the database. `/api/v1/system/health/ready` checks the database, pending migrations (`UAR_SCHEMA_PENDING`), a privileged role (`UAR_ROLE_PRIVILEGED`: fail in production, warn in dev) and module health. It answers only with codes.
+  - Instance state machine `decideInstance` (pure, with vectors): `CREATED → STARTING → READY ⇄ DEGRADED → DRAINING → STOPPED`.
+  - `migrate({ migrations })`: the separate migrate operation (core + app sources). `start` never calls it.
+  - `tools/dong-goi.mjs` packs `@bizcity/server` after `module-sdk`. Tests: `packages/server/test/*.test.mjs` (7, real PostgreSQL).
+  - External probe (UAR-AT-01, local): an app outside the monorepo with only `package.json` + a 9-line `main.mjs`, core installed from the packed tarballs. Before migrate, readiness is 503 (`schema: fail`). `migrate()` applies 20 files, and 0 on the second run. After migrate, readiness is 200.
 
 ### Thêm (USERS-CORE lát 2 — mã một lần: quên / đặt lại mật khẩu, mời + nhận lời mời, tự đăng ký; PHASE-003 · 50 B6, B10; lane T)
 - 2026-12-05 — <!-- [2026-12-05 03:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 --> **`AUTH_ACTIONS` thêm 6 action** (bizcity_users@1 1.2.0 §10.1, §12): `core.auth.password.forgot` · `core.auth.password.reset` · `core.auth.invite.inspect` · `core.auth.invite.accept` · `core.auth.register` · `core.auth.signup.verify`; **`USER_ACTIONS`** mới (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS, ...USER_ACTIONS])`) mở đầu bằng `core.users.invite`. Không action nào mở cho trợ lý.
