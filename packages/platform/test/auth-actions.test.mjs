@@ -310,3 +310,20 @@ test('dọn định kỳ: phiên / mã quá 30 ngày, bộ hãm quá 1 ngày (kh
   assert.equal((await q('SELECT count(*)::int AS n FROM auth_throttle WHERE bucket_hash = $1', [sha('b2')])).rows[0].n, 1, 'còn khoá thì giữ');
   assert.equal(A.authCleanupSchedule.id, 'core.auth-cleanup');
 });
+
+// [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-24/27: đổi mật khẩu theo bizcity.auth.password_min_length của đơn vị (như quên / nhận lời mời / đăng ký);
+//   đơn vị riêng (dv-c) để không đụng bộ đệm cài đặt của các ca khác.
+test('đổi mật khẩu theo độ dài tối thiểu của đơn vị (bizcity.auth.password_min_length)', { skip }, async () => {
+  const tC = await themDonVi(url, 'dv-c');
+  await q('INSERT INTO users (id, tenant_id, email, full_name, password_hash, role, password_set_at) VALUES (81, $1, $2, $3, $4, $5, now())', [tC, 'ba@c.vn', 'Người 81', await hashPassword('Mat-khau-dv-c-1'), 'owner']);
+  await q("INSERT INTO setting_values (id, tenant_id, key, scope_type, scope_id, value, version, created_by) VALUES ((SELECT coalesce(max(id), 0) + 1 FROM setting_values), $1, 'bizcity.auth.password_min_length', 'tenant', '', '14', 1, 'test')", [tC]);
+  const r = await call('POST', '/api/v1/auth/login', { body: { tenantCode: 'dv-c', email: 'ba@c.vn', password: 'Mat-khau-dv-c-1' }, ip: nextIp() });
+  assert.equal(r.statusCode, 200, r.body);
+  const token = r.json().data.accessToken;
+  const short = await call('POST', '/api/v1/auth/change-password', { token, body: { currentPassword: 'Mat-khau-dv-c-1', newPassword: 'Ngan-12-ky-tu' } }); // 13 điểm mã: đạt mức 10 của chuẩn, chưa đạt 14 của đơn vị
+  assert.equal(short.statusCode, 400, short.body);
+  assert.deepEqual({ reason: short.json().error.details.reason, rule: short.json().error.details.rule, minLength: short.json().error.details.minLength }, { reason: 'AUTH_PASSWORD_WEAK', rule: 'length_min', minLength: 14 });
+  assert.match(short.json().error.message, /ít nhất 14 ký tự/);
+  const ok = await call('POST', '/api/v1/auth/change-password', { token, body: { currentPassword: 'Mat-khau-dv-c-1', newPassword: 'Du-muoi-bon-ky-tu' } });
+  assert.equal(ok.statusCode, 200, ok.body);
+});

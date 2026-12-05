@@ -13,7 +13,12 @@ export interface UserMetaKeyDef {
   label: string;
   type: 'string' | 'text' | 'int' | 'bool' | 'date' | 'enum' | 'string[]' | 'json';
   pii?: boolean;
+  // [2026-12-05 06:27 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-32: quản trị xem được khoá này ở chi tiết người dùng (core.users.get); mặc định false. Ở bizcity.authz.json là `admin_visible`.
+  adminVisible?: boolean;
 }
+
+/** Một khoá user meta trong bizcity.authz.json (snake_case như schema/users/authz-manifest.schema.json; Q-USER-8). */
+export interface UserMetaManifestEntry { key: string; label: string; type: UserMetaKeyDef['type']; pii?: boolean; admin_visible?: boolean }
 
 /** Khoá cài đặt một app dùng (setting_values của nền). */
 export interface SettingKeyDef {
@@ -30,7 +35,7 @@ export interface AuthzManifest {
   permissions: { key: string; label: string; risk: 'low' | 'high'; module: string }[];
   roles: { key: string; label: string; admin: boolean; permissions: string[] }[];
   api_scopes: Record<string, string[]>;
-  user_meta: UserMetaKeyDef[];
+  user_meta: UserMetaManifestEntry[];
   settings: SettingKeyDef[];
 }
 
@@ -47,7 +52,8 @@ export function authzManifest(app: string, extra: { userMeta?: readonly UserMeta
     permissions: listModulePermissions().map((p) => ({ key: p.key, label: p.label, risk: p.risk === 'high' ? 'high' as const : 'low' as const, module: p.module })).sort(byKey),
     roles: listRoles().filter((r) => r.key !== OWNER_ROLE).map((r) => ({ key: r.key, label: r.label, admin: Boolean(r.admin), permissions: [...new Set(r.permissions)].sort() })).sort(byKey),
     api_scopes: Object.fromEntries(listApiScopes().map((s) => [s, [...scopePermissionKeys(s)].sort()])),
-    user_meta: [...(extra.userMeta ?? [])].sort(byKey),
+    // [2026-12-05 06:27 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — adminVisible ⇒ admin_visible (chỉ ghi khi true; schema additionalProperties false nên không rò trường TS khác, vd `values`)
+    user_meta: (extra.userMeta ?? []).map((m): UserMetaManifestEntry => ({ key: m.key, label: m.label, type: m.type, ...(m.pii !== undefined ? { pii: m.pii } : {}), ...(m.adminVisible ? { admin_visible: true } : {}) })).sort(byKey),
     settings: [...(extra.settings ?? [])].sort(byKey),
   };
 }
