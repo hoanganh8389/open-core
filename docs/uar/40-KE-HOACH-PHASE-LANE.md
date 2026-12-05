@@ -24,7 +24,7 @@
 ```text
 UAR-00 ─► [bizcity-platform: bizcity_app@1 + runner, bizcity_app_lock@1] ─┐
                                                                           ├─► UAR-01 server ─► UAR-02 lock/registry ─► R1 alpha
-          L-UAR-1…3 (lifecycle, migration 0021) ─────────────────────────┘                         │
+          L-UAR-1…3 (lifecycle, #317 xong)     ─────────────────────────┘                         │
                                                                                                    ▼
                     UAR-03 CLI/testing/api-surface ─► UAR-04 trust/diễn tập ─► R2 beta ─► UAR-05A cake ─► UAR-05B ketoan ─► R3 rc
                                                                                                ▲                  ▲
@@ -87,8 +87,8 @@ Lane R là người phát hành duy nhất. Release bundle thêm: `SHA256SUMS`, 
 | PR | Repo | Nội dung | Test chạy được | Không chạm |
 |---|---|---|---|---|
 | PR-0 (PR này) | open-silk | `docs/uar/*`, ADR-0012 (đề xuất), dòng CLAIMS UAR-00 | `node tools/kiem-lien-ket.mjs` (liên kết tài liệu) | mã |
-| PR-1 | bizcity-platform | `bizcity_app@1` thêm `runner` (tuỳ chọn) + schema `bizcity_app_lock@1` + vector good/bad | `standard-check.mjs` | open-silk |
-| PR-2 | open-silk (lane R) | **test tái hiện** L-UAR-1/2/3 (đỏ trước) → sửa `installModules` + giữ số migration 0021 | `node --test packages/platform/test/module-lifecycle-*.test.mjs` | `packages/server` |
+| PR-1 | bizcity-platform | `bizcity_app@1` thêm `runner` (tuỳ chọn) + schema `bizcity_app_lock@1` + vector good/bad — **đã mở: bizcity-platform #69** (Q-UAR-3 chủ duyệt 2026-12-05) <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q --> | `standard-check.mjs` | open-silk |
+| PR-2 | open-silk (lane R) | **test tái hiện** L-UAR-1/2/3 (đỏ trước) → sửa `installModules` (không cần migration — #317) | `node --test packages/platform/test/module-lifecycle-*.test.mjs` | `packages/server` |
 | PR-3 | open-silk (lane R) | `packages/server` khung: `createServer` bước 1–10 tối thiểu, health lõi, template minimal-app chạy từ tarball | test server + `templates/minimal-app/test` | consumer |
 
 Bàn giao: open-cake (S019) và open-ketoan (LOI-0.8, K1–K3) nhận ghi chú bàn giao theo LANES §5 / R-FLOW của từng repo; open-silk **không** sửa repo app.

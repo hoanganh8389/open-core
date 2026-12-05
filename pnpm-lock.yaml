@@ -161,6 +161,28 @@ importers:
         specifier: 5.6.3
         version: 5.6.3
 
+  packages/testing:
+    dependencies:
+      '@bizcity/platform':
+        specifier: workspace:*
+        version: link:../platform
+      '@bizcity/server':
+        specifier: workspace:*
+        version: link:../server
+      pg:
+        specifier: 8.13.1
+        version: 8.13.1
+    devDependencies:
+      '@types/node':
+        specifier: 20.17.6
+        version: 20.17.6
+      '@types/pg':
+        specifier: 8.11.10
+        version: 8.11.10
+      typescript:
+        specifier: 5.6.3
+        version: 5.6.3
+
   packages/web-shell:
     devDependencies:
       '@types/react':

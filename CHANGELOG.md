@@ -9,6 +9,18 @@
   - The server also mounts `core.meta.registry`.
   - Tests: `packages/server/test` 15/15.
 
+### Added (UAR-03 — `@bizcity/testing`, experimental; S005-ML-4; lane R)
+- 2026-12-05 — <!-- [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] UAR-03 testing --> New dev-only package **`@bizcity/testing`**. It is extracted from two copies that did the same job: `packages/platform/test/_csdl.mjs` and open-cake `apps/api/test/fresh-db.ts` (R-CORE-10 path A).
+  - `freshDb(name, { migrations, appRole })` gives each test file one clean database (with a per-folder suffix). It applies core and app migrations through `migrate()` of `@bizcity/server` and sets up a non-privileged app role (`NOLOGIN NOSUPERUSER NOBYPASSRLS`) with DML grants and `DB_SET_ROLE`. It stops with a fix-it message if the core configuration was loaded before the test database existed (L-159).
+  - Also `addTenant`, `testServer` (`createServer` with the `dev` profile), `testDbName` and `testDbSkip`.
+  - DDL names are quoted server-side with `format(%I)`, as the core does (SEC-5).
+  - `tools/dong-goi.mjs` packs it after `server`. Tests: `packages/testing/test/*.test.mjs` (4, real PostgreSQL).
+- 2026-12-05 — <!-- [2026-12-05 11:20 PM Johnny Chu - Chu Hoàng Anh] UAR-03 L-168 --> Fixed `tools/kiem-bao-mat.mjs`: in a git repo it now also scans **untracked** files (`git ls-files --cached --others --exclude-standard`, ignored files skipped). Before, a new file with hand-built SQL passed `--check` until it was committed (L-168).
+
+### Thêm (Trust Engine TE-1 đợt 11 — ma trận app × bản lõi phát hành; lane I làm việc lane T theo chỉ đạo chủ)
+- 2026-12-05 — <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 --> **`tools/ma-tran-ban-phat-hanh.mjs`** + `docs/trust/ma-tran-ung-dung.json`: app × N thẻ phát hành, ô trượt ở bản mới nhất làm cả ma trận trượt; repo ngoài là SKIPPED tới UAR-05.
+  - `be-mat --ghi`: giữ changelog, đòi `--ly-do` khi đổi / mất chữ ký; bộ in chữ ký alias in thành phần thật. Chụp lại 28 khoá sau khi `HookDef` thành union (USERS-CORE 3b), lý do ở changelog của ảnh chụp.
+
 ### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
 - 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
   - `computeLock({ app, modules, migrations })` builds the lock from the same inputs as `createServer`. It reuses core functions: module hash = `hashModuleDir`, migration checksum = `migrationChecksum` (CRLF = LF), file list = `planMigrations`. The digest is the `sha256` of canonical JSON, without `generatedAt`. Module order does not change the digest.

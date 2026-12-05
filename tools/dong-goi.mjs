@@ -21,7 +21,8 @@ if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
 // [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — thêm @bizcity/catalog (Common Catalog, lane T; phụ thuộc contracts + platform + module-sdk)
 // [2026-12-05 05:17 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — gói @bizcity/accounting-contracts thôi phát hành (open-ketoan đã có @ketoan/contracts riêng)
-const PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'catalog', 'web-shell'];
+const PACKAGES = ['contracts', 'platform', 'module-sdk', 'server', 'testing', 'catalog', 'web-shell'];
+// [2026-12-05 10:15 PM Johnny Chu - Chu Hoàng Anh] UAR-03 — thêm @bizcity/testing (phụ thuộc server; app chỉ khai ở devDependencies)
 // [2026-12-05 05:40 PM Johnny Chu - Chu Hoàng Anh] UAR-01 — thêm @bizcity/server (phụ thuộc platform) vào gói phát hành, sau module-sdk theo thứ tự phụ thuộc
 
 const out = path.resolve(outArg);
