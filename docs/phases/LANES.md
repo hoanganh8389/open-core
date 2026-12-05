@@ -234,6 +234,14 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-05 05:19 PM · lane R · 0.8.0-beta.3 — xoá đợt A (S004-W2-7) <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 — bàn giao beta.3 -->
+- PR: `feat/0-8-beta-3-xoa-dot-a` (trạng thái: mở)
+- Tệp chung đã chạm: `package.json` + `packages/*/package.json` (0.8.0-beta.3); `CHANGELOG.md`; `docs/scoreboard/ranh-gioi.json` (sổ nợ R-CACH-LY 26 → 0; lane T chạy `--check`, không sửa); `tools/dong-goi.mjs` (5 gói); `tools/ma-tran-app.mjs` (chỉ còn open-cake)
+- Số đã giữ / nhả: không
+- Kiểm: xem PR
+- Lane kia cần biết / cần làm: không còn `@bizcity/platform/ketoan-legacy/*`, `@bizcity/accounting-contracts`, `masterdata/*`, `documents/signature.routes`, `core/catalog-warn` — app nào còn import thì chuyển sang bản riêng. Lane I / T: test nào dựng nhà cấp kiểu kế toán thì dùng nhà cấp mẫu ngay trong test (xem `masterdata-port.test.mjs`).
+- Việc kế tiếp của lane: đợt B (xoá `ctx.ledger` + kiểu sổ khỏi `@bizcity/contracts`) khi open-ketoan xong bước 2 (đổi `ctx.ledger` → `ctx.port(LEDGER)` trong module).
+
 ### 2026-12-05 02:12 PM · lane T · xuất danh sách lớn ở nền (R-STD-LIST-8, S005-F2-3 / F8-3) — lõi xong, lane I làm màn <!-- [2026-12-05 02:12 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — bàn giao xuất nền cho lane I -->
 - PR: `feat/list-export-nen` (chưa mở). Không bảng mới, không migration. Tệp chung đã chạm: `CHANGELOG.md` (khối riêng); `core/list.ts` (thêm `exportFile`, `exportStart`, trần nền; `export` giữ dạng trả về); `core/file-links.ts` (`mintFileLink`, chặn tệp xuất của người khác); `core/documents.ts` (loại tệp tạm `list-export`); `core/xlsx.ts` (bỏ `Math.max(...mảng)` — vỡ ở ~150 000 dòng); `entity/entity.ts` (`actions.exportStart`).
 - **Lane I cần biết** (mọi action dưới đây `mcp: false`, `ai: 'deny'`):

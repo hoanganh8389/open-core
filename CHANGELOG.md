@@ -2,6 +2,22 @@
 
 ## [Chưa phát hành]
 
+## [0.8.0-beta.3] — 2026-12-05
+<!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng phần đã xoá.** open-ketoan đã chuyển sang bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.2: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (PHASE-004 · 50 đợt A, S004-W2-7):**
+> - khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán, `resolveInstallation`, khoá `okti_`, ký phiếu, cảnh báo danh mục);
+> - năm tệp trỏ đường cũ: `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`;
+> - gói `@bizcity/accounting-contracts` (không còn trong Release; `tools/dong-goi.mjs` đóng 5 gói);
+> - công cụ chuyển nguồn open-ketoan: `tools/doi-nguon/{ketoan-0.7, bat-troi}.mjs`, `docs/scoreboard/troi-ketoan.json`, phần open-ketoan của `tools/ma-tran-app.mjs` (còn open-cake).
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration); đợt B: bí danh `ctx.ledger`, kiểu sổ trong `@bizcity/contracts`.
+
+### Đổi (S004-W2-7 — đợt A xoá; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-CACH-LY **26 → 0** (tổng 69 → 43; còn R-SO 19, R-VAI 22, R-TEP 2); bỏ 5 dòng `chuyen_tiep` của đợt A. Test `masterdata-port`, `b15-moc` mang nhà cấp mẫu kiểu open-ketoan trong chính test (đúng câu SQL cũ) để vẫn đo cổng `MASTERDATA` và nguồn kỳ khoá / bể chờ của lõi; bỏ test `accounting-contracts`, `doi-nguon` và phép kiểm kiểu `types-ketoan`.
+
 ### Fixed (UAR-03 — module lifecycle; lane R)
 - 2026-12-05 — <!-- [2026-12-05 04:45 PM Johnny Chu - Chu Hoàng Anh] UAR-03 --> **`installModules`** (`@bizcity/platform/core/module-lifecycle`), from the Universal App Runner audit (docs/uar/30 §3):
   - A failing `onInstall` / `onUpgrade` hook no longer leaves the module recorded as installed. Hooks now run **before** `module_registry` is written, so the next install retries the hook (hooks must be idempotent). The error is reported in `errors` instead of rejecting the whole call (L-161).

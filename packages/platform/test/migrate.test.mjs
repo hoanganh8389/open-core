@@ -143,7 +143,7 @@ test('mặc định của app: không đăng ký ⇒ như cũ; đăng ký ⇒ l�
   } finally { resetMigrationDefaults(); }
 });
 
-test('CSDL open-ketoan cũ + runMigrations() không tham số sau installKetoanLegacy ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
+test('CSDL open-ketoan cũ + runMigrations() không tham số sau khi app đăng ký registerMigrationDefaults (hooks kế toán) ⇒ không chạy lại tệp gốc / đổi tên; lõi theo quyết định; chờ = hoãn', { skip: !url && 'không có TEST_DATABASE_URL' }, async () => {
   const { registerMigrationDefaults, resetMigrationDefaults } = await import('../dist/db/migrate.js');
   const { ketoanLegacyHooks, CORE_COVERED_BY_KETOAN } = await import('../dist/db/migrate-ketoan-legacy.js');
   const { PLATFORM_MIGRATIONS_DIR } = await import('../dist/db/paths.js');

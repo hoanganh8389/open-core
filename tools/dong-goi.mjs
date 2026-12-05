@@ -20,7 +20,8 @@ if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(ver ?? '')) { console.error('Cần
 
 /** Thứ tự đóng gói = thứ tự phụ thuộc (gói sau chỉ cần URL của gói trước). */
 // [2026-11-29 11:39 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.7.1 — thêm @bizcity/catalog (Common Catalog, lane T; phụ thuộc contracts + platform + module-sdk)
-const PACKAGES = ['contracts', 'accounting-contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'];
+// [2026-12-05 05:17 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 (0.8.0-beta.3) — gói @bizcity/accounting-contracts thôi phát hành (open-ketoan đã có @ketoan/contracts riêng)
+const PACKAGES = ['contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'];
 
 const out = path.resolve(outArg);
 mkdirSync(out, { recursive: true });
@@ -58,7 +59,7 @@ try {
     writeFileSync(pkgPath(n), JSON.stringify(p, null, 2) + '\n');
     files[n] = JSON.parse(pack(n))[0].filename;
   }
-  console.log(`Đã đóng gói vào ${out}:\n${PACKAGES.map((n) => `  ${files[n]}`).join('\n')}\nApp cài:\n${['contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'].map((n) => `  "@bizcity/${n}": "${url(files[n])}",`).join('\n')}\nopen-ketoan (đổi nguồn, Q-P4-7): "@ketoan/contracts": "${url(files['accounting-contracts'])}"`);
+  console.log(`Đã đóng gói vào ${out}:\n${PACKAGES.map((n) => `  ${files[n]}`).join('\n')}\nApp cài:\n${['contracts', 'platform', 'module-sdk', 'catalog', 'web-shell'].map((n) => `  "@bizcity/${n}": "${url(files[n])}",`).join('\n')}`);
 } finally {
   for (const [n, s] of Object.entries(originals)) writeFileSync(pkgPath(n), s); // trả lại nguyên tệp dù lỗi
 }
