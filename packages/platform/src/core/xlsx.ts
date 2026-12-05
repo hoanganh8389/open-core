@@ -41,10 +41,18 @@ function cell(ref: string, v: unknown, kind: XlsxColumn['kind'], bold: boolean, 
   return `<c r="${ref}" t="inlineStr"${bold ? ' s="1"' : ''}><is><t xml:space="preserve">${xml(s)}</t></is></c>`;
 }
 
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — lớn nhất theo vòng lặp: Math.max(...mảng) vượt trần đối số của V8 ở ~150 000 dòng ("Maximum call stack size exceeded", đo 200 000 dòng)
+/** Giá trị lớn nhất của f(ô cột i) trên mọi dòng + dòng chân, bắt đầu từ `start`. */
+function maxOver(x: XlsxSheet, i: number, start: number, f: (v: unknown) => number): number {
+  let m = start;
+  for (const r of x.rows) { const n = f(r[i]); if (n > m) m = n; }
+  if (x.footer) { const n = f(x.footer[i]); if (n > m) m = n; }
+  return m;
+}
+
 function sheetXml(x: XlsxSheet): string {
   // số chữ số lẻ của cột = nhiều nhất trong các ô số của cột (hiện đúng như số đã có, không cắt)
-  const dec = x.columns.map((c, i) => Math.min(MAX_DEC, Math.max(0, ...[...x.rows.map((r) => r[i]), x.footer?.[i]]
-    .filter((v) => isNum(v, c.kind)).map((v) => (text(v).split('.')[1] ?? '').length))));
+  const dec = x.columns.map((c, i) => Math.min(MAX_DEC, maxOver(x, i, 0, (v) => (isNum(v, c.kind) ? (text(v).split('.')[1] ?? '').length : 0))));
   const row = (r: number, vals: readonly unknown[], bold: boolean) =>
     `<row r="${r}">${x.columns.map((c, i) => cell(`${colName(i)}${r}`, vals[i], c.kind, bold, dec[i]!)).join('')}</row>`;
   const out = [row(1, x.columns.map((c) => c.label), true), ...x.rows.map((v, i) => row(i + 2, v, false))];
@@ -57,7 +65,7 @@ function sheetXml(x: XlsxSheet): string {
     const intLen = s.replace(/^-/, '').split('.')[0]!.length;
     return s.length + (intLen - 1 - ((intLen - 1) % 3)) / 3; // số dấu phân cách nghìn (chia nguyên, không làm tròn)
   };
-  const width = (c: XlsxColumn, i: number) => c.width ?? Math.min(60, Math.max(8, 2 + Math.max(shown(c.label, { label: '', kind: 'text' }), ...x.rows.map((r) => shown(r[i], c)), shown(x.footer?.[i], c))));
+  const width = (c: XlsxColumn, i: number) => c.width ?? Math.min(60, Math.max(8, 2 + maxOver(x, i, shown(c.label, { label: '', kind: 'text' }), (v) => shown(v, c))));
   const cols = x.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${width(c, i)}" customWidth="1"/>`).join('');
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
     + `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
