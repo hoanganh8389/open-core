@@ -37,3 +37,15 @@ Without `TEST_DATABASE_URL` it returns `undefined`. Use `testDbSkip()` as the `s
 - `addTenant(url, code)` inserts a tenant and returns its id.
 - `testServer(opts)` is `createServer` with the `dev` profile, for `app.inject(...)` (no listen). Close it in `after()`.
 - `testDbName(name)` returns the real database name, with the folder suffix.
+
+## `assertHookIdempotent(module, { watch })`
+
+Lifecycle hooks must be safe to run again. The runner runs a hook **before** it records the module, so a process that dies between the two steps runs the hook a second time.
+
+```js
+import { freshDb, assertHookIdempotent } from '@bizcity/testing';
+await freshDb('my_app_hooks', { migrations });
+await assertHookIdempotent(myModule, { watch: ['public.my_seed_table'] });
+```
+
+It installs the module, snapshots the tables of its `mod_<key>` schema plus those in `watch`, runs `onInstall` again, and compares. If anything changed, it throws and names the table and the row counts, with the usual fix: check before you write (`INSERT … ON CONFLICT DO NOTHING`). The connection from `TEST_DATABASE_URL` must be able to read the tables (a normal test server uses a superuser).

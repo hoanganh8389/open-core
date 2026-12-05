@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Added (UAR-03 — `assertHookIdempotent` in `@bizcity/testing`; Q-UAR-2 approved by the owner; UAR-AT-15; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:10 AM Johnny Chu - Chu Hoàng Anh] UAR-03 hook --> `assertHookIdempotent(module, { watch })`: installs the module, snapshots its `mod_<key>` tables and the `watch` tables, runs `onInstall` a second time and compares. A hook that is not idempotent fails with the table, the row counts and the fix. It is the missing check behind #317, which runs hooks before the module is recorded: the hook may run again after a crash, so it must be safe to repeat. Tests: `packages/testing/test/hook-idempotent.test.mjs` (3, real PostgreSQL).
+
 ### Added (UAR-02c — registry digest in the lockfile; lane R)
 - 2026-12-05 — <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> `@bizcity/server`: after assembly, `server.status().registry` holds the registry snapshot digest (`core/registry-index`, #326).
   - `computeLock({ registry })` puts it in the lock, so the lock also pins the app's shape: actions, entities, screens, permissions and so on.
