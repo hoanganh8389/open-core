@@ -11,7 +11,7 @@
 | ID | Gate | Kịch bản rút gọn | Mã liên quan hôm nay | Lệnh dự kiến | Trạng thái |
 |---|---|---|---|---|---|
 | AT-01 | R1 | repo ngoài monorepo, chỉ manifest + module, cài từ tgz, không vendor lõi | `templates/minimal-app` (đang dò checkout qua `core.mjs`) | `node --test templates/minimal-app/test/tarball.test.mjs` | PARTIAL — phép thử cục bộ đạt (app ngoài monorepo, lõi từ tarball, `main.mjs` 9 dòng); chưa RELEASED, chưa chạy tự động |
-| AT-02 | R1 | một lệnh start; shutdown giải phóng pool / worker | — | `opensilk start` + test `server-lifecycle` | PARTIAL — start / close / STOPPED (#319); chưa drain worker |
+| AT-02 | R1 | một lệnh start; shutdown giải phóng pool / worker | — | `opensilk start` + test `server-lifecycle` | PARTIAL — start / close / STOPPED (#319); close() dừng runtime sự kiện rồi đóng HTTP / pool (R1b); chưa có worker job có lease |
 | AT-03 | R1 | thiếu dep / sai bản / vòng / trùng khoá ⇒ lỗi có mã | `planModules().errors` | test `compose-errors` | VERIFIED — `UAR_MODULE_PLAN` (#319, `packages/server/test/server.test.mjs`) |
 | AT-04 | R1 | cùng đầu vào ⇒ cùng digest; sửa lock ⇒ chặn | — | test `lock-digest` | VERIFIED — lock tất định, đảo thứ tự module không đổi digest, sửa lock / mã / migration ⇒ lệch (#329, `lock.test.mjs`) |
 | AT-05 | R1 | không nạp mã ngoài artifact; symlink / path traversal bị chặn | dev-loader từ chối production | test `load-policy` | PARTIAL |
@@ -34,7 +34,7 @@
 | AT-22 | R2 | check bắt buộc FAIL / BLOCKED / UNKNOWN / SKIPPED ⇒ không deploy | TE-1 trust scoreboard | `node tools/trust-scoreboard.mjs --gate` | PARTIAL |
 | AT-23 | R2 | SelfFix low-risk dry-run + recheck; high-risk từ chối | SelfFix ABSENT (TE-0) | — | NOT_STARTED |
 | AT-24 | R2 | liveness ≠ readiness; optional ⇒ DEGRADED | template app (tự viết) | test `health-contract` | VERIFIED — liveness không chạm CSDL; readiness theo trạng thái (#319) |
-| AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | UNKNOWN |
+| AT-25 | R2 | drain: thôi nhận việc, outbox / inbox không mất / trùng | open-ketoan `startEventRuntime` + thứ tự đóng | test `graceful-drain` | PARTIAL — close() dừng nhận việc, dừng sự kiện và chờ việc đang chạy (R1b); chưa kiểm không mất / không trùng giao dịch outbox khi dừng giữa chừng |
 | AT-26 | R3 | open-cake qua Runner, parity API / action / quyền / inbox / order | open-cake 209 test (ghi cũ) | `pnpm test` ở open-cake trên tarball | NOT_STARTED |
 | AT-27 | R3 | open-ketoan qua Runner, hồi quy + bất biến sổ / kỳ / chứng từ / kho / giá vốn | ≈449 tệp test, `assertLedgerInvariants`, selfcheck ≈101 SC | `npm test` + `selfcheck.mjs` ở open-ketoan | NOT_STARTED |
 | AT-28 | R3 | nâng lõi / Distribution trên bản sao; không restore đè giao dịch mới | `tools/dien-tap/*` | runbook diễn tập | PARTIAL |
@@ -79,3 +79,4 @@ Chỉ số DX để đo trước / sau (baseline 2026-12-05, đếm từ mã):
 | 2026-12-05 | `e3b1500` (#319) | AT-03, 06, 18, 24, (02) | `node --test packages/server/test/*.test.mjs` | 7/7 | cục bộ |
 | 2026-12-05 | #319 trước `migrate()` | toàn bộ | `pnpm test` | 855/856, 0 đỏ, 1 skip | cục bộ |
 | 2026-12-05 | `e3b1500` (#319) | AT-01 (thử) | `dong-goi --goc file:` → app ngoài (package.json + main.mjs 9 dòng) | ready 503 → `migrate()` 20 tệp → ready 200; thiếu DATABASE_URL ⇒ UAR_CONFIG_MISSING | cục bộ, thư mục tạm |
+| 2026-12-06 <!-- [2026-12-06 01:50 AM Johnny Chu - Chu Hoàng Anh] UAR-01b --> | nhánh `feat/uar-01b-runtime` | AT-02, AT-25 (một phần) | `node --test packages/server/test/*.test.mjs packages/testing/test/*.test.mjs` (Postgres 16 `oc-test-pg`) | 28/28; ca sự kiện phân biệt được (tắt `events` trong bản dựng ⇒ ca đỏ) | cục bộ, không CI |
