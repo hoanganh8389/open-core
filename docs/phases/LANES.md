@@ -234,6 +234,11 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-05 06:30 PM · lane T · USERS-CORE-DRIFT — đổi mật khẩu theo độ dài của đơn vị, che mã trong log, user meta B9 <!-- [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — bàn giao -->
+- Nhánh `feat/users-drift-meta` (chưa mở PR). Tệp chung đã chạm: `CHANGELOG.md` (khối riêng), `core/auth-token-actions.ts` (chỉ thêm `export` cho `minLengthOf` — cùng dòng lát 3b cũng export, giống hệt), `packages/server/src/index.ts` (logger).
+- **Lane I / lát 3b cần biết:** (1) `core.me.meta.*` nay gác bằng "đã đăng nhập" (không còn `documents:read`; khoá API / chưa đăng nhập ⇒ `UNAUTHORIZED`; vì là `publicWrite` nên Idempotency-Key không được ghi nhận — hành vi tự nhiên idempotent vẫn như cũ). (2) Khoá lõi `bizcity.profile.locale`, `bizcity.profile.phone_display` (`adminVisible`). (3) Cho `core.users.get` (3b): `listAdminVisibleMeta(tx, tenantId, userId)` và `adminVisibleMetaKeys()` ở `core/user-meta.ts`. (4) `UserMetaKeyDef.adminVisible` ⇒ `admin_visible` trong `bizcity.authz.json`; khoá có từ cấm (R-USER-16) bị chặn lúc `registerUserMetaKeys`.
+- Che mã trong log: `redactLogUrl` / `loggerWithRedaction` ở `core/log-redact.ts`; `@bizcity/server` dùng cho tuỳ chọn `logger`. App tự dựng Fastify có logger cần gọi `loggerWithRedaction(...)` (các ví dụ / mẫu hiện `logger: false`).
+- **Cố ý KHÔNG làm** (chuyển nhiệm vụ riêng sau #325 + 3b): hãm `currentPassword` sai ở `change-password`, hãm step-up, `bizcity.auth.lockout_threshold` (3b đã có) — chuẩn 1.2.1 R-USER-36 dùng nhóm hãm riêng `change-password.user` / `stepup.user`.
 ### 2026-12-05 05:09 PM · lane T · vai theo đơn vị `core.roles.*` (USERS-CORE lát 3a, PHASE-003 · 50 B8) — lõi xong, lane I làm màn u5 · u6, lane R thêm quyền nền <!-- [2026-12-05 05:09 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-3 — bàn giao core.roles.* -->
 - PR: `feat/users-roles-3` (chưa mở). Không bảng mới, không migration. Tệp chung đã chạm: `CHANGELOG.md` (khối riêng); `core/security/role-assignments.ts` (xuất `loadExtraAuthz`). Tệp mới: `core/role-actions.ts`, `test/role-actions.test.mjs`.
 - **Lane I — màn u5 (Vai & quyền) · u6 (Lịch sử vai) · phần vai của u4** (mọi action `mcp: false`, `ai: 'deny'`, gác `users:write` trong thời kỳ chuyển):

@@ -12,6 +12,11 @@ export const USER_META_MAX_BYTES = 16_384;
 type Registered = UserMetaKeyDef & { app: string; values?: readonly string[] };
 const keys = new Map<string, Registered>();
 
+/** R-USER-16 — từ không được xuất hiện làm một đoạn (tách theo `.` và `_`) trong khoá user meta. */
+export const USER_META_FORBIDDEN_WORDS: readonly string[] = ['price', 'amount', 'qty', 'tax', 'status', 'role', 'perm', 'permission', 'token', 'cookie', 'password', 'secret'];
+/** Từ cấm đầu tiên có trong khoá, hoặc undefined. */
+export const forbiddenMetaWord = (key: string): string | undefined => USER_META_FORBIDDEN_WORDS.find((w) => key.split(/[._]/).includes(w));
+
 /** Khai các khoá tuỳ chọn cá nhân của một app. `values` (tuỳ chọn) cho kiểu enum. */
 export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef & { values?: readonly string[] })[]): void {
   const bad: string[] = [];
@@ -19,6 +24,9 @@ export function registerUserMetaKeys(app: string, defs: readonly (UserMetaKeyDef
     if (!USER_META_KEY_RE.test(d.key)) bad.push(`khoá "${d.key}" sai khuôn`);
     else if (!d.key.startsWith(`${app}.`) && !(app === 'bizcity' && d.key.startsWith('bizcity.'))) bad.push(`khoá "${d.key}" phải bắt đầu bằng "${app}."`);
     if (d.type === 'enum' && d.values !== undefined && !d.values.length) bad.push(`khoá "${d.key}": enum cần values`);
+    // [2026-12-05 06:28 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-16: khoá chứa từ tiền / quyền / bí mật bị chặn lúc khai (cùng luật bộ kiểm users-check)
+    const word = forbiddenMetaWord(d.key);
+    if (word) bad.push(`khoá "${d.key}" chứa từ cấm "${word}" (R-USER-16: tuỳ chọn cá nhân không chứa tiền / quyền / trạng thái / bí mật)`);
     const cur = keys.get(d.key);
     if (cur && cur.app !== app) bad.push(`khoá "${d.key}" đã do app ${cur.app} khai`);
   }
@@ -33,8 +41,26 @@ keys.set(SAVED_VIEWS_KEY, { key: SAVED_VIEWS_KEY, label: 'Bộ lọc đã lưu',
 //   Lõi ghi khi một lần nhập chạy ngay ghi xong hoặc khi bắt đầu nhập nền (entity/entity.ts · entity/import-jobs.ts); màn đọc bằng core.me.meta.list (prefix bizcity.import) để ghép sẵn.
 export const IMPORT_MAPPINGS_KEY = 'bizcity.import.mappings';
 keys.set(IMPORT_MAPPINGS_KEY, { key: IMPORT_MAPPINGS_KEY, label: 'Cách ghép cột khi nhập', type: 'json', app: 'bizcity' });
+// [2026-12-05 06:28 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-32: khoá hồ sơ lõi, quản trị xem được ở core.users.get (hiển thị, không dùng để đăng nhập hay phân quyền).
+export const PROFILE_LOCALE_KEY = 'bizcity.profile.locale';
+export const PROFILE_PHONE_KEY = 'bizcity.profile.phone_display';
+keys.set(PROFILE_LOCALE_KEY, { key: PROFILE_LOCALE_KEY, label: 'Ngôn ngữ giao diện', type: 'string', app: 'bizcity', adminVisible: true });
+keys.set(PROFILE_PHONE_KEY, { key: PROFILE_PHONE_KEY, label: 'Số điện thoại hiển thị', type: 'string', pii: true, app: 'bizcity', adminVisible: true });
 export const userMetaKeyOf = (key: string): Registered | undefined => keys.get(key);
 export const listUserMetaKeys = (): Registered[] => [...keys.values()].sort((a, b) => a.key.localeCompare(b.key));
+
+/** Khoá user meta quản trị xem được (R-USER-32), đã sắp. */
+export const adminVisibleMetaKeys = (): string[] => [...keys.values()].filter((k) => k.adminVisible === true).map((k) => k.key).sort();
+/**
+ * Giá trị các khoá `adminVisible` của MỘT người, cho `core.users.get` (lát 3b). Chỉ khoá đã khai và có cờ; bộ lọc đã lưu, cột, ghi chú riêng không bao giờ ra.
+ * Đơn vị lấy từ `tenantId` của người gọi (cộng RLS); không kiểm quyền — action gọi phải gác `users:read`.
+ */
+export async function listAdminVisibleMeta(tx: Db, tenantId: string, userId: string): Promise<Record<string, unknown>> {
+  const allowed = adminVisibleMetaKeys();
+  if (!allowed.length) return {};
+  const rows = await tx.selectFrom('user_meta_values').select(['key', 'value']).where('tenant_id', '=', tenantId).where('user_id', '=', userId).where('key', 'in', allowed).orderBy('key').execute();
+  return Object.fromEntries((rows as { key: string; value: unknown }[]).map((r) => [r.key, r.value]));
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Kiểm giá trị theo kiểu của khoá — trả câu lỗi tiếng Việt, hoặc null khi đúng. */

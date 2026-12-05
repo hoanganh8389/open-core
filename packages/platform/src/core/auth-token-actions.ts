@@ -61,7 +61,7 @@ registerCoreSetting({ ...base, key: AUTH_SETTING.passwordMinLength, default: '10
 async function authSetting<T>(tx: Db, tenantId: string, key: string, fallback: T): Promise<T> {
   try { const v = (await getSetting(tx, tenantId, key)).value; return (v ?? fallback) as T; } catch { return fallback; } // nuot-loi: đọc cài đặt hỏng ⇒ mặc định của chuẩn
 }
-const minLengthOf = async (tx: Db, tenantId: string): Promise<number> => {
+export const minLengthOf = async (tx: Db, tenantId: string): Promise<number> => {
   const n = Number(await authSetting(tx, tenantId, AUTH_SETTING.passwordMinLength, P.AUTH_POLICY.passwordMinLength));
   return Number.isInteger(n) ? Math.min(P.AUTH_POLICY.passwordMaxLength, Math.max(P.AUTH_POLICY.passwordMinLength, n)) : P.AUTH_POLICY.passwordMinLength;
 };

@@ -11,6 +11,11 @@
   - Also added `listHooks()` (`core/hooks`) and `listPorts()` (`core/ports`), both read-only.
   - Not yet: freezing registration after start (it needs every `register*`; next step). Tests: `packages/platform/test/registry-index.test.mjs` (5).
 
+### Thêm / sửa (USERS-CORE-DRIFT — lệch chuẩn bizcity_users@1, user meta B9; lane T)
+- 2026-12-05 — <!-- [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT --> **`core.auth.change-password` theo `bizcity.auth.password_min_length`** của đơn vị như quên / nhận lời mời / đăng ký (R-USER-24, R-USER-27); câu lỗi nêu đúng ngưỡng.
+- 2026-12-05 — **Log yêu cầu che mã một lần (R-USER-30):** `core/log-redact.ts` (`redactLogUrl`, `loggerWithRedaction`) che `token`, `refresh`, `password`… trong query; `@bizcity/server` dùng cho `logger`. Test với Fastify thật + luồng bắt log.
+- 2026-12-05 — **User meta (B9, R-USER-16/32):** `adminVisible` ⇒ `admin_visible` ở `bizcity.authz.json`; khoá lõi `bizcity.profile.locale` / `bizcity.profile.phone_display`; khai khoá có từ cấm ⇒ lỗi lúc nạp; `core.me.meta.*` gác bằng "đã đăng nhập"; `listAdminVisibleMeta` / `adminVisibleMetaKeys` cho `core.users.get`.
+
 ### Thêm (Trust Engine TE-1 đợt 10 — bề mặt công khai của lõi; lane I)
 - 2026-12-05 — <!-- [2026-12-05 05:59 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`tools/be-mat.mjs`** + `tools/lib/import-scan.mjs`: bề mặt công khai = tên + chữ ký mà app thật sự import (examples, open-cake, open-ketoan), ảnh chụp `docs/trust/be-mat-cong-khai.json`. `--check` báo MẤT / ĐỔI / CHƯA KHAI. Thước đo `0.6-draft` (`T01.public-api`).
   - Lần đầu: open-ketoan import 9 tên lõi không còn (**L-167**).

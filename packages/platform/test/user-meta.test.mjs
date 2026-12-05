@@ -75,8 +75,53 @@ test('core.me.meta.*: list / set / delete; người khác và đơn vị khác k
   assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'thu.chua.khai', value: 1 }, u(t1, 901))), 'VALIDATION_ERROR', 'khoá chưa đăng ký');
   assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'thu.in.kho', value: 'a3' }, u(t1, 901))), 'VALIDATION_ERROR', 'enum ngoài danh sách');
   assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'thu.ds.loc', value: { x: 'y'.repeat(17_000) } }, u(t1, 901))), 'VALIDATION_ERROR', 'quá 16 KB');
-  assert.equal(await ma(goi(UM.meMetaListAction, {}, { tenantId: t1, actor: 'public', kind: 'public', permissions: new Set() })), 'FORBIDDEN', 'chưa đăng nhập ⇒ chặn ở cổng quyền');
+  assert.equal(await ma(goi(UM.meMetaListAction, {}, { tenantId: t1, actor: 'public', kind: 'public', permissions: new Set() })), 'UNAUTHORIZED', 'chưa đăng nhập ⇒ UNAUTHORIZED (cổng là "đã đăng nhập", R-USER-32)');
   assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'thu.ds.cot', value: [] }, u(t1, 901), { via: 'mcp:thu' })), 'FORBIDDEN', 'trợ lý không ghi tuỳ chọn của người');
   const r = (await c.query("SELECT key, updated_by FROM user_meta_values WHERE tenant_id = $1 AND user_id = 901 ORDER BY key", [t1])).rows;
   assert.deepEqual(r, [{ key: 'thu.ds.cot', updated_by: 'user:901' }, { key: 'thu.ds.trang', updated_by: 'user:901' }]);
+});
+
+// [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — B9 (R-USER-16/32): từ cấm trong khoá, cờ adminVisible, khoá hồ sơ lõi, cổng "đã đăng nhập" của core.me.meta.*, helper cho core.users.get.
+test('R-USER-16: khoá chứa từ cấm (đoạn tách theo . và _) bị chặn lúc khai; từ chứa trong từ khác thì không', () => {
+  for (const w of ['price', 'amount', 'qty', 'tax', 'status', 'role', 'perm', 'permission', 'token', 'cookie', 'password', 'secret']) {
+    assert.throws(() => registerUserMetaKeys('thu', [{ key: `thu.ds.${w}`, label: 'x', type: 'string' }]), /từ cấm/, w);
+    assert.throws(() => registerUserMetaKeys('thu', [{ key: `thu.${w}_cua_toi.a`, label: 'x', type: 'string' }]), /từ cấm/, `${w}_…`);
+  }
+  assert.doesNotThrow(() => registerUserMetaKeys('thu', [{ key: 'thu.ds.taxonomy_cot', label: 'x', type: 'string' }])); // "taxonomy" ≠ "tax"
+});
+
+test('R-USER-32: khoá hồ sơ lõi + cờ adminVisible; manifest dùng admin_visible', async () => {
+  const keysNow = Object.fromEntries(listUserMetaKeys().map((x) => [x.key, x]));
+  assert.equal(keysNow['bizcity.profile.locale']?.adminVisible, true);
+  assert.equal(keysNow['bizcity.profile.phone_display']?.adminVisible, true);
+  assert.equal(keysNow['bizcity.profile.phone_display']?.pii, true);
+  assert.notEqual(keysNow['bizcity.list.saved_views']?.adminVisible, true, 'bộ lọc đã lưu không bao giờ lộ cho quản trị');
+  assert.notEqual(keysNow['bizcity.import.mappings']?.adminVisible, true);
+  const UMod = await import('../dist/core/user-meta.js');
+  assert.deepEqual(UMod.adminVisibleMetaKeys(), ['bizcity.profile.locale', 'bizcity.profile.phone_display']);
+  const { authzManifest } = await import('../dist/core/authz-manifest.js');
+  const m = authzManifest('thu', { userMeta: [{ key: 'thu.ds.ghi_chu', label: 'Ghi chú', type: 'text', adminVisible: true }, { key: 'thu.ds.cot', label: 'Cột', type: 'string[]', adminVisible: false }] });
+  assert.deepEqual(m.user_meta, [{ key: 'thu.ds.cot', label: 'Cột', type: 'string[]' }, { key: 'thu.ds.ghi_chu', label: 'Ghi chú', type: 'text', admin_visible: true }]);
+});
+
+test('core.me.meta.*: cổng là "đã đăng nhập" (không cần documents:read); khoá API ⇒ UNAUTHORIZED', { skip }, async () => {
+  await c.query("INSERT INTO users (id, tenant_id, email, full_name, password_hash, role, is_active) VALUES (904, $1, 'u904@um.vn', 'u904', 'x', 'viewer', true)", [t1]);
+  const trong = nguoi(t1, 904); // không quyền nào
+  assert.deepEqual((await goi(UM.meMetaSetAction, { key: 'bizcity.profile.locale', value: 'en' }, trong)).data, { key: 'bizcity.profile.locale' });
+  assert.deepEqual((await goi(UM.meMetaListAction, { prefix: 'bizcity.profile' }, trong)).data.values, { 'bizcity.profile.locale': 'en' });
+  assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'bizcity.profile.locale', value: 'en' }, { ...trong, kind: 'apikey', actor: 'apikey:k9' })), 'UNAUTHORIZED');
+  assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'bizcity.profile.locale', value: 'en' }, { tenantId: t1, actor: 'public', kind: 'public', permissions: new Set() })), 'UNAUTHORIZED');
+  assert.equal(await ma(goi(UM.meMetaSetAction, { key: 'bizcity.profile.locale', value: 'en' }, trong, { via: 'mcp:thu' })), 'FORBIDDEN', 'trợ lý vẫn không ghi tuỳ chọn của người');
+});
+
+test('listAdminVisibleMeta: chỉ khoá adminVisible của đúng người, đúng đơn vị', { skip }, async () => {
+  const { listAdminVisibleMeta } = await import('../dist/core/user-meta.js');
+  await goi(UM.meMetaSetAction, { key: 'bizcity.profile.phone_display', value: '0901 000 111' }, u(t1, 901));
+  await goi(UM.meMetaSetAction, { key: 'bizcity.profile.locale', value: 'vi' }, u(t1, 901));
+  await goi(UM.meMetaSetAction, { key: 'bizcity.list.saved_views', value: { a: 1 } }, u(t1, 901));
+  await goi(UM.meMetaSetAction, { key: 'thu.ds.cot', value: ['x'] }, u(t1, 901));
+  const tx = db; // đọc bằng kết nối thử (RLS không bật cho vai thử khi không đặt tenant) — điều kiện tenant_id nằm trong câu
+  assert.deepEqual(await listAdminVisibleMeta(tx, t1, '901'), { 'bizcity.profile.locale': 'vi', 'bizcity.profile.phone_display': '0901 000 111' });
+  assert.deepEqual(await listAdminVisibleMeta(tx, t2, '901'), {}, 'đơn vị khác: không có');
+  assert.deepEqual(await listAdminVisibleMeta(tx, t1, '902'), {}, 'người khác: không có');
 });

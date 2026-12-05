@@ -92,7 +92,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   }
   const { Fastify, validatorCompiler, serializerCompiler, sql, db, closeDb, pendingMigrations, PLATFORM_MIGRATIONS_DIR,
     registerRequestContext, registerErrorHandler, authPlugin, mountActions, aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction,
-    planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir } = core;
+    planModules, registerModules, MODULE_ACTIONS, moduleHealth, readRegistry, decideLoad, hashModuleDir, loggerWithRedaction } = core;
 
   // Bước 3 — kế hoạch module (thiếu / sai bản / vòng / trùng) ⇒ dừng, không đoán.
   const mods = [...(opts.modules ?? [])];
@@ -121,7 +121,8 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   registerModules(okMods as never);
 
   // Bước 7–8 — lắp Fastify từ mảnh lõi.
-  const app: FastifyInstance = Fastify({ logger: opts.logger ?? false });
+  // [2026-12-05 06:25 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-30: log yêu cầu che `token` / `refresh` / `password`… trong query (GET /auth/invite?token=)
+  const app: FastifyInstance = Fastify({ logger: loggerWithRedaction((opts.logger ?? false) as boolean | Record<string, unknown>) as never });
   try {
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
@@ -209,13 +210,13 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 }
 
 async function loadCore() {
-  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version] = await Promise.all([
+  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, redact] = await Promise.all([
     import('fastify'), import('fastify-type-provider-zod'), import('kysely'),
     import('@bizcity/platform/db/client'), import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'),
     import('@bizcity/platform/core/request-context'), import('@bizcity/platform/core/http'), import('@bizcity/platform/core/auth'),
     import('@bizcity/platform/core/actions'), import('@bizcity/platform/core/about'), import('@bizcity/platform/entity/screen'),
     import('@bizcity/platform/entity/entity'), import('@bizcity/platform/core/module-plan'), import('@bizcity/platform/core/module-lifecycle'),
-    import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
+    import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'), import('@bizcity/platform/core/log-redact'),
   ]);
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
@@ -224,5 +225,6 @@ async function loadCore() {
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
+    loggerWithRedaction: redact.loggerWithRedaction,
   };
 }

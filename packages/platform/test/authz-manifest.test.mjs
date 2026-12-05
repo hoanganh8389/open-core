@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 process.env.DATABASE_URL ??= 'postgres://x@localhost/x';
@@ -33,7 +33,7 @@ test('authzManifest: đủ phần, sắp xếp ổn định, không có owner', 
   ]);
   roles.registerApiScopes('mrp', { 'mrp:read': ['mrp:lenh-sx-xem'] });
   const m = authzManifest('open-mrp', {
-    userMeta: [{ key: 'mrp.lenh.columns', label: 'Cột hiện', type: 'string[]' }],
+    userMeta: [{ key: 'mrp.lenh.columns', label: 'Cột hiện', type: 'string[]' }, { key: 'mrp.ho_so.ghi_chu', label: 'Ghi chú hồ sơ', type: 'text', adminVisible: true }], // [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — adminVisible ⇒ admin_visible
     settings: [{ key: 'bizcity.mrp.ca_lam_viec', label: 'Ca làm việc', scopes: ['tenant'], permission: 'settings:write' }],
   });
   assert.equal(m.schema, 'bizcity_authz_manifest@1');
@@ -44,6 +44,8 @@ test('authzManifest: đủ phần, sắp xếp ổn định, không có owner', 
   assert.deepEqual(m.roles[1].permissions, ['mrp:lenh-sx-xem', 'reports:read']); // bỏ trùng, sắp xếp
   assert.deepEqual(m.api_scopes['mrp:read'], ['mrp:lenh-sx-xem']);
   assert.ok(m.core_permissions.includes('users:write'));
+  assert.deepEqual(m.user_meta.map((x) => [x.key, x.admin_visible ?? null]), [['mrp.ho_so.ghi_chu', true], ['mrp.lenh.columns', null]], 'adminVisible ⇒ admin_visible (R-USER-32, Q-USER-8); mặc định không ghi');
+  assert.ok(!JSON.stringify(m).includes('adminVisible'));
   manifest = m;
   roles.resetRolesForTest();
 });
@@ -52,7 +54,11 @@ test('authzManifest qua bộ kiểm chung users-check; phạm vi khoá mang quy�
   assert.ok(manifest, 'cần ca khuôn manifest chạy trước');
   const dir = mkdtempSync(join(tmpdir(), 'authz-'));
   const ok = join(dir, 'ok.json');
-  writeFileSync(ok, JSON.stringify(manifest));
+  // [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — bản bizcity-platform cũ (trước 1.2.1 / USERS-1.2) chưa có `admin_visible` trong schema ⇒ bộ kiểm cũ từ chối trường lạ:
+  //   khi đó kiểm bản bỏ `admin_visible`; bản mới thì kiểm đúng bản đầy đủ (cờ phải qua schema).
+  const knowsAdminVisible = readFileSync(join(dirname(TOOL), '../schema/users/authz-manifest.schema.json'), 'utf8').includes('admin_visible');
+  const forTool = knowsAdminVisible ? manifest : { ...manifest, user_meta: manifest.user_meta.map(({ admin_visible: _a, ...m }) => m) };
+  writeFileSync(ok, JSON.stringify(forTool));
   execFileSync(process.execPath, [TOOL, '--manifest', ok]); // ném lỗi nếu KHÔNG ĐẠT
   const bad = join(dir, 'bad.json');
   writeFileSync(bad, JSON.stringify({ ...manifest, api_scopes: { 'mrp:read': ['mrp:lenh-sx-duyet'] } }));

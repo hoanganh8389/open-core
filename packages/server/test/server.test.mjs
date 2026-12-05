@@ -83,3 +83,19 @@ test('start → READY / DEGRADED → close → STOPPED; readiness công khai ch�
   await s.close();
   assert.equal(s.status().state, 'STOPPED');
 });
+
+// [2026-12-05 06:30 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-30: createServer có logger ⇒ dòng log yêu cầu che `token` trong query (đường dẫn thật qua Runner, không chỉ hàm thuần của lõi).
+test('logger của Runner che token trong URL yêu cầu (R-USER-30)', { skip }, async () => {
+  const { Writable } = await import('node:stream');
+  const lines = [];
+  const stream = new Writable({ write(chunk, _e, cb) { lines.push(String(chunk)); cb(); } });
+  const s = await S.createServer({ profile: 'dev', logger: { level: 'info', stream }, extend: (app) => { app.get('/app/invite', { config: { public: true } }, async () => ({ ok: true })); } });
+  handles.push(s);
+  const tok = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210_-zyxwv';
+  assert.equal((await s.app.inject({ method: 'GET', url: `/app/invite?token=${tok}&page=3` })).statusCode, 200);
+  await s.close();
+  const all = lines.join('');
+  assert.ok(all.includes('/app/invite'), 'có log yêu cầu');
+  assert.ok(!all.includes(tok), 'giá trị token không vào log');
+  assert.ok(all.includes('token=[REDACTED]') && all.includes('page=3'));
+});

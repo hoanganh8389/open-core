@@ -40,6 +40,7 @@ import {
   throttleHit, toSec, Transport, UserSummary, weakPassword,
 } from './auth-session.js';
 import { AUTH_TOKEN_ACTIONS, USER_ACTIONS as USER_TOKEN_ACTIONS } from './auth-token-actions.js';
+import { minLengthOf } from './auth-token-actions.js';
 
 export { REFRESH_COOKIE, LoginResultSchema, registerAuthTenantResolver, type AuthTenantResolver, type LoginResult } from './auth-session.js';
 export { registerMailer, type Mailer, type TransactionalMail } from './mailer.js';
@@ -267,8 +268,10 @@ export const authChangePasswordAction = defineAction({
     if (!u || !u.is_active) throw Errors.unauthorized();
     const ok = await verifyPassword(input.currentPassword, u.password_set_at !== null ? u.password_hash : await dummy());
     if (!ok || u.password_set_at === null) throw authError('AUTH_INVALID_CREDENTIALS');
-    const rule = P.checkPassword(input.newPassword, { email: u.email, tenantName: u.tenant_name });
-    if (rule) throw weakPassword(rule);
+    // [2026-12-05 06:21 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-DRIFT — R-USER-24/27: đổi mật khẩu theo độ dài tối thiểu của đơn vị như quên / nhận lời mời / đăng ký
+    const minLength = await minLengthOf(tx, String(u.tenant_id));
+    const rule = P.checkPassword(input.newPassword, { email: u.email, tenantName: u.tenant_name, minLength });
+    if (rule) throw weakPassword(rule, minLength);
     await tx.updateTable('users').set({ password_hash: await hashPassword(input.newPassword), password_set_at: new Date(), must_change_password: false, failed_login_count: 0, locked_until: null })
       .where('id', '=', me.userId).execute();
     const sv = await bumpSession(tx, me.userId, ctx);
