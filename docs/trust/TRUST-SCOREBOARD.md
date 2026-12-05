@@ -2,7 +2,7 @@
 
 <!-- SINH TỰ ĐỘNG bởi tools/trust-scoreboard.mjs — không sửa tay; sửa thước đo ở docs/trust/trust-rubric.json rồi chạy lại -->
 
-Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `5b6d96d2ba` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T07:38:15.919Z.
+Thước đo **0.5-draft** (trọng số chờ ADR duyệt). Bằng chứng: commit `9073f7eb17` · node v24.15.0 · CSDL thử có · đo lúc 2026-12-05T08:14:44.060Z.
 
 Điểm bảo thủ: chỉ PASS có điểm; bỏ qua / chưa chạy / chưa có bằng chứng / bằng chứng cũ không bao giờ thành PASS. Mỗi phạm vi tính riêng.
 
@@ -25,7 +25,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 ### Blocker (3)
 
 - `T01.public-api` **UNKNOWN** — Danh sách bề mặt công khai + ảnh chụp chữ ký (TE0-6): chưa có bằng chứng: chưa có — @bizcity/platform xuất mọi tệp (TE0-6, lane T)
-- `T02.lean-v0` **FAIL** — DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt): mã thoát 1 — kiem-lean: 12 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 12 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 0 · --strict — KHÔNG ĐẠT
+- `T02.lean-v0` **FAIL** — DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt): mã thoát 1 — kiem-lean: 16 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 16 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 4 · --strict — KHÔNG ĐẠT
 - `T04.matrix-ketoan` **FAIL** — Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan): mã thoát 1 · open-ketoan@010ad613b6 — ── open-ketoan / trôi nền riêng sau ba9b560: 112 tệp — chạy tools/doi-nguon/bat-troi.mjs / KẾT LUẬN: KHÔNG ĐẠT 
 
 ### Nợ nâng cấp đã chấp nhận (1) — không điểm, không blocker tới hạn chót
@@ -34,14 +34,14 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 
 ## Phạm vi `app:personal-assets`
 
-**Điểm 81.7 / 100 · độ phủ 81.7 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận** · N/A 2 phép kiểm · 18 điểm trụ cột N/A bỏ khỏi mẫu số
+**Điểm 81.7 / 100 · độ phủ 100.0 % · blocker 1 · TẠM (provisional) — không cấp chứng nhận** · N/A 2 phép kiểm · 18 điểm trụ cột N/A bỏ khỏi mẫu số
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
 | T01 Stable Extension & Boundaries | 12 | 12.0 | 100.0 % | ✓ `A01.modules` PASS |
 | T02 Database Lean & Integrity | 15 | 15.0 | 100.0 % | ✓ `A02.data` PASS |
 | T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `A03.isolation` PASS |
-| T04 Compatibility-12 | 15 | 0.0 | 0.0 % | ✗ `A04.matrix` UNKNOWN |
+| T04 Compatibility-12 | 15 | 0.0 | 100.0 % | ✗ `A04.matrix` FAIL |
 | T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `A05.upgrade` PASS<br>✓ `A05.module-upgrade` PASS |
 | T06 Continuity & Data Authority | 12 | N/A | — | – `A06.continuity` NOT_APPLICABLE |
 | T07 SelfCheck & Diagnosis | 8 | 8.0 | 100.0 % | ✓ `A07.doctor` PASS<br>✓ `A07.ready` PASS |
@@ -50,7 +50,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 
 ### Blocker (1)
 
-- `A04.matrix` **UNKNOWN** — Tương thích của app với bản lõi đã phát hành khác bản nó được dựng: chưa có bằng chứng: app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác
+- `A04.matrix` **FAIL** — App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs): mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 6 qua · 10 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT
 
 ## Chi tiết bằng chứng
 
@@ -64,7 +64,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `T02.schema-snapshot` Ảnh chụp lược đồ theo từng mục (DB-01) | core | có | 3 | PASS | `packages/platform/test/schema-snapshot.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T02.luoc-do` Lệch lược đồ lõi ↔ app bị bắt theo định nghĩa (DB-02) | core | có | 3 | PASS | `packages/platform/test/kiem-luoc-do.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T02.money` Bất biến tiền (làm tròn một lần, cân Nợ / Có) | core | có | 3 | PASS | `packages/platform/test/money-invariants.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
-| `T02.lean-v0` DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt) | core | có | 2 | FAIL | `node tools/kiem-lean.mjs --strict` | mã thoát 1 — kiem-lean: 12 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 12 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 0 · --strict — KHÔNG ĐẠT |
+| `T02.lean-v0` DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt) | core | có | 2 | FAIL | `node tools/kiem-lean.mjs --strict` | mã thoát 1 — kiem-lean: 16 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 16 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 4 · --strict — KHÔNG ĐẠT |
 | `T03.action-negative` Ca âm: vượt đơn vị, thu quyền, lách qua MCP, chèn SQL, khoá chống gửi lặp theo người | core | có | 5 | PASS | `packages/platform/test/action-negative.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
 | `T03.roles` Vai và quyền | core | có | 3 | PASS | `packages/platform/test/roles.test.mjs` | 4 ca: 4 qua · 0 trượt · 0 bỏ qua |
 | `T03.bao-mat` Máy kiểm bảo mật (bí mật, đường nguy hiểm) | core | có | 4 | PASS | `node tools/kiem-bao-mat.mjs --check` | mã thoát 0 |
@@ -86,7 +86,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `A01.modules` Module thả vào: khám không ghi, cài khi người duyệt, tắt chặn mọi đường, mã bị sửa không nạp | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/modules.test.mjs` | 5 ca: 5 qua · 0 trượt · 0 bỏ qua |
 | `A02.data` Dữ liệu thật: thêm / sửa / lưu trữ ghi PostgreSQL (đọc lại bằng kết nối mới), tổng chính xác bỏ dòng lưu trữ, cùng khoá chống gửi lặp ⇒ một dòng | app:personal-assets | có | 15 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `A03.isolation` Cô lập do máy chủ: không gian khác thấy 0 dòng, mã của không gian khác ⇒ 404, người xem ghi ⇒ 403, không khoá / khoá sai ⇒ 401, nút do máy chủ tính | app:personal-assets | có | 12 | PASS | `examples/personal-assets/test/personal-assets.test.mjs` (1 ca) | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
-| `A04.matrix` Tương thích của app với bản lõi đã phát hành khác bản nó được dựng | app:personal-assets | có | 15 | UNKNOWN | missing | chưa có bằng chứng: app nằm trong repo lõi, luôn dựng cùng lõi đang sửa — chưa đo trên bản lõi đã phát hành khác |
+| `A04.matrix` App chạy trên bản lõi ĐÃ PHÁT HÀNH mới nhất (thẻ v*), không chỉ trên lõi đang sửa: test của app với OPENSILK_CORE trỏ worktree ở thẻ (tools/app-tren-ban-phat-hanh.mjs) | app:personal-assets | có | 15 | FAIL | `node tools/app-tren-ban-phat-hanh.mjs --app examples/personal-assets` | mã thoát 1 — app-tren-ban-phat-hanh: 7 tệp · 6 qua · 10 trượt · 0 bỏ qua trên v0.8.0-beta.2 / KẾT LUẬN: KHÔNG ĐẠT |
 | `A06.continuity` Liên tục / chủ dữ liệu giữa các app | app:personal-assets | có | 12 | NOT_APPLICABLE | na | app không có trục đồng bộ hay dữ liệu dùng chung với app khác (không gọi core.sync.*) — chủ duyệt lý do 2026-12-05 |
 | `A08.selffix` Sửa an toàn | app:personal-assets | có | 6 | NOT_APPLICABLE | na | app không khai recipe sửa; lỗi của app chuyển đúng chủ (F4), không giảm điểm theo §11.2 — chủ duyệt lý do 2026-12-05 |
 | `A09.memory` Bài học của app có test chặn tái phát còn thật: mọi dòng "đã sửa" nhắc personal-assets đạt P ≥ 2 và tệp test được nêu còn trong repo | app:personal-assets | có | 8 | PASS | `node tools/kiem-loi-da-gap.mjs --app personal-assets` | mã thoát 0 |
@@ -101,3 +101,4 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 - 0.2-draft (2026-12-04): T04.matrix: từ "chưa có bằng chứng" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số.
 - 0.3-draft (2026-12-05): Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột.
 - 0.4-draft (2026-12-05): Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-162). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau.
+- 0.5-draft (2026-12-05): A04.matrix: từ "chưa có bằng chứng" sang tools/app-tren-ban-phat-hanh.mjs — test của app trên thẻ phát hành mới nhất (chủ duyệt theo đề xuất 2026-12-05). Không đổi trọng số.
