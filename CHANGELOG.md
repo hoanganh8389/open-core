@@ -2,6 +2,9 @@
 
 ## [Chưa phát hành]
 
+### Tài liệu (SCOREBOARD-0.1 — tầm nhìn + bảng chỉ số công khai; chủ giao 2026-12-05)
+- 2026-12-05 — <!-- [2026-12-05 03:30 PM Johnny Chu - Chu Hoàng Anh] SCOREBOARD-0.1 --> README.md / README.vi.md: khối `scoreboard` sinh bằng opensilk-growth `automation/readme-blocks` (không sửa tay trong marker) — tầm nhìn "The default foundation for AI-built business applications", sứ mệnh, North Star, 9 chỉ số North Star với mục tiêu D90 / D365 (ghi rõ là mục tiêu R&D, chưa đo), liên kết tới bảng chỉ số sống (opensilk-growth `reports/scoreboard.md`) và chiến lược Agent-Centric (bizcity-platform `docs/strategy/`). Phụ thuộc: bizcity-platform #62, opensilk-growth #11.
+
 ### Thêm (USERS-CORE lát 1 — đăng nhập, phiên, đổi mật khẩu về lõi; PHASE-003 · 50 B2…B6, chủ duyệt 2026-12-04; lane T)
 - 2026-12-05 — <!-- [2026-12-05 02:14 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE lát 1 --> **`AUTH_ACTIONS`** (`@bizcity/platform/core/auth-actions`, app gắn `mountActions(app, [...AUTH_ACTIONS])`, lịch dọn `registerJobs([...AUTH_JOBS])`): `core.auth.login` · `core.auth.refresh` · `core.auth.logout` · `core.auth.me` · `core.auth.change-password` đúng đường dẫn / lý do của `bizcity_users@1` 1.2.0 §10–§11 (+ `BIZCITY-ERRORS` 1.3.0 §4d). Không action nào mở cho trợ lý (`expose.mcp: false`, `ai: 'deny'`).
   - Đăng nhập: đơn vị = mã đơn vị nếu gửi, không thì bộ giải theo tên miền của app (`registerAuthTenantResolver`), không thì đơn vị duy nhất của bản cài (Q-U-2); đặt ngữ cảnh RLS rồi mới đọc `users`. Sai mật khẩu / email không có / chưa đặt mật khẩu ⇒ cùng mã + câu + hình, email lạ vẫn chạy scrypt trên hash giả và bị đếm, tạm khoá như email có (bộ đếm băm ở `auth_throttle`). 5 lần sai ⇒ 15 phút, gấp đôi, trần 24 giờ; bộ hãm 50 lần / IP / 15 phút; 429 kèm `Retry-After` (bộ xử lý lỗi chung đặt header từ `details.retryAfter`).
