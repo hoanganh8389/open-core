@@ -2,7 +2,7 @@
 
 <!-- [2026-12-05 03:25 PM Johnny Chu - Chu Hoàng Anh] ADR-0012 — UAR-00: app nghiệp vụ chạy trên lõi đã phát hành, không chép lõi, không tự viết bootstrap. ĐỀ XUẤT -->
 
-**Trạng thái:** Đề xuất. Q-UAR-1 đã chốt; Q-UAR-2…6 có gợi ý + vấn đề cụ thể ở §5, chờ chủ duyệt.
+**Trạng thái:** Đề xuất. Q-UAR-1 và Q-UAR-2…6 **đã chốt** (Q-UAR-2…6: chủ duyệt theo gợi ý 2026-12-05, xem §5.0). Phần còn lại của ADR vẫn là đề xuất cho tới khi có mã và nghiệm thu từng bước. <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q -->
 **Chuẩn phải khớp:** `bizcity_app@1` (bizcity-platform `schema/spine/app-manifest.schema.json`, `additionalProperties: false`). Muốn thêm khối `runner` thì phải có PR chuẩn ở bizcity-platform **trước**.
 **Liên quan:** [docs/uar/](../uar/README.md) · PHASE-004 W3-1…4 · PHASE-005 · 50 (ML-1…4), · 90 (UC) · open-cake PHASE-019 · TE-0 (TE0-6, TE0-7) · R-CORE-2, R-CORE-10, R-PLAT-3, R-PLAT-5, R-PLAT-6.
 
@@ -41,6 +41,22 @@
 | Q-UAR-1 | Tài liệu UAR viết tiếng Việt hay tiếng Anh? | **Chủ chốt 2026-12-05** <!-- [2026-12-05 03:50 PM Johnny Chu - Chu Hoàng Anh] Q-UAR-1 — chủ chốt --> : tài liệu (audit, kế hoạch, hợp đồng, ADR) **tiếng Việt**; chữ phát hành (CHANGELOG, release note, README gói, hướng dẫn công khai, thông báo lỗi người dùng) **tiếng Anh** theo chuẩn i18n đã có |
 
 ## 5. Q-UAR-2…6 — gợi ý và vấn đề cụ thể để chủ duyệt
+
+### 5.0. Quyết định của chủ (2026-12-05)
+
+<!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q — chủ duyệt: "ok 5 câu hỏi Q-UAR theo gợi ý" (2026-12-05). -->
+
+Chủ duyệt **cả năm câu theo gợi ý** bên dưới:
+
+| Câu | Chốt | Việc kéo theo | Nơi làm |
+|---|---|---|---|
+| Q-UAR-2 | Hoãn cột trạng thái trên `module_registry` tới UAR-04 | `@bizcity/testing` có `assertHookIdempotent` (AT-15); không migration lõi ở R1 / R2 | open-silk, lane R |
+| Q-UAR-3 | Khối `runner` tuỳ chọn trong `bizcity_app@1`; lockfile là chuẩn riêng `bizcity_app_lock@1` | PR chuẩn **bizcity-platform #69** (schema, vector, tài liệu chuẩn), làm trước khi dùng `runner` trong manifest. Mã lockfile đã merge (#329) | bizcity-platform |
+| Q-UAR-4 | `@bizcity/server` phát hành trong bản 0.8 beta kế tiếp, nhãn *experimental*; không mở dãy 0.9 song song | lane R chọn số bản; cập nhật bảng phát hành ở `docs/uar/40` §4 | open-silk, lane R |
+| Q-UAR-5 | Gói `@bizcity/cli`, lệnh `bizcity`, alias `opensilk` (một tệp bin) | khung CLI ở UAR-03 | open-silk, lane R |
+| Q-UAR-6 | Rút mảnh open-ketoan lên lõi theo đợt: R1b (chạy sự kiện, thứ tự đóng, observability), R2 (health có bất biến của app, nạp module SDK, `module-lifecycle` riêng); add-in và phân hệ kế toán **không** rút | bàn giao ghi chú cho open-ketoan theo LANES §5; open-silk không sửa repo app | open-silk + ghi chú bàn giao |
+
+Phần gợi ý và vấn đề cụ thể giữ nguyên bên dưới làm lý do.
 
 <!-- [2026-12-05 07:10 PM Johnny Chu - Chu Hoàng Anh] UAR-Q — chủ yêu cầu 2026-12-05: đưa gợi ý + vấn đề cụ thể cho Q-UAR-2…6 -->
 

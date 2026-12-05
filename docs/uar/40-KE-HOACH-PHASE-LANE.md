@@ -87,7 +87,7 @@ Lane R là người phát hành duy nhất. Release bundle thêm: `SHA256SUMS`, 
 | PR | Repo | Nội dung | Test chạy được | Không chạm |
 |---|---|---|---|---|
 | PR-0 (PR này) | open-silk | `docs/uar/*`, ADR-0012 (đề xuất), dòng CLAIMS UAR-00 | `node tools/kiem-lien-ket.mjs` (liên kết tài liệu) | mã |
-| PR-1 | bizcity-platform | `bizcity_app@1` thêm `runner` (tuỳ chọn) + schema `bizcity_app_lock@1` + vector good/bad | `standard-check.mjs` | open-silk |
+| PR-1 | bizcity-platform | `bizcity_app@1` thêm `runner` (tuỳ chọn) + schema `bizcity_app_lock@1` + vector good/bad — **đã mở: bizcity-platform #69** (Q-UAR-3 chủ duyệt 2026-12-05) <!-- [2026-12-05 07:16 PM Johnny Chu - Chu Hoàng Anh] UAR-Q --> | `standard-check.mjs` | open-silk |
 | PR-2 | open-silk (lane R) | **test tái hiện** L-UAR-1/2/3 (đỏ trước) → sửa `installModules` (không cần migration — #317) | `node --test packages/platform/test/module-lifecycle-*.test.mjs` | `packages/server` |
 | PR-3 | open-silk (lane R) | `packages/server` khung: `createServer` bước 1–10 tối thiểu, health lõi, template minimal-app chạy từ tarball | test server + `templates/minimal-app/test` | consumer |
 
