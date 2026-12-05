@@ -43,10 +43,23 @@ export async function sessionStillValid(userId: string, sv: number): Promise<boo
 }
 
 // [2026-11-09 02:30 PM kiennt] PHASE-028 — S028-16 (80 §4, draft W0 20 §5): kiểm phiên không đệm, kèm authz_version của đơn vị cho đệm quyền
-export interface SessionCheck { valid: boolean; authzVersion: number }
+// [2026-12-05 12:22 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE — B5 (R-USER-19, R-USER-22): vé có ssn ⇒ cùng MỘT truy vấn khoá chính kiểm thêm phiên user_sessions chưa thu hồi
+//   và trả cờ phải đổi mật khẩu. Vé không ssn (phát trước 1.2.0 / đường cũ của app) đi đúng câu cũ — không chạm cột của 0021, nên app chưa áp 0021
+//   (open-ketoan: 'chờ' trong CORE_COVERED_BY_KETOAN) không đổi gì. Không đệm, như session_version: thu hồi phiên có hiệu lực từ yêu cầu kế ở mọi bản API.
+export interface SessionCheck { valid: boolean; authzVersion: number; mustChangePassword?: boolean }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Vé còn dùng được không, và phiên bản phân quyền hiện tại của đơn vị — một truy vấn, không đệm. */
-export async function checkSession(userId: string, sv: number, conn: Db = db): Promise<SessionCheck> {
+/** Vé còn dùng được không, và phiên bản phân quyền hiện tại của đơn vị — một truy vấn, không đệm. `ssn` (vé 1.2.0): phiên phải còn, chưa thu hồi. */
+export async function checkSession(userId: string, sv: number, conn: Db = db, ssn?: string): Promise<SessionCheck> {
+  if (ssn !== undefined) {
+    if (!UUID.test(ssn)) return { valid: false, authzVersion: 0 };
+    const r = await conn.selectFrom('users').innerJoin('tenants', 'tenants.id', 'users.tenant_id')
+      .leftJoin('user_sessions as s', (j) => j.onRef('s.user_id', '=', 'users.id').on('s.id', '=', ssn))
+      .select(['users.session_version', 'users.is_active', 'users.must_change_password', sql<string>`tenants.authz_version`.as('authz_version'), 's.id as ssn', 's.revoked_at'])
+      .where('users.id', '=', userId).executeTakeFirst();
+    if (!r) return { valid: false, authzVersion: 0 };
+    return { valid: r.is_active && Number(r.session_version) === sv && !!r.ssn && r.revoked_at === null, authzVersion: Number(r.authz_version), mustChangePassword: r.must_change_password };
+  }
   const row = await conn.selectFrom('users').innerJoin('tenants', 'tenants.id', 'users.tenant_id')
     .select(['users.session_version', 'users.is_active', sql<string>`tenants.authz_version`.as('authz_version')])
     .where('users.id', '=', userId).executeTakeFirst();
