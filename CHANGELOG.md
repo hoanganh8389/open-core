@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 11 — ma trận app × bản lõi phát hành; lane I làm việc lane T theo chỉ đạo chủ)
+- 2026-12-05 — <!-- [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 11 --> **`tools/ma-tran-ban-phat-hanh.mjs`** + `docs/trust/ma-tran-ung-dung.json`: app × N thẻ phát hành, ô trượt ở bản mới nhất làm cả ma trận trượt; repo ngoài là SKIPPED tới UAR-05.
+  - `be-mat --ghi`: giữ changelog, đòi `--ly-do` khi đổi / mất chữ ký; bộ in chữ ký alias in thành phần thật. Chụp lại 28 khoá sau khi `HookDef` thành union (USERS-CORE 3b), lý do ở changelog của ảnh chụp.
+
 ### Added (UAR-02a — generated lockfile `bizcity_app_lock@1`; ADR-0012 D4; lane R)
 - 2026-12-05 — <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a --> `@bizcity/server`:
   - `computeLock({ app, modules, migrations })` builds the lock from the same inputs as `createServer`. It reuses core functions: module hash = `hashModuleDir`, migration checksum = `migrationChecksum` (CRLF = LF), file list = `planMigrations`. The digest is the `sha256` of canonical JSON, without `generatedAt`. Module order does not change the digest.

@@ -1,10 +1,32 @@
 {
-  "_note": "Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại kèm lý do ở changelog. Mục sig null = app import tên không còn ở lõi.",
+  "_note": "Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.",
   "apps": {
     "open-cake": "89cf4597a2",
     "open-ketoan": "af5305ec0b"
   },
-  "changelog": [],
+  "changelog": [
+    {
+      "date": "2026-12-05",
+      "reason": "Duyệt (lane T, chủ chỉ đạo 2026-12-05): (1) HookDef từ một interface sang union ReferenceCheckHookDef | BeforeDeactivateHookDef (USERS-CORE 3b) — thêm loại hook, hook masterdata.referenceCheck cũ vẫn khớp; (2) bộ in chữ ký alias đổi: in thành phần thật của union / alias thay vì chỉ tên.",
+      "them": 0,
+      "doi": 28,
+      "doiVD": [
+        "accounting-contracts/index#AnalysisDimField",
+        "accounting-contracts/index#ClosingMode",
+        "accounting-contracts/index#CostBook",
+        "accounting-contracts/index#CostRole",
+        "accounting-contracts/index#DimensionKind",
+        "accounting-contracts/index#DocLinkRole",
+        "accounting-contracts/index#DocType",
+        "accounting-contracts/index#ErrorCode",
+        "accounting-contracts/index#ErrorReason",
+        "accounting-contracts/index#IngestDocument",
+        "accounting-contracts/index#IntakeCode",
+        "accounting-contracts/index#ItemCodeKind"
+      ],
+      "mat": []
+    }
+  ],
   "entries": [
     {
       "key": "accounting-contracts/index#ANALYSIS_DIMS",
@@ -19,8 +41,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"costItem\" | \"department\" | \"contract\" | \"employee\" | \"case\" | \"project\" | \"capitalSource\" | \"cashItem\"",
-      "fp": "d7706b175e8c"
+      "sig": "type = \"capitalSource\" | \"case\" | \"cashItem\" | \"contract\" | \"costItem\" | \"department\" | \"employee\" | \"project\"",
+      "fp": "10892c71f765"
     },
     {
       "key": "accounting-contracts/index#ApiFailure",
@@ -171,8 +193,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ClosingMode",
-      "fp": "448bb60e510e"
+      "sig": "type = \"balance\" | \"credit\" | \"debit\"",
+      "fp": "9de8b5a6365e"
     },
     {
       "key": "accounting-contracts/index#ClosingRule",
@@ -275,8 +297,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = CostBook",
-      "fp": "a02c338fda73"
+      "sig": "type = \"internal\" | \"tax\"",
+      "fp": "f26392845653"
     },
     {
       "key": "accounting-contracts/index#CostContribution",
@@ -307,8 +329,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = CostRole",
-      "fp": "6d82b21c9200"
+      "sig": "type = \"gift\" | \"in\" | \"internal\" | \"out\" | \"return\"",
+      "fp": "cbc8bca7b61c"
     },
     {
       "key": "accounting-contracts/index#CustomerPaymentDocument",
@@ -371,8 +393,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"cost_item\" | \"department\" | \"contract\" | \"employee\" | \"case\" | \"project\" | \"capital_source\" | \"cash_item\" | \"tool_group\" | \"usage_purpose\" | \"contract_type\"",
-      "fp": "46265afda5df"
+      "sig": "type = \"capital_source\" | \"case\" | \"cash_item\" | \"contract\" | \"contract_type\" | \"cost_item\" | \"department\" | \"employee\" | \"project\" | \"tool_group\" | \"usage_purpose\"",
+      "fp": "a2ad6d3fdaa1"
     },
     {
       "key": "accounting-contracts/index#DOC_LINK_ROLES",
@@ -419,8 +441,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"replaces\" | \"adjusts\" | \"source\" | \"reverses\" | \"settles\" | \"attachesTo\" | \"ledger\" | \"applies\" | \"uses\"",
-      "fp": "65a4c20bb59d"
+      "sig": "type = \"adjusts\" | \"applies\" | \"attachesTo\" | \"ledger\" | \"replaces\" | \"reverses\" | \"settles\" | \"source\" | \"uses\"",
+      "fp": "37eac247c7eb"
     },
     {
       "key": "accounting-contracts/index#docMaTuPhanHoi",
@@ -459,8 +481,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = DocType",
-      "fp": "fa57778c2f8b"
+      "sig": "type = \"bank_payment\" | \"bank_receipt\" | \"cash_transfer\" | \"closing\" | \"cogs\" | \"customer_payment\" | \"depreciation\" | \"manual\" | \"manual_journal\" | \"opening\" | \"payment\" | \"purchase\" | \"purchase_return\" | \"receipt\" | \"sale\" | \"sale_return\" | \"stock_adjustment\" | \"supplier_payment\" | \"transfer\"",
+      "fp": "0775945d3bfd"
     },
     {
       "key": "accounting-contracts/index#DocumentLink",
@@ -507,16 +529,16 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ErrorCode",
-      "fp": "a54c574a9a8f"
+      "sig": "type = \"CAPABILITY_MISSING\" | \"CONFLICT\" | \"FORBIDDEN\" | \"GATEWAY_UNAVAILABLE\" | \"IDEMPOTENCY_CONFLICT\" | \"INTERNAL_ERROR\" | \"MODULE_DISABLED\" | \"NOT_FOUND\" | \"NOT_READY\" | \"PERIOD_LOCKED\" | \"POSTING_FAILED\" | \"RATE_LIMITED\" | \"UNAUTHORIZED\" | \"UNBALANCED_ENTRY\" | \"VALIDATION_ERROR\"",
+      "fp": "7cc582ee23f2"
     },
     {
       "key": "accounting-contracts/index#ErrorReason",
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"LEDGER_DIAGNOSTICS_FAILED\" | \"LEDGER_APPEND_ONLY\" | \"DB_UNIQUE_VIOLATION\" | \"DB_IN_USE\" | \"DB_REFERENCE_MISSING\" | \"VERSION_STALE\" | \"VERSION_CONTENT_MISMATCH\" | \"DOC_NOT_DRAFT\" | \"SETUP_NOT_EMPTY\" | \"SETUP_RUNNING\" | \"SAMPLE_TENANT\" | \"SAMPLE_EXISTS\" | \"DOC_CANCELLED\" | \"DOC_SOURCE_READONLY\" | \"AXIS_READ_ONLY\" | \"AXIS_TRANSFERRING\" | \"DOC_ALREADY_CONFIRMED\" | \"INTAKE_ITEM_CLOSED\" | \"LEDGER_ALREADY_REVERSED\" | \"LEDGER_NO_SOURCE_EVENT\" | \"LEDGER_HEADER_EDIT_FROM_APP\" | \"POSTING_RULE_MISSING\" | \"POSTING_CONFIG_MISSING\" | \"POSTING_REASON_KIND\" | \"AUTHZ_PERM_UNKNOWN\" | \"AUTHZ_PERM_REMOVED\" | \"AUTHZ_PERM_NOT_GRANTED_YET\" | \"AUTHZ_HIGH_RISK_DELEGATION\" | \"AUTHZ_DENIED_BY_RULE\" | \"AUTHZ_CONDITION\" | \"AUTHZ_NO_ALLOW\" | \"AUTHZ_NO_ASSIGNMENT\" | \"AUTHZ_SCOPE_NO_LOCATION\" | \"AUTHZ_SCOPE_NOT_USER\" | \"AUTHZ_SCOPE_TENANT\" | \"AUTHZ_USER_ONLY\" | \"AUTHZ_OWN_DOCUMENT_ONLY\" | \"AUTHZ_SELF_ASSIGN\" | \"AUTHZ_ROLE_EXCEEDS_GRANTOR\" | \"AUTHZ_LAST_OWNER\" | \"AUTH_INVALID_CREDENTIALS\" | \"AUTH_ACCOUNT_DISABLED\" | \"AUTH_TEMPORARILY_LOCKED\" | \"AUTH_THROTTLED\" | \"AUTH_SESSION_REVOKED\" | \"AUTH_REFRESH_REUSED\" | \"AUTH_TOKEN_INVALID\" | \"AUTH_PASSWORD_WEAK\" | \"AUTH_PASSWORD_CHANGE_REQUIRED\" | \"AUTH_STEP_UP_REQUIRED\" | \"AUTH_SIGNUP_DISABLED\" | \"USER_EMAIL_TAKEN\" | \"EMAIL_CHANNEL_MISSING\" | \"LIBRARY_BLOCKED\" | \"LIBRARY_DISABLED\" | \"LIBRARY_PROPOSAL_STATE\" | \"POLICY_VERSION_GAP\" | \"POLICY_VERSION_CLOSED\" | \"POLICY_RETIRED\" | \"POLICY_BACKDATED\" | \"POLICY_REVIEW_NOT_OPEN\" | \"POS_NOT_SUPPORTED_YET\" | \"POS_UNKNOWN_SKU\" | \"POS_TAX_NOT_DECLARED\" | \"POS_PRICE_CHANGED\" | \"POS_DISCOUNT_TOO_LARGE\" | \"POS_CASH_INSUFFICIENT\" | \"POS_NO_CASH_METHOD\" | \"POS_UNKNOWN_METHOD\" | \"POS_DUPLICATE_METHOD\" | \"POS_SPLIT_MISMATCH\" | \"POS_UNKNOWN_CUSTOMER\" | \"POS_BAD_PHONE\" | \"POS_MISSING_NAME\" | \"POS_UNKNOWN_BRANCH\" | \"POS_BRANCH_REQUIRED\" | \"POS_ORDER_ID_REUSED\" | \"POS_CODE_TAKEN\" | \"POS_RETURN_QTY\" | \"POS_RETURN_EXPIRED\" | \"POS_RETURN_OTHER_SHOP\" | \"POS_ORDER_NOT_RETURNABLE\" | \"POS_RETURN_REASON\" | \"POS_REFUND_METHOD\" | \"POS_GIFT_REQUIRED\" | \"POS_EXCHANGE_LOWER\" | \"POS_EXCHANGE_CUSTOMER\" | \"POS_CANCEL_COMPLETED\" | \"POS_RETURN_ID_REUSED\" | \"POS_SHIFT_ALREADY_OPEN\" | \"POS_SHIFT_CLOSED\" | \"POS_SHIFT_BLOCKED\" | \"POS_QR_EXPIRED\" | \"POS_PAYMENT_MISMATCH\" | \"POS_ORDER_CANCELLED\" | \"POS_SHIFT_REQUIRED\" | \"POS_GIFT_WITHOUT_POLICY\" | \"POS_STOCK_SHORT\" | \"POS_MANUAL_DISCOUNT\" | \"POS_NO_PRICE\" | \"PHIEU_BAN_STOCK_SHORT\" | \"KHO_STOCK_SHORT\" | \"PHIEU_BAN_ORDER_EXPIRED\" | \"PHIEU_BAN_NO_HOLD_WAREHOUSE\" | \"PHIEU_BAN_OVER_REMAINING\" | \"PHIEU_BAN_ORDER_STATE\" | \"POS_RETURN_TAX_INVOICE\" | \"POS_RETURN_LOYALTY_GIFT\" | \"POS_RETURN_NO_BAD_WAREHOUSE\" | \"POS_RETURN_CONDITION\" | \"POS_PROMO_QUOTA\" | \"PHIEU_BAN_PROMO_QUOTA\" | \"POS_PROMO_DRAFT_STATE\" | \"VOUCHER_NOT_FOUND\" | \"VOUCHER_NOT_OWNER\" | \"VOUCHER_USED\" | \"VOUCHER_REVOKED\" | \"VOUCHER_EXPIRED\" | \"VOUCHER_MIN_ORDER\" | \"VOUCHER_NOT_APPLICABLE\" | \"VOUCHER_NO_ROOM\" | \"VOUCHER_NEED_CUSTOMER\" | \"VOUCHER_UNAVAILABLE\" | \"VOUCHER_PAYMENT_METHOD\" | \"VOUCHER_CAMPAIGN_STATE\" | \"POS_GIFT_WAREHOUSE\" | \"POS_GIFT_STOCK_SHORT\" | \"POS_RETURN_APPROVAL_STATE\" | \"POS_RETURN_APPROVAL_MISMATCH\" | \"POS_SALE_SOURCE\" | \"POS_SALE_SOURCE_EXISTS\" | \"PHIEU_BAN_NO_SHIP_WAREHOUSE\" | \"PHIEU_BAN_NO_SHIP_FEE_ITEM\" | \"PHIEU_BAN_NO_COD_METHOD\" | \"PHIEU_BAN_SHIPMENT_STATE\" | \"PHIEU_BAN_COPY_SOURCE\" | \"POS_INVOICE_BUYER\" | \"BLOG_UNKNOWN\" | \"BLOG_NOT_LINKED\" | \"BLOG_REQUIRED\" | \"POS_LINK_CODE_INVALID\" | \"TENANT_ALREADY_LINKED\" | \"SECRETS_KEY_MISSING\" | \"SECRETS_KEY_INVALID\" | \"SECRETS_KEY_MISMATCH\" | \"SECRETS_KEY_CREATE\" | \"SECRETS_CORRUPT\" | \"SYNC_ENVELOPE_INVALID\" | \"SYNC_SCHEMA_UNSUPPORTED\" | \"SYNC_TOO_LARGE\" | \"SYNC_SIGNATURE_INVALID\" | \"SYNC_SIGNATURE_EXPIRED\" | \"SYNC_KEY_REVOKED\" | \"SYNC_PEER_NOT_ALLOWED\" | \"SYNC_TARGET_UNKNOWN\" | \"SYNC_CONTENT_MISMATCH\" | \"SYNC_BUSY\" | \"SYNC_NOT_RETRYABLE\" | \"SYNC_NOT_QUARANTINED\"",
-      "fp": "f67418599ebd"
+      "sig": "type = \"AUTHZ_CONDITION\" | \"AUTHZ_DENIED_BY_RULE\" | \"AUTHZ_HIGH_RISK_DELEGATION\" | \"AUTHZ_LAST_OWNER\" | \"AUTHZ_NO_ALLOW\" | \"AUTHZ_NO_ASSIGNMENT\" | \"AUTHZ_OWN_DOCUMENT_ONLY\" | \"AUTHZ_PERM_NOT_GRANTED_YET\" | \"AUTHZ_PERM_REMOVED\" | \"AUTHZ_PERM_UNKNOWN\" | \"AUTHZ_ROLE_EXCEEDS_GRANTOR\" | \"AUTHZ_SCOPE_NOT_USER\" | \"AUTHZ_SCOPE_NO_LOCATION\" | \"AUTHZ_SCOPE_TENANT\" | \"AUTHZ_SELF_ASSIGN\" | \"AUTHZ_USER_ONLY\" | \"AUTH_ACCOUNT_DISABLED\" | \"AUTH_INVALID_CREDENTIALS\" | \"AUTH_PASSWORD_CHANGE_REQUIRED\" | \"AUTH_PASSWORD_WEAK\" | \"AUTH_REFRESH_REUSED\" | \"AUTH_SESSION_REVOKED\" | \"AUTH_SIGNUP_DISABLED\" | \"AUTH_STEP_UP_REQUIRED\" | \"AUTH_TEMPORARILY_LOCKED\" | \"AUTH_THROTTLED\" | \"AUTH_TOKEN_INVALID\" | \"AXIS_READ_ONLY\" | \"AXIS_TRANSFERRING\" | \"BLOG_NOT_LINKED\" | \"BLOG_REQUIRED\" | \"BLOG_UNKNOWN\" | \"DB_IN_USE\" | \"DB_REFERENCE_MISSING\" | \"DB_UNIQUE_VIOLATION\" | \"DOC_ALREADY_CONFIRMED\" | \"DOC_CANCELLED\" | \"DOC_NOT_DRAFT\" | \"DOC_SOURCE_READONLY\" | \"EMAIL_CHANNEL_MISSING\" | \"INTAKE_ITEM_CLOSED\" | \"KHO_STOCK_SHORT\" | \"LEDGER_ALREADY_REVERSED\" | \"LEDGER_APPEND_ONLY\" | \"LEDGER_DIAGNOSTICS_FAILED\" | \"LEDGER_HEADER_EDIT_FROM_APP\" | \"LEDGER_NO_SOURCE_EVENT\" | \"LIBRARY_BLOCKED\" | \"LIBRARY_DISABLED\" | \"LIBRARY_PROPOSAL_STATE\" | \"PHIEU_BAN_COPY_SOURCE\" | \"PHIEU_BAN_NO_COD_METHOD\" | \"PHIEU_BAN_NO_HOLD_WAREHOUSE\" | \"PHIEU_BAN_NO_SHIP_FEE_ITEM\" | \"PHIEU_BAN_NO_SHIP_WAREHOUSE\" | \"PHIEU_BAN_ORDER_EXPIRED\" | \"PHIEU_BAN_ORDER_STATE\" | \"PHIEU_BAN_OVER_REMAINING\" | \"PHIEU_BAN_PROMO_QUOTA\" | \"PHIEU_BAN_SHIPMENT_STATE\" | \"PHIEU_BAN_STOCK_SHORT\" | \"POLICY_BACKDATED\" | \"POLICY_RETIRED\" | \"POLICY_REVIEW_NOT_OPEN\" | \"POLICY_VERSION_CLOSED\" | \"POLICY_VERSION_GAP\" | \"POSTING_CONFIG_MISSING\" | \"POSTING_REASON_KIND\" | \"POSTING_RULE_MISSING\" | \"POS_BAD_PHONE\" | \"POS_BRANCH_REQUIRED\" | \"POS_CANCEL_COMPLETED\" | \"POS_CASH_INSUFFICIENT\" | \"POS_CODE_TAKEN\" | \"POS_DISCOUNT_TOO_LARGE\" | \"POS_DUPLICATE_METHOD\" | \"POS_EXCHANGE_CUSTOMER\" | \"POS_EXCHANGE_LOWER\" | \"POS_GIFT_REQUIRED\" | \"POS_GIFT_STOCK_SHORT\" | \"POS_GIFT_WAREHOUSE\" | \"POS_GIFT_WITHOUT_POLICY\" | \"POS_INVOICE_BUYER\" | \"POS_LINK_CODE_INVALID\" | \"POS_MANUAL_DISCOUNT\" | \"POS_MISSING_NAME\" | \"POS_NOT_SUPPORTED_YET\" | \"POS_NO_CASH_METHOD\" | \"POS_NO_PRICE\" | \"POS_ORDER_CANCELLED\" | \"POS_ORDER_ID_REUSED\" | \"POS_ORDER_NOT_RETURNABLE\" | \"POS_PAYMENT_MISMATCH\" | \"POS_PRICE_CHANGED\" | \"POS_PROMO_DRAFT_STATE\" | \"POS_PROMO_QUOTA\" | \"POS_QR_EXPIRED\" | \"POS_REFUND_METHOD\" | \"POS_RETURN_APPROVAL_MISMATCH\" | \"POS_RETURN_APPROVAL_STATE\" | \"POS_RETURN_CONDITION\" | \"POS_RETURN_EXPIRED\" | \"POS_RETURN_ID_REUSED\" | \"POS_RETURN_LOYALTY_GIFT\" | \"POS_RETURN_NO_BAD_WAREHOUSE\" | \"POS_RETURN_OTHER_SHOP\" | \"POS_RETURN_QTY\" | \"POS_RETURN_REASON\" | \"POS_RETURN_TAX_INVOICE\" | \"POS_SALE_SOURCE\" | \"POS_SALE_SOURCE_EXISTS\" | \"POS_SHIFT_ALREADY_OPEN\" | \"POS_SHIFT_BLOCKED\" | \"POS_SHIFT_CLOSED\" | \"POS_SHIFT_REQUIRED\" | \"POS_SPLIT_MISMATCH\" | \"POS_STOCK_SHORT\" | \"POS_TAX_NOT_DECLARED\" | \"POS_UNKNOWN_BRANCH\" | \"POS_UNKNOWN_CUSTOMER\" | \"POS_UNKNOWN_METHOD\" | \"POS_UNKNOWN_SKU\" | \"SAMPLE_EXISTS\" | \"SAMPLE_TENANT\" | \"SECRETS_CORRUPT\" | \"SECRETS_KEY_CREATE\" | \"SECRETS_KEY_INVALID\" | \"SECRETS_KEY_MISMATCH\" | \"SECRETS_KEY_MISSING\" | \"SETUP_NOT_EMPTY\" | \"SETUP_RUNNING\" | \"SYNC_BUSY\" | \"SYNC_CONTENT_MISMATCH\" | \"SYNC_ENVELOPE_INVALID\" | \"SYNC_KEY_REVOKED\" | \"SYNC_NOT_QUARANTINED\" | \"SYNC_NOT_RETRYABLE\" | \"SYNC_PEER_NOT_ALLOWED\" | \"SYNC_SCHEMA_UNSUPPORTED\" | \"SYNC_SIGNATURE_EXPIRED\" | \"SYNC_SIGNATURE_INVALID\" | \"SYNC_TARGET_UNKNOWN\" | \"SYNC_TOO_LARGE\" | \"TENANT_ALREADY_LINKED\" | \"USER_EMAIL_TAKEN\" | \"VERSION_CONTENT_MISMATCH\" | \"VERSION_STALE\" | \"VOUCHER_CAMPAIGN_STATE\" | \"VOUCHER_EXPIRED\" | \"VOUCHER_MIN_ORDER\" | \"VOUCHER_NEED_CUSTOMER\" | \"VOUCHER_NOT_APPLICABLE\" | \"VOUCHER_NOT_FOUND\" | \"VOUCHER_NOT_OWNER\" | \"VOUCHER_NO_ROOM\" | \"VOUCHER_PAYMENT_METHOD\" | \"VOUCHER_REVOKED\" | \"VOUCHER_UNAVAILABLE\" | \"VOUCHER_USED\"",
+      "fp": "6b85396a740e"
     },
     {
       "key": "accounting-contracts/index#explainFinding",
@@ -587,8 +609,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = { docType: \"sale\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; offsets: { docKey: string; amount: number; }[]; totals: { beforeTax: number; tax: number; total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"sale_return\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; totals: { beforeTax: number; tax: number; total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; originalDocKey?: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"purchase\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; totals: { beforeTax: number; tax: number; total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"purchase_return\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; totals: { beforeTax: number; tax: number; total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; originalDocKey?: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"transfer\"; status: \"received\" | \"shipped\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; amount: number; warehouseCode?: string; toWarehouseCode?: string; lotNo?: string; expDate?: string; }[]; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; leg?: \"out\" | \"in\"; toBranchCode?: string; fromBranchCode?: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"stock_adjustment\"; direction: \"increase\" | \"decrease\" | \"mixed\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; amount: number; warehouseCode?: string; toWarehouseCode?: string; lotNo?: string; expDate?: string; }[]; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; purposeCode?: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"cash_transfer\"; toBranchCode: string; fromMethodCode: string; toMethodCode: string; status: \"received\" | \"sent\"; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; fromBankCode?: string; toBankCode?: string; toReasonCode?: string; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"customer_payment\"; methodCode: string; lines: { lineKey: string; amount: number; branchCode?: string; invoiceDocKey?: string; description?: string; }[]; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; direction?: \"out\" | \"in\"; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"supplier_payment\"; methodCode: string; lines: { lineKey: string; amount: number; branchCode?: string; invoiceDocKey?: string; description?: string; }[]; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; direction?: \"out\" | \"in\"; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; } | { docType: \"manual_journal\"; lines: { lineKey: string; reasonCode: string; amount: number; description: string; partnerCode?: string; }[]; totals: { total: number; }; docKey: string; version: number; branchCode: string; docNo: string; docDate: string; description: string; internalOnly: boolean; sourceSystem: string; invoice?: undefined; reasonCode?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; employee?: { code: string; name: string; }; contract?: string; dueDate?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; extra?: Record<string, unknown>; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; }",
-      "fp": "aded1c82ce1b"
+      "sig": "type = { branchCode: string; contract?: string; description: string; direction: \"increase\" | \"decrease\" | \"mixed\"; docDate: string; docKey: string; docNo: string; docType: \"stock_adjustment\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; amount: number; warehouseCode?: string; toWarehouseCode?: string; lotNo?: string; expDate?: string; }[]; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; purposeCode?: string; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { total: number; }; version: number } | { branchCode: string; contract?: string; description: string; direction?: \"out\" | \"in\"; docDate: string; docKey: string; docNo: string; docType: \"customer_payment\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; amount: number; branchCode?: string; invoiceDocKey?: string; description?: string; }[]; methodCode: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { total: number; }; version: number } | { branchCode: string; contract?: string; description: string; direction?: \"out\" | \"in\"; docDate: string; docKey: string; docNo: string; docType: \"supplier_payment\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; amount: number; branchCode?: string; invoiceDocKey?: string; description?: string; }[]; methodCode: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"cash_transfer\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; fromBankCode?: string; fromMethodCode: string; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; status: \"received\" | \"sent\"; toBankCode?: string; toBranchCode: string; toMethodCode: string; toReasonCode?: string; totals: { total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"manual_journal\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: undefined; lines: { lineKey: string; reasonCode: string; amount: number; description: string; partnerCode?: string; }[]; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"purchase\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { beforeTax: number; tax: number; total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"purchase_return\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; originalDocKey?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { beforeTax: number; tax: number; total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"sale\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; offsets: { docKey: string; amount: number; }[]; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { beforeTax: number; tax: number; total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"sale_return\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; amountBeforeTax: number; discount: number; taxCode: string; taxAmount: number; isGift: boolean; itemId?: string; unitQty?: number; unitRatio?: number; warehouseCode?: string; excludeFromCost?: boolean; lotNo?: string; expDate?: string; note?: string; policyRef?: { key: string; version: number; line?: string; }; cost?: number; }[]; originalDocKey?: string; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; payments: { methodCode: string; amount: number; reference?: string; paidAt?: string; }[]; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; totals: { beforeTax: number; tax: number; total: number; }; version: number } | { branchCode: string; contract?: string; description: string; docDate: string; docKey: string; docNo: string; docType: \"transfer\"; dueDate?: string; employee?: { code: string; name: string; }; extra?: Record<string, unknown>; fromBranchCode?: string; internalOnly: boolean; invoice?: { no: string; serial: string; form: string; date: string; status: \"valid\" | \"replaced\" | \"adjusted\" | \"cancelled\"; provider?: string; lookupCode?: string; relatedInvoiceNo?: string; relation?: \"replaces\" | \"adjusts\"; buyerName?: string; buyerLegalName?: string; buyerTaxCode?: string; buyerAddress?: string; }; leg?: \"out\" | \"in\"; lines: { lineKey: string; sku: string; name: string; unit: string; qty: number; amount: number; warehouseCode?: string; toWarehouseCode?: string; lotNo?: string; expDate?: string; }[]; partner?: { code: string; name: string; taxCode?: string; address?: string; email?: string; phone?: string; }; policyRefs?: { key: string; version: number; hash: string; policyId?: string; }[]; reasonCode?: string; sourceRef?: { type: string; id: string; label?: string; url?: string; }; sourceSystem: string; status: \"received\" | \"shipped\"; toBranchCode?: string; totals: { total: number; }; version: number }",
+      "fp": "57c21c31425e"
     },
     {
       "key": "accounting-contracts/index#ingestDocumentSchema",
@@ -619,8 +641,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"IN-SHAPE-001\" | \"IN-SHAPE-002\" | \"IN-SHAPE-003\" | \"IN-SHAPE-004\" | \"IN-SHAPE-005\" | \"IN-SHAPE-006\" | \"IN-SUM-001\" | \"IN-SUM-002\" | \"IN-SUM-005\" | \"IN-SUM-006\" | \"IN-SUM-003\" | \"IN-SUM-004\" | \"IN-MD-001\" | \"IN-MD-004\" | \"IN-ITEM-001\" | \"IN-ITEM-009\" | \"IN-MD-005\" | \"IN-POL-001\" | \"IN-POL-002\" | \"IN-POL-004\" | \"IN-POL-003\" | \"IN-GUARD-001\" | \"IN-BIZ-001\" | \"IN-POST-001\" | \"IN-POST-002\" | \"IN-POST-003\" | \"IN-POST-004\" | \"IN-POST-005\" | \"IN-VAT-001\" | \"IN-INV-001\" | \"IN-INV-002\" | \"IN-CFG-001\" | \"IN-BIZ-003\" | \"IN-BIZ-004\" | \"IN-BIZ-005\" | \"IN-BIZ-006\" | \"IN-BIZ-007\"",
-      "fp": "84ac1b0a11b2"
+      "sig": "type = \"IN-BIZ-001\" | \"IN-BIZ-003\" | \"IN-BIZ-004\" | \"IN-BIZ-005\" | \"IN-BIZ-006\" | \"IN-BIZ-007\" | \"IN-CFG-001\" | \"IN-GUARD-001\" | \"IN-INV-001\" | \"IN-INV-002\" | \"IN-ITEM-001\" | \"IN-ITEM-009\" | \"IN-MD-001\" | \"IN-MD-004\" | \"IN-MD-005\" | \"IN-POL-001\" | \"IN-POL-002\" | \"IN-POL-003\" | \"IN-POL-004\" | \"IN-POST-001\" | \"IN-POST-002\" | \"IN-POST-003\" | \"IN-POST-004\" | \"IN-POST-005\" | \"IN-SHAPE-001\" | \"IN-SHAPE-002\" | \"IN-SHAPE-003\" | \"IN-SHAPE-004\" | \"IN-SHAPE-005\" | \"IN-SHAPE-006\" | \"IN-SUM-001\" | \"IN-SUM-002\" | \"IN-SUM-003\" | \"IN-SUM-004\" | \"IN-SUM-005\" | \"IN-SUM-006\" | \"IN-VAT-001\"",
+      "fp": "7f4927b3d176"
     },
     {
       "key": "accounting-contracts/index#intakeFinding",
@@ -723,8 +745,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ItemCodeKind",
-      "fp": "795e8164d78f"
+      "sig": "type = \"alias\" | \"barcode\" | \"sku\" | `external:${string}`",
+      "fp": "da1a1848b280"
     },
     {
       "key": "accounting-contracts/index#ItemHistory",
@@ -755,8 +777,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"gift\" | \"goods\" | \"material\" | \"finished\" | \"service\" | \"tool\" | \"asset\" | \"packaging\" | \"other\"",
-      "fp": "c4570ccd8b55"
+      "sig": "type = \"asset\" | \"finished\" | \"gift\" | \"goods\" | \"material\" | \"other\" | \"packaging\" | \"service\" | \"tool\"",
+      "fp": "5505627b06cb"
     },
     {
       "key": "accounting-contracts/index#ItemRef",
@@ -771,8 +793,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ItemStatus",
-      "fp": "c400b24af612"
+      "sig": "type = \"active\" | \"draft\" | \"retired\"",
+      "fp": "d94fca9561b5"
     },
     {
       "key": "accounting-contracts/index#KICH_BAN",
@@ -803,8 +825,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"partner\" | \"account\" | \"branch\"",
-      "fp": "3740328705f7"
+      "sig": "type = \"account\" | \"branch\" | \"partner\"",
+      "fp": "e06147dce641"
     },
     {
       "key": "accounting-contracts/index#LedgerQueryRow",
@@ -851,8 +873,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = LineageEffect",
-      "fp": "587d84a7c968"
+      "sig": "type = \"accounting\" | \"operational\"",
+      "fp": "02100cf80e5e"
     },
     {
       "key": "accounting-contracts/index#LineageEntryLine",
@@ -883,8 +905,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = LineageKind",
-      "fp": "332ca8353cc3"
+      "sig": "type = \"adjust_in\" | \"adjust_out\" | \"purchase\" | \"purchase_return\" | \"sale\" | \"sale_return\" | \"transfer_in\" | \"transfer_out\"",
+      "fp": "0ea6d3a0140c"
     },
     {
       "key": "accounting-contracts/index#loaiLoi",
@@ -1195,8 +1217,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ResolveResult",
-      "fp": "ce75b22ae14f"
+      "sig": "type = { code: ResolveFailureCode; detail: string; ok: false; ref: ItemRef } | { ok: true; } & ResolvedItem",
+      "fp": "508168b48253"
     },
     {
       "key": "accounting-contracts/index#returnValueAtOpening",
@@ -1219,8 +1241,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"other\" | \"stopped\" | \"absconded\" | \"suspended\" | \"high_risk\"",
-      "fp": "91174c73b415"
+      "sig": "type = \"absconded\" | \"high_risk\" | \"other\" | \"stopped\" | \"suspended\"",
+      "fp": "5e21fcbb524a"
     },
     {
       "key": "accounting-contracts/index#RiskyTaxpayerInput",
@@ -1243,8 +1265,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = Role",
-      "fp": "aa8aa23dd7c3"
+      "sig": "type = \"accountant\" | \"auditor\" | \"chief_accountant\" | \"developer\" | \"owner\" | \"staff\" | \"viewer\"",
+      "fp": "59dfc2f79a85"
     },
     {
       "key": "accounting-contracts/index#ROLE_LABELS",
@@ -1475,8 +1497,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"offset\" | \"ar_increase\" | \"ar_decrease\" | \"ap_increase\" | \"ap_decrease\" | \"deposit_received\" | \"deposit_paid\"",
-      "fp": "c0ed23444f0d"
+      "sig": "type = \"ap_decrease\" | \"ap_increase\" | \"ar_decrease\" | \"ar_increase\" | \"deposit_paid\" | \"deposit_received\" | \"offset\"",
+      "fp": "5dc19522ab6f"
     },
     {
       "key": "accounting-contracts/index#voucherRecurrenceInputSchema",
@@ -1507,8 +1529,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = \"receipt\" | \"payment\" | \"bank_receipt\" | \"bank_payment\" | \"manual\"",
-      "fp": "53e37ad9e1bc"
+      "sig": "type = \"bank_payment\" | \"bank_receipt\" | \"manual\" | \"payment\" | \"receipt\"",
+      "fp": "643427fbd72d"
     },
     {
       "key": "accounting-contracts/index#WARN_ACK_MIN_REASON",
@@ -1591,8 +1613,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = ActionTx",
-      "fp": "b0c9e3927ea5"
+      "sig": "type = Transaction<Database>",
+      "fp": "3c9eb9343e76"
     },
     {
       "key": "platform/core/actions#AnyActionDef",
@@ -1600,8 +1622,8 @@
         "open-cake",
         "open-ketoan"
       ],
-      "sig": "type = AnyActionDef",
-      "fp": "9302cd7fa431"
+      "sig": "type = ActionDef<any, any>",
+      "fp": "4665892459d3"
     },
     {
       "key": "platform/core/actions#compactEvidence",
@@ -1974,8 +1996,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = CatalogEntry",
-      "fp": "dc0a0c702900"
+      "sig": "type = AuthzCatalogEntry & { defaults?: AuthzConditions; }",
+      "fp": "acdce72a219c"
     },
     {
       "key": "platform/core/authz/index#codePermissions",
@@ -2193,8 +2215,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "{ handle: (ctx: HookContext, input: ReferenceCheckInput) => Promise<string>; hook: \"masterdata.referenceCheck\"; id: string; module: string }",
-      "fp": "bb98cca0641d"
+      "sig": "type = { handle: (ctx: HookContext, input: DeactivateInput) => Promise<string>; hook: \"user.beforeDeactivate\"; id: string; module: string } | { handle: (ctx: HookContext, input: ReferenceCheckInput) => Promise<string>; hook: \"masterdata.referenceCheck\"; id: string; module: string }",
+      "fp": "422e339f5af5"
     },
     {
       "key": "platform/core/hooks#referenceChecks",
@@ -2894,8 +2916,8 @@
         "open-cake",
         "open-ketoan"
       ],
-      "sig": "type = Db",
-      "fp": "83c812290b54"
+      "sig": "type = { #private: any; #private: any; #private: any; __@asyncDispose@6336: () => Promise<void>; case: { (): CaseBuilder<Database, keyof Database, unknown, never>; <V>(value: Expression<V>): CaseBuilder<Database, keyof Database, V, never>; }; connection: () => ConnectionBuilder<Database>; deleteFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => DeleteFrom<Database, TE>; destroy: () => Promise<void>; dynamic: DynamicModule<Database>; executeQuery: <R>(query: CompiledQuery<R> | Compilable<R>, queryId?: QueryId) => Promise<QueryResult<R>>; fn: FunctionModule<Database, keyof Database>; getExecutor: () => QueryExecutor; insertInto: <T extends \"accounts\" | \"users\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"audit_logs\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"contract_appendices\" | \"contract_applications\" | \"items\" | \"inventory_movements_cur\" | \"item_codes\" | \"entity_codes\" | \"entity_attributes\" | \"item_classification\" | \"catalog_rule_reviews\" | \"pos_installations\" | \"pos_installation_blogs\" | \"pos_connections\" | \"intake_inbox\" | \"accounting_units\" | \"branches\" | \"warehouses\" | \"warehouse_types\" | \"warehouse_type_ops\" | \"fiscal_periods\" | \"period_locks\" | \"period_lock_events\" | \"authority_invoices\" | \"cash_plans\" | \"cost_norms\" | \"risky_taxpayers\" | \"partners\" | \"tax_codes\" | \"product_posting_groups\" | \"products\" | \"posting_reasons\" | \"payment_methods\" | \"bank_accounts\" | \"posting_defaults\" | \"accounting_events\" | \"posting_log\" | \"accounting_event_versions\" | \"ledger_entries\" | \"posting_policy_versions\" | \"accounting_profiles\" | \"rulepack_approvals\" | \"config_packs\" | \"ledger_lines\" | \"ledger_balances_daily\" | \"ledger_links\" | \"bizcity_read.ledger_entries\" | \"bizcity_read.ledger_lines\" | \"bizcity_read.ledger_balances_daily\" | \"bizcity_read.partners\" | \"bizcity_read.products\" | \"bizcity_read.branches\" | \"bizcity_read.warehouses\" | \"bizcity_read.unit_names\" | \"bizcity_read.tax_codes\" | \"bizcity_read.payment_methods\" | \"bizcity_read.dimensions\" | \"bizcity_read.branch_prices\" | \"bizcity_read.stock_on_hand\" | \"tax_invoices\" | \"partner_groups\" | \"item_classes\" | \"stock_purposes\" | \"tax_id_versions\" | \"org_link_versions\" | \"product_units\" | \"price_lists\" | \"price_list_branches\" | \"product_prices\" | \"tax_info_patches\" | \"cash_transfer_confirmations\" | \"tax_invoice_lines\" | \"sales_lines\" | \"sales_payments\" | \"inventory_movements\" | \"inventory_costs\" | \"asset_categories\" | \"assets\" | \"asset_depreciations\" | \"asset_allocations\" | \"asset_events\" | \"asset_depreciation_overrides\" | \"vat_returns\" | \"cit_returns\" | \"taxpayer_profiles\" | \"long_term_balances\" | \"catalog_trash\" | \"closing_rules\" | \"dimensions\" | \"contract_schedules\" | \"voucher_templates\" | \"debt_items\" | \"reference_documents\" | \"payment_requests\" | \"purchase_documents\" | \"purchase_policies\" | \"supplier_products\" | \"supplier_invoices\" | \"supplier_invoice_lines\" | \"supplier_item_aliases\" | \"stock_levels\" | \"stock_sku_settings\" | \"print_template_settings\" | \"print_profiles\" | \"stock_max_requests\" | \"order_formulas\" | \"transfer_requests\" | \"unit_names\" | \"help_cards\" | \"help_places\" | \"debt_allocations\" | \"voucher_recurrences\" | \"voucher_recurrence_runs\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; introspection: DatabaseIntrospector; isTransaction: true; mergeInto: <TR extends SimpleTableReference<Database>>(targetTable: TR) => MergeInto<Database, TR>; replaceInto: <T extends \"accounts\" | \"users\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"audit_logs\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"contract_appendices\" | \"contract_applications\" | \"items\" | \"inventory_movements_cur\" | \"item_codes\" | \"entity_codes\" | \"entity_attributes\" | \"item_classification\" | \"catalog_rule_reviews\" | \"pos_installations\" | \"pos_installation_blogs\" | \"pos_connections\" | \"intake_inbox\" | \"accounting_units\" | \"branches\" | \"warehouses\" | \"warehouse_types\" | \"warehouse_type_ops\" | \"fiscal_periods\" | \"period_locks\" | \"period_lock_events\" | \"authority_invoices\" | \"cash_plans\" | \"cost_norms\" | \"risky_taxpayers\" | \"partners\" | \"tax_codes\" | \"product_posting_groups\" | \"products\" | \"posting_reasons\" | \"payment_methods\" | \"bank_accounts\" | \"posting_defaults\" | \"accounting_events\" | \"posting_log\" | \"accounting_event_versions\" | \"ledger_entries\" | \"posting_policy_versions\" | \"accounting_profiles\" | \"rulepack_approvals\" | \"config_packs\" | \"ledger_lines\" | \"ledger_balances_daily\" | \"ledger_links\" | \"bizcity_read.ledger_entries\" | \"bizcity_read.ledger_lines\" | \"bizcity_read.ledger_balances_daily\" | \"bizcity_read.partners\" | \"bizcity_read.products\" | \"bizcity_read.branches\" | \"bizcity_read.warehouses\" | \"bizcity_read.unit_names\" | \"bizcity_read.tax_codes\" | \"bizcity_read.payment_methods\" | \"bizcity_read.dimensions\" | \"bizcity_read.branch_prices\" | \"bizcity_read.stock_on_hand\" | \"tax_invoices\" | \"partner_groups\" | \"item_classes\" | \"stock_purposes\" | \"tax_id_versions\" | \"org_link_versions\" | \"product_units\" | \"price_lists\" | \"price_list_branches\" | \"product_prices\" | \"tax_info_patches\" | \"cash_transfer_confirmations\" | \"tax_invoice_lines\" | \"sales_lines\" | \"sales_payments\" | \"inventory_movements\" | \"inventory_costs\" | \"asset_categories\" | \"assets\" | \"asset_depreciations\" | \"asset_allocations\" | \"asset_events\" | \"asset_depreciation_overrides\" | \"vat_returns\" | \"cit_returns\" | \"taxpayer_profiles\" | \"long_term_balances\" | \"catalog_trash\" | \"closing_rules\" | \"dimensions\" | \"contract_schedules\" | \"voucher_templates\" | \"debt_items\" | \"reference_documents\" | \"payment_requests\" | \"purchase_documents\" | \"purchase_policies\" | \"supplier_products\" | \"supplier_invoices\" | \"supplier_invoice_lines\" | \"supplier_item_aliases\" | \"stock_levels\" | \"stock_sku_settings\" | \"print_template_settings\" | \"print_profiles\" | \"stock_max_requests\" | \"order_formulas\" | \"transfer_requests\" | \"unit_names\" | \"help_cards\" | \"help_places\" | \"debt_allocations\" | \"voucher_recurrences\" | \"voucher_recurrence_runs\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; schema: SchemaModule; selectFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => SelectFrom<Database, never, TE>; selectNoFrom: { <SE extends SelectExpression<Database, never>>(selections: readonly SE[]): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; <CB extends SelectCallback<Database, never>>(callback: CB): SelectQueryBuilder<Database, never, CallbackSelection<Database, never, CB>>; <SE extends SelectExpression<Database, never>>(selection: SE): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; }; startTransaction: () => ControlledTransactionBuilder<Database>; transaction: () => TransactionBuilder<Database>; updateTable: <TE extends TableExpressionOrList<Database, never>>(tables: TE) => UpdateTable<Database, TE>; with: <N extends string, E extends CommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withPlugin: (plugin: KyselyPlugin) => Transaction<Database>; withRecursive: <N extends string, E extends RecursiveCommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withSchema: (schema: string) => Transaction<Database>; withTables: <T extends Record<string, Record<string, any>>>() => Transaction<DrainOuterGeneric<Database & T>>; withoutPlugins: () => Transaction<Database> } | { #private: any; #private: any; __@asyncDispose@6336: () => Promise<void>; case: { (): CaseBuilder<Database, keyof Database, unknown, never>; <V>(value: Expression<V>): CaseBuilder<Database, keyof Database, V, never>; }; connection: () => ConnectionBuilder<Database>; deleteFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => DeleteFrom<Database, TE>; destroy: () => Promise<void>; dynamic: DynamicModule<Database>; executeQuery: <R>(query: CompiledQuery<R> | Compilable<R>, queryId?: QueryId) => Promise<QueryResult<R>>; fn: FunctionModule<Database, keyof Database>; getExecutor: () => QueryExecutor; insertInto: <T extends \"accounts\" | \"users\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"audit_logs\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"contract_appendices\" | \"contract_applications\" | \"items\" | \"inventory_movements_cur\" | \"item_codes\" | \"entity_codes\" | \"entity_attributes\" | \"item_classification\" | \"catalog_rule_reviews\" | \"pos_installations\" | \"pos_installation_blogs\" | \"pos_connections\" | \"intake_inbox\" | \"accounting_units\" | \"branches\" | \"warehouses\" | \"warehouse_types\" | \"warehouse_type_ops\" | \"fiscal_periods\" | \"period_locks\" | \"period_lock_events\" | \"authority_invoices\" | \"cash_plans\" | \"cost_norms\" | \"risky_taxpayers\" | \"partners\" | \"tax_codes\" | \"product_posting_groups\" | \"products\" | \"posting_reasons\" | \"payment_methods\" | \"bank_accounts\" | \"posting_defaults\" | \"accounting_events\" | \"posting_log\" | \"accounting_event_versions\" | \"ledger_entries\" | \"posting_policy_versions\" | \"accounting_profiles\" | \"rulepack_approvals\" | \"config_packs\" | \"ledger_lines\" | \"ledger_balances_daily\" | \"ledger_links\" | \"bizcity_read.ledger_entries\" | \"bizcity_read.ledger_lines\" | \"bizcity_read.ledger_balances_daily\" | \"bizcity_read.partners\" | \"bizcity_read.products\" | \"bizcity_read.branches\" | \"bizcity_read.warehouses\" | \"bizcity_read.unit_names\" | \"bizcity_read.tax_codes\" | \"bizcity_read.payment_methods\" | \"bizcity_read.dimensions\" | \"bizcity_read.branch_prices\" | \"bizcity_read.stock_on_hand\" | \"tax_invoices\" | \"partner_groups\" | \"item_classes\" | \"stock_purposes\" | \"tax_id_versions\" | \"org_link_versions\" | \"product_units\" | \"price_lists\" | \"price_list_branches\" | \"product_prices\" | \"tax_info_patches\" | \"cash_transfer_confirmations\" | \"tax_invoice_lines\" | \"sales_lines\" | \"sales_payments\" | \"inventory_movements\" | \"inventory_costs\" | \"asset_categories\" | \"assets\" | \"asset_depreciations\" | \"asset_allocations\" | \"asset_events\" | \"asset_depreciation_overrides\" | \"vat_returns\" | \"cit_returns\" | \"taxpayer_profiles\" | \"long_term_balances\" | \"catalog_trash\" | \"closing_rules\" | \"dimensions\" | \"contract_schedules\" | \"voucher_templates\" | \"debt_items\" | \"reference_documents\" | \"payment_requests\" | \"purchase_documents\" | \"purchase_policies\" | \"supplier_products\" | \"supplier_invoices\" | \"supplier_invoice_lines\" | \"supplier_item_aliases\" | \"stock_levels\" | \"stock_sku_settings\" | \"print_template_settings\" | \"print_profiles\" | \"stock_max_requests\" | \"order_formulas\" | \"transfer_requests\" | \"unit_names\" | \"help_cards\" | \"help_places\" | \"debt_allocations\" | \"voucher_recurrences\" | \"voucher_recurrence_runs\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; introspection: DatabaseIntrospector; isTransaction: boolean; mergeInto: <TR extends SimpleTableReference<Database>>(targetTable: TR) => MergeInto<Database, TR>; replaceInto: <T extends \"accounts\" | \"users\" | \"tenants\" | \"api_keys\" | \"app_installations\" | \"module_registry\" | \"tenant_modules\" | \"audit_logs\" | \"action_requests\" | \"mcp_confirm_tokens\" | \"event_outbox\" | \"event_deliveries\" | \"document_signatures\" | \"notifications\" | \"notification_reads\" | \"document_sequences\" | \"business_documents\" | \"document_activities\" | \"entity_links\" | \"data_authority\" | \"user_meta_values\" | \"document_versions\" | \"document_links\" | \"document_attachments\" | \"schema_migrations\" | \"user_sessions\" | \"user_tokens\" | \"auth_throttle\" | \"contract_appendices\" | \"contract_applications\" | \"items\" | \"inventory_movements_cur\" | \"item_codes\" | \"entity_codes\" | \"entity_attributes\" | \"item_classification\" | \"catalog_rule_reviews\" | \"pos_installations\" | \"pos_installation_blogs\" | \"pos_connections\" | \"intake_inbox\" | \"accounting_units\" | \"branches\" | \"warehouses\" | \"warehouse_types\" | \"warehouse_type_ops\" | \"fiscal_periods\" | \"period_locks\" | \"period_lock_events\" | \"authority_invoices\" | \"cash_plans\" | \"cost_norms\" | \"risky_taxpayers\" | \"partners\" | \"tax_codes\" | \"product_posting_groups\" | \"products\" | \"posting_reasons\" | \"payment_methods\" | \"bank_accounts\" | \"posting_defaults\" | \"accounting_events\" | \"posting_log\" | \"accounting_event_versions\" | \"ledger_entries\" | \"posting_policy_versions\" | \"accounting_profiles\" | \"rulepack_approvals\" | \"config_packs\" | \"ledger_lines\" | \"ledger_balances_daily\" | \"ledger_links\" | \"bizcity_read.ledger_entries\" | \"bizcity_read.ledger_lines\" | \"bizcity_read.ledger_balances_daily\" | \"bizcity_read.partners\" | \"bizcity_read.products\" | \"bizcity_read.branches\" | \"bizcity_read.warehouses\" | \"bizcity_read.unit_names\" | \"bizcity_read.tax_codes\" | \"bizcity_read.payment_methods\" | \"bizcity_read.dimensions\" | \"bizcity_read.branch_prices\" | \"bizcity_read.stock_on_hand\" | \"tax_invoices\" | \"partner_groups\" | \"item_classes\" | \"stock_purposes\" | \"tax_id_versions\" | \"org_link_versions\" | \"product_units\" | \"price_lists\" | \"price_list_branches\" | \"product_prices\" | \"tax_info_patches\" | \"cash_transfer_confirmations\" | \"tax_invoice_lines\" | \"sales_lines\" | \"sales_payments\" | \"inventory_movements\" | \"inventory_costs\" | \"asset_categories\" | \"assets\" | \"asset_depreciations\" | \"asset_allocations\" | \"asset_events\" | \"asset_depreciation_overrides\" | \"vat_returns\" | \"cit_returns\" | \"taxpayer_profiles\" | \"long_term_balances\" | \"catalog_trash\" | \"closing_rules\" | \"dimensions\" | \"contract_schedules\" | \"voucher_templates\" | \"debt_items\" | \"reference_documents\" | \"payment_requests\" | \"purchase_documents\" | \"purchase_policies\" | \"supplier_products\" | \"supplier_invoices\" | \"supplier_invoice_lines\" | \"supplier_item_aliases\" | \"stock_levels\" | \"stock_sku_settings\" | \"print_template_settings\" | \"print_profiles\" | \"stock_max_requests\" | \"order_formulas\" | \"transfer_requests\" | \"unit_names\" | \"help_cards\" | \"help_places\" | \"debt_allocations\" | \"voucher_recurrences\" | \"voucher_recurrence_runs\">(table: T) => InsertQueryBuilder<Database, T, InsertResult>; schema: SchemaModule; selectFrom: <TE extends TableExpressionOrList<Database, never>>(from: TE) => SelectFrom<Database, never, TE>; selectNoFrom: { <SE extends SelectExpression<Database, never>>(selections: readonly SE[]): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; <CB extends SelectCallback<Database, never>>(callback: CB): SelectQueryBuilder<Database, never, CallbackSelection<Database, never, CB>>; <SE extends SelectExpression<Database, never>>(selection: SE): SelectQueryBuilder<Database, never, { [E in FlattenSelectExpression<SE> as ExtractAliasFromSelectExpression<E>]: SelectType<ExtractTypeFromSelectExpression<Database, never, E>>; }>; }; startTransaction: () => ControlledTransactionBuilder<Database>; transaction: () => TransactionBuilder<Database>; updateTable: <TE extends TableExpressionOrList<Database, never>>(tables: TE) => UpdateTable<Database, TE>; with: <N extends string, E extends CommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withPlugin: (plugin: KyselyPlugin) => Kysely<Database>; withRecursive: <N extends string, E extends RecursiveCommonTableExpression<Database, N>>(nameOrBuilder: N | CTEBuilderCallback<N>, expression: E) => QueryCreatorWithCommonTableExpression<Database, N, E>; withSchema: (schema: string) => Kysely<Database>; withTables: <T extends Record<string, Record<string, any>>>() => Kysely<DrainOuterGeneric<Database & T>>; withoutPlugins: () => Kysely<Database> }",
+      "fp": "368f7f24c8fa"
     },
     {
       "key": "platform/db/client#pool",
@@ -3140,8 +3162,8 @@
       "usedBy": [
         "open-ketoan"
       ],
-      "sig": "type = DiagLayer",
-      "fp": "1dcb6e3cd403"
+      "sig": "type = \"L1\" | \"L3\" | \"L5\"",
+      "fp": "36c7d6903945"
     },
     {
       "key": "platform/system/diagnostics#DiagResult",

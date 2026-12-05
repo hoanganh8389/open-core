@@ -68,7 +68,9 @@ export function signatures(entries0) {
     const parts = [];
     if (sym.flags & (ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias | ts.SymbolFlags.Class | ts.SymbolFlags.Enum)) {
       const t = ck.getDeclaredTypeOfSymbol(sym);
-      parts.push(sym.flags & ts.SymbolFlags.TypeAlias ? `type = ${str(t)}` : `{ ${members(t).join('; ')} }`);
+      // [2026-12-05 07:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 11 — alias kiểu union / có tên: in THÀNH PHẦN thật, không chỉ tên alias (HookDef đổi từ interface sang union mà chữ ký cũ chỉ ghi "type = HookDef").
+      const expand = (x) => (x.isUnion() ? x.types.map((y) => (y.flags & ts.TypeFlags.Object ? `{ ${members(y).join('; ')} }` : str(y))).sort().join(' | ') : norm(ck.typeToString(x, undefined, F | ts.TypeFormatFlags.InTypeAlias)));
+      parts.push(sym.flags & ts.SymbolFlags.TypeAlias ? `type = ${expand(t)}` : `{ ${members(t).join('; ')} }`);
     }
     if (sym.flags & (ts.SymbolFlags.Function | ts.SymbolFlags.Variable | ts.SymbolFlags.Class | ts.SymbolFlags.Enum)) {
       const t = ck.getTypeOfSymbol(sym);
@@ -106,7 +108,17 @@ if (isMain) {
     const sig = signatures([...used.values()]);
     const entries = [...used.entries()].map(([key, u]) => ({ key, usedBy: [...u.usedBy].sort(), sig: sig.get(key), fp: sig.get(key) == null ? null : fp(sig.get(key)) })).sort((a, b) => a.key.localeCompare(b.key));
     const gone = entries.filter((e) => e.sig == null);
-    writeFileSync(OUT, JSON.stringify({ _note: 'Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại kèm lý do ở changelog. Mục sig null = app import tên không còn ở lõi.', apps: Object.keys(refs).length ? refs : undefined, changelog: [], entries: entries.filter((e) => e.sig != null) }, null, 2) + '\n');
+    // [2026-12-05 07:12 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 11 — giữ changelog cũ; ghi lại bề mặt đã có ⇒ BẮT BUỘC --ly-do "<lý do>" (đổi chữ ký có chủ ý phải có người duyệt, ghi vết); các khoá đổi / mất / thêm được ghi cùng.
+    const old = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { changelog: [], entries: [] };
+    const next = entries.filter((e) => e.sig != null);
+    const oldFp = new Map(old.entries.map((e) => [e.key, e.fp]));
+    const diff = { them: next.filter((e) => !oldFp.has(e.key)).map((e) => e.key), doi: next.filter((e) => oldFp.has(e.key) && oldFp.get(e.key) !== e.fp).map((e) => e.key), mat: old.entries.filter((e) => !next.some((n) => n.key === e.key)).map((e) => e.key) };
+    const li = process.argv.indexOf('--ly-do');
+    const lyDo = li > 0 ? process.argv[li + 1] : '';
+    if (old.entries.length && (diff.doi.length || diff.mat.length) && !lyDo) { console.log(`Bề mặt đã có ${old.entries.length} mục; ghi lại làm ĐỔI ${diff.doi.length} · MẤT ${diff.mat.length} ⇒ cần --ly-do "<lý do duyệt>". KẾT LUẬN: KHÔNG ĐẠT`); process.exit(1); }
+    const changelog = [...(old.changelog ?? [])];
+    if (old.entries.length && (diff.them.length || diff.doi.length || diff.mat.length)) changelog.push({ date: new Date().toISOString().slice(0, 10), reason: lyDo || 'thêm tên mới (app mới import)', them: diff.them.length, doi: diff.doi.length, doiVD: diff.doi.slice(0, 12), mat: diff.mat });
+    writeFileSync(OUT, JSON.stringify({ _note: 'Bề mặt công khai của lõi (TE0-6) — hạt giống từ import THẬT của app (tools/be-mat.mjs --ghi). Lane T duyệt; đổi chữ ký có chủ ý = ghi lại với --ly-do (ghi vào changelog). Mục sig null = app import tên không còn ở lõi.', apps: Object.keys(refs).length ? refs : undefined, changelog, entries: next }, null, 2) + '\n');
     console.log(`đã ghi ${entries.length - gone.length} mục vào docs/trust/be-mat-cong-khai.json${gone.length ? ` (bỏ ${gone.length} mục app import mà lõi không còn: ${gone.map((e) => e.key).join(', ')})` : ''}`);
     process.exit(0);
   }
