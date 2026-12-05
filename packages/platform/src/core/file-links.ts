@@ -56,6 +56,22 @@ const disposition = (kind: 'attachment' | 'inline', name: string) => {
   return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 };
 
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — tệp RIÊNG của một người (tệp xuất nền, docRef `bizcity.export:<người>`): chỉ chính người đó xin được đường dẫn.
+/** Loại tệp riêng theo người: docRef phải đúng `bizcity.export:<người gọi>`, người khác ⇒ NOT_FOUND (không lộ là có tệp). */
+export const PERSONAL_ATTACHMENT_KINDS: readonly string[] = ['list-export'];
+export const personalDocRef = (actor: string): string => `bizcity.export:${actor}`;
+
+/** Cấp đường dẫn ký cho một tệp đã kiểm quyền (ghi một dòng nhật ký). Dùng chung cho core.files.link và core.exports.link. */
+export async function mintFileLink(tx: Db, a: { tenantId: string; actor: string; attachment: { id: unknown; file_name: unknown; content_type: unknown }; ttlSec?: number | undefined; inline?: boolean | undefined }) {
+  const r = a.attachment;
+  const asInline = !!a.inline && INLINE_SAFE.test(String(r.content_type ?? ''));
+  const exp = nowSec() + (a.ttlSec ?? FILE_LINK_TTL_DEFAULT);
+  const site = currentRequest()?.siteId;
+  const token = signFileTicket({ t: a.tenantId, a: String(r.id), e: exp, d: asInline ? 'i' : 'a', ...(site ? { s: site } : {}) });
+  await writeAudit(tx, { tenantId: a.tenantId, actor: a.actor, action: 'file.link', objectType: 'attachment', objectId: String(r.id), after: { expiresAt: exp, inline: asInline } });
+  return { url: `/api/v1/files/dl?t=${token}`, expiresAt: new Date(exp * 1000).toISOString(), fileName: String(r.file_name), inline: asInline };
+}
+
 export const filesLinkAction = defineAction({
   id: 'core.files.link', title: 'Tệp: đường dẫn ký để tải', permission: 'documents:read', effect: 'read', idempotency: 'natural',
   input: z.object({ attachmentId: z.string().regex(/^\d{1,19}$/), ttlSec: z.coerce.number().int().min(30).max(FILE_LINK_TTL_MAX).optional(), inline: z.coerce.boolean().optional() }),
@@ -63,15 +79,12 @@ export const filesLinkAction = defineAction({
   expose: { http: { method: 'POST', path: '/api/v1/files/link' }, mcp: false, ai: 'deny' },
   async handler(ctx, { attachmentId, ttlSec, inline }) {
     const tx = ctx.data.tx as Db;
-    const r = await tx.selectFrom('document_attachments').select(['id', 'file_name', 'content_type']).where('tenant_id', '=', ctx.tenant.id)
+    const r = await tx.selectFrom('document_attachments').select(['id', 'file_name', 'content_type', 'kind', 'doc_ref']).where('tenant_id', '=', ctx.tenant.id)
       .where('id', '=', attachmentId as never).where('archived_at', 'is', null).executeTakeFirst();
     if (!r) throw Errors.notFound('tệp đính kèm');
-    const asInline = !!inline && INLINE_SAFE.test(String(r.content_type ?? ''));
-    const exp = nowSec() + (ttlSec ?? FILE_LINK_TTL_DEFAULT);
-    const site = currentRequest()?.siteId;
-    const token = signFileTicket({ t: ctx.tenant.id, a: String(r.id), e: exp, d: asInline ? 'i' : 'a', ...(site ? { s: site } : {}) });
-    await writeAudit(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, action: 'file.link', objectType: 'attachment', objectId: String(r.id), after: { expiresAt: exp, inline: asInline } });
-    return { url: `/api/v1/files/dl?t=${token}`, expiresAt: new Date(exp * 1000).toISOString(), fileName: String(r.file_name), inline: asInline };
+    // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — tệp riêng của người khác ⇒ như không có
+    if (PERSONAL_ATTACHMENT_KINDS.includes(String(r.kind)) && r.doc_ref !== personalDocRef(ctx.actor.id)) throw Errors.notFound('tệp đính kèm');
+    return mintFileLink(tx, { tenantId: ctx.tenant.id, actor: ctx.actor.id, attachment: r, ttlSec, inline });
   },
 });
 export const FILE_ACTIONS: readonly AnyActionDef[] = [filesLinkAction] as AnyActionDef[];

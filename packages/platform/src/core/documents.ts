@@ -47,7 +47,8 @@ export function registerDocumentNumberer(fn: DocumentNumberer): void {
 export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
 // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — tệp tạm: chỉ giữ tới khi việc dùng nó xong, rồi xoá khỏi ổ (removeTemporary); dòng siêu dữ liệu giữ (archived_at)
 /** Loại tệp tạm: được lớn tới MAX_TEMP_ATTACHMENT_BYTES và được xoá khỏi ổ bằng documents.removeTemporary. */
-export const TEMP_ATTACHMENT_KINDS: readonly string[] = ['import-upload'];
+// [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — 'list-export': tệp xuất nền của một người, giữ 7 ngày rồi xoá (core/list-export.ts)
+export const TEMP_ATTACHMENT_KINDS: readonly string[] = ['import-upload', 'list-export'];
 export const MAX_TEMP_ATTACHMENT_BYTES = 64 * 1024 * 1024;
 const SERIES_RE = /^[A-Z][A-Z0-9]{0,9}$/;
 const KIND_RE = /^[a-z][a-z0-9_-]{0,39}$/;
