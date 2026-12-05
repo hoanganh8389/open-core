@@ -6,6 +6,16 @@
 - 2026-12-05 — <!-- [2026-12-05 07:40 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 12 --> **Migration lõi 0023**: 14 chỉ mục phủ 16 khoá ngoại thiếu chỉ mục (xoá / sửa dòng cha không còn quét cả bảng con). Chỉ thêm chỉ mục; `kiem-lean --strict` về 0 phát hiện, sổ nợ về 0 (**L-164** đã sửa).
   - **Hành vi đổi cho site:** `CREATE INDEX` giữ khoá ghi các bảng `user_sessions`, `user_tokens`, `notifications`… tới khi xong — site lớn chạy migration giờ thấp điểm.
 
+### Added (UAR-03 — `assertHookIdempotent` in `@bizcity/testing`; Q-UAR-2 approved by the owner; UAR-AT-15; lane R)
+- 2026-12-06 — <!-- [2026-12-06 12:10 AM Johnny Chu - Chu Hoàng Anh] UAR-03 hook --> `assertHookIdempotent(module, { watch })`: installs the module, snapshots its `mod_<key>` tables and the `watch` tables, runs `onInstall` a second time and compares. A hook that is not idempotent fails with the table, the row counts and the fix. It is the missing check behind #317, which runs hooks before the module is recorded: the hook may run again after a crash, so it must be safe to repeat. Tests: `packages/testing/test/hook-idempotent.test.mjs` (3, real PostgreSQL).
+
+### Added (UAR-02c — registry digest in the lockfile; lane R)
+- 2026-12-05 — <!-- [2026-12-05 11:50 PM Johnny Chu - Chu Hoàng Anh] UAR-02c --> `@bizcity/server`: after assembly, `server.status().registry` holds the registry snapshot digest (`core/registry-index`, #326).
+  - `computeLock({ registry })` puts it in the lock, so the lock also pins the app's shape: actions, entities, screens, permissions and so on.
+  - A different registry at start stops the start in `production` (`UAR_LOCK_DRIFT`) and shows `lock: warn` in `dev`. `verifyLock` compares the registry when both sides have one.
+  - The server also mounts `core.meta.registry`.
+  - Tests: `packages/server/test` 15/15.
+
 ### Thêm (Trust Engine TE-1 đợt 10 — cổng Trust trong lệnh phát hành; chủ chỉ đạo; lane I)
 - 2026-12-05 — <!-- [2026-12-05 05:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 10 --> **`node tools/trust-scoreboard.mjs --gate`** chạy trong `.github/workflows/release.yml` (sau `pnpm test`, trước đóng gói) và qua script `pnpm trust`. Chặn: bằng chứng lệch thước đo, **mã đổi sau lần đo**, **thoái lui** so với `docs/trust/trust-baseline.json` (điểm / độ phủ / blocker mới), nợ nâng cấp quá hạn. **Không** đòi hết blocker; blocker còn lại luôn được in. `--ratchet` nâng baseline, không ghi thấp hơn.
   - **Hành vi đổi cho lane R:** mỗi lần gắn thẻ sau khi mã đổi phải đo lại (`--run`) rồi `--ratchet`, commit `docs/trust` — quy trình ở `docs/trust/TE-0-KIEM-KE.md` §13.
