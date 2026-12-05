@@ -111,7 +111,7 @@ export const REPLICA_SYSTEM_COLUMNS = ['peer_instance', 'remote_id', 'version', 
 export interface EntityDef extends EntityInput {
   schemas: { create: z.ZodObject; patch: z.ZodObject; output: z.ZodObject };
   listDef: ListDef;
-  actions: Record<'list' | 'export' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import' | 'importStart' | 'importTemplate', AnyActionDef>>;
+  actions: Record<'list' | 'export' | 'exportStart' | 'get' | 'activities' | 'note', AnyActionDef> & Partial<Record<'create' | 'update' | 'archive' | 'import' | 'importStart' | 'importTemplate', AnyActionDef>>;
   /** [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — bộ kiểm + ghi dùng chung của nhập chạy ngay và nhập nền (chỉ lớp config / record). */
   importer?: EntityImporter;
 }
@@ -404,7 +404,8 @@ export function defineEntity(input: EntityInput): EntityDef {
     expose: { http: { method: 'POST', path: `${path}/:id/notes` }, mcp: true },
     async handler(ctx, { id, body }) { await findById(ctx.data.tx, ctx.tenant.id, id); await logActivity(ctx.data.tx, ctx.tenant.id, input.key, id, 'note', ctx.actor.id, { body }); await notifyMentions(ctx.data.tx, ctx.tenant.id, `${input.key}:${id}`, body, ctx.actor.id, `${input.label} ${id}`); return { ok: true }; }, // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — @nhắc ⇒ thông báo
   });
-  const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, get, activities, note };
+  // [2026-12-05 12:24 PM Johnny Chu - Chu Hoàng Anh] LIST-EXPORT-NEN — exportStart: xuất nền danh sách thực thể (core/list-export.ts)
+  const actions: EntityDef['actions'] = { list: listed.list, export: listed.export!, exportStart: listed.exportStart!, get, activities, note };
   let importer: EntityImporter | undefined; // [2026-12-03 10:55 PM Johnny Chu - Chu Hoàng Anh] S005-F8-3 nhập nền — chỉ lớp có ghi sinh ra (config / record)
 
   if (WRITABLE.includes(input.class)) {
