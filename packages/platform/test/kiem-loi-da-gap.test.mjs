@@ -107,3 +107,22 @@ test('TE-AT-30: vòng đời từ bằng chứng (đã sửa + test ⇒ VERIFIED
   assert.deepEqual(T.search(ks, 'CU').map((k) => k.id), ['core.L-01', 'core.L-02', 'core.L-03'], 'theo mã gốc');
   assert.deepEqual(T.search(ks, 'không có gì như vậy'), []);
 });
+
+// [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 (Trust A09) — bài học của một app: "đã sửa" phải P ≥ 2 và tệp test được nêu CÒN tồn tại; mở = đã ghi nhận
+test('A09 appCoverage: test bị xoá / không nêu test / P < 2 ⇒ hỏng; mở ⇒ đã ghi nhận; dòng không nhắc app ⇒ không tính; sổ thật personal-assets ĐẠT', () => {
+  const md = HEAD
+    + row('L-01', 'HD · P2', 'test `con.test.mjs` cho personal-assets', '**đã sửa**')
+    + row('L-02', 'HD · P2', 'test `da-xoa.test.mjs` cho personal-assets', '**đã sửa**')
+    + row('L-03', 'HD · P1', 'nhớ kỹ (personal-assets)', '**đường vòng** — chờ')
+    + row('L-04', 'HD · P0', 'chưa (personal-assets)', '**mở** — lane T')
+    + row('L-05', 'HD · P2', 'test `con.test.mjs` cho app khác', '**đã sửa**');
+  const res = T.appCoverage(T.parse(md), 'personal-assets', (n) => n === 'con.test.mjs');
+  assert.deepEqual(res.rows.map((x) => `${x.id}:${x.ok}`), ['L-01:true', 'L-02:false', 'L-03:true', 'L-04:true']);
+  assert.match(res.bad[0].why, /không còn tệp test nào được nêu: da-xoa\.test\.mjs/);
+  assert.equal(res.documented, 2);
+  const p1 = T.appCoverage(T.parse(HEAD + row('L-09', 'HD · P1', 'nhớ (personal-assets)', '**đã sửa**')), 'personal-assets', () => true);
+  assert.match(p1.bad[0].why, /đã sửa mà P1/);
+  const r = spawnSync(process.execPath, [TOOL, '--app', 'personal-assets'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout); assert.match(r.stdout, /0 hỏng — ĐẠT/);
+  assert.equal(spawnSync(process.execPath, [TOOL, '--app', 'khong-co-app-nay'], { encoding: 'utf8' }).status, 1, 'không có bài học nào ⇒ không đạt (không có bằng chứng)');
+});

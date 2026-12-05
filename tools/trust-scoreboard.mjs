@@ -48,6 +48,20 @@ export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
  * Trả { status, reason, tests? }.
  */
 export function checkResult(check, evidence, current) {
+  const r = rawResult(check, evidence, current);
+  // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — chính sách T04 (chủ duyệt 2026-12-05): thay đổi phá vỡ ĐÃ CÔNG BỐ mà app chưa nâng = NỢ NÂNG CẤP có hạn chót.
+  //   FAIL + `debt` khai trên phép kiểm + lỗi đúng hình đã biết (`require`: chuỗi phải có; `cap`: số lỗi không vượt) + ngày đo ≤ `until` ⇒ WARN
+  //   (không điểm, không blocker). Quá hạn, hoặc lỗi khác hình (có lỗi MỚI ngoài nợ đã chấp nhận) ⇒ vẫn FAIL. Ngày so là ngày đo trong bằng chứng (dựng lại tất định).
+  const d = check.debt;
+  if (r.status !== 'FAIL' || !d) return r;
+  const at = String(evidence?.at ?? '').slice(0, 10);
+  const shape = (d.require ?? []).every((x) => r.reason.includes(x)) && (!d.cap || Number(new RegExp(d.cap.re).exec(r.reason)?.[1] ?? Infinity) <= d.cap.max);
+  if (!shape) return { ...r, reason: `${r.reason} — lỗi KHÁC hình nợ đã chấp nhận (${d.why}) ⇒ không miễn` };
+  if (!at || at > d.until) return { ...r, reason: `nợ nâng cấp QUÁ HẠN ${d.until} (${d.why}) — ${r.reason}` };
+  return { status: 'WARN', reason: `nợ nâng cấp đã chấp nhận tới ${d.until} (${d.why}) — ${r.reason}`, debt: true };
+}
+
+function rawResult(check, evidence, current) {
   const ev = check.evidence;
   if (ev.kind === 'na') return ev.why ? { status: 'NOT_APPLICABLE', reason: ev.why } : { status: 'UNKNOWN', reason: 'N/A không có lý do — không được bỏ khỏi mẫu số' };
   if (ev.kind === 'missing') return { status: 'UNKNOWN', reason: `chưa có bằng chứng: ${ev.why ?? 'chưa khai'}` };
@@ -59,6 +73,8 @@ export function checkResult(check, evidence, current) {
     const refs = got.refs ? ` · ${Object.entries(got.refs).map(([k, v]) => `${k}@${String(v).slice(0, 10)}`).join(' · ')}` : '';
     const file = ev.cmd[1];
     if (file && got.sha && current(file) !== got.sha) return { status: 'UNKNOWN', reason: `bằng chứng cũ: ${file} đã đổi sau lần đo` };
+    // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — L-165: thoát 0 mà công cụ tự báo KHÔNG ĐẠT ⇒ FAIL (không bao giờ PASS giả)
+    if (got.exit === 0 && got.says === 'KHÔNG ĐẠT') return { status: 'FAIL', reason: `mã thoát 0 nhưng công cụ tự báo KHÔNG ĐẠT${refs}${got.tail ? ` — ${got.tail}` : ''}` };
     return got.exit === 0 ? { status: 'PASS', reason: `mã thoát 0${refs}` } : { status: 'FAIL', reason: `mã thoát ${got.exit}${refs}${got.tail ? ` — ${got.tail}` : ''}` };
   }
   if (ev.kind !== 'test') return { status: 'UNKNOWN', reason: `loại bằng chứng lạ: ${ev.kind}` };
@@ -91,6 +107,9 @@ export function validateRubric(r, exists = (f) => existsSync(path.join(ROOT, f))
   for (const c of r.checks) {
     if (seen.has(c.id)) bad.push(`${c.id}: mã trùng`); seen.add(c.id);
     if (!ids.has(c.pillar)) bad.push(`${c.id}: trụ cột lạ ${c.pillar}`);
+    // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — nợ nâng cấp phải có lý do + hạn chót (YYYY-MM-DD); cap là regex có nhóm số
+    if (c.debt && (!c.debt.why || !/^\d{4}-\d{2}-\d{2}$/.test(c.debt.until ?? ''))) bad.push(`${c.id}: debt phải có why + until (YYYY-MM-DD)`);
+    if (c.debt?.cap && (!String(c.debt.cap.re ?? '').includes('(\\d+)') || !(c.debt.cap.max >= 0))) bad.push(`${c.id}: debt.cap cần re có nhóm số (\\d+) + max`);
     if (!(c.weight > 0)) bad.push(`${c.id}: trọng số phải > 0`);
     if (!/^(core|app:[a-z0-9-]+)$/.test(c.scope ?? '')) bad.push(`${c.id}: phạm vi lạ ${c.scope}`);
     if (typeof c.mandatory !== 'boolean') bad.push(`${c.id}: thiếu mandatory`);
@@ -124,9 +143,11 @@ export function scoreScope(r, scope, results) {
   const den = live.reduce((s, p) => s + p.weight, 0);
   const score = den ? (live.reduce((s, p) => s + p.weight * p.share.pass, 0) / den) * 100 : 0;
   const coverage = den ? (live.reduce((s, p) => s + p.weight * p.share.cov, 0) / den) * 100 : 0;
-  const blockers = pillars.flatMap((p) => p.checks.filter((c) => c.mandatory && c.status !== 'PASS' && c.status !== 'NOT_APPLICABLE'));
+  // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — WARN do nợ nâng cấp còn hạn (đã chấp nhận) không phải blocker; WARN khác vẫn là blocker
+  const blockers = pillars.flatMap((p) => p.checks.filter((c) => c.mandatory && c.status !== 'PASS' && c.status !== 'NOT_APPLICABLE' && !(c.status === 'WARN' && c.debt)));
+  const debts = pillars.flatMap((p) => p.checks.filter((c) => c.status === 'WARN' && c.debt));
   const naChecks = pillars.flatMap((p) => p.checks.filter((c) => c.status === 'NOT_APPLICABLE'));
-  return { scope, pillars, score, coverage, blockers, naChecks, excludedWeight: 100 - den, provisional: coverage < PROVISIONAL_COVERAGE || blockers.length > 0 };
+  return { scope, pillars, score, coverage, blockers, debts, naChecks, excludedWeight: 100 - den, provisional: coverage < PROVISIONAL_COVERAGE || blockers.length > 0 };
 }
 
 const r1 = (x) => (Math.round(x * 10) / 10).toFixed(1); // kiem-tien: bỏ qua — điểm phần trăm, không phải tiền
@@ -151,12 +172,14 @@ export function render(r, evidence, current) {
     L.push(`**Điểm ${r1(s.score)} / 100 · độ phủ ${r1(s.coverage)} % · blocker ${s.blockers.length}${s.provisional ? ' · TẠM (provisional) — không cấp chứng nhận' : ''}**${s.naChecks.length ? ` · N/A ${s.naChecks.length} phép kiểm` : ''}${s.excludedWeight ? ` · ${s.excludedWeight} điểm trụ cột N/A bỏ khỏi mẫu số` : ''}`, '');
     L.push('| Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |', '|---|---:|---:|---:|---|');
     for (const p of s.pillars) {
-      const ck = p.checks.map((c) => `${c.status === 'PASS' ? '✓' : c.status === 'NOT_APPLICABLE' ? '–' : '✗'} \`${c.id}\` ${c.status}`).join('<br>');
+      const ck = p.checks.map((c) => `${c.status === 'PASS' ? '✓' : c.status === 'NOT_APPLICABLE' ? '–' : c.status === 'WARN' ? '⚠' : '✗'} \`${c.id}\` ${c.status}`).join('<br>');
       L.push(`| ${p.id} ${p.name} | ${p.weight} | ${p.applicable ? r1(p.weight * p.share.pass) : 'N/A'} | ${p.applicable ? `${r1(p.share.cov * 100)} %` : '—'} | ${ck} |`);
     }
     L.push('', `### Blocker (${s.blockers.length})`, '');
     if (!s.blockers.length) L.push('Không có.');
     for (const c of s.blockers) L.push(`- \`${c.id}\` **${c.status}** — ${c.what}: ${c.reason}`);
+    // [2026-12-05 02:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — nợ nâng cấp đã chấp nhận luôn hiện riêng (WARN không bị giấu), kèm hạn chót
+    if (s.debts.length) { L.push('', `### Nợ nâng cấp đã chấp nhận (${s.debts.length}) — không điểm, không blocker tới hạn chót`, ''); for (const c of s.debts) L.push(`- \`${c.id}\` **WARN** — ${c.what}: ${c.reason}`); }
     L.push('');
   }
   L.push('## Chi tiết bằng chứng', '', '| Phép kiểm | Phạm vi | Bắt buộc | Trọng số | Trạng thái | Bằng chứng | Ghi chú |', '|---|---|---|---:|---|---|---|');
@@ -179,7 +202,9 @@ if (isMain) {
   let evidence = existsSync(path.join(ROOT, EVIDENCE)) ? JSON.parse(readFileSync(path.join(ROOT, EVIDENCE), 'utf8')) : null;
   if (process.argv.includes('--run')) {
     const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
-    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty: git('status', '--porcelain').length > 0, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
+    // [2026-12-05 02:36 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — "cây làm việc có thay đổi" không tính hai tệp ĐẦU RA của chính công cụ (bản .md + bằng chứng lần trước)
+    const dirty = git('status', '--porcelain').split(/\r?\n/).filter((l) => l.trim() && !/(^|\s)docs\/trust\/(TRUST-SCOREBOARD\.md|trust-evidence\.json)$/.test(l.trim())).length > 0;
+    evidence = { rubric: rubric.version, commit: git('rev-parse', 'HEAD'), dirty, node: process.version, db: !!process.env.TEST_DATABASE_URL, at: new Date().toISOString(), files: {}, tools: {} };
     const files = [...new Set(rubric.checks.filter((c) => c.evidence.kind === 'test').map((c) => c.evidence.file))];
     for (const f of files) {
       const t0 = Date.now();
@@ -201,9 +226,12 @@ if (isMain) {
       const r = spawnSync(cmd[0] === 'node' ? process.execPath : cmd[0], cmd.slice(1), { cwd: ROOT, encoding: 'utf8', env: process.env, timeout: c.evidence.timeoutMs ?? 600_000, maxBuffer: 256 * 1024 * 1024 });
       // [2026-12-04 09:10 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 6 — tóm tắt lỗi: ưu tiên dòng tổng kết (khớp tên / khớp kiểu / trôi nền / KẾT LUẬN), không lấy ba dòng lỗi ngẫu nhiên; bỏ đường dẫn máy
       const lines = String(r.stdout || r.stderr || '').trim().split(/\r?\n/).map((l) => l.trim());
-      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN)/.test(l));
-      const tail = r.status === 0 ? undefined : (sum.length ? sum : lines.filter((l) => /✗|lỗi|LỖI/.test(l)).slice(-3)).join(' / ').replace(/\([^)]*[A-Za-z]:[\\/][^)]*\)/g, '').replace(/[A-Za-z]:[\\/][^\s]*/g, '<đường dẫn>').slice(0, 400);
-      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1, ...(Object.keys(refs).length ? { refs } : {}), ...(tail ? { tail } : {}) };
+      const sum = lines.filter((l) => /^(── |khớp |trôi |KẾT LUẬN|kiem-[a-z-]+[: ]|app-tren-ban-phat-hanh: )/.test(l));
+      // [2026-12-05 02:25 PM Johnny Chu - Chu Hoàng Anh] TE-1 đợt 8 — PASS GIẢ (L-165): ma-tran-app không --strict thoát 0 dù in "KẾT LUẬN: KHÔNG ĐẠT" (42 lỗi kiểu) ⇒ bảng điểm tính PASS.
+      //   Ghi `says` = công cụ TỰ báo KHÔNG ĐẠT; checkResult coi thoát 0 + says là FAIL. Tóm tắt giữ cả khi thoát 0 nếu công cụ tự báo không đạt.
+      const says = lines.some((l) => /KẾT LUẬN:\s*KHÔNG ĐẠT|—\s*KHÔNG ĐẠT\s*$/.test(l));
+      const tail = r.status === 0 && !says ? undefined : (sum.length ? sum : lines.filter((l) => /✗|lỗi|LỖI/.test(l)).slice(-3)).join(' / ').replace(/\([^)]*[A-Za-z]:[\\/][^)]*\)/g, '').replace(/[A-Za-z]:[\\/][^\s]*/g, '<đường dẫn>').slice(0, 400);
+      evidence.tools[key] = { sha: current(c.evidence.cmd[1]), exit: r.status ?? -1, ...(says ? { says: 'KHÔNG ĐẠT' } : {}), ...(Object.keys(refs).length ? { refs } : {}), ...(tail ? { tail } : {}) };
       console.log(`  ${r.status === 0 ? '✓' : '✗'} ${key}`);
     }
     writeFileSync(path.join(ROOT, EVIDENCE), JSON.stringify(evidence, null, 2) + '\n');
