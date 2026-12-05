@@ -234,6 +234,16 @@ Trong cửa sổ đó, lane T **không merge** PR chạm tệp chung ở §4. La
 
 ## 8. Nhật ký bàn giao
 
+### 2026-12-05 03:23 PM · lane T · USERS-CORE lát 2 — mã một lần (quên / đặt lại, mời + nhận lời mời, tự đăng ký) ở lõi; lane I làm màn u3 / u9 <!-- [2026-12-05 03:23 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE-2 — bàn giao cho lane I -->
+- PR: `feat/users-auth-2` (chưa mở). Tệp chung đã chạm: `CHANGELOG.md` (khối riêng), `core/notify-rules.ts` (chỉ thêm `notificationChannelSender`), `core/auth-actions.ts` (lane T; xuất lại tên cũ). Số đã giữ / nhả: không (không migration mới).
+- **Lane I cần biết** (màn u1 "Quên mật khẩu", u3 mời, u9 nhận lời mời / đặt lại — mockup đã duyệt): app gắn `mountActions(app, [...AUTH_ACTIONS, ...USER_ACTIONS])`, `registerMailer(...)` (máy dev: `createRecordingMailer()` từ `core/mailer`), `registerAuthLinkBase(tenantId ⇒ gốc web)` (không đăng ký ⇒ mục đầu `CORS_ORIGINS`).
+  - Liên kết trong thư: `#/dang-nhap/moi?token=…` (nhận lời mời), `#/dang-nhap/dat-lai?token=…` (đặt lại), `#/dang-nhap/xac-nhan?token=…` (xác nhận đăng ký). Mã nằm sau `#` — màn đọc mã từ hash, gửi vào thân / query, không ghi lại.
+  - `POST /api/v1/auth/password/forgot {tenantCode?, email}` ⇒ luôn `{accepted: true}` (màn hiện một câu "nếu email có trong đơn vị, thư đã gửi"); 429 `AUTH_THROTTLED` + `Retry-After`.
+  - `POST /api/v1/auth/password/reset {token, newPassword}` ⇒ `{ok: true}` rồi về màn đăng nhập (không tự đăng nhập). `GET /api/v1/auth/invite?token=` ⇒ `{tenantName, email, invitedBy, role}` (vẽ u9 ①). `POST /api/v1/auth/invite/accept {token, fullName?, newPassword}` ⇒ `LoginResult` (như đăng nhập). `POST /api/v1/auth/signup/verify {token}` ⇒ `{ok: true}`.
+  - Lỗi: `AUTH_TOKEN_INVALID` (401, một câu cho sai / hết hạn / đã dùng — màn mời xin liên kết mới), `AUTH_PASSWORD_WEAK` (400, `details.rule`, `details.minLength`), `AUTH_SIGNUP_DISABLED` (404 — ẩn nút "Đăng ký").
+  - `POST /api/v1/users/invite {email, fullName, role}` + header `Idempotency-Key` ⇒ 201 `{user: {id, email, fullName, role, status: 'invited'}, inviteExpiresAt}`; lỗi `USER_EMAIL_TAKEN` (409, `details.status`), `AUTHZ_ROLE_EXCEEDS_GRANTOR` (403, `details.permissions`), `EMAIL_CHANNEL_MISSING` (400 — u3 gợi ý "mật khẩu tạm", có ở lát 3).
+- Việc kế tiếp của lane T: lát 3 — `core.users.*` còn lại, `core.roles.*`, xác thực lại.
+
 ### 2026-12-04 07:30 PM · lane T · thao tác hàng loạt ở máy chủ (S005-F8-2) — lõi xong, lane I chuyển màn <!-- [2026-12-04 07:30 PM Johnny Chu - Chu Hoàng Anh] S005-F8-2 — bàn giao core.bulk.run cho lane I -->
 - PR: `feat/bulk-run` (chưa mở). Tệp chung đã chạm: `CHANGELOG.md` (khối riêng), `core/actions.ts` (chỉ thêm `ActionContext.idempotencyKey`), `entity/screen.ts` (thêm `getScreen`, `screenBulkAction`; metadata không đổi).
 - **Lane I cần biết** (thay `runBulk` trong `packages/web-shell/src/model.ts` — hiện gọi action từng ID từ trình duyệt):
