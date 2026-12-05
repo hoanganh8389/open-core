@@ -20,7 +20,7 @@
     {
       "version": "0.4-draft",
       "date": "2026-12-05",
-      "change": "Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-162). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau."
+      "change": "Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-165). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau."
     }
   ],
   "pillars": [

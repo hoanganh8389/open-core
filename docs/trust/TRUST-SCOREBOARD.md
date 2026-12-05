@@ -8,12 +8,12 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 
 ## Phạm vi `core`
 
-**Điểm 87.0 / 100 · độ phủ 97.0 % · blocker 3 · TẠM (provisional) — không cấp chứng nhận**
+**Điểm 87.0 / 100 · độ phủ 95.0 % · blocker 3 · TẠM (provisional) — không cấp chứng nhận**
 
 | Trụ cột | Trọng số | Điểm | Độ phủ | Phép kiểm |
 |---|---:|---:|---:|---|
 | T01 Stable Extension & Boundaries | 12 | 9.0 | 75.0 % | ✓ `T01.slots` PASS<br>✓ `T01.module-sdk` PASS<br>✓ `T01.ranh-gioi` PASS<br>✗ `T01.public-api` UNKNOWN |
-| T02 Database Lean & Integrity | 15 | 13.0 | 100.0 % | ✓ `T02.checksum` PASS<br>✓ `T02.schema-snapshot` PASS<br>✓ `T02.luoc-do` PASS<br>✓ `T02.money` PASS<br>✗ `T02.lean-v0` FAIL |
+| T02 Database Lean & Integrity | 15 | 13.0 | 86.7 % | ✓ `T02.checksum` PASS<br>✓ `T02.schema-snapshot` PASS<br>✓ `T02.luoc-do` PASS<br>✓ `T02.money` PASS<br>✗ `T02.lean-v0` UNKNOWN |
 | T03 Security & Isolation | 12 | 12.0 | 100.0 % | ✓ `T03.action-negative` PASS<br>✓ `T03.roles` PASS<br>✓ `T03.bao-mat` PASS |
 | T04 Compatibility-12 | 15 | 7.0 | 100.0 % | ✓ `T04.vectors` PASS<br>✓ `T04.identity` PASS<br>⚠ `T04.matrix-cake` WARN<br>✗ `T04.matrix-ketoan` FAIL |
 | T05 Safe Migration & Recovery | 12 | 12.0 | 100.0 % | ✓ `T05.restore` PASS<br>✓ `T05.rehearsal` PASS |
@@ -25,7 +25,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 ### Blocker (3)
 
 - `T01.public-api` **UNKNOWN** — Danh sách bề mặt công khai + ảnh chụp chữ ký (TE0-6): chưa có bằng chứng: chưa có — @bizcity/platform xuất mọi tệp (TE0-6, lane T)
-- `T02.lean-v0` **FAIL** — DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt): mã thoát 1 — kiem-lean: 12 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 12 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 0 · --strict — KHÔNG ĐẠT
+- `T02.lean-v0` **UNKNOWN** — DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt): bằng chứng cũ: tools/kiem-lean.mjs đã đổi sau lần đo
 - `T04.matrix-ketoan` **FAIL** — Tương thích với open-ketoan: khớp tên import + khớp kiểu trên lõi đang sửa (tools/ma-tran-app.mjs --only ketoan): mã thoát 1 · open-ketoan@010ad613b6 — ── open-ketoan / trôi nền riêng sau ba9b560: 112 tệp — chạy tools/doi-nguon/bat-troi.mjs / KẾT LUẬN: KHÔNG ĐẠT 
 
 ### Nợ nâng cấp đã chấp nhận (1) — không điểm, không blocker tới hạn chót
@@ -64,7 +64,7 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 | `T02.schema-snapshot` Ảnh chụp lược đồ theo từng mục (DB-01) | core | có | 3 | PASS | `packages/platform/test/schema-snapshot.test.mjs` | 1 ca: 1 qua · 0 trượt · 0 bỏ qua |
 | `T02.luoc-do` Lệch lược đồ lõi ↔ app bị bắt theo định nghĩa (DB-02) | core | có | 3 | PASS | `packages/platform/test/kiem-luoc-do.test.mjs` | 2 ca: 2 qua · 0 trượt · 0 bỏ qua |
 | `T02.money` Bất biến tiền (làm tròn một lần, cân Nợ / Có) | core | có | 3 | PASS | `packages/platform/test/money-invariants.test.mjs` | 6 ca: 6 qua · 0 trượt · 0 bỏ qua |
-| `T02.lean-v0` DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt) | core | có | 2 | FAIL | `node tools/kiem-lean.mjs --strict` | mã thoát 1 — kiem-lean: 12 phát hiện (trùng 0 · tiền tố 0 · khoá ngoại không chỉ mục 12 · không khoá chính 0 · tenant_id NULL 0) · sổ nợ 12 · mới 0 · --strict — KHÔNG ĐẠT |
+| `T02.lean-v0` DB Lean v0 (tĩnh): chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL — trên CSDL chỉ có migration lõi (--strict: mọi phát hiện là không đạt) | core | có | 2 | UNKNOWN | `node tools/kiem-lean.mjs --strict` | bằng chứng cũ: tools/kiem-lean.mjs đã đổi sau lần đo |
 | `T03.action-negative` Ca âm: vượt đơn vị, thu quyền, lách qua MCP, chèn SQL, khoá chống gửi lặp theo người | core | có | 5 | PASS | `packages/platform/test/action-negative.test.mjs` | 7 ca: 7 qua · 0 trượt · 0 bỏ qua |
 | `T03.roles` Vai và quyền | core | có | 3 | PASS | `packages/platform/test/roles.test.mjs` | 4 ca: 4 qua · 0 trượt · 0 bỏ qua |
 | `T03.bao-mat` Máy kiểm bảo mật (bí mật, đường nguy hiểm) | core | có | 4 | PASS | `node tools/kiem-bao-mat.mjs --check` | mã thoát 0 |
@@ -100,4 +100,4 @@ Thước đo **0.4-draft** (trọng số chờ ADR duyệt). Bằng chứng: com
 - 0.1-draft (2026-12-04): Bản đầu: 9 trụ cột T01…T09 theo §11.2; phạm vi core + app:personal-assets; bằng chứng dùng lại test / máy kiểm sẵn có.
 - 0.2-draft (2026-12-04): T04.matrix: từ "chưa có bằng chứng" sang máy kiểm thật tools/ma-tran-app.mjs (cần OPENSILK_KETOAN_DIR, OPENSILK_CAKE_DIR trỏ repo app trên máy đo; thiếu ⇒ SKIPPED). Không đổi trọng số.
 - 0.3-draft (2026-12-05): Phạm vi app:personal-assets: thêm A02.data (DX-AT-04), A03.isolation (DX-AT-05), A07.ready (DX-AT-03; A07.doctor 8 → 4 trong trụ T07); A06 / A08 N/A có lý do (chủ duyệt 2026-12-05); A04 / A09 khai missing kèm lý do. Không đổi trọng số trụ cột.
-- 0.4-draft (2026-12-05): Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-162). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau.
+- 0.4-draft (2026-12-05): Chính sách T04 (chủ duyệt 2026-12-05): T04.matrix tách T04.matrix-cake (nợ nâng cấp kysely 0.27 → 0.28 tới 2027-01-03, chỉ khi lỗi đúng hình: thiếu 0 export, ≤ 42 lỗi kiểu mới) + T04.matrix-ketoan (không nợ). A09.memory: máy kiểm kiem-loi-da-gap --app personal-assets. Không đổi trọng số trụ cột. Hai máy kiểm ma trận chạy --strict (không --strict thì lỗi kiểu mới chỉ báo, thoát 0 ⇒ PASS giả — L-165). T02.lean-100 (chưa có) ⇒ T02.lean-v0: tools/kiem-lean.mjs --strict (DB Lean v0 tĩnh); bản có tải (DB-08) để sau.
