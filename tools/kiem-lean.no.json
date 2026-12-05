@@ -1,0 +1,17 @@
+{
+  "_note": "Sổ nợ DB Lean v0 (tools/kiem-lean.mjs): phát hiện đã biết trên CSDL chỉ có migration lõi, khớp theo key#dấu vân. Chỉ được GIẢM; thêm nợ mới cần chủ duyệt.",
+  "known": [
+    "LEAN-3.fk-khong-cm api_keys api_keys_app_fk#730ce9ac2a7a",
+    "LEAN-3.fk-khong-cm api_keys api_keys_tenant_id_fkey#1e19dbe9a1ee",
+    "LEAN-3.fk-khong-cm event_inbox event_inbox_conflict_of_fkey#50bc2d6a2d5b",
+    "LEAN-3.fk-khong-cm mcp_confirm_tokens mcp_confirm_tokens_tenant_id_fkey#1e19dbe9a1ee",
+    "LEAN-3.fk-khong-cm notification_reads notification_reads_tenant_id_fkey#1e19dbe9a1ee",
+    "LEAN-3.fk-khong-cm notification_reads notification_reads_user_id_fkey#c6ea7ac3cce8",
+    "LEAN-3.fk-khong-cm notifications notifications_recipient_user_id_fkey#2dfea487f334",
+    "LEAN-3.fk-khong-cm tenant_role_rules tenant_role_rules_role_fk#324fcf874d88",
+    "LEAN-3.fk-khong-cm user_meta_values user_meta_values_user_id_fkey#c6ea7ac3cce8",
+    "LEAN-3.fk-khong-cm user_role_assignments user_role_assignments_tenant_id_fkey#d931da577fc1",
+    "LEAN-3.fk-khong-cm user_role_assignments user_role_assignments_tenant_role_fk#324fcf874d88",
+    "LEAN-3.fk-khong-cm user_role_assignments user_role_assignments_user_id_fkey#35bba6df0180"
+  ]
+}

@@ -11,6 +11,37 @@
   - Also added `listHooks()` (`core/hooks`) and `listPorts()` (`core/ports`), both read-only.
   - Not yet: freezing registration after start (it needs every `register*`; next step). Tests: `packages/platform/test/registry-index.test.mjs` (5).
 
+## [0.8.0-beta.3] — 2026-12-05
+<!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] PHÁT HÀNH 0.8.0-beta.3 — lane R; PHASE-004 · 50 §2 đợt A: XOÁ phần đã ngừng dùng ở beta.1 (điều kiện: open-ketoan chạy đạt trên lõi beta.2 — open-ketoan #915 / #922 đã vào dev). -->
+
+> **Bản thử (pre-release) — có phá vỡ cho app còn dùng phần đã xoá.** open-ketoan đã chuyển sang bản riêng (`@ketoan/legacy`, `@ketoan/contracts`, `@ketoan/ledger-port`) nên không bị ảnh hưởng. Nâng từ beta.2: không migration, không đổi phụ thuộc.
+>
+> **Đã xoá (PHASE-004 · 50 đợt A, S004-W2-7):**
+> - khu `@bizcity/platform/ketoan-legacy/*` (`installKetoanLegacy`, `ketoanMasterdata`, `ketoanSettingImpact`, `SYSTEM_ROLES`, `KETOAN_PERMISSIONS`, kiểu bảng kế toán, `resolveInstallation`, khoá `okti_`, ký phiếu, cảnh báo danh mục);
+> - năm tệp trỏ đường cũ: `masterdata/{catalog-ensure, default-warehouse, partner.repository}`, `documents/signature.routes`, `core/catalog-warn`;
+> - gói `@bizcity/accounting-contracts` (không còn trong Release; `tools/dong-goi.mjs` đóng 5 gói);
+> - công cụ chuyển nguồn open-ketoan: `tools/doi-nguon/{ketoan-0.7, bat-troi}.mjs`, `docs/scoreboard/troi-ketoan.json`, phần open-ketoan của `tools/ma-tran-app.mjs` (còn open-cake).
+>
+> **Còn lại tới đợt C:** `core/authz-ketoan-legacy.ts`, `db/migrate-ketoan-legacy.ts` (vai / quyền kế toán, hook migration); đợt B: bí danh `ctx.ledger`, kiểu sổ trong `@bizcity/contracts`.
+
+### Đổi (S004-W2-7 — đợt A xoá; lane R)
+- 2026-12-05 — <!-- [2026-12-05 05:19 PM Johnny Chu - Chu Hoàng Anh] S004-W2-7 --> Sổ nợ ranh giới `docs/scoreboard/ranh-gioi.json`: R-CACH-LY **26 → 0** (tổng 69 → 43; còn R-SO 19, R-VAI 22, R-TEP 2); bỏ 5 dòng `chuyen_tiep` của đợt A. Test `masterdata-port`, `b15-moc` mang nhà cấp mẫu kiểu open-ketoan trong chính test (đúng câu SQL cũ) để vẫn đo cổng `MASTERDATA` và nguồn kỳ khoá / bể chờ của lõi; bỏ test `accounting-contracts`, `doi-nguon` và phép kiểm kiểu `types-ketoan`.
+
+### Thêm (Trust Engine TE-1 đợt 9 — app chạy trên bản lõi đã phát hành; lane I)
+- 2026-12-05 — <!-- [2026-12-05 03:13 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 9 --> **`tools/app-tren-ban-phat-hanh.mjs`**: chạy test của một app trong repo trên thẻ phát hành mới nhất (worktree + `OPENSILK_CORE`), bắt app lặng lẽ dựa vào lõi chưa phát hành. Thước đo Trust `0.5-draft` (`A04.matrix`).
+  - Lần đầu: khuôn personal-assets trên `v0.8.0-beta.2` trượt 10 / 16 ca — cần `@bizcity/module-sdk/dev-loader` (sau thẻ) (**L-166**).
+  - `kiem-lean` thêm `--no <tệp>`; sau USERS-CORE 0021 có 4 khoá ngoại mới không chỉ mục (**L-164**, 16 tổng).
+
+### Thêm (Trust Engine TE-1 đợt 8 — gỡ blocker theo đề xuất chủ duyệt; lane I)
+- 2026-12-05 — <!-- [2026-12-05 02:37 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 8 --> **Chính sách nợ nâng cấp** trong bảng điểm Trust: thay đổi phá vỡ đã công bố mà app chưa nâng ⇒ WARN tới hạn chót (không điểm, không blocker, hiện riêng), chỉ khi lỗi đúng hình đã biết; quá hạn / lỗi mới ⇒ FAIL. open-cake: nợ kysely 0.27 → 0.28 tới 2027-01-03.
+  - **`tools/kiem-lean.mjs` + `db/lean-check.ts`** — DB Lean v0 tĩnh trên migration lõi: chỉ mục trùng / tiền tố thừa, khoá ngoại không chỉ mục, bảng không khoá chính, tenant_id NULL. Lõi có **12 khoá ngoại không chỉ mục** (**L-164**, sổ nợ chỉ được giảm).
+  - **`kiem-loi-da-gap --app <tên>`** — bài học "đã sửa" của một app phải P ≥ 2 và tệp test còn tồn tại (personal-assets 12 / 12).
+  - **Sửa PASS giả** (**L-165**): công cụ thoát 0 nhưng tự báo KHÔNG ĐẠT ⇒ FAIL; ma trận chạy `--strict`.
+  - Thước đo `0.4-draft`: lõi 87,0 / 100 (độ phủ 97 %, 3 blocker, 1 nợ nâng cấp), app personal-assets 81,7 / 100 (1 blocker).
+
+### Thêm (Trust Engine TE-1 đợt 7 — độ phủ của app personal-assets; lane I theo lệnh chủ)
+- 2026-12-05 — <!-- [2026-12-05 12:21 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 7 --> Thước đo Trust `0.3-draft`: phạm vi `app:personal-assets` gán thêm bằng chứng từ test sẵn có (DX-AT-04 dữ liệu thật, DX-AT-05 cô lập, DX-AT-03 sẵn sàng nói thật); T06 · T08 N/A có lý do (chủ duyệt 2026-12-05); T04 · T09 khai còn thiếu. App **72,0 / 100** (trước 32,0), độ phủ 72 %, 2 blocker, TẠM. Không đổi trọng số trụ cột.
+
 ### Added (UAR-01 — `@bizcity/server`, experimental; S004-W3-1; lane R)
 - 2026-12-05 — <!-- [2026-12-05 05:50 PM Johnny Chu - Chu Hoàng Anh] UAR-01 --> New package **`@bizcity/server`** with `createServer`: it runs a business app on the core without the app writing its own bootstrap (ADR-0012, proposed).
   - Config is checked **before** the core is loaded. `DATABASE_URL` is required, so there is no fallback to the core default database (`UAR_CONFIG_MISSING`). Core `EnvError` is mapped to the same code.
