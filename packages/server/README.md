@@ -41,6 +41,16 @@ process.on('SIGTERM', () => server.close());
 - Install or upgrade modules at start. Use `installModules` as a separate operation.
 - Load code from outside the static module list.
 
+## Observability, events and shutdown <!-- [2026-12-06 01:40 AM Johnny Chu - Chu Hoàng Anh] UAR-01b -->
+
+Both are pulled up from open-cake and open-ketoan, which each had their own near-identical copy.
+
+- **Observability** is on by default (`observability: false` turns it off; `{ metricsRoute: false }` drops only `/metrics`). Every response carries `X-Request-Id` (a valid one from the caller is kept). A `traceparent` from the caller continues that trace. One log line per request (`route`, `method`, `status`, `ms`, `errCode`) and `bizcity_http_*` metrics; tenant and actor ids go to the log, never to metric labels. `GET /metrics` runs the collectors your app registered, then returns Prometheus text. **If `METRICS_TOKEN` is not set, `/metrics` is open**, so keep it behind your internal network or set the token.
+- **Logger.** `logger: true` uses the core logger (service, version, commit, redaction, daily error file when `LOG_DIR` is set). Pass `service` and `version` to name your app.
+- **Tracing.** `initTracing` runs before Fastify is built (off when `OTEL_SDK_DISABLED=true`); `close()` flushes the last spans. `tracing: false` leaves it to you.
+- **Events.** `events: true` starts the core event runtime after `listen`: the dispatcher (every second) and the clock (every minute), per site. It is off by default, so only apps that use events or the outbox turn it on.
+- **Shutdown order** in `close()`: stop taking work, stop the event runtime and wait for the job in flight, close HTTP, flush spans, close the database pool.
+
 ## Lockfile (`bizcity.lock.json`)
 
 <!-- [2026-12-05 09:30 PM Johnny Chu - Chu Hoàng Anh] UAR-02a -->
@@ -71,5 +81,5 @@ At start the runner computes the lock again and compares (`verifyLock`, and the 
 ## Limits of this version
 
 - One app per process. `close()` closes the core database pool of the process.
-- The lock does not yet include package integrity (next step). No job or outbox workers yet: start them from your app until UAR-01b.
+- The lock does not yet include package integrity (next step). Process signals (SIGINT / SIGTERM) are still yours: call `server.close()` from your handler. Jobs that are not events (`defineJob`) and lease-based workers are not started by the runner yet.
 - Workers, CLI (`bizcity` / `opensilk`) and the test kit come in later steps. See `docs/uar/40-KE-HOACH-PHASE-LANE.md`.
