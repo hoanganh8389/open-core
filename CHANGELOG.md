@@ -2,6 +2,10 @@
 
 ## [Chưa phát hành]
 
+### Thêm (Trust Engine TE-1 đợt 6 — ma trận tương thích với app thật vào lượt đo; lane I theo lệnh chủ)
+- 2026-12-04 — <!-- [2026-12-04 09:14 PM Johnny Chu - Chu Hoàng Anh] TE-1 (Trust Engine) đợt 6 --> **`tools/trust-scoreboard.mjs`:** máy kiểm khai được `requires.env` (repo app trên máy đo); thiếu ⇒ SKIPPED, không bao giờ PASS; bằng chứng ghi commit của repo app, không ghi đường dẫn máy. Thước đo `0.2-draft`: `T04.matrix` chạy `tools/ma-tran-app.mjs` thật.
+  - Lần đo: lõi 87,0 / 100, độ phủ 95 % (trước 87 %), 3 blocker; `T04.matrix` FAIL thật — open-cake 42 lỗi kiểu mới (kysely 0.27 ↔ 0.28), open-ketoan không đo được vì nền riêng trôi (**L-158**).
+
 ### Tài liệu (USERS-CORE — người dùng, đăng nhập, vai theo đơn vị về lõi; chờ chủ duyệt; lane T · I)
 - 2026-12-04 — <!-- [2026-12-04 09:00 PM Johnny Chu - Chu Hoàng Anh] USERS-CORE --> Thiết kế [PHASE-003 · 50](docs/phases/PHASE-003-KHUNG-QUAN-TRI-CHUNG/50-NGUOI-DUNG-DANG-NHAP-VAI.md) + mockup u1…u9 (`docs/ui/mockup-src/nguoi-dung-vai.html`, ảnh `docs/ui/mockup-shots/u*`), **chờ chủ duyệt**, chưa có mã: `core.auth.*` (đăng nhập mật khẩu, làm mới phiên, đăng xuất, quên / đặt lại, nhận lời mời, tự đăng ký theo cài đặt), `core.users.*` (mời, tạo mật khẩu tạm, khoá / mở khoá, đặt lại, thu hồi phiên), `core.roles.*` (vai theo đơn vị, gán / thu hồi có bằng chứng, lịch sử); đề xuất migration 0021 / 0022 (chưa giữ số); bước đầu là mở rộng chuẩn `bizcity_users@1` 1.2.0 + `BIZCITY-ERRORS`. SSO để sau.
 
