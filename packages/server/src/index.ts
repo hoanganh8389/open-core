@@ -14,10 +14,12 @@
 import type { FastifyInstance } from 'fastify';
 import { UarError } from './errors.js';
 import { computeLock, verifyLock, type AppLock } from './lock.js';
+import { genReqId, registerObservability } from './observability.js';
 import { acceptsTraffic, decideInstance, type InstanceEvent, type InstanceState } from './state.js';
 
 export { UarError, type UarCode } from './errors.js';
 export { computeLock, verifyLock, lockDigest, canonicalJson, type AppLock, type LockInput } from './lock.js';
+export { genReqId, metricsTokenOk } from './observability.js';
 export { decideInstance, acceptsTraffic, type InstanceState, type InstanceEvent } from './state.js';
 
 /** Module chạy trên Runner — ModuleDef của `@bizcity/module-sdk` thoả kiểu này. */
@@ -41,8 +43,17 @@ export interface CreateServerOptions {
   extend?: (app: FastifyInstance) => void | Promise<void>;
   /** Hồ sơ: 'production' bắt băm module khớp sổ, cấm module chưa cài. Mặc định theo NODE_ENV. */
   profile?: 'production' | 'dev';
-  /** Logger của Fastify (mặc định tắt — app tự chọn). */
+  /** Logger của Fastify. `true` ⇒ logger của lõi (loggerOptions: service / version / commit, che dữ liệu, tệp lỗi theo ngày nếu có LOG_DIR); object ⇒ dùng nguyên; mặc định tắt. */
   logger?: boolean | object;
+  // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — tên dịch vụ trong log / truy vết (mặc định: id app trong lock, không thì 'app') và phiên bản app ghi đè version đọc từ package (lõi cài làm gói đọc sai chỗ).
+  service?: string;
+  version?: string;
+  // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — quan sát mọi yêu cầu (X-Request-Id, traceparent, log 'xong yêu cầu', bizcity_http_*, GET /metrics). Mặc định bật; false ⇒ app tự lo. `metricsRoute: false` bỏ riêng /metrics.
+  observability?: boolean | { metricsRoute?: boolean };
+  // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — bật truy vết OpenTelemetry của lõi (initTracing; vô hiệu khi OTEL_SDK_DISABLED=true) và gửi nốt span khi đóng. Mặc định bật.
+  tracing?: boolean;
+  // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — chạy runtime sự kiện của lõi (dispatcher 1 giây + đồng hồ 1 phút, từng site, SKIP LOCKED) sau khi listen; dừng và chờ việc đang chạy ở close(). Mặc định tắt: chỉ app dùng sự kiện / outbox mới bật.
+  events?: boolean;
   // [2026-12-05 09:10 PM Johnny Chu - Chu Hoàng Anh] UAR-02a — lockfile đã khoá (nội dung bizcity.lock.json). Có ⇒ tính lại và so: lệch ở production ⇒ UAR_LOCK_DRIFT (không chạy), ở dev ⇒ cảnh báo trong readiness.
   lock?: AppLock;
 }
@@ -138,12 +149,19 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   registerModules(okMods as never);
 
   // Bước 7–8 — lắp Fastify từ mảnh lõi.
-  const app: FastifyInstance = Fastify({ logger: opts.logger ?? false });
+  // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — truy vết bật TRƯỚC khi tạo Fastify (undici gắn lúc initTracing); lỗi ở đây thì pool chưa mở thêm gì ngoài pool của lõi.
+  if (opts.tracing !== false) core.initTracing();
+  const service = opts.service ?? opts.lock?.app.id ?? 'app';
+  const loggerOpt = opts.logger === true
+    ? (() => { const lo = core.loggerOptions({ service, level: process.env.LOG_LEVEL ?? 'info', dir: process.env.LOG_DIR }); return opts.version && 'base' in lo && lo.base ? { ...lo, base: { ...lo.base, version: opts.version } } : lo; })()
+    : (opts.logger ?? false);
+  const app: FastifyInstance = Fastify({ logger: loggerOpt, genReqId, ...(opts.observability === false ? {} : { disableRequestLogging: true }) });
   try {
     app.setValidatorCompiler(validatorCompiler);
     app.setSerializerCompiler(serializerCompiler);
     registerRequestContext(app);
     registerErrorHandler(app);
+    if (opts.observability !== false) registerObservability(app, core as never, { metricsRoute: typeof opts.observability === 'object' ? opts.observability.metricsRoute : undefined });
     await app.register(authPlugin);
     const actions = [aboutMetaAction, screensMetaAction, menuMetaAction, entitiesMetaAction, core.registryMetaAction, ...MODULE_ACTIONS,
       ...(opts.actions ?? []), ...okMods.flatMap((m) => m.actions ?? [])];
@@ -199,13 +217,15 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
   }
 
   let closed = false;
+  let stopEvents: (() => Promise<void>) | null = null;
   const handle: ServerHandle = {
     app,
     async start({ port = Number(process.env.PORT ?? 4100), host = process.env.HOST ?? '127.0.0.1' } = {}) {
       move('start');
       try {
         await app.listen({ port, host });
-      } catch (e) { move('start_failed'); throw e; }
+        if (opts.events) stopEvents = core.startEventRuntime(app.log as never);
+      } catch (e) { await stopEvents?.().catch(() => {}); stopEvents = null; move('start_failed'); throw e; }
       startedAt = new Date().toISOString();
       move('started');
       const r = await readiness();
@@ -217,7 +237,10 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Serv
       if (closed) return;
       closed = true;
       if (state === 'READY' || state === 'DEGRADED') move('drain');
+      // [2026-12-06 01:10 AM Johnny Chu - Chu Hoàng Anh] UAR-01b — thứ tự đóng (rút từ open-ketoan main.ts): thôi nhận việc ⇒ dừng sự kiện và chờ việc đang chạy ⇒ đóng HTTP ⇒ gửi nốt span ⇒ đóng pool.
+      await stopEvents?.().catch(() => {}); stopEvents = null;
       await app.close();
+      if (opts.tracing !== false) await core.shutdownTracing();
       await closeDb().catch(() => {});
       if (state === 'DRAINING' || state === 'START_FAILED') move('stopped');
       else state = 'STOPPED';
@@ -238,7 +261,7 @@ export async function migrate(opts: { migrations?: readonly { name: string; dir:
 }
 
 async function loadCore() {
-  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, ri] = await Promise.all([
+  const [{ default: Fastify }, zp, kysely, client, migrate, paths, rc, http, auth, actions, about, screen, entity, plan, life, reg, version, ri, met, tr, err, lg, ev] = await Promise.all([
     import('fastify'), import('fastify-type-provider-zod'), import('kysely'),
     import('@bizcity/platform/db/client'), import('@bizcity/platform/db/migrate'), import('@bizcity/platform/db/paths'),
     import('@bizcity/platform/core/request-context'), import('@bizcity/platform/core/http'), import('@bizcity/platform/core/auth'),
@@ -246,6 +269,8 @@ async function loadCore() {
     import('@bizcity/platform/entity/entity'), import('@bizcity/platform/core/module-plan'), import('@bizcity/platform/core/module-lifecycle'),
     import('@bizcity/platform/core/module-registry'), import('@bizcity/platform/core/version'),
     import('@bizcity/platform/core/registry-index'),
+    import('@bizcity/platform/core/metrics'), import('@bizcity/platform/core/tracing'), import('@bizcity/platform/core/errors'),
+    import('@bizcity/platform/core/logger'), import('@bizcity/platform/core/events'),
   ]);
   return {
     Fastify, validatorCompiler: zp.validatorCompiler, serializerCompiler: zp.serializerCompiler, sql: kysely.sql,
@@ -254,5 +279,9 @@ async function loadCore() {
     mountActions: actions.mountActions, aboutMetaAction: about.aboutMetaAction, screensMetaAction: screen.screensMetaAction, menuMetaAction: screen.menuMetaAction,
     entitiesMetaAction: entity.entitiesMetaAction, registrySnapshot: ri.registrySnapshot, registryMetaAction: ri.registryMetaAction, planModules: plan.planModules, registerModules: life.registerModules, MODULE_ACTIONS: life.MODULE_ACTIONS,
     moduleHealth: life.moduleHealth, readRegistry: reg.readRegistry, decideLoad: reg.decideLoad, hashModuleDir: reg.hashModuleDir, BUILD_VERSION: version.BUILD_VERSION,
+    pool: client.pool, metrics: met.metrics, renderMetrics: met.renderMetrics, collect: met.collect,
+    initTracing: tr.initTracing, shutdownTracing: tr.shutdownTracing, startServerSpan: tr.startServerSpan, runInScope: tr.runInScope,
+    endServerSpan: tr.endServerSpan, currentTraceId: tr.currentTraceId, Errors: err.Errors, loggerOptions: lg.loggerOptions,
+    startEventRuntime: ev.startEventRuntime,
   };
 }

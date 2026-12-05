@@ -13,6 +13,9 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { defineEntity, field, logActivity, runValidators } from '@bizcity/platform/entity/entity';
 import { defineScreen } from '@bizcity/platform/entity/screen';
 import { dataAuthority } from '@bizcity/platform/core/master-data';
+// [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2b — con trỏ loại vật phẩm (bizcity_item_lifecycle@1): loại sống ở registry trong tiến trình, CSDL chỉ giữ (type_key, type_version)
+import { getItemType } from '@bizcity/platform/core/item-types';
+import { itemTypeKeySchema } from '@bizcity/contracts';
 import { CATALOG_READ, CATALOG_WRITE, catalogGate, partMigrations, registerCatalogReference, type CatalogPart, defineCatalogAxis } from './khung.js';
 
 const PART = 'item';
@@ -41,15 +44,18 @@ export const Item = defineEntity({
     status: field.enum('Trạng thái', [...ITEM_STATUSES]),
     parent_item_id: field.text('Biến thể của', { optional: true, list: false }),
     version: field.number('Phiên bản', { optional: true, list: false }),
+    // [2026-12-05 08:05 PM Johnny Chu - Chu Hoàng Anh] UIF-OS-2b — loại vật phẩm + phiên bản loại đã gán (R-STD-UIF-8)
+    type_key: field.text('Loại vật phẩm', { optional: true }),
+    type_version: field.number('Phiên bản loại', { optional: true, list: false }),
   },
 });
 
 const any = (tx: unknown) => tx as Kysely<any>;
-const COLS = ['id', 'code', 'name', 'category_id', 'brand_id', 'uom', 'status', 'parent_item_id', 'version'] as const;
+const COLS = ['id', 'code', 'name', 'category_id', 'brand_id', 'uom', 'status', 'parent_item_id', 'version', 'type_key', 'type_version'] as const;
 type Row = Record<(typeof COLS)[number], unknown>;
 const s = (v: unknown) => (v == null ? null : String(v));
-const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), category_id: z.string().nullable(), brand_id: z.string().nullable(), uom: z.string(), status: z.string(), parent_item_id: z.string().nullable(), version: z.number() });
-const toOut = (r: Row) => ({ id: String(r.id), code: String(r.code), name: String(r.name), category_id: s(r.category_id), brand_id: s(r.brand_id), uom: String(r.uom), status: String(r.status), parent_item_id: s(r.parent_item_id), version: Number(r.version) });
+const Out = z.object({ id: z.string(), code: z.string(), name: z.string(), category_id: z.string().nullable(), brand_id: z.string().nullable(), uom: z.string(), status: z.string(), parent_item_id: z.string().nullable(), version: z.number(), type_key: z.string().nullable(), type_version: z.number().nullable() });
+const toOut = (r: Row) => ({ id: String(r.id), code: String(r.code), name: String(r.name), category_id: s(r.category_id), brand_id: s(r.brand_id), uom: String(r.uom), status: String(r.status), parent_item_id: s(r.parent_item_id), version: Number(r.version), type_key: s(r.type_key), type_version: r.type_version == null ? null : Number(r.type_version) });
 const code = z.string().trim().regex(CODE_RE, 'Mã 1–64 ký tự: chữ, số, . _ - /');
 const uomIn = z.string().trim().regex(UOM_RE, 'ĐVT 1–20 ký tự, không khoảng trắng');
 const kindIn = z.string().regex(CODE_KIND_RE, 'Loại mã: sku, barcode, alias hoặc external:<nguồn>');
@@ -79,6 +85,12 @@ async function assertCodeFree(tx: unknown, tenantId: string, c: string, itemIdSe
   const used = await q.executeTakeFirst();
   if (used) throw Errors.conflict(`Mã ${kind} ${c} đã cấp cho mặt hàng khác — mã không cấp lại (MD-2, ADR-0008 D4)`, { field: 'code', reason: 'CODE_TAKEN' });
 }
+/** UIF-OS-2b: loại phải đã đăng ký ở registry (không có ⇒ VALIDATION, không trỏ vào loại không tồn tại); trả phiên bản mới nhất lúc gán. */
+function resolveType(typeKey: string): { type_key: string; type_version: number } {
+  const t = getItemType(typeKey);
+  if (!t) throw Errors.validation(`Loại vật phẩm ${typeKey} chưa đăng ký ở bản cài này`, { field: 'type_key', reason: 'TYPE_UNKNOWN' });
+  return { type_key: typeKey, type_version: t.def.version };
+}
 async function assertParent(tx: unknown, tenantId: string, parentId: string) {
   const p = await any(tx).selectFrom(TABLE).select(['status', 'parent_item_id']).where('tenant_id', '=', tenantId).where('id', '=', parentId).executeTakeFirst();
   if (!p) throw Errors.validation(`Không có mặt hàng ${parentId}`, { field: 'parent_item_id' });
@@ -96,7 +108,7 @@ export const createItem = defineAction({
   id: `${KEY}.create`, title: 'Thêm mặt hàng', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
   input: z.object({
     code, name: z.string().trim().min(1).max(300), uom: uomIn, category_id: catId.optional(), brand_id: catId.optional(),
-    status: z.enum(['draft', 'active']).default('draft'), parent_item_id: itemId.optional(),
+    status: z.enum(['draft', 'active']).default('draft'), parent_item_id: itemId.optional(), type_key: itemTypeKeySchema.optional(),
   }),
   output: Out, expose: { http: { method: 'POST', path: '/api/v1/catalog/item' }, mcp: true },
   async handler(ctx, v) {
@@ -105,11 +117,12 @@ export const createItem = defineAction({
     if (v.category_id) await assertCategory(ctx.data.tx, ctx.tenant.id, v.category_id, false);
     if (v.brand_id) await assertCategory(ctx.data.tx, ctx.tenant.id, v.brand_id, true);
     if (v.parent_item_id) await assertParent(ctx.data.tx, ctx.tenant.id, v.parent_item_id);
+    const typed = v.type_key ? resolveType(v.type_key) : { type_key: null, type_version: null };
     await runValidators(KEY, 'catalog', v, { tenantId: ctx.tenant.id, op: 'create', tx: ctx.data.tx });
     const id = newId('item');
     const r = await any(ctx.data.tx).insertInto(TABLE).values({
       id, tenant_id: ctx.tenant.id, code: v.code, name: v.name, uom: v.uom, category_id: v.category_id ?? null, brand_id: v.brand_id ?? null,
-      status: v.status, parent_item_id: v.parent_item_id ?? null, created_by: ctx.actor.id,
+      status: v.status, parent_item_id: v.parent_item_id ?? null, ...typed, created_by: ctx.actor.id,
     }).returning([...COLS]).executeTakeFirstOrThrow() as Row;
     await any(ctx.data.tx).insertInto('cc_item_codes').values({ tenant_id: ctx.tenant.id, item_id: id, code: v.code, created_by: ctx.actor.id }).execute();
     await after(ctx, id, 'create', 1, 'create');
@@ -120,7 +133,7 @@ export const createItem = defineAction({
 /** `catalog.item.update` — sửa tên, phân loại, thương hiệu, ĐVT gốc. Mã đổi bằng `recode`, trạng thái bằng `status`. */
 export const updateItem = defineAction({
   id: `${KEY}.update`, title: 'Sửa mặt hàng', permission: CATALOG_WRITE, effect: 'write', idempotency: 'required', sideEffects: ['documents'],
-  input: z.object({ id: itemId, name: z.string().trim().min(1).max(300).optional(), uom: uomIn.optional(), category_id: catId.nullable().optional(), brand_id: catId.nullable().optional() }),
+  input: z.object({ id: itemId, name: z.string().trim().min(1).max(300).optional(), uom: uomIn.optional(), category_id: catId.nullable().optional(), brand_id: catId.nullable().optional(), type_key: itemTypeKeySchema.nullable().optional() }),
   output: Out, expose: { http: { method: 'PATCH', path: '/api/v1/catalog/item/:id' }, mcp: true },
   async handler(ctx, { id, ...v }) {
     await catalogGate(ctx.data.tx, ctx.tenant.id, PART, AXIS, 'write');
@@ -130,6 +143,11 @@ export const updateItem = defineAction({
     if (v.name !== undefined && v.name !== cur.name) next.name = v.name;
     if (v.category_id !== undefined && v.category_id !== s(cur.category_id)) { if (v.category_id) await assertCategory(ctx.data.tx, ctx.tenant.id, v.category_id, false); next.category_id = v.category_id; }
     if (v.brand_id !== undefined && v.brand_id !== s(cur.brand_id)) { if (v.brand_id) await assertCategory(ctx.data.tx, ctx.tenant.id, v.brand_id, true); next.brand_id = v.brand_id; }
+    // UIF-OS-2b: gán / đổi / bỏ loại chỉ khi còn nháp — mặt hàng đã dùng (active) giữ loại + phiên bản đã ghim để chứng từ cũ đọc được (R-STD-UIF-8)
+    if (v.type_key !== undefined && v.type_key !== s(cur.type_key)) {
+      if (cur.status !== 'draft') throw Errors.conflict('Mặt hàng đã dùng — không đổi loại vật phẩm; tạo mặt hàng mới (R-STD-UIF-8)', { field: 'type_key', reason: 'TYPE_LOCKED' });
+      Object.assign(next, v.type_key === null ? { type_key: null, type_version: null } : resolveType(v.type_key));
+    }
     if (v.uom !== undefined && v.uom !== cur.uom) {
       const conv = await hasUnits(ctx.data.tx, ctx.tenant.id, id);
       if (conv) throw Errors.conflict(`Đã có ĐVT quy đổi (${conv}) tính theo ĐVT gốc ${String(cur.uom)} — không đổi ĐVT gốc (MD-3)`, { field: 'uom', reason: 'HAS_UNITS' });
@@ -279,7 +297,7 @@ registerCatalogReference('category', PART, async (tx, tenantId, id) => {
 });
 
 export const ItemScreen = defineScreen({
-  entity: KEY, views: ['list', 'form', 'detail'], searchable: ['name'], filters: ['status', 'category_id', 'brand_id'], columns: ['code', 'name', 'uom', 'status'],
+  entity: KEY, views: ['list', 'form', 'detail'], searchable: ['name'], filters: ['status', 'category_id', 'brand_id', 'type_key'], columns: ['code', 'name', 'uom', 'status'],
   actions: [createItem, updateItem, recodeItem, setItemStatus], export: true, activities: true, menu: { group: 'danh-muc', label: 'Mặt hàng', order: 10 },
 });
 
